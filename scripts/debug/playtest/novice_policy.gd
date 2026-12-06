@@ -4,7 +4,7 @@ extends "res://scripts/debug/playtest/human_policy.gd"
 ## as a what-if Hour with the real rules) but three things keep it from playing well:
 ##
 ##   Knowledge gaps  Before its "discovery day" it does not use a mechanic at all: merging a card
-##                   onto its copy, replacing a card, rerolling, drinking condiments, moving staff,
+##                   onto its copy, replacing a card, rerolling, drinking condiments, moving technique,
 ##                   the Discard button.
 ##   Plans           Credits a Meal plan (human_policy) only in proportion to its skill.
 ##                   Each run draws the day it notices each one. The lower the skill, the later.
@@ -35,7 +35,7 @@ const MAX_NOISE := 1.0
 const DISCOVERY_SPAN := 9.0
 ## Chance of acting on a reroll idea at skill 0, rising to 1 at skill 1.
 const REROLL_NERVE_MIN := 0.4
-const MECHANICS: Array[String] = ["merge", "replace", "reroll", "condiments", "staff", "discard"]
+const MECHANICS: Array[String] = ["merge", "replace", "reroll", "condiments", "technique", "discard"]
 
 var _profile_name := "novice"
 var _skill_start := 0.25
@@ -209,7 +209,7 @@ func before_resolve() -> void:
 
 
 func on_day_started() -> void:
-	if not _knows("staff"):
+	if not _knows("technique"):
 		return
 	await super.on_day_started()
 

@@ -43,7 +43,7 @@ def bot_cases(report: dict, suite: str | None = None) -> list[dict]:
 
 
 def parse_buy(entry: str) -> tuple[str, str]:
-    """'4:apple@4' -> ('card', 'apple'), '4:staff:runner@9' -> ('staff', 'runner')."""
+    """'4:apple@4' -> ('card', 'apple'), '4:technique:runner@9' -> ('technique', 'runner')."""
     parts = entry.split("@", 1)[0].split(":")
     if len(parts) == 3:
         return parts[1], parts[2]

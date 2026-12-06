@@ -71,8 +71,8 @@ func _ready() -> void:
 	EventBus.gold_changed.connect(_on_currency_changed)
 	EventBus.rerolls_changed.connect(_on_currency_changed)
 	EventBus.condiment_belt_changed.connect(_on_currency_changed)
-	# A freed staff slot re-enables Buy on the staff shelf card.
-	EventBus.staff_roster_changed.connect(_on_currency_changed)
+	# A freed technique slot re-enables Buy on the technique shelf card.
+	EventBus.technique_roster_changed.connect(_on_currency_changed)
 	EventBus.condiment_targeting_changed.connect(_on_condiment_targeting_changed)
 	UiManager.show_merchant_panel.connect(open)
 	# Picking up a controller mid-shop should place a focus ring without a re-open.
@@ -276,23 +276,23 @@ func _refresh_merchant_stock(
 
 
 func _roll_card_stock() -> Array[Card]:
-	var owned_staff_ids := StaffManager.owned_ids()
+	var owned_technique_ids := TechniqueManager.owned_ids()
 	var locked_tile_ids: Array[String] = []
-	var excluded_staff_ids := owned_staff_ids.duplicate()
+	var excluded_technique_ids := owned_technique_ids.duplicate()
 	for slot in _locked_cards.keys():
 		var locked: Card = _locked_cards[slot]
-		# Staff hired some other way cannot be bought twice.
-		if locked is StaffCard and locked.id in owned_staff_ids:
+		# Technique hired some other way cannot be bought twice.
+		if locked is TechniqueCard and locked.id in owned_technique_ids:
 			_locked_cards.erase(slot)
 		elif locked is TileCard:
 			locked_tile_ids.append(locked.id)
 		else:
-			excluded_staff_ids.append(locked.id)
+			excluded_technique_ids.append(locked.id)
 
 	var locked_cards: Array[Card] = []
 	for locked_card: Card in _locked_cards.values():
 		locked_cards.append(locked_card)
-	var drawn := draw_shelf_stock(_stock_reroll_count, locked_tile_ids, excluded_staff_ids, -1, locked_cards)
+	var drawn := draw_shelf_stock(_stock_reroll_count, locked_tile_ids, excluded_technique_ids, -1, locked_cards)
 	var inventory: Array[Card] = []
 	for slot in shelf_card_count():
 		var item: Card = _locked_cards.get(slot, null)
@@ -346,7 +346,7 @@ const MAX_SHELF_CARDS_PER_KIND := 2
 
 ## The shelf type a card counts as for MAX_SHELF_CARDS_PER_KIND.
 static func shelf_kind_of(card: Card) -> MerchantPacks.Kind:
-	if card is StaffCard:
+	if card is TechniqueCard:
 		return MerchantPacks.Kind.TECHNIQUES
 	var tile := card as TileCard
 	if tile != null and tile.type == TileCard.TileCardType.MEAL:
@@ -360,13 +360,13 @@ static func shelf_kind_of(card: Card) -> MerchantPacks.Kind:
 ## Each slot rolls a kind by MerchantPacks.SHELF_KIND_WEIGHTS, then takes the next card of that kind, so a
 ## shelf never shows one card twice. A kind with nothing left (every Technique owned, or a chef's
 ## filter emptying a category) is skipped, and so is a kind already shown MAX_SHELF_CARDS_PER_KIND
-## times. exclude_tile_ids and exclude_staff_ids are left off the roll so locked and owned items
+## times. exclude_tile_ids and exclude_technique_ids are left off the roll so locked and owned items
 ## never appear twice. locked are the cards already held on the shelf: they count toward the cap.
 ## count < 0 uses shelf_card_count() less the locked cards.
 static func draw_shelf_stock(
 	stock_reroll_count: int,
 	exclude_tile_ids: Array[String] = [],
-	exclude_staff_ids: Array[String] = [],
+	exclude_technique_ids: Array[String] = [],
 	count: int = -1,
 	locked: Array[Card] = []
 ) -> Array[Card]:
@@ -385,8 +385,8 @@ static func draw_shelf_stock(
 		var kind_rng := RunRng.create_rng("%s:k%d" % [stream_name, kind])
 		var candidates: Array[Card] = []
 		if kind == MerchantPacks.Kind.TECHNIQUES:
-			for staff in StaffCatalog.draw(slots, kind_rng, exclude_staff_ids):
-				candidates.append(staff)
+			for technique in TechniqueCatalog.draw(slots, kind_rng, exclude_technique_ids):
+				candidates.append(technique)
 		else:
 			var pool := MerchantPacks.tile_pool(kind)
 			# draw_filtered falls back to the whole card pool when given an empty one.
@@ -618,8 +618,8 @@ func _complete_purchase() -> void:
 	if card is TileCard:
 		# Bought cards are shuffled into the draw pile.
 		DeckManager.gain_card(card as TileCard, DeckManager.Source.MERCHANT)
-	elif card is StaffCard:
-		_seat_purchased_staff(card as StaffCard, shelf_rect)
+	elif card is TechniqueCard:
+		_seat_purchased_technique(card as TechniqueCard, shelf_rect)
 
 	AudioManager.play_sfx(UISounds.MERCHANT_CARD_PURCHASED)
 	_clear_selection()
@@ -628,13 +628,13 @@ func _complete_purchase() -> void:
 	_queue_focus()
 
 
-## The staff member takes the first empty slot and flies there from its shelf card.
-func _seat_purchased_staff(staff: StaffCard, shelf_rect: Rect2) -> void:
-	var rail := get_tree().get_first_node_in_group("staff_rail")
+## The technique member takes the first empty slot and flies there from its shelf card.
+func _seat_purchased_technique(technique: TechniqueCard, shelf_rect: Rect2) -> void:
+	var rail := get_tree().get_first_node_in_group("technique_rail")
 	if rail != null:
 		rail.set_next_arrival_origin(shelf_rect)
-	StaffManager.add_staff(staff)
-	CollectionStats.record_pick(CollectionStats.GROUP_TECHNIQUE, staff.id)
+	TechniqueManager.add_technique(technique)
+	CollectionStats.record_pick(CollectionStats.GROUP_TECHNIQUE, technique.id)
 
 
 ## Gold is spent when the pack opens. Its cards come from a draw seeded by the shelf slot,
@@ -691,8 +691,8 @@ func _on_pack_card_kept(card: Card, shelf_rect: Rect2) -> void:
 	_pending_pack.clear()
 	if card is TileCard:
 		DeckManager.gain_card(card as TileCard, DeckManager.Source.PACK)
-	elif card is StaffCard:
-		_seat_purchased_staff(card as StaffCard, shelf_rect)
+	elif card is TechniqueCard:
+		_seat_purchased_technique(card as TechniqueCard, shelf_rect)
 	AudioManager.play_sfx(UISounds.MERCHANT_CARD_PURCHASED)
 	_after_pack_closed()
 
@@ -971,14 +971,14 @@ func apply_shop_state(state: Dictionary) -> void:
 
 
 static func _card_to_save(card: Card) -> Dictionary:
-	return {"kind": "staff" if card is StaffCard else "tile", "id": card.id}
+	return {"kind": "technique" if card is TechniqueCard else "tile", "id": card.id}
 
 
 static func _card_from_save(entry: Dictionary) -> Card:
 	var card_id := str(entry.get("id", ""))
 	var source: Card = (
-		StaffCatalog.get_by_id(card_id)
-		if entry.get("kind", "") == "staff"
+		TechniqueCatalog.get_by_id(card_id)
+		if entry.get("kind", "") == "technique"
 		else GameManager.get_tile_card_by_id(card_id)
 	)
 	return source.duplicate(true) if source != null else null

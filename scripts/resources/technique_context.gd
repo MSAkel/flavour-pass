@@ -1,7 +1,7 @@
-class_name StaffContext
+class_name TechniqueContext
 extends RefCounted
 
-## One hook call for one staff slot. Payouts, rolls, and feedback go through here so
+## One hook call for one technique slot. Payouts, rolls, and feedback go through here so
 ## a copied effect is credited to the slot that owns it, not the slot it was copied from.
 
 const FLAVOUR_COLOR := Color.AQUA
@@ -12,10 +12,10 @@ const GOLD_COLOR := Color(1.0, 0.85, 0.2, 1.0)
 var slot: int = -1
 ## Station this Technique acts on: the one cooking this Turn. Seats are not tied to Stations.
 var station: int = -1
-## Card seated in the slot. Differs from effect when the slot holds a copy staff member.
-var owner: StaffCard = null
-## Staff whose hook is running.
-var effect: StaffCard = null
+## Card seated in the slot. Differs from effect when the slot holds a copy technique member.
+var owner: TechniqueCard = null
+## Technique whose hook is running.
+var effect: TechniqueCard = null
 ## Null outside a run scene, for example in a headless Day hook.
 var map: Board = null
 ## Scratch space for this slot, cleared when the Hour ends.
@@ -84,16 +84,16 @@ func cell_of_play(play: Dictionary) -> BoardCell:
 #endregion
 
 
-## True while the firing card was triggered by a staff member. Reaction staff skip these to avoid loops.
-func is_staff_caused_activation() -> bool:
-	return map != null and map.turn_resolver != null and map.turn_resolver.is_resolving_staff_trigger()
+## True while the firing card was triggered by a technique member. Reaction technique skip these to avoid loops.
+func is_technique_caused_activation() -> bool:
+	return map != null and map.turn_resolver != null and map.turn_resolver.is_resolving_technique_trigger()
 
 
 ## Fresh generator per roll. Same seed and same play replay the same result.
 func rng(tag: String) -> RandomNumberGenerator:
 	var roll_index := int(hour_state.get("_rolls", 0))
 	hour_state["_rolls"] = roll_index + 1
-	return RunRng.create_rng("staff:r%d:s%d:slot%d:%s:%s:n%d" % [
+	return RunRng.create_rng("technique:r%d:s%d:slot%d:%s:%s:n%d" % [
 		GameManager.current_round,
 		GameManager.turn_stamp,
 		slot,
@@ -115,8 +115,8 @@ func add_mult(amount: float) -> void:
 	if map == null or is_zero_approx(amount):
 		return
 	# Head of Line: the leftmost Technique's +Mult is doubled.
-	if slot == StaffManager.leftmost_seat():
-		amount *= StaffManager.leftmost_mult_factor()
+	if slot == TechniqueManager.leftmost_seat():
+		amount *= TechniqueManager.leftmost_mult_factor()
 	map.add_turn_additive_mult_for_segment(station, amount)
 	_float(CountingNumber.format_additive_mult(amount), MULT_COLOR, TileCard.ICON_MULT)
 	pulse()
@@ -154,7 +154,7 @@ func grow(key: String, amount: float, target: BoardCell = null) -> void:
 func queue_triggers(cards: Array[TileCard]) -> int:
 	if map == null or cards.is_empty():
 		return 0
-	var queued := map.turn_resolver.queue_staff_triggers(cards, slot)
+	var queued := map.turn_resolver.queue_technique_triggers(cards, slot)
 	if queued > 0:
 		pulse()
 		for card: TileCard in cards:
@@ -173,7 +173,7 @@ func garnish_landed(target: BoardCell) -> void:
 func _fly_effect(icon: Texture2D, target: BoardCell) -> void:
 	if map == null or target == null or GameManager.skip_presentation:
 		return
-	map.create_effect_flight(map.get_staff_anchor_global(slot), map.floating_text_position_for_cell(target.coordinates), icon, target)
+	map.create_effect_flight(map.get_technique_anchor_global(slot), map.floating_text_position_for_cell(target.coordinates), icon, target)
 
 
 ## Plays this slot's activation beat. Pass the affected spot to draw a bolt to it.
@@ -182,12 +182,12 @@ func pulse(target: BoardCell = null) -> void:
 	if GameManager.skip_presentation:
 		return
 	if map != null and target != null:
-		map.play_staff_bolt(slot, target)
-	EventBus.staff_effect_triggered.emit(slot)
+		map.play_technique_bolt(slot, target)
+	EventBus.technique_effect_triggered.emit(slot)
 
 
 func _float(text: String, color: Color, icon: Texture2D) -> void:
 	if map == null:
 		return
 	# Payout text shows just under the Technique's seat.
-	map.create_floating_text(map.get_staff_float_anchor_global(slot, station), text, color, icon)
+	map.create_floating_text(map.get_technique_float_anchor_global(slot, station), text, color, icon)

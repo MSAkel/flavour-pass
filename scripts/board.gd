@@ -82,10 +82,10 @@ var _flashed_segment_coords: Array[Vector2i] = []
 var _flash_segment_generation: int = 0
 ## Occupied tiles lit while aiming a tile-target condiment.
 var _condiment_target_coords: Array[Vector2i] = []
-## Screen-space centers of the staff cells, one per station. See set_staff_screen_centers().
-var _staff_screen_centers: Array[Vector2] = []
-## Screen-space points just under each staff slot, where its payout text floats.
-var _staff_screen_float_points: Array[Vector2] = []
+## Screen-space centers of the technique cells, one per station. See set_technique_screen_centers().
+var _technique_screen_centers: Array[Vector2] = []
+## Screen-space points just under each technique slot, where its payout text floats.
+var _technique_screen_float_points: Array[Vector2] = []
 
 ## Gold wash on a dedicated layer so dish recipe seats do not recolor other card highlights.
 const DISH_RECIPE_GOLD_MODULATE := Color(1.35, 1.05, 0.25, 1.0)
@@ -134,9 +134,9 @@ func _ready() -> void:
 	generate_terrain()
 	EventBus.turn_ended.connect(on_turn_ended)
 	EventBus.condiment_fuses_changed.connect(_refresh_condiment_fuse_badges)
-	# Dish chips read the staff recipe discount, so a roster change can move them.
-	EventBus.staff_roster_changed.connect(refresh_board_output_chips)
-	StaffManager.bind_board(self)
+	# Dish chips read the technique recipe discount, so a roster change can move them.
+	EventBus.technique_roster_changed.connect(refresh_board_output_chips)
+	TechniqueManager.bind_board(self)
 	StationManager.bind_board(self)
 	EventBus.station_state_changed.connect(_on_station_state_changed)
 	EventBus.event_banner_shown.connect(_on_event_banner_shown)
@@ -170,7 +170,7 @@ func _refresh_condiment_fuse_badges() -> void:
 
 
 func _exit_tree() -> void:
-	StaffManager.unbind_board(self)
+	TechniqueManager.unbind_board(self)
 	StationManager.unbind_board(self)
 	_free_map_cells()
 
@@ -903,7 +903,7 @@ func notify_card_destroyed(tile_card: TileCard) -> void:
 	if cell == null:
 		return
 	_layout.add_segment_destroy(get_segment_index(cell.coordinates))
-	StaffManager.before_card_destroyed(cell, tile_card)
+	TechniqueManager.before_card_destroyed(cell, tile_card)
 
 
 ## Number of chef-specific segments on the current map.
@@ -1226,45 +1226,45 @@ func run_after_trigger_link(source_cell: BoardCell, callback: Callable) -> void:
 
 #region Technique seat anchors
 
-## Screen positions of the staff cells, pushed by the staff column UI. Empty on headless boards.
-func set_staff_screen_centers(centers: Array[Vector2], float_points: Array[Vector2] = []) -> void:
-	_staff_screen_centers = centers
-	_staff_screen_float_points = float_points
+## Screen positions of the technique cells, pushed by the technique column UI. Empty on headless boards.
+func set_technique_screen_centers(centers: Array[Vector2], float_points: Array[Vector2] = []) -> void:
+	_technique_screen_centers = centers
+	_technique_screen_float_points = float_points
 
 
-## Scene-global point under a staff slot where its Flavour, Mult, xMult and Gold payouts float.
-## Without the staff UI (headless boards) it falls back to the cooking Station's badge.
-func get_staff_float_anchor_global(slot_index: int, station_index: int) -> Vector2:
-	if slot_index >= 0 and slot_index < _staff_screen_float_points.size() and is_inside_tree():
+## Scene-global point under a technique slot where its Flavour, Mult, xMult and Gold payouts float.
+## Without the technique UI (headless boards) it falls back to the cooking Station's badge.
+func get_technique_float_anchor_global(slot_index: int, station_index: int) -> Vector2:
+	if slot_index >= 0 and slot_index < _technique_screen_float_points.size() and is_inside_tree():
 		var canvas_xform: Transform2D = base_layer.get_global_transform_with_canvas()
-		return to_global(canvas_xform.affine_inverse() * _staff_screen_float_points[slot_index])
+		return to_global(canvas_xform.affine_inverse() * _technique_screen_float_points[slot_index])
 	return get_segment_float_anchor_global(station_index)
 
 
-## Map-local center of the staff cell linked to a station. The column is fixed on screen,
+## Map-local center of the technique cell linked to a station. The column is fixed on screen,
 ## so its position is converted back through the camera. Headless boards have no column
 ## and fall back to the row's first spot.
-func get_staff_anchor_local(segment_index: int) -> Vector2:
-	if segment_index >= 0 and segment_index < _staff_screen_centers.size() and is_inside_tree():
+func get_technique_anchor_local(segment_index: int) -> Vector2:
+	if segment_index >= 0 and segment_index < _technique_screen_centers.size() and is_inside_tree():
 		var canvas_xform: Transform2D = base_layer.get_global_transform_with_canvas()
-		return canvas_xform.affine_inverse() * _staff_screen_centers[segment_index]
+		return canvas_xform.affine_inverse() * _technique_screen_centers[segment_index]
 	var rows: Array = _layout.get_spatial_rows()
 	if segment_index < 0 or segment_index >= rows.size() or rows[segment_index].is_empty():
 		return Vector2.ZERO
 	return base_layer.map_to_local(rows[segment_index][0])
 
 
-## Scene-global center of a staff cell, for floating text.
-func get_staff_anchor_global(segment_index: int) -> Vector2:
-	return to_global(get_staff_anchor_local(segment_index))
+## Scene-global center of a technique cell, for floating text.
+func get_technique_anchor_global(segment_index: int) -> Vector2:
+	return to_global(get_technique_anchor_local(segment_index))
 
 
-## Bolt from a staff cell to the spot its effect just reached.
-func play_staff_bolt(segment_index: int, target: BoardCell) -> void:
+## Bolt from a technique cell to the spot its effect just reached.
+func play_technique_bolt(segment_index: int, target: BoardCell) -> void:
 	if target == null or GameManager.skip_presentation:
 		return
 	trigger_link_overlay.play_bolt_between(
-		get_staff_anchor_local(segment_index),
+		get_technique_anchor_local(segment_index),
 		base_layer.map_to_local(target.coordinates)
 	)
 

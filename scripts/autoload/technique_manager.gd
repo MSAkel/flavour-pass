@@ -1,17 +1,17 @@
 extends Node
 
-# Preload staff scripts so typed arrays resolve during autoload parse.
-const _StaffCardScript := preload("res://scripts/resources/staff_card.gd")
-const _StaffContextScript := preload("res://scripts/resources/staff_context.gd")
-const _StaffCatalogScript := preload("res://scripts/helpers/staff_catalog.gd")
+# Preload technique scripts so typed arrays resolve during autoload parse.
+const _TechniqueCardScript := preload("res://scripts/resources/technique_card.gd")
+const _TechniqueContextScript := preload("res://scripts/resources/technique_context.gd")
+const _TechniqueCatalogScript := preload("res://scripts/helpers/technique_catalog.gd")
 
-## Run-long staff column. Owns the seated staff and fans engine events out to their hooks.
+## Run-long technique column. Owns the seated technique and fans engine events out to their hooks.
 
 ## One slot per station on the shared board.
 const SLOT_COUNT := 4
 
-## Seated staff by slot. Null means empty. Slot index equals the linked station index.
-var slots: Array[StaffCard] = []
+## Seated technique by slot. Null means empty. Slot index equals the linked station index.
+var slots: Array[TechniqueCard] = []
 ## Per-slot scratch space for the current Hour.
 var _hour_state: Array[Dictionary] = []
 ## Live board. Board registers itself, so headless boards work without the main scene.
@@ -21,7 +21,7 @@ var _board: Board = null
 func _ready() -> void:
 	slots.resize(SLOT_COUNT)
 	_reset_hour_state()
-	StaffCatalog.ensure_loaded()
+	TechniqueCatalog.ensure_loaded()
 	EventBus.gold_spent.connect(_on_gold_spent)
 
 
@@ -40,12 +40,12 @@ func reset_for_new_run() -> void:
 	for i in SLOT_COUNT:
 		slots[i] = null
 	_reset_hour_state()
-	EventBus.staff_roster_changed.emit()
+	EventBus.technique_roster_changed.emit()
 
 
 #region --- Roster ---
 
-func get_staff(slot: int) -> StaffCard:
+func get_technique(slot: int) -> TechniqueCard:
 	if slot < 0 or slot >= SLOT_COUNT:
 		return null
 	return slots[slot]
@@ -64,39 +64,39 @@ func has_free_slot() -> bool:
 
 func owned_ids() -> Array[String]:
 	var ids: Array[String] = []
-	for staff: StaffCard in slots:
-		if staff != null:
-			ids.append(staff.id)
+	for technique: TechniqueCard in slots:
+		if technique != null:
+			ids.append(technique.id)
 	return ids
 
 
 ## Seats a copy of template in the first empty slot. Returns that slot, or -1 when full.
-func add_staff(template: StaffCard) -> int:
-	return add_staff_to_slot(template, first_free_slot())
+func add_technique(template: TechniqueCard) -> int:
+	return add_technique_to_slot(template, first_free_slot())
 
 
 ## Seats a copy of template in slot, replacing whatever was there.
-func add_staff_to_slot(template: StaffCard, slot: int) -> int:
+func add_technique_to_slot(template: TechniqueCard, slot: int) -> int:
 	if template == null or slot < 0 or slot >= SLOT_COUNT:
 		return -1
 	# Each slot needs its own instance. Shop and catalog cards share one .tres reference.
 	slots[slot] = template.duplicate(true)
 	_hour_state[slot] = {}
-	EventBus.staff_added.emit(slot)
+	EventBus.technique_added.emit(slot)
 	_notify_roster_changed()
 	return slot
 
 
-## Staff stay put while the Hour is firing, and for the whole Day under Shift Swap.
+## Technique stay put while the Hour is firing, and for the whole Day under Shift Swap.
 func can_rearrange() -> bool:
-	return not GameManager.is_processing_turn and not EventManager.is_staff_locked()
+	return not GameManager.is_processing_turn and not EventManager.is_technique_locked()
 
 
-## Moves a staff member into to_slot. An occupied target swaps the two.
-func move_staff(from_slot: int, to_slot: int) -> bool:
+## Moves a technique member into to_slot. An occupied target swaps the two.
+func move_technique(from_slot: int, to_slot: int) -> bool:
 	if not can_rearrange() or from_slot == to_slot:
 		return false
-	if get_staff(from_slot) == null or to_slot < 0 or to_slot >= SLOT_COUNT:
+	if get_technique(from_slot) == null or to_slot < 0 or to_slot >= SLOT_COUNT:
 		return false
 	var moved := slots[from_slot]
 	slots[from_slot] = slots[to_slot]
@@ -104,17 +104,17 @@ func move_staff(from_slot: int, to_slot: int) -> bool:
 	var moved_state := _hour_state[from_slot]
 	_hour_state[from_slot] = _hour_state[to_slot]
 	_hour_state[to_slot] = moved_state
-	EventBus.staff_moved.emit(from_slot, to_slot)
+	EventBus.technique_moved.emit(from_slot, to_slot)
 	_notify_roster_changed()
 	return true
 
 
-## Removes the staff member and pays its sell value. Returns the gold paid, or -1 when nothing sold.
-func sell_staff(slot: int) -> int:
-	var staff := get_staff(slot)
-	if staff == null or not can_rearrange():
+## Removes the technique member and pays its sell value. Returns the gold paid, or -1 when nothing sold.
+func sell_technique(slot: int) -> int:
+	var technique := get_technique(slot)
+	if technique == null or not can_rearrange():
 		return -1
-	var value := staff.get_sell_value()
+	var value := technique.get_sell_value()
 	slots[slot] = null
 	_hour_state[slot] = {}
 	EconomyManager.add(value)
@@ -122,9 +122,9 @@ func sell_staff(slot: int) -> int:
 	return value
 
 
-## Shift Swap. Every staff member moves steps seats down (negative: up), wrapping around.
+## Shift Swap. Every technique member moves steps seats down (negative: up), wrapping around.
 func rotate_slots(steps: int) -> void:
-	var moved_slots: Array[StaffCard] = []
+	var moved_slots: Array[TechniqueCard] = []
 	moved_slots.resize(SLOT_COUNT)
 	var moved_state: Array[Dictionary] = []
 	moved_state.resize(SLOT_COUNT)
@@ -139,7 +139,7 @@ func rotate_slots(steps: int) -> void:
 
 
 func _notify_roster_changed() -> void:
-	EventBus.staff_roster_changed.emit()
+	EventBus.technique_roster_changed.emit()
 	RunSaveManager.request_autosave()
 
 #endregion --- Roster ---
@@ -147,20 +147,20 @@ func _notify_roster_changed() -> void:
 
 #region --- Effect resolution ---
 
-## Staff whose effect applies at slot, following copy staff. depth guards copy chains.
-## An off-shift staff member has no effect, and copy staff pointing at them copy nothing.
-func resolve_effect_at(slot: int, depth: int = 0) -> StaffCard:
-	var staff := get_staff(slot)
-	if staff == null or depth > SLOT_COUNT:
+## Technique whose effect applies at slot, following copy technique. depth guards copy chains.
+## An off-shift technique member has no effect, and copy technique pointing at them copy nothing.
+func resolve_effect_at(slot: int, depth: int = 0) -> TechniqueCard:
+	var technique := get_technique(slot)
+	if technique == null or depth > SLOT_COUNT:
 		return null
-	return staff.resolve_effect(self, slot, depth)
+	return technique.resolve_effect(self, slot, depth)
 
 
-func _context_for(slot: int, map: Board = null) -> StaffContext:
+func _context_for(slot: int, map: Board = null) -> TechniqueContext:
 	var effect := resolve_effect_at(slot)
 	if effect == null:
 		return null
-	var ctx := StaffContext.new()
+	var ctx := TechniqueContext.new()
 	ctx.slot = slot
 	ctx.owner = slots[slot]
 	ctx.effect = effect
@@ -172,9 +172,9 @@ func _context_for(slot: int, map: Board = null) -> StaffContext:
 
 
 ## Every slot with a live effect, top to bottom.
-func _contexts(map: Board = null) -> Array[StaffContext]:
+func _contexts(map: Board = null) -> Array[TechniqueContext]:
 	var resolved_map := map if map != null else _tile_map()
-	var contexts: Array[StaffContext] = []
+	var contexts: Array[TechniqueContext] = []
 	for slot in SLOT_COUNT:
 		var ctx := _context_for(slot, resolved_map)
 		if ctx != null:
@@ -196,7 +196,7 @@ func _contexts(map: Board = null) -> Array[StaffContext]:
 ## Fire order reached a new station. Phase 1, seat order. Returns true when one of them did something visible.
 func station_started(map: Board, segment_index: int) -> bool:
 	var acted := false
-	for ctx: StaffContext in _contexts(map):
+	for ctx: TechniqueContext in _contexts(map):
 		if ctx.station != segment_index:
 			continue
 		ctx.hour_state.erase("_acted")
@@ -219,7 +219,7 @@ func station_finished_at(map: Board, segment_index: int, slot: int) -> bool:
 func after_card_activated(tile: BoardCell, card: TileCard) -> void:
 	if tile == null or card == null:
 		return
-	for ctx: StaffContext in _contexts(tile.map):
+	for ctx: TechniqueContext in _contexts(tile.map):
 		ctx.effect.on_card_activated(ctx, tile, card)
 
 
@@ -228,7 +228,7 @@ func output_scale_for(tile: BoardCell, card: TileCard) -> float:
 	if tile == null or card == null:
 		return 1.0
 	var scale := 1.0
-	for ctx: StaffContext in _contexts(tile.map):
+	for ctx: TechniqueContext in _contexts(tile.map):
 		scale *= ctx.effect.output_scale_for(ctx, tile, card)
 	return scale
 
@@ -271,7 +271,7 @@ func leftmost_mult_factor() -> float:
 	return factor
 
 
-## Garnish stack cap for this seated card, including staff bonuses.
+## Garnish stack cap for this seated card, including technique bonuses.
 func max_garnish_stacks_for(card: TileCard) -> int:
 	var cap := TileCard.MAX_GARNISH_STACKS
 	var map := _tile_map()
@@ -280,7 +280,7 @@ func max_garnish_stacks_for(card: TileCard) -> int:
 	var tile := map.get_cell_for_tile_card(card)
 	if tile == null:
 		return cap
-	for ctx: StaffContext in _contexts(map):
+	for ctx: TechniqueContext in _contexts(map):
 		cap += ctx.effect.bonus_max_garnish_stacks(ctx, tile, card)
 	return cap
 
@@ -292,7 +292,7 @@ func after_card_garnished(card: TileCard) -> void:
 	var tile := map.get_cell_for_tile_card(card)
 	if tile == null:
 		return
-	for ctx: StaffContext in _contexts(map):
+	for ctx: TechniqueContext in _contexts(map):
 		ctx.effect.on_card_garnished(ctx, tile, card)
 
 
@@ -300,7 +300,7 @@ func extra_garnish_applications(source_tile: BoardCell, source_card: TileCard, t
 	if source_tile == null:
 		return 0
 	var extra := 0
-	for ctx: StaffContext in _contexts(source_tile.map):
+	for ctx: TechniqueContext in _contexts(source_tile.map):
 		extra += ctx.effect.extra_garnish_applications(ctx, source_tile, source_card, target)
 	return extra
 
@@ -314,7 +314,7 @@ func extra_garnish_hours(card: TileCard) -> int:
 	if tile == null:
 		return 0
 	var kept := 0
-	for ctx: StaffContext in _contexts(map):
+	for ctx: TechniqueContext in _contexts(map):
 		kept = maxi(kept, ctx.effect.extra_garnish_hours(ctx, tile, card))
 	return kept
 
@@ -323,28 +323,28 @@ func extra_garnish_hours(card: TileCard) -> int:
 func before_card_destroyed(tile: BoardCell, card: TileCard) -> void:
 	if tile == null or card == null:
 		return
-	for ctx: StaffContext in _contexts(tile.map):
+	for ctx: TechniqueContext in _contexts(tile.map):
 		ctx.effect.on_card_destroyed(ctx, tile, card)
 
 
 func after_meal_served(tile: BoardCell, meal: TileCard) -> void:
 	if tile == null or meal == null:
 		return
-	for ctx: StaffContext in _contexts(tile.map):
+	for ctx: TechniqueContext in _contexts(tile.map):
 		ctx.effect.on_meal_served(ctx, tile, meal)
 
 
 func after_meal_failed(tile: BoardCell, meal: TileCard) -> void:
 	if tile == null or meal == null:
 		return
-	for ctx: StaffContext in _contexts(tile.map):
+	for ctx: TechniqueContext in _contexts(tile.map):
 		ctx.effect.on_meal_failed(ctx, tile, meal)
 
 
 func after_card_played(tile: BoardCell, merged: bool, completed_meals: Array[BoardCell]) -> void:
 	if tile == null or tile.map == null:
 		return
-	for ctx: StaffContext in _contexts(tile.map):
+	for ctx: TechniqueContext in _contexts(tile.map):
 		ctx.effect.on_card_played(ctx, tile, merged, completed_meals)
 
 
@@ -352,19 +352,19 @@ func after_card_played(tile: BoardCell, merged: bool, completed_meals: Array[Boa
 func after_deck_card_destroyed(card: TileCard) -> void:
 	if card == null:
 		return
-	for ctx: StaffContext in _contexts():
+	for ctx: TechniqueContext in _contexts():
 		ctx.effect.on_card_destroyed(ctx, null, card)
 
 
 func after_condiment_used(condiment: Condiment) -> void:
 	if condiment == null:
 		return
-	for ctx: StaffContext in _contexts():
+	for ctx: TechniqueContext in _contexts():
 		ctx.effect.on_condiment_used(ctx, condiment)
 
 
 func _on_gold_spent(amount: int) -> void:
-	for ctx: StaffContext in _contexts():
+	for ctx: TechniqueContext in _contexts():
 		ctx.effect.on_gold_spent(ctx, amount)
 
 
@@ -377,26 +377,26 @@ func dish_ingredient_discount() -> int:
 	return discount
 
 
-## A Dish just plated with fewer ingredients than its recipe. Lights the staff responsible.
+## A Dish just plated with fewer ingredients than its recipe. Lights the technique responsible.
 func notify_dish_discount_used(dish_tile: BoardCell) -> void:
-	for ctx: StaffContext in _contexts(dish_tile.map if dish_tile != null else null):
+	for ctx: TechniqueContext in _contexts(dish_tile.map if dish_tile != null else null):
 		if ctx.effect.dish_ingredient_discount(ctx) > 0:
 			ctx.pulse(dish_tile)
 
 
 func on_day_started() -> void:
-	for ctx: StaffContext in _contexts():
+	for ctx: TechniqueContext in _contexts():
 		ctx.effect.on_day_started(ctx)
 
 
 func on_day_ended() -> void:
-	for ctx: StaffContext in _contexts():
+	for ctx: TechniqueContext in _contexts():
 		ctx.effect.on_day_ended(ctx)
 
 
 ## The Turn's cards and Techniques are done; Garnish has not been spent yet. Seat order.
 func turn_ended(map: Board) -> void:
-	for ctx: StaffContext in _contexts(map):
+	for ctx: TechniqueContext in _contexts(map):
 		ctx.effect.on_turn_ended(ctx)
 
 
@@ -415,11 +415,11 @@ func _reset_hour_state() -> void:
 
 func capture_run_state() -> Dictionary:
 	var saved_slots: Array = []
-	for staff: StaffCard in slots:
-		if staff == null:
+	for technique: TechniqueCard in slots:
+		if technique == null:
 			saved_slots.append({})
 		else:
-			saved_slots.append({"id": staff.id, "state": staff.run_state.duplicate(true)})
+			saved_slots.append({"id": technique.id, "state": technique.run_state.duplicate(true)})
 	return {"slots": saved_slots}
 
 
@@ -431,12 +431,12 @@ func apply_run_state(state: Dictionary) -> void:
 		if not saved_slots[i] is Dictionary:
 			continue
 		var saved: Dictionary = saved_slots[i]
-		var template := StaffCatalog.get_by_id(str(saved.get("id", "")))
+		var template := TechniqueCatalog.get_by_id(str(saved.get("id", "")))
 		if template != null:
 			slots[i] = template.duplicate(true)
 			slots[i].run_state = (saved.get("state", {}) as Dictionary).duplicate(true)
 	_reset_hour_state()
-	EventBus.staff_roster_changed.emit()
+	EventBus.technique_roster_changed.emit()
 
 
 func _tile_map() -> Board:

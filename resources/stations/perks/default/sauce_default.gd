@@ -19,7 +19,7 @@ func after_card_triggered(seg: int, tile: BoardCell, card: TileCard) -> void:
 		return
 	for cell: BoardCell in MealRules.meals_on_segment(tile.map, target_seg):
 		var meal := cell.active_tile_card as MealCard
-		if meal == null or meal.garnish_stacks >= StaffManager.max_garnish_stacks_for(meal):
+		if meal == null or meal.garnish_stacks >= TechniqueManager.max_garnish_stacks_for(meal):
 			continue
 		StationManager.garnish_from(tile, card, meal, stacks)
 		return

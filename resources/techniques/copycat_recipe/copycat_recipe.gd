@@ -1,4 +1,4 @@
-extends StaffCard
+extends TechniqueCard
 
 ## Copies the Technique in the next seat (to its right) and works exactly like a second copy of it,
 ## no exceptions: every hook runs, Day-end effects included, and growing Techniques grow their own
@@ -7,19 +7,19 @@ extends StaffCard
 ## run_state["copies"][id], so the counters are saved with this seat and come back if the same
 ## Technique sits next to it again.
 
-## id -> shadow StaffCard. Rebuilt on demand; the saved part is run_state["copies"].
+## id -> shadow TechniqueCard. Rebuilt on demand; the saved part is run_state["copies"].
 var _shadows: Dictionary = {}
 
 
-func resolve_effect(manager: Node, slot: int, depth: int) -> StaffCard:
-	var next: StaffCard = manager.resolve_effect_at(slot + 1, depth + 1)
+func resolve_effect(manager: Node, slot: int, depth: int) -> TechniqueCard:
+	var next: TechniqueCard = manager.resolve_effect_at(slot + 1, depth + 1)
 	if next == null:
 		return null
 	return _shadow_for(next)
 
 
-func _shadow_for(template: StaffCard) -> StaffCard:
-	var shadow: StaffCard = _shadows.get(template.id)
+func _shadow_for(template: TechniqueCard) -> TechniqueCard:
+	var shadow: TechniqueCard = _shadows.get(template.id)
 	var copies: Dictionary = run_state.get_or_add("copies", {})
 	var state: Dictionary = copies.get_or_add(template.id, {})
 	if shadow == null or shadow.get_script() != template.get_script():

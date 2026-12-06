@@ -1,10 +1,10 @@
-extends StaffCard
+extends TechniqueCard
 
 ## Pays after the cards: +2 Mult for each play this Turn sharing any kind with the play before it.
 const MULT_PER_MATCH := 2.0
 
 
-func on_station_finished(ctx: StaffContext) -> void:
+func on_station_finished(ctx: TechniqueContext) -> void:
 	var plays := ctx.plays_this_turn()
 	var matches := 0
 	for i in range(1, plays.size()):

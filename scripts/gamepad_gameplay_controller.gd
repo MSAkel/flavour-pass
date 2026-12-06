@@ -2,27 +2,27 @@ class_name GamepadGameplayController
 extends Node
 
 ## Plays a run from a gamepad. The player works one area at a time: the hand, the board,
-## the condiment belt or the staff column.
+## the condiment belt or the technique column.
 ## - LB and RB switch areas. The D-pad also steps out of an area's edge into its neighbor.
 ## - A acts on the focus, B backs out, X sells (press twice), Y shows the focused station's info.
 ## - Menus in InputManager.MENU_GROUP and click hints switch this off while they are up.
-##   A board view opened from the shop or a pick hands the board, belt and staff back to it.
+##   A board view opened from the shop or a pick hands the board, belt and technique back to it.
 ## A hint bar at the top of the screen lists what each button does right now.
 
 enum Area {
 	HAND,
 	BOARD,
 	CONDIMENTS,
-	STAFF,
+	TECHNIQUE,
 }
 
 ## LB and RB walk this order.
-const AREA_ORDER: Array[Area] = [Area.HAND, Area.BOARD, Area.CONDIMENTS, Area.STAFF]
+const AREA_ORDER: Array[Area] = [Area.HAND, Area.BOARD, Area.CONDIMENTS, Area.TECHNIQUE]
 
 @onready var hand: Hand = $"../MainUI/CardsHand/Hand"
 @onready var tile_map: Board = $"../Board"
 @onready var condiment_belt: CondimentBelt = $"../MainUI/CondimentBelt"
-@onready var staff_rail: StaffRail = $"../MainUI/StaffRail"
+@onready var technique_rail: TechniqueRail = $"../MainUI/TechniqueRail"
 @onready var sell_panel: CardSellPanel = $"../MainUI/CardSellPanel"
 @onready var tutorial_overlay: TutorialOverlay = $"../MainUI/TutorialOverlay"
 
@@ -117,7 +117,7 @@ func _set_active(active: bool) -> void:
 			_area = _first_available_area()
 		_apply_area()
 		return
-	staff_rail.cancel_controller_hold()
+	technique_rail.cancel_controller_hold()
 	var aiming := _is_card_selected() or CondimentManager.is_targeting()
 	if not InputManager.is_using_gamepad():
 		_clear_highlights_except(-1, false)
@@ -144,8 +144,8 @@ func _is_area_available(area: Area) -> bool:
 	match area:
 		Area.HAND:
 			return not hand.is_hand_hidden()
-		Area.STAFF:
-			return staff_rail.is_shown()
+		Area.TECHNIQUE:
+			return technique_rail.is_shown()
 		_:
 			return true
 
@@ -159,7 +159,7 @@ func _first_available_area() -> Area:
 
 func _cycle_area(step: int) -> void:
 	_disarm_sell()
-	if _is_aiming() or staff_rail.is_controller_holding():
+	if _is_aiming() or technique_rail.is_controller_holding():
 		return
 	var index := AREA_ORDER.find(_area)
 	for _i in AREA_ORDER.size():
@@ -190,8 +190,8 @@ func _apply_area() -> void:
 			tile_map.ensure_gamepad_focus()
 		Area.CONDIMENTS:
 			condiment_belt.ensure_controller_focus()
-		Area.STAFF:
-			staff_rail.ensure_controller_focus()
+		Area.TECHNIQUE:
+			technique_rail.ensure_controller_focus()
 
 
 ## keep is the area to leave alone, or -1 for none. keep_board keeps the board focus regardless.
@@ -202,8 +202,8 @@ func _clear_highlights_except(keep: int, keep_board: bool) -> void:
 		tile_map.clear_gamepad_focus()
 	if keep != Area.CONDIMENTS:
 		condiment_belt.clear_controller_focus()
-	if keep != Area.STAFF:
-		staff_rail.clear_controller_focus()
+	if keep != Area.TECHNIQUE:
+		technique_rail.clear_controller_focus()
 
 #endregion
 
@@ -232,12 +232,12 @@ func _on_nav(step: Vector2i) -> void:
 				_set_area(Area.BOARD)
 			elif step.y != 0:
 				condiment_belt.move_controller_focus(step.y)
-		Area.STAFF:
+		Area.TECHNIQUE:
 			# The Technique row sits above the board.
-			if step.y > 0 and not staff_rail.is_controller_holding():
+			if step.y > 0 and not technique_rail.is_controller_holding():
 				_set_area(Area.BOARD)
 			elif step.x != 0:
-				staff_rail.move_controller_focus(step.x)
+				technique_rail.move_controller_focus(step.x)
 
 
 ## Focus could not move further on the board. Cross into the area on that side.
@@ -246,7 +246,7 @@ func _leave_board_edge(step: Vector2i) -> void:
 	if step.y > 0:
 		target = Area.HAND
 	elif step.y < 0:
-		target = Area.STAFF
+		target = Area.TECHNIQUE
 	elif step.x > 0:
 		target = Area.CONDIMENTS
 	if target != Area.BOARD and _is_area_available(target):
@@ -279,8 +279,8 @@ func _handle_confirm() -> void:
 			tile_map.inspect_gamepad_focus_tile()
 		Area.CONDIMENTS:
 			condiment_belt.activate_controller_focused_slot()
-		Area.STAFF:
-			staff_rail.activate_controller_focus()
+		Area.TECHNIQUE:
+			technique_rail.activate_controller_focus()
 
 
 func _handle_back() -> void:
@@ -296,7 +296,7 @@ func _handle_back() -> void:
 	if _station_info_shown:
 		_hide_station_info()
 		return
-	if _area == Area.STAFF and staff_rail.cancel_controller_hold():
+	if _area == Area.TECHNIQUE and technique_rail.cancel_controller_hold():
 		return
 	if _area != Area.HAND and _is_area_available(Area.HAND):
 		_set_area(Area.HAND)
@@ -403,10 +403,10 @@ func _sell_target() -> Dictionary:
 					"name": condiment.display_name,
 					"value": condiment.get_sell_value(),
 				}
-		Area.STAFF:
-			var staff := StaffManager.get_staff(staff_rail.get_controller_sell_slot())
-			if staff != null and StaffManager.can_rearrange():
-				return {"kind": Area.STAFF, "item": staff, "name": staff.name, "value": staff.get_sell_value()}
+		Area.TECHNIQUE:
+			var technique := TechniqueManager.get_technique(technique_rail.get_controller_sell_slot())
+			if technique != null and TechniqueManager.can_rearrange():
+				return {"kind": Area.TECHNIQUE, "item": technique, "name": technique.name, "value": technique.get_sell_value()}
 	return {}
 
 
@@ -415,8 +415,8 @@ func _commit_sell(target: Dictionary) -> void:
 	match target["kind"]:
 		Area.CONDIMENTS:
 			condiment_belt.sell_controller_focused_slot()
-		Area.STAFF:
-			staff_rail.sell_controller_target()
+		Area.TECHNIQUE:
+			technique_rail.sell_controller_target()
 
 
 func _disarm_sell() -> void:
@@ -463,14 +463,14 @@ func _refresh_hints() -> void:
 			Area.CONDIMENTS:
 				_add_hint(hints, InputManager.ACTION_CONFIRM, "Use")
 				_add_hint(hints, InputManager.ACTION_SELL, "Sell")
-			Area.STAFF:
-				if staff_rail.is_controller_holding():
+			Area.TECHNIQUE:
+				if technique_rail.is_controller_holding():
 					_add_hint(hints, InputManager.ACTION_CONFIRM, "Put here")
 					_add_hint(hints, InputManager.ACTION_BACK, "Cancel")
 				else:
 					_add_hint(hints, InputManager.ACTION_CONFIRM, "Move")
 				_add_hint(hints, InputManager.ACTION_SELL, "Sell")
-		if not staff_rail.is_controller_holding():
+		if not technique_rail.is_controller_holding():
 			hints.append("[b][color=#ffd166]%s/%s[/color][/b] Area" % [
 				InputManager.get_button_name(InputManager.ACTION_PAGE_PREV),
 				InputManager.get_button_name(InputManager.ACTION_PAGE_NEXT),

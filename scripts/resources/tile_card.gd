@@ -91,7 +91,7 @@ enum QueryScope {
 ## Each Garnish stack adds this much output scale (untuned): 1 stack x1.75, 2 stacks x2.5.
 ## Stacks add, they do not multiply. Use garnish_scale_for(). Garnish never scales Gold.
 const GARNISH_SCALE_PER_STACK := 0.75
-## Staff can raise the cap. Read StaffManager.max_garnish_stacks_for() for a seated card.
+## Technique can raise the cap. Read TechniqueManager.max_garnish_stacks_for() for a seated card.
 const MAX_GARNISH_STACKS := 2
 ## Shared chip fill. White numbers stay readable on this purple.
 const CHIP_PANEL_COLOR := Color(0.22, 0.16, 0.28)
@@ -508,7 +508,7 @@ func play_on(cell: BoardCell, animate: bool = true) -> void:
 			completed.append(meal_cell)
 	var merged := overplay == Overplay.MERGE
 	RunLedger.record_card_played(self, cell, merged)
-	StaffManager.after_card_played(cell, merged, completed)
+	TechniqueManager.after_card_played(cell, merged, completed)
 
 
 ## Meal spots on cell's Station whose Meal still misses part of its recipe.
@@ -546,7 +546,7 @@ func get_star_bonus(tile: BoardCell = null) -> Dictionary:
 
 ## Output scale from Garnish stacks. Each stack adds GARNISH_SCALE_PER_STACK (x1.75, x2.5, ...).
 static func garnish_scale_for(stacks: int) -> float:
-	return 1.0 + StaffManager.garnish_scale_per_stack(GARNISH_SCALE_PER_STACK) * float(maxi(stacks, 0))
+	return 1.0 + TechniqueManager.garnish_scale_per_stack(GARNISH_SCALE_PER_STACK) * float(maxi(stacks, 0))
 
 
 ## Flat Flavour this placed card gained for the run (RUN_FLAVOUR_KEY).
@@ -606,7 +606,7 @@ func activate_tile_card(tile: BoardCell, activation_scale: float = 1.0) -> void:
 	_play_trigger_sound()
 	GameManager.chef.after_card_triggered(tile, self)
 	CondimentManager.after_card_activated(tile, self)
-	StaffManager.after_card_activated(tile, self)
+	TechniqueManager.after_card_activated(tile, self)
 	StationManager.after_card_triggered(tile, self)
 	if tile.map != null:
 		MealRules.after_station_card_triggered(tile, self)
@@ -786,9 +786,9 @@ func _try_garnish_tile_card(source_tile: BoardCell, target: TileCard) -> int:
 	if not target.add_garnish():
 		return 0
 	var landed := 1
-	# Staff can make a Kitchenware Garnish land more than once.
+	# Technique can make a Kitchenware Garnish land more than once.
 	if type == TileCardType.KITCHENWARE:
-		for _i in StaffManager.extra_garnish_applications(source_tile, self, target):
+		for _i in TechniqueManager.extra_garnish_applications(source_tile, self, target):
 			if target.add_garnish():
 				landed += 1
 		target.hour_times_prepared += landed
@@ -898,14 +898,14 @@ func _pay_effect_amount(tile: BoardCell, fail_if_empty: bool = false) -> bool:
 
 ## Adds one Garnish stack. Returns false when already at the stack cap.
 func add_garnish() -> bool:
-	if garnish_stacks >= StaffManager.max_garnish_stacks_for(self):
+	if garnish_stacks >= TechniqueManager.max_garnish_stacks_for(self):
 		return false
 
 	if garnish_stacks <= 0:
-		garnish_hours_left = 1 + StaffManager.extra_garnish_hours(self)
+		garnish_hours_left = 1 + TechniqueManager.extra_garnish_hours(self)
 	garnish_stacks += 1
 	EventBus.tile_card_garnished.emit(self)
-	StaffManager.after_card_garnished(self)
+	TechniqueManager.after_card_garnished(self)
 	return true
 
 

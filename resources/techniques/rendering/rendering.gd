@@ -1,10 +1,10 @@
-extends StaffCard
+extends TechniqueCard
 
 ## When a card is destroyed (on the board or by the removal service), its Flavour (base plus any run
 ## growth) goes to a random Ingredient or Kitchenware on the board for the run (add_run_flavour).
 
 
-func on_card_destroyed(ctx: StaffContext, _tile: BoardCell, card: TileCard) -> void:
+func on_card_destroyed(ctx: TechniqueContext, _tile: BoardCell, card: TileCard) -> void:
 	if ctx.map == null:
 		return
 	var amount := _flavour_of(card)

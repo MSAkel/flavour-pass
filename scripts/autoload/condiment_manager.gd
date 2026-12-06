@@ -198,7 +198,7 @@ func headless_use_slot(index: int, cell: BoardCell = null, cell_b: BoardCell = n
 		_take_slot(index)
 		_apply_instant(condiment)
 	if not is_bin_it(condiment):
-		StaffManager.after_condiment_used(condiment)
+		TechniqueManager.after_condiment_used(condiment)
 	EventBus.condiment_belt_changed.emit()
 	EventBus.condiment_fuses_changed.emit()
 	return true
@@ -439,7 +439,7 @@ func _consume_instant(index: int) -> void:
 		return
 	_take_slot(index)
 	_apply_instant(condiment)
-	StaffManager.after_condiment_used(condiment)
+	TechniqueManager.after_condiment_used(condiment)
 	EventBus.condiment_belt_changed.emit()
 	_consuming = false
 	RunSaveManager.request_autosave()
@@ -459,7 +459,7 @@ func _consume_targeted(index: int, condiment: Condiment, cell: BoardCell) -> voi
 	_take_slot(index)
 	_apply_board_effect(condiment, cell)
 	if not is_bin_it(condiment):
-		StaffManager.after_condiment_used(condiment)
+		TechniqueManager.after_condiment_used(condiment)
 	if cell.card_icon_ui != null and condiment.effect_type in _fuse_effect_types():
 		cell.card_icon_ui.play_condiment_splash(condiment.liquid_color)
 	EventBus.condiment_belt_changed.emit()
@@ -481,7 +481,7 @@ func _consume_two_tile(index: int, condiment: Condiment, cell_a: BoardCell, cell
 		return
 	_take_slot(index)
 	_apply_board_effect(condiment, cell_a, cell_b)
-	StaffManager.after_condiment_used(condiment)
+	TechniqueManager.after_condiment_used(condiment)
 	EventBus.condiment_belt_changed.emit()
 	EventBus.condiment_fuses_changed.emit()
 	_consuming = false

@@ -107,16 +107,16 @@ signal meal_slot_unlocked(segment_index: int)
 ## A typed station reached level 3 and waits on a perk pick.
 signal station_choice_requested(segment_index: int)
 
-## Staff column contents or order changed.
-signal staff_roster_changed
-## A staff member was seated in this slot.
-signal staff_added(slot: int)
-## A staff member moved from one slot to another. An occupied target means the two swapped.
-signal staff_moved(from_slot: int, to_slot: int)
-## The staff member in this slot applied its effect.
-signal staff_effect_triggered(slot: int)
-signal staff_drag_started(slot: int)
-signal staff_drag_ended
+## Technique column contents or order changed.
+signal technique_roster_changed
+## A technique member was seated in this slot.
+signal technique_added(slot: int)
+## A technique member moved from one slot to another. An occupied target means the two swapped.
+signal technique_moved(from_slot: int, to_slot: int)
+## The technique member in this slot applied its effect.
+signal technique_effect_triggered(slot: int)
+signal technique_drag_started(slot: int)
+signal technique_drag_ended
 
 ## Condiment belt contents changed.
 signal condiment_belt_changed

@@ -19,7 +19,7 @@ func play_bolt(from_cell: BoardCell, to_cell: BoardCell) -> void:
 	play_bolt_between(_cell_center_local(from_cell), _cell_center_local(to_cell))
 
 
-## Bolt between two map-local points. Staff slots sit off the grid and use this directly.
+## Bolt between two map-local points. Technique slots sit off the grid and use this directly.
 func play_bolt_between(from_pos: Vector2, to_pos: Vector2) -> void:
 	if _map == null or from_pos.is_equal_approx(to_pos):
 		return

@@ -1,9 +1,9 @@
-extends StaffCard
+extends TechniqueCard
 
 ## A steady Garnish source for Basting, Layering and Preserving.
 
 
-func on_station_started(ctx: StaffContext) -> void:
+func on_station_started(ctx: TechniqueContext) -> void:
 	var cards := ctx.station_cards()
 	if cards.is_empty():
 		return

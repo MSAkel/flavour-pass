@@ -2,7 +2,7 @@ class_name SellPrompt
 extends Button
 
 ## The Sell button that opens next to a clicked Technique or condiment. Pressing it sells that item.
-## StaffRail and CondimentBelt each hold one and decide what selling means. A press anywhere
+## TechniqueRail and CondimentBelt each hold one and decide what selling means. A press anywhere
 ## other than this button or the item it belongs to closes it. Look lives in sell_prompt.tscn.
 
 signal sell_requested(index: int)

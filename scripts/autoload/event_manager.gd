@@ -354,7 +354,7 @@ func is_cooking_reversed() -> bool:
 
 
 ## Shift Swap. Techniques stay in their moved seats until the Day ends.
-func is_staff_locked() -> bool:
+func is_technique_locked() -> bool:
 	return _shift_swapped
 
 
@@ -552,7 +552,7 @@ func _clear_fading_station_visuals() -> void:
 func _apply_shift_swap() -> void:
 	if _shift_swapped:
 		return
-	StaffManager.rotate_slots(1)
+	TechniqueManager.rotate_slots(1)
 	_shift_swapped = true
 
 
@@ -560,7 +560,7 @@ func _undo_shift_swap() -> void:
 	if not _shift_swapped:
 		return
 	_shift_swapped = false
-	StaffManager.rotate_slots(-1)
+	TechniqueManager.rotate_slots(-1)
 
 #endregion
 
@@ -1024,7 +1024,7 @@ func apply_run_state(state: Dictionary) -> void:
 	var review: Array = state.get("bad_review_coords", [])
 	if review.size() >= 2:
 		_pending_bad_review_coords = Vector2i(int(review[0]), int(review[1]))
-	# StaffManager restores its slots as saved, already moved.
+	# TechniqueManager restores its slots as saved, already moved.
 	_shift_swapped = bool(state.get("shift_swapped", false))
 	_run_serves = (state.get("run_serves", {}) as Dictionary).duplicate()
 	_tile_map = null

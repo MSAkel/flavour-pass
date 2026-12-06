@@ -1,7 +1,7 @@
 shader_type canvas_item;
 
 // Crops the painted interior of a cell background into a rounded square with a dark rim.
-// Lets the staff token keep its cell art on the square board. Expects a square TextureRect in scale mode.
+// Lets the technique token keep its cell art on the square board. Expects a square TextureRect in scale mode.
 
 // Half size of the square cut from the texture, in texture UV. Fits inside the 221x253 cell rim.
 uniform vec2 crop_half = vec2(0.31, 0.27);

@@ -37,7 +37,7 @@ godot --headless --path . res://scenes/debug/playtest_runner.tscn -- [flags]
 - `--bot=<name>` who plays: `human` (default, the careful bot) or a player still learning the game:
   `novice` (skill 0.25), `casual` (0.55) or `slip` (0.85), from `novice_policy.gd`. Same what-if eyes as
   `human`, but it misjudges values (noise), does not use merging, replacing, rerolls, the condiment belt
-  or staff moves until a random discovery day, and slips now and then (grabs a card, plays one without
+  or technique moves until a random discovery day, and slips now and then (grabs a card, plays one without
   comparing the hand on one of its 3 best-looking spots and never by selling it, walks out of the
   merchant, picks a station perk blind). Skill grows by `--learning` per Day. `--skill=0..1` and `--learning=<per Day>` override the profile. Seeded, so a seed replays the
   same. `details.bot_profile` has the discovery days and the slips taken. All numbers are untuned.
@@ -48,7 +48,7 @@ godot --headless --path . res://scenes/debug/playtest_runner.tscn -- [flags]
 - `--events=<name,name,name>` replaces the Day 3, 6 and 9 events, by `EventManager.Type` name
   (`--events=reverse_service,shift_swap,full_service`). A test hook: legality per Day isn't checked.
   Each Day records `event` and `event_text` (the event's text with today's picks).
-- `--staff=<id,id,...>` seats those Techniques (ids in `resources/techniques/`) from the left at the
+- `--technique=<id,id,...>` seats those Techniques (ids in `resources/techniques/`) from the left at the
   start of every run, up to 4. A test hook: the bot may still sell or replace them.
 - `--no-condiments`, `--no-overplay`, `--check-sim`, `--verbose`
 - `--out=<path>` report path (default `user://playtest_report.json`)
@@ -85,7 +85,7 @@ only after their discovery Day. Every plan counts on the same draws, so a new Me
 Meal on the board still short of its recipe, and the novice-family bots credit plans only in proportion to
 their skill.
 `details.play_log` lists every play as `day:hour:card@station row` (`+` = merge) and each Day records the
-Techniques seated at its end (`staff`). All of these numbers are untuned.
+Techniques seated at its end (`technique`). All of these numbers are untuned.
 `details.replace_detail` lists every replacement (day, Hour, old and new card with kinds, stars lost) and
 `details.offers` every card offer as `round:id|id|id>chosen`.
 
@@ -176,11 +176,11 @@ and played pile. Design: the project doc `claude/deck-and-draw-design.md`. All n
   `Board.cooking_segment` makes every other Station's cards inactive: they don't fire, can't be
   retriggered and don't score, and their Meals aren't served. Ending the Day early leaves the later
   Stations uncooked. Reverse Service (an event) cooks bottom to top.
-- Techniques sit in a row at the top center (`StaffRail`), in seat order, not tied to Stations.
-  Station-bound Techniques act on the cooking Station: `StaffContext.station` is the Station cooking
+- Techniques sit in a row at the top center (`TechniqueRail`), in seat order, not tied to Stations.
+  Station-bound Techniques act on the cooking Station: `TechniqueContext.station` is the Station cooking
   this Hour, and `ctx.slot` is only the seat (credit, rolls, its own pulse). Their payout text floats
   at the cooking Station's badge. Day-start and Day-end hooks see the Station cooking at that moment.
-- Turn phases (`StaffManager`, design: the "Global Techniques Rework" doc): (1) before the cards
+- Turn phases (`TechniqueManager`, design: the "Global Techniques Rework" doc): (1) before the cards
   (`on_station_started`), Garnish givers only; (2) during the cards, retriggers right after the card
   they repeat, per-card payouts (`on_card_activated`, `on_meal_served`) and growth ticks; (3) after the
   cards (`on_station_finished`), strictly left to right and one seat at a time, every +Mult and xMult
@@ -194,7 +194,7 @@ and played pile. Design: the project doc `claude/deck-and-draw-design.md`. All n
   with the Meals whose recipe it completed), `on_meal_failed`, `on_turn_ended`, `output_scale_for`
   (House Special, joins `StationManager.output_scale_for`), `garnish_scale_per_stack` (Gilded),
   `extra_retrigger_targets` (Double Time: Chef's Knife, Skillet and Deep Fryer target one more
-  following Ingredient) and `leftmost_mult_factor` (Head of Line, applied in `StaffContext.add_mult`).
+  following Ingredient) and `leftmost_mult_factor` (Head of Line, applied in `TechniqueContext.add_mult`).
   `RunLedger` keeps serves per Meal this run and today and the most-served Meal (`top_meal_id`).
   Run-long Flavour on a placed card is `perk_growth[TileCard.RUN_FLAVOUR_KEY]` (Well-Seasoned Pan,
   Rendering), added through `StationManager.flat_flavour_bonus_for`.
@@ -222,7 +222,7 @@ and played pile. Design: the project doc `claude/deck-and-draw-design.md`. All n
 - Day-end Gold (`EconomyManager.apply_round_speed_rewards`): `ROUND_COMPLETION_GOLD` (3), plus
   `GOLD_PER_UNUSED_TURN` (3) per Hour left, plus `GOLD_PER_UNIQUE_MEAL_SET` (1) for every
   `UNIQUE_MEALS_PER_GOLD` (2) different Meals on the board, rounded down. The Day Complete screen shows each part. Untuned.
-- Techniques cost 4/6/8 by rarity (`StaffCard.BASE_PRICE_BY_RARITY`); a Technique's `price_override`
+- Techniques cost 4/6/8 by rarity (`TechniqueCard.BASE_PRICE_BY_RARITY`); a Technique's `price_override`
   above 0 replaces that (Leftovers, a Common at 2).
 - Discard (move to the discard pile) and destroy (remove completely) are different words: Bin It
   (see Stations) destroys the board card only, the Merchant removal service
@@ -439,7 +439,7 @@ Numbers untuned unless the doc says the user set them.
 
 - Blackout (6, 9): each Turn, 2 cards on the Station that cooks that Turn are disabled.
 - Fading Station (3, 6, 9): one Station, named at Day start, has its Ingredient output halved all Day.
-- Shift Swap (6, 9): Techniques move one seat down at Day start (`StaffManager.rotate_slots`) and back
+- Shift Swap (6, 9): Techniques move one seat down at Day start (`TechniqueManager.rotate_slots`) and back
   at Day end; they can't be moved that Day.
 - Wages Due (3, 6): lose 4 Gold at the start of every Turn (`EconomyManager.lose`, not spending).
 - Sealed Plates (3, 6, 9): each Station's second Meal slot is sealed (a regular spot where difficulty

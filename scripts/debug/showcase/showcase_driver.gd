@@ -26,7 +26,7 @@ const BOARD := [
 	["olive", "apple", "chef_knife", "", "blender", "lemon"],
 ]
 const MEALS := ["grilled_steak", "lobster_roll", "creme_brulee", ""]
-const STAFF := ["", "brine", "", ""]
+const TECHNIQUE := ["", "brine", "", ""]
 const HAND := ["avocado", "lemon", "tomato"]
 const OFFER := ["soda", "wine", "hot_dog"]
 ## Where the board's avocado and wine go in the last station.
@@ -87,9 +87,9 @@ func _stage() -> void:
 				GameManager.get_tile_card_by_id(BOARD[segment][i]).play_on(spots["regular"][i], false)
 		if MEALS[segment] != "":
 			GameManager.get_tile_card_by_id(MEALS[segment]).play_on(spots["meal"], false)
-	for slot in STAFF.size():
-		if STAFF[slot] != "":
-			StaffManager.add_staff_to_slot(StaffCatalog.get_by_id(STAFF[slot]), slot)
+	for slot in TECHNIQUE.size():
+		if TECHNIQUE[slot] != "":
+			TechniqueManager.add_technique_to_slot(TechniqueCatalog.get_by_id(TECHNIQUE[slot]), slot)
 	var hand: Hand = _main.get_node("MainUI/CardsHand/Hand")
 	for card_ui in hand._get_hand_cards():
 		card_ui.queue_free()

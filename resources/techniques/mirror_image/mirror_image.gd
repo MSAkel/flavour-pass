@@ -1,10 +1,10 @@
-extends StaffCard
+extends TechniqueCard
 
 ## The first card played this Turn onto the cooking Station triggers one extra time, the first time it
 ## fires. The extra trigger is a full trigger (a retrigger is a trigger).
 
 
-func on_card_activated(ctx: StaffContext, tile: BoardCell, card: TileCard) -> void:
+func on_card_activated(ctx: TechniqueContext, tile: BoardCell, card: TileCard) -> void:
 	if ctx.hour_state.get("done", false) or not ctx.is_on_station(tile):
 		return
 	var first := _first_play_cell(ctx)
@@ -15,7 +15,7 @@ func on_card_activated(ctx: StaffContext, tile: BoardCell, card: TileCard) -> vo
 	ctx.queue_triggers(again)
 
 
-func _first_play_cell(ctx: StaffContext) -> BoardCell:
+func _first_play_cell(ctx: TechniqueContext) -> BoardCell:
 	for play: Dictionary in ctx.plays_this_turn():
 		if int(play.get("segment", -1)) == ctx.station:
 			return ctx.cell_of_play(play)

@@ -1,14 +1,14 @@
-extends StaffCard
+extends TechniqueCard
 
 ## Grows for the rest of the run with every Condiment used, wherever it lands.
 const MULT_PER_CONDIMENT := 0.5
 
 
-func on_station_finished(ctx: StaffContext) -> void:
+func on_station_finished(ctx: TechniqueContext) -> void:
 	ctx.add_mult(run_total("mult"))
 
 
-func on_condiment_used(ctx: StaffContext, _condiment: Condiment) -> void:
+func on_condiment_used(ctx: TechniqueContext, _condiment: Condiment) -> void:
 	ctx.grow("mult", MULT_PER_CONDIMENT)
 
 

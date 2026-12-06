@@ -1,10 +1,10 @@
-extends StaffCard
+extends TechniqueCard
 
 ## Pitmaster partner that grows through the Day.
 const MULT_PER_HOUR := 1.0
 
 
-func on_meal_served(ctx: StaffContext, tile: BoardCell, meal: TileCard) -> void:
+func on_meal_served(ctx: TechniqueContext, tile: BoardCell, meal: TileCard) -> void:
 	if not ctx.is_on_station(tile) or not (meal is MealCard):
 		return
 	var dish := meal as MealCard

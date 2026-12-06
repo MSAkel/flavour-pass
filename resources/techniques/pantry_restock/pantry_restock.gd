@@ -1,10 +1,10 @@
-extends StaffCard
+extends TechniqueCard
 
 ## Stocks the belt when a new Day begins. Stops early when the belt is full.
 const CONDIMENT_COUNT := 2
 
 
-func on_day_started(ctx: StaffContext) -> void:
+func on_day_started(ctx: TechniqueContext) -> void:
 	var drawn := CondimentCatalog.draw_unique(
 		CONDIMENT_COUNT, ctx.rng("pantry"), CondimentCatalog.PACK_ID
 	)

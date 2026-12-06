@@ -89,7 +89,7 @@ func show_tile_card(card: TileCard) -> void:
 	_add_stats(_pick_stat_items(CollectionStats.GROUP_CARD, card.id))
 
 
-func show_technique(technique: StaffCard) -> void:
+func show_technique(technique: TechniqueCard) -> void:
 	_reset(technique.icon, technique.name, "")
 	_add_tag(rarity_label(technique.rarity), CollectionDetailTag.Look.KIND)
 	_add_tag("%d Gold" % technique.get_base_price(), CollectionDetailTag.Look.PLACE)

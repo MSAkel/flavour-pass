@@ -69,7 +69,7 @@ func set_cell(h: BoardCell, spot_rect: Rect2 = Rect2()) -> void:
 	call_deferred("_fit_and_position")
 
 
-## Inspection for Staff cards.
+## Inspection for Technique cards.
 func show_card(card: Card, anchor_rect: Rect2) -> void:
 	if card == null:
 		return
@@ -108,7 +108,7 @@ func _refresh_spot_card() -> void:
 		var card := cell.active_tile_card
 		card_icon.setup(card)
 		card_name_label.text = card.name
-		# Spot cards have no rarity. Only staff show the badge.
+		# Spot cards have no rarity. Only technique show the badge.
 		_hide_rarity_badge()
 		_set_subtitle(card.get_inspect_subtitle())
 		_set_chip_line(card)

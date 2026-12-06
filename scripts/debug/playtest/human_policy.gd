@@ -1,8 +1,8 @@
 extends "res://scripts/debug/playtest/playtest_policy.gd"
 
 ## Plays like a careful player who previews each option before committing.
-## Every play, pick, buy, staff move and drink is tried as a what-if Hour with the real resolver
-## (PlaytestSim). Card text, staff, station perks and the chef speciality all count because the game
+## Every play, pick, buy, technique move and drink is tried as a what-if Hour with the real resolver
+## (PlaytestSim). Card text, technique, station perks and the chef speciality all count because the game
 ## runs them, so there is no card table to keep in sync with balance changes.
 ##
 ## Values are in run-score units: the change in one Hour's score times the Hours left in the run.
@@ -249,7 +249,7 @@ func _baseline_for(segment: int) -> Dictionary:
 
 
 ## Value of a change over the rest of the run. segments are the Stations it can touch (a placement:
-## its own Station); empty means every Station (staff, swaps). Each is resolved as its own Hour and
+## its own Station); empty means every Station (technique, swaps). Each is resolved as its own Hour and
 ## counted once for every time that Station still cooks.
 func _evaluate(change: Callable, segments: Array[int] = []) -> float:
 	var targets := segments if not segments.is_empty() else _all_segments()
@@ -857,36 +857,36 @@ func choose_station_perk(segment_index: int) -> int:
 
 #endregion
 
-#region Staff
+#region Technique
 
 func on_day_started() -> void:
 	await _refresh_baseline()
-	# Staff act for the station in their slot. Try each seated staff member in every other slot.
+	# Technique act for the station in their slot. Try each seated technique member in every other slot.
 	var best_move := Vector2i(-1, -1)
 	var best_value := 0.0
-	for from_slot in StaffManager.SLOT_COUNT:
-		if StaffManager.get_staff(from_slot) == null:
+	for from_slot in TechniqueManager.SLOT_COUNT:
+		if TechniqueManager.get_technique(from_slot) == null:
 			continue
-		for to_slot in StaffManager.SLOT_COUNT:
+		for to_slot in TechniqueManager.SLOT_COUNT:
 			if to_slot == from_slot:
 				continue
-			if to_slot < from_slot and StaffManager.get_staff(to_slot) != null:
+			if to_slot < from_slot and TechniqueManager.get_technique(to_slot) != null:
 				continue
-			var value := await _evaluate(func() -> void: StaffManager.move_staff(from_slot, to_slot))
+			var value := await _evaluate(func() -> void: TechniqueManager.move_technique(from_slot, to_slot))
 			if value > best_value:
 				best_value = value
 				best_move = Vector2i(from_slot, to_slot)
 	if best_move.x >= 0 and best_value > _market * 0.05:
-		runner.move_staff(best_move.x, best_move.y)
+		runner.move_technique(best_move.x, best_move.y)
 
 
-func _staff_value(staff: StaffCard, slot: int) -> float:
-	var seat := func() -> void: StaffManager.add_staff_to_slot(staff, slot)
+func _technique_value(technique: TechniqueCard, slot: int) -> float:
+	var seat := func() -> void: TechniqueManager.add_technique_to_slot(technique, slot)
 	return await _evaluate(seat) + _day_hook_value(seat)
 
 
-func _seated_staff_value(slot: int) -> float:
-	var remove := func() -> void: StaffManager.slots[slot] = null
+func _seated_technique_value(slot: int) -> float:
+	var remove := func() -> void: TechniqueManager.slots[slot] = null
 	var hour_value := -await _evaluate(remove)
 	return hour_value - _day_hook_value(remove)
 
@@ -911,8 +911,8 @@ func _measure_day_hooks(change: Callable) -> Dictionary:
 	change.call()
 	var gold_before := EconomyManager.amount
 	var empty_before := CondimentManager.empty_slot_count()
-	StaffManager.on_day_ended()
-	StaffManager.on_day_started()
+	TechniqueManager.on_day_ended()
+	TechniqueManager.on_day_started()
 	var result := {
 		"gold": EconomyManager.amount - gold_before,
 		"condiments": empty_before - CondimentManager.empty_slot_count(),
@@ -940,10 +940,10 @@ func shop(visit: RefCounted) -> void:
 			match str(best["kind"]):
 				"card":
 					bought = visit.buy_card(int(best["index"]))
-				"staff":
+				"technique":
 					if int(best["sell_slot"]) >= 0:
-						runner.sell_staff(int(best["sell_slot"]))
-					bought = visit.buy_staff(int(best["index"]), int(best["slot"]))
+						runner.sell_technique(int(best["sell_slot"]))
+					bought = visit.buy_technique(int(best["index"]), int(best["slot"]))
 					await _refresh_baseline()
 					card_values.clear()
 				"condiment":
@@ -1049,20 +1049,20 @@ func _best_shop_item(visit: RefCounted, reserve: int, card_values: Dictionary) -
 			best_ratio = ratio
 			best = {"kind": "card", "index": index}
 
-	for index in visit.staff.size():
-		var staff: StaffCard = visit.staff[index]
-		if staff == null:
+	for index in visit.technique.size():
+		var technique: TechniqueCard = visit.technique[index]
+		if technique == null:
 			continue
-		var choice := await _staff_purchase_choice(staff)
+		var choice := await _technique_purchase_choice(technique)
 		if choice.is_empty():
 			continue
-		var cost: int = visit.price_of(staff) - int(choice["refund"])
+		var cost: int = visit.price_of(technique) - int(choice["refund"])
 		if cost > spendable:
 			continue
 		var ratio := _buy_ratio(float(choice["value"]), cost)
 		if ratio > best_ratio:
 			best_ratio = ratio
-			best = {"kind": "staff", "index": index, "slot": choice["slot"], "sell_slot": choice["sell_slot"]}
+			best = {"kind": "technique", "index": index, "slot": choice["slot"], "sell_slot": choice["sell_slot"]}
 
 	if runner.use_condiments and CondimentManager.can_add():
 		for index in visit.condiments.size():
@@ -1099,10 +1099,10 @@ func _pack_value(visit: RefCounted, index: int) -> float:
 
 ## {"value", "slot"} for keeping this card from a pack. slot is the Technique seat, else -1.
 func _kept_card_choice(card: Card) -> Dictionary:
-	if card is StaffCard:
-		var choice := await _staff_purchase_choice(card as StaffCard)
+	if card is TechniqueCard:
+		var choice := await _technique_purchase_choice(card as TechniqueCard)
 		if choice.is_empty():
-			return {"value": 0.0, "slot": StaffManager.first_free_slot()}
+			return {"value": 0.0, "slot": TechniqueManager.first_free_slot()}
 		return {"value": float(choice["value"]), "slot": int(choice["slot"])}
 	var tile_card := card as TileCard
 	var placement := await _best_placement(tile_card)
@@ -1144,16 +1144,16 @@ func _buy_ratio(value: float, price: int) -> float:
 
 
 ## {"slot", "sell_slot", "refund", "value"} for the best seat, or empty when it does not help.
-func _staff_purchase_choice(staff: StaffCard) -> Dictionary:
+func _technique_purchase_choice(technique: TechniqueCard) -> Dictionary:
 	var best: Dictionary = {}
 	var best_value := 0.0
 	var free_slots: Array[int] = []
-	for slot in StaffManager.SLOT_COUNT:
-		if StaffManager.get_staff(slot) == null:
+	for slot in TechniqueManager.SLOT_COUNT:
+		if TechniqueManager.get_technique(slot) == null:
 			free_slots.append(slot)
 	if not free_slots.is_empty():
 		for slot: int in free_slots:
-			var value := await _staff_value(staff, slot)
+			var value := await _technique_value(technique, slot)
 			if value > best_value:
 				best_value = value
 				best = {"slot": slot, "sell_slot": -1, "refund": 0, "value": value}
@@ -1161,22 +1161,22 @@ func _staff_purchase_choice(staff: StaffCard) -> Dictionary:
 	# Full roster. Replace the weakest seat if the newcomer is worth more there.
 	var weakest_slot := -1
 	var weakest_value := INF
-	for slot in StaffManager.SLOT_COUNT:
-		var value := await _seated_staff_value(slot)
+	for slot in TechniqueManager.SLOT_COUNT:
+		var value := await _seated_technique_value(slot)
 		if value < weakest_value:
 			weakest_value = value
 			weakest_slot = slot
 	if weakest_slot < 0:
 		return best
 	# Measured against the current roster, so the seat's old value is already subtracted.
-	var replace := func() -> void: StaffManager.add_staff_to_slot(staff, weakest_slot)
+	var replace := func() -> void: TechniqueManager.add_technique_to_slot(technique, weakest_slot)
 	var gain := await _evaluate(replace) + _day_hook_value(replace)
 	if gain <= 0.0:
 		return best
 	return {
 		"slot": weakest_slot,
 		"sell_slot": weakest_slot,
-		"refund": StaffManager.get_staff(weakest_slot).get_sell_value(),
+		"refund": TechniqueManager.get_technique(weakest_slot).get_sell_value(),
 		"value": gain,
 	}
 

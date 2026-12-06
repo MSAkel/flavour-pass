@@ -26,7 +26,7 @@ var is_card_selected: bool:
 var _is_placing := false
 # Ghost of the picked card. It follows the cursor, or the focused cell on a controller.
 var _card_preview: CardIconUI
-# Holds the dragged ghost above the HUD (staff column included). Mirrors the map's transform,
+# Holds the dragged ghost above the HUD (technique column included). Mirrors the map's transform,
 # so the ghost keeps working in map-canvas coordinates.
 var _drag_ghost_root: Node2D
 # Faded copy snapped to the cell the dragged card would land on.

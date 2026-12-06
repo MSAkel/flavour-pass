@@ -1,10 +1,10 @@
-extends StaffCard
+extends TechniqueCard
 
 ## After the cards: x(1 + 0.2 for each card on the cooking Station holding a Garnish).
 const XMULT_PER_GARNISHED := 0.2
 
 
-func on_station_finished(ctx: StaffContext) -> void:
+func on_station_finished(ctx: TechniqueContext) -> void:
 	var garnished := 0
 	for card: TileCard in ctx.station_cards():
 		if card.is_garnished:

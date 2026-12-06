@@ -1,4 +1,4 @@
-extends StaffCard
+extends TechniqueCard
 
 ## x1.5 Mult after the cards when this Turn's plays are 3 cards whose primary kinds all differ
 ## (an Ingredient's first kind, Kitchenware, a Dish or a Beverage).
@@ -6,7 +6,7 @@ const PLAYS_NEEDED := 3
 const XMULT := 1.5
 
 
-func on_station_finished(ctx: StaffContext) -> void:
+func on_station_finished(ctx: TechniqueContext) -> void:
 	var plays := ctx.plays_this_turn()
 	if plays.size() != PLAYS_NEEDED:
 		return

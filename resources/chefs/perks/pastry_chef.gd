@@ -17,7 +17,7 @@ func on_meal_served(_state: Dictionary, tile: BoardCell, meal: MealCard) -> void
 		var card := cell.active_tile_card
 		if card == null or not card.has_ingredient_tag(target_tag):
 			continue
-		if card.garnish_stacks >= StaffManager.max_garnish_stacks_for(card):
+		if card.garnish_stacks >= TechniqueManager.max_garnish_stacks_for(card):
 			continue
 		candidates.append(cell)
 	if candidates.is_empty():

@@ -6,7 +6,7 @@ extends Control
 ## and the art never distorts.
 ## Presentation only. Input, hover, and shop behavior live in CardUI.
 
-# Name text carries rarity for staff, since the banner fill shows the card type. Spot cards have none.
+# Name text carries rarity for technique, since the banner fill shows the card type. Spot cards have none.
 const RARITY_NAME_COLORS := {
 	Card.Rarity.COMMON: Color(1, 1, 1, 1),
 	Card.Rarity.UNCOMMON: Color(0.62, 0.84, 1, 1),

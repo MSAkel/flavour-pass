@@ -129,11 +129,11 @@ static func _static_init() -> void:
 	_add(&"merchant_leave", CATEGORY_MERCHANT, "Next Day",
 		"Leave to start the next Day.",
 		Context.MERCHANT, [&"merchant_leave"], PRIORITY_PANEL)
-	_add(&"staff", CATEGORY_MERCHANT, GameTerms.TECHNIQUES,
+	_add(&"technique", CATEGORY_MERCHANT, GameTerms.TECHNIQUES,
 		"**%s** sit beside a Station. Drag a %s to swap Stations. Click one to **sell** it." % [
 			GameTerms.TECHNIQUES, GameTerms.TECHNIQUE,
 		],
-		Context.HOUR, [&"staff_slot"], PRIORITY_NORMAL)
+		Context.HOUR, [&"technique_slot"], PRIORITY_NORMAL)
 	_add(&"condiments", CATEGORY_MERCHANT, "Using %s" % GameTerms.CONDIMENTS,
 		"**Drag** a Condiment out to use it. Some need a target. Click one to **sell** it.",
 		Context.HOUR, [&"condiment_belt"], PRIORITY_NORMAL)

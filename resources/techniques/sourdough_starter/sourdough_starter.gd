@@ -1,14 +1,14 @@
-extends StaffCard
+extends TechniqueCard
 
 ## Grows with Meal variety, not Meal count (station levels already count Meals).
 const MULT_PER_NEW_MEAL := 1.0
 
 
-func on_station_finished(ctx: StaffContext) -> void:
+func on_station_finished(ctx: TechniqueContext) -> void:
 	ctx.add_mult(run_total("mult"))
 
 
-func on_meal_served(ctx: StaffContext, tile: BoardCell, meal: TileCard) -> void:
+func on_meal_served(ctx: TechniqueContext, tile: BoardCell, meal: TileCard) -> void:
 	# A copy pays the total out but keeps no list of its own.
 	if not ctx.is_on_station(tile):
 		return

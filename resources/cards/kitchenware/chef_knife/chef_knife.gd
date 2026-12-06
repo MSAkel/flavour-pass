@@ -29,5 +29,5 @@ func get_planned_preparations(tile: BoardCell) -> int:
 
 func _effect_preview_cards(tile: BoardCell) -> Array[TileCard]:
 	# Double Time adds following Ingredients.
-	var count := 1 + StaffManager.extra_retrigger_targets()
+	var count := 1 + TechniqueManager.extra_retrigger_targets()
 	return _get_next_tile_cards_in_trigger_order(tile, count, TileCard.PRODUCER_TYPE_FILTER)

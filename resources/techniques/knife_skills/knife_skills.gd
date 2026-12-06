@@ -1,9 +1,9 @@
-extends StaffCard
+extends TechniqueCard
 
 ## Counts every Kitchenware trigger, repeats and retriggers included.
 const MULT_PER_TRIGGER := 2.0
 
 
-func on_card_activated(ctx: StaffContext, tile: BoardCell, card: TileCard) -> void:
+func on_card_activated(ctx: TechniqueContext, tile: BoardCell, card: TileCard) -> void:
 	if ctx.is_on_station(tile) and card.type == TileCard.TileCardType.KITCHENWARE:
 		ctx.add_mult(MULT_PER_TRIGGER)

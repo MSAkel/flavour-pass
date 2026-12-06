@@ -253,7 +253,7 @@ func _complete_current_round(skipped_turns: int = get_skipped_turns()) -> void:
 	# No hand between Days: nothing may be played at the summary or the Merchant.
 	DeckManager.end_day()
 	EconomyManager.apply_round_speed_rewards(skipped_turns)
-	StaffManager.on_day_ended()
+	TechniqueManager.on_day_ended()
 	StationManager.on_day_ended()
 	EventManager.on_day_ended()
 	if EventManager.is_completing_final_event_round():
@@ -416,7 +416,7 @@ func reset_for_new_run() -> void:
 		bind_chef()
 	CondimentManager.reset_for_new_run()
 	DeckManager.reset_for_new_run()
-	StaffManager.reset_for_new_run()
+	TechniqueManager.reset_for_new_run()
 	StationManager.reset_for_new_run()
 	RunLedger.reset_for_new_run()
 	CollectionStats.reset_for_new_run()

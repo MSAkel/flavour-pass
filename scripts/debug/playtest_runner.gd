@@ -49,8 +49,8 @@ const PROBE_SKIPPED_EVENTS: Array[int] = [
 ]
 ## --events=<name,name,name>: the Day 3, 6 and 9 events, by EventManager.Type name.
 var _forced_events: Array[int] = []
-## --staff: Technique ids seated in seat order at the start of every run (a test hook).
-var _forced_staff: Array[String] = []
+## --technique: Technique ids seated in seat order at the start of every run (a test hook).
+var _forced_technique: Array[String] = []
 ## Safety stops for a run or Hour that never finishes.
 const MAX_HOURS_PER_RUN := 120
 const MAX_ACTIONS_PER_HOUR := 30
@@ -63,7 +63,7 @@ class MerchantVisit:
 	extends RefCounted
 
 	var cards: Array[TileCard] = []
-	var staff: Array[StaffCard] = []
+	var technique: Array[TechniqueCard] = []
 	var condiments: Array[Condiment] = []
 	## MerchantPacks.Kind per shelf slot, -1 once bought.
 	var packs: Array[int] = []
@@ -86,10 +86,10 @@ class MerchantVisit:
 	func _roll_stock() -> void:
 		# One shelf of weighted slots, split the way the policies read it.
 		cards.clear()
-		staff.clear()
-		for item in Merchant.draw_shelf_stock(_reroll_count, [] as Array[String], StaffManager.owned_ids()):
-			if item is StaffCard:
-				staff.append(item as StaffCard)
+		technique.clear()
+		for item in Merchant.draw_shelf_stock(_reroll_count, [] as Array[String], TechniqueManager.owned_ids()):
+			if item is TechniqueCard:
+				technique.append(item as TechniqueCard)
 			elif item is TileCard:
 				cards.append(item as TileCard)
 		condiments = Merchant.draw_condiment_stock(_reroll_count)
@@ -138,15 +138,15 @@ class MerchantVisit:
 		return contents
 
 	## Keeps one card of an opened pack. The pack's gold was paid in open_pack.
-	func keep_from_pack(card: Card, staff_slot: int) -> void:
+	func keep_from_pack(card: Card, technique_slot: int) -> void:
 		if card is TileCard:
 			_runner.note_buy("", card.id, 0)
 			DeckManager.gain_card(card as TileCard, DeckManager.Source.PACK)
-		elif card is StaffCard:
-			var seated := StaffManager.add_staff(card as StaffCard)
-			if staff_slot >= 0 and seated >= 0 and staff_slot != seated:
-				StaffManager.move_staff(seated, staff_slot)
-			_runner.note_buy("staff:", card.id, 0)
+		elif card is TechniqueCard:
+			var seated := TechniqueManager.add_technique(card as TechniqueCard)
+			if technique_slot >= 0 and seated >= 0 and technique_slot != seated:
+				TechniqueManager.move_technique(seated, technique_slot)
+			_runner.note_buy("technique:", card.id, 0)
 
 	func buy_card(index: int) -> bool:
 		var card := cards[index]
@@ -167,20 +167,20 @@ class MerchantVisit:
 		_runner.note_removal(card.id, price)
 		return true
 
-	## Seats the new staff member in the first free slot, as the shop does, then moves it.
-	func buy_staff(index: int, slot: int) -> bool:
-		var member := staff[index]
+	## Seats the new technique member in the first free slot, as the shop does, then moves it.
+	func buy_technique(index: int, slot: int) -> bool:
+		var member := technique[index]
 		if member == null or not member.get_purchase_block_reason().is_empty():
 			return false
 		var price := price_of(member)
 		if not EconomyManager.can_afford(price):
 			return false
 		EconomyManager.remove(price)
-		staff[index] = null
-		var seated := StaffManager.add_staff(member)
+		technique[index] = null
+		var seated := TechniqueManager.add_technique(member)
 		if slot >= 0 and slot != seated:
-			StaffManager.move_staff(seated, slot)
-		_runner.note_buy("staff:", member.id, price)
+			TechniqueManager.move_technique(seated, slot)
+		_runner.note_buy("technique:", member.id, price)
 		return true
 
 	func buy_condiment(index: int) -> bool:
@@ -310,10 +310,10 @@ func _ready() -> void:
 	get_tree().quit(1 if _failed > 0 else 0)
 
 
-## --staff: seats the listed Techniques from the left, up to the seat count (a test hook).
-func _seat_forced_staff() -> void:
-	for index in mini(_forced_staff.size(), StaffManager.SLOT_COUNT):
-		StaffManager.add_staff_to_slot(StaffCatalog.get_by_id(_forced_staff[index]), index)
+## --technique: seats the listed Techniques from the left, up to the seat count (a test hook).
+func _seat_forced_technique() -> void:
+	for index in mini(_forced_technique.size(), TechniqueManager.SLOT_COUNT):
+		TechniqueManager.add_technique_to_slot(TechniqueCatalog.get_by_id(_forced_technique[index]), index)
 
 
 ## --events: replaces the Day 3, 6 and 9 events, in order (a test hook; legality is not checked).
@@ -383,14 +383,14 @@ func _parse_args() -> void:
 					_forced_events.append(int(EventManager.Type[key]))
 				else:
 					push_error("PlaytestRunner: unknown event %s (%s)" % [entry, ", ".join(EventManager.Type.keys())])
-		elif arg.begins_with("--staff="):
-			_forced_staff.clear()
+		elif arg.begins_with("--technique="):
+			_forced_technique.clear()
 			for entry: String in value.split(",", false):
-				var staff_id := entry.strip_edges().to_lower()
-				if StaffCatalog.get_by_id(staff_id) == null:
-					push_error("PlaytestRunner: unknown Technique %s" % staff_id)
+				var technique_id := entry.strip_edges().to_lower()
+				if TechniqueCatalog.get_by_id(technique_id) == null:
+					push_error("PlaytestRunner: unknown Technique %s" % technique_id)
 				else:
-					_forced_staff.append(staff_id)
+					_forced_technique.append(technique_id)
 		elif arg == "--verbose":
 			_verbose = true
 		elif arg == "--trace":
@@ -594,7 +594,7 @@ func _run_one(suite: String, chef_id: String, seed_text: String, repeat_index: i
 	details["won"] = _won
 	details["reached_round"] = ScoreProgression.RUN_LENGTH_ROUNDS if _won else GameManager.current_round
 	details["gold"] = EconomyManager.amount
-	details["staff"] = StaffManager.owned_ids()
+	details["technique"] = TechniqueManager.owned_ids()
 	details["difficulty"] = _difficulty
 	details["after_goal_days"] = _after_goal_days
 	details["power"] = power_mode
@@ -657,7 +657,7 @@ func _begin_run(chef_id: String, seed_text: String) -> void:
 		"perks": [],
 		# Meal id -> [times served, times Failed], real Hours only.
 		"meal_fires": {},
-		"staff_moves": 0,
+		"technique_moves": 0,
 		"days": [],
 		"invariants": [],
 	}
@@ -670,7 +670,7 @@ func _begin_run(chef_id: String, seed_text: String) -> void:
 		deck_ids.append(String(card.id))
 	_log["starting_deck"] = deck_ids
 	_log["kitchen"] = deck["stations"]
-	_seat_forced_staff()
+	_seat_forced_technique()
 
 
 func _clear_board() -> void:
@@ -930,10 +930,10 @@ func _close_day() -> void:
 	_day["stations"] = stations
 	# Techniques seated at the Day's end, by slot ("" for an empty slot).
 	var seated: Array[String] = []
-	for slot in StaffManager.SLOT_COUNT:
-		var staff: StaffCard = StaffManager.get_staff(slot)
-		seated.append(String(staff.id) if staff != null else "")
-	_day["staff"] = seated
+	for slot in TechniqueManager.SLOT_COUNT:
+		var technique: TechniqueCard = TechniqueManager.get_technique(slot)
+		seated.append(String(technique.id) if technique != null else "")
+	_day["technique"] = seated
 	_log["days"].append(_day)
 	if _verbose:
 		print("[playtest]   day %d %d/%d hours=%d leftover=%d gold=%d%s" % [
@@ -1081,18 +1081,18 @@ func drink_condiment(slot: int, cell: BoardCell = null, cell_b: BoardCell = null
 	return true
 
 
-func move_staff(from_slot: int, to_slot: int) -> bool:
-	if not StaffManager.move_staff(from_slot, to_slot):
+func move_technique(from_slot: int, to_slot: int) -> bool:
+	if not TechniqueManager.move_technique(from_slot, to_slot):
 		return false
-	_log["staff_moves"] = int(_log["staff_moves"]) + 1
+	_log["technique_moves"] = int(_log["technique_moves"]) + 1
 	return true
 
 
-func sell_staff(slot: int) -> bool:
-	var staff := StaffManager.get_staff(slot)
-	if staff == null or StaffManager.sell_staff(slot) < 0:
+func sell_technique(slot: int) -> bool:
+	var technique := TechniqueManager.get_technique(slot)
+	if technique == null or TechniqueManager.sell_technique(slot) < 0:
 		return false
-	_log["sells"].append("%d:staff:%s" % [GameManager.current_round, staff.id])
+	_log["sells"].append("%d:technique:%s" % [GameManager.current_round, technique.id])
 	return true
 
 

@@ -31,8 +31,8 @@ var _skip_presentation_steps := 0
 var _storm_resolved := 0
 var _storm_counts: Dictionary = {}
 var _storm_edges: Dictionary = {}
-# True while a fire queued by a staff member is resolving. Reaction staff read this to avoid loops.
-var _resolving_staff_trigger := false
+# True while a fire queued by a technique member is resolving. Reaction technique read this to avoid loops.
+var _resolving_technique_trigger := false
 
 
 func setup(tile_map: Board) -> void:
@@ -57,7 +57,7 @@ func _resolve_cooking_station() -> void:
 	aborted_retrigger_storm = false
 	AudioManager.reset_card_trigger_chops()
 
-	_resolving_staff_trigger = false
+	_resolving_technique_trigger = false
 	pending_trigger_queue.clear()
 	_clear_trigger_link_sessions()
 	_skip_presentation_steps = 0
@@ -79,25 +79,25 @@ func _resolve_cooking_station() -> void:
 			continue
 		if segment_index != active_segment:
 			active_segment = segment_index
-			await _start_station_staff(segment_index)
+			await _start_station_technique(segment_index)
 
 		if _should_bypass_primary_trigger_order_activation(tile):
 			if _mark_segment_resolved_if_natural_pass_done(tile):
-				await _finish_station_staff(segment_index)
+				await _finish_station_technique(segment_index)
 			continue
 
 		await _resolve_card_activation(tile)
 		await _wait_for_station_choices()
 		await _wait_between_tile_activations()
 		if _mark_segment_resolved_if_natural_pass_done(tile):
-			await _finish_station_staff(segment_index)
+			await _finish_station_technique(segment_index)
 
 	if not GameManager.skip_presentation:
 		await _present_hour_score()
 	map._apply_segment_turn_totals_to_game_manager()
-	StaffManager.turn_ended(map)
+	TechniqueManager.turn_ended(map)
 	_clear_hour_garnish()
-	StaffManager.end_hour()
+	TechniqueManager.end_hour()
 	await GameManager.finish_turn_processing()
 
 
@@ -108,8 +108,8 @@ func _wait_for_station_choices() -> void:
 
 
 ## Techniques act on the cooking Station before its first spot fires.
-func _start_station_staff(segment_index: int) -> void:
-	if not StaffManager.station_started(map, segment_index):
+func _start_station_technique(segment_index: int) -> void:
+	if not TechniqueManager.station_started(map, segment_index):
 		return
 	await _wait_for_activation_animation()
 	await _wait_between_tile_activations()
@@ -117,9 +117,9 @@ func _start_station_staff(segment_index: int) -> void:
 
 ## Techniques act on the cooking Station once its last spot and retriggers are done, one seat at a
 ## time from the left, so each +Mult and xMult lands in seat order.
-func _finish_station_staff(segment_index: int) -> void:
-	for slot in StaffManager.SLOT_COUNT:
-		if not StaffManager.station_finished_at(map, segment_index, slot):
+func _finish_station_technique(segment_index: int) -> void:
+	for slot in TechniqueManager.SLOT_COUNT:
+		if not TechniqueManager.station_finished_at(map, segment_index, slot):
 			continue
 		await _wait_for_activation_animation()
 		await _wait_between_tile_activations()
@@ -146,7 +146,7 @@ func _resolve_card_activation(tile: BoardCell) -> void:
 			entry["activation_scale"],
 			true,
 			source_cell,
-			int(entry.get("staff_slot", -1)),
+			int(entry.get("technique_slot", -1)),
 		)
 		_resolve_trigger_link_entry(entry)
 		if _note_storm_activation(source_cell, target_cell):
@@ -257,16 +257,16 @@ func _activate_tile_card_on_tile(
 	activation_scale: float = 1.0,
 	from_trigger: bool = false,
 	trigger_source_cell: BoardCell = null,
-	staff_slot: int = -1,
+	technique_slot: int = -1,
 ) -> void:
 	if not _would_activate_tile_card_on_tile(tile):
 		return
 
 	activation_scale *= EventManager.get_producer_output_multiplier(tile)
 
-	if from_trigger and staff_slot >= 0:
+	if from_trigger and technique_slot >= 0:
 		if not GameManager.skip_presentation:
-			map.play_staff_bolt(staff_slot, tile)
+			map.play_technique_bolt(technique_slot, tile)
 			tile.play_chained_tile_card_activation_animation()
 	elif from_trigger and trigger_source_cell != null:
 		if not GameManager.skip_presentation:
@@ -276,16 +276,16 @@ func _activate_tile_card_on_tile(
 		tile.play_tile_card_activation_animation()
 	await _wait_for_activation_animation()
 
-	_resolving_staff_trigger = staff_slot >= 0
+	_resolving_technique_trigger = technique_slot >= 0
 	tile.apply_tile_card_activation(activation_scale)
-	_resolving_staff_trigger = false
+	_resolving_technique_trigger = false
 	# A retrigger is a trigger; Station perks that count retriggers hear about it (Fry).
 	if from_trigger and tile.active_tile_card != null:
 		StationManager.on_card_retriggered(tile, tile.active_tile_card)
 
 
-func is_resolving_staff_trigger() -> bool:
-	return _resolving_staff_trigger
+func is_resolving_technique_trigger() -> bool:
+	return _resolving_technique_trigger
 
 
 func _should_bypass_primary_trigger_order_activation(tile: BoardCell) -> bool:
@@ -394,13 +394,13 @@ func destroy_placed_tile_card(card: TileCard) -> void:
 
 
 ## Queues extra card activations to resolve before the current tile flow continues.
-## staff_slot is set when a staff member, not a seated card, asked for the fire.
+## technique_slot is set when a technique member, not a seated card, asked for the fire.
 ## Returns how many activations were actually queued.
 func queue_tile_card_triggers(
 	cards: Array[TileCard],
 	activation_scales: Array[float] = [],
 	source_cell: BoardCell = null,
-	staff_slot: int = -1,
+	technique_slot: int = -1,
 ) -> int:
 	var queued := 0
 	for i in range(cards.size()):
@@ -418,7 +418,7 @@ func queue_tile_card_triggers(
 			"card": cards[i],
 			"activation_scale": card_scale,
 			"source_cell": source_cell,
-			"staff_slot": staff_slot,
+			"technique_slot": technique_slot,
 		}
 		pending_trigger_queue.append(entry)
 		queued += 1
@@ -427,9 +427,9 @@ func queue_tile_card_triggers(
 	return queued
 
 
-## Extra fires requested by the staff member in staff_slot. The bolt starts at that staff member's cell.
-func queue_staff_triggers(cards: Array[TileCard], staff_slot: int) -> int:
-	return queue_tile_card_triggers(cards, [], null, staff_slot)
+## Extra fires requested by the technique member in technique_slot. The bolt starts at that technique member's cell.
+func queue_technique_triggers(cards: Array[TileCard], technique_slot: int) -> int:
+	return queue_tile_card_triggers(cards, [], null, technique_slot)
 
 
 ## Runs callback after every trigger queued from source_cell resolves.

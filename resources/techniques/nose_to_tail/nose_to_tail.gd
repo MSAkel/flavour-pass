@@ -1,14 +1,14 @@
-extends StaffCard
+extends TechniqueCard
 
 ## A Destroy source for Deglaze and Zero Waste. Never breaks the station's setup.
 const MULT_PER_DESTROY := 2.0
 
 
-func on_station_finished(ctx: StaffContext) -> void:
+func on_station_finished(ctx: TechniqueContext) -> void:
 	ctx.add_mult(run_total("mult"))
 
 
-func on_day_ended(ctx: StaffContext) -> void:
+func on_day_ended(ctx: TechniqueContext) -> void:
 	# A copy pays the total out but destroys nothing.
 	if ctx.map == null:
 		return
@@ -21,7 +21,7 @@ func on_day_ended(ctx: StaffContext) -> void:
 
 
 ## The first Ingredient on the station that its setup does not need.
-func _target(ctx: StaffContext) -> TileCard:
+func _target(ctx: TechniqueContext) -> TileCard:
 	var station_type := StationManager.get_station_type(ctx.station)
 	var all_cards := ctx.station_cards()
 	for card: TileCard in ctx.station_cards(TileCard.TileCardType.INGREDIENT):

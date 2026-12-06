@@ -84,7 +84,7 @@ func _on_activate_tile_card(tile: BoardCell) -> void:
 	if not is_recipe_ready(tile):
 		failed_tile_card_text(tile)
 		EventBus.meal_fired.emit(self, false)
-		StaffManager.after_meal_failed(tile, self)
+		TechniqueManager.after_meal_failed(tile, self)
 		return
 	EventBus.meal_fired.emit(self, true)
 	# activate_tile_card already folded station perks into this fire's output scale.
@@ -158,11 +158,11 @@ func _serve(tile: BoardCell) -> void:
 		appetizer_bonus = MealRules.APPETIZER_MAIN_MULT * appetizer_bonus_scale(tile)
 	RunLedger.record_dish_plated(self, _get_segment_index(tile), appetizer_bonus)
 	if _missing_ingredient_count(tile) > 0:
-		StaffManager.notify_dish_discount_used(tile)
+		TechniqueManager.notify_dish_discount_used(tile)
 	StationManager.record_serving(_get_segment_index(tile))
 	StationManager.on_meal_served(tile, self)
 	GameManager.chef.on_meal_served(tile, self)
-	StaffManager.after_meal_served(tile, self)
+	TechniqueManager.after_meal_served(tile, self)
 
 
 ## Meal Gold goes straight to the total. No float or sound on the Meal itself.
@@ -241,7 +241,7 @@ func is_serving(tile: BoardCell) -> bool:
 	return is_recipe_ready(tile)
 
 
-## Number of cards the requirements ask for, before any staff discount.
+## Number of cards the requirements ask for, before any technique discount.
 func get_recipe_size() -> int:
 	var total := recipe_required_card_ids.size()
 	for count: int in _recipe_slot_counts().values():
@@ -249,10 +249,10 @@ func get_recipe_size() -> int:
 	return total
 
 
-## Ingredient requirements staff let this Meal skip. Kitchenware and named cards are never waived.
+## Ingredient requirements technique let this Meal skip. Kitchenware and named cards are never waived.
 func get_waived_ingredient_slots() -> int:
 	var ingredient_slots := get_recipe_size() - recipe_kitchenware_count - recipe_required_card_ids.size()
-	return clampi(StaffManager.dish_ingredient_discount(), 0, maxi(ingredient_slots, 0))
+	return clampi(TechniqueManager.dish_ingredient_discount(), 0, maxi(ingredient_slots, 0))
 
 
 ## True when the station holds everything this Meal asks for.
@@ -445,7 +445,7 @@ func _cards_left_for_kind_slots(cards: Array[TileCard], tag: StringName) -> Arra
 	return left
 
 
-## Ingredient requirements the station does not cover. Staff discounts can waive these.
+## Ingredient requirements the station does not cover. Technique discounts can waive these.
 func _missing_ingredient_count(tile: BoardCell) -> int:
 	var cards := _station_cards(tile)
 	var missing := 0

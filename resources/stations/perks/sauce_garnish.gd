@@ -12,7 +12,7 @@ func on_meal_served(seg: int, meal_seg: int, tile: BoardCell, meal: MealCard) ->
 	for other_seg in StationManager.get_station_count():
 		for cell: BoardCell in StationManager.meal_cells(other_seg):
 			var target := cell.active_tile_card as MealCard
-			if target == meal or target.garnish_stacks >= StaffManager.max_garnish_stacks_for(target):
+			if target == meal or target.garnish_stacks >= TechniqueManager.max_garnish_stacks_for(target):
 				continue
 			if matches_meal(target, cell):
 				candidates.append(cell)

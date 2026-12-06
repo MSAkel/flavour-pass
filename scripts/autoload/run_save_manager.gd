@@ -268,8 +268,8 @@ func _run_state_owners_before_map() -> Array:
 		["events", EventManager],
 		["round_flow", RoundFlow],
 		["run_rng", RunRng],
-		# Staff first. Dish chips read the recipe discount while the map restores.
-		["staff", StaffManager],
+		# Technique first. Dish chips read the recipe discount while the map restores.
+		["technique", TechniqueManager],
 		# Stations before the map. Meal slot locks and station perks read them while cards restore.
 		["stations", StationManager],
 		# The deck before the hand, which shows DeckManager's hand.

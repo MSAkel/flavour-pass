@@ -419,8 +419,8 @@ func _resolve_anchor(anchor: StringName) -> Rect2:
 			return board.get_station_badge_screen_rect(_first_occupied_segment(board))
 		&"meal_slot":
 			return _meal_slot_rect(board)
-		&"staff_slot":
-			return _staff_slot_rect()
+		&"technique_slot":
+			return _technique_slot_rect()
 		&"typed_station":
 			return _segment_rect(board, _pick_segment(board, _last_typed_segment, _is_typed))
 		&"leveled_station":
@@ -496,12 +496,12 @@ func _meal_slot_rect(board: Board) -> Rect2:
 	return Rect2()
 
 
-func _staff_slot_rect() -> Rect2:
-	var rail := get_tree().get_first_node_in_group("staff_rail") as StaffRail
+func _technique_slot_rect() -> Rect2:
+	var rail := get_tree().get_first_node_in_group("technique_rail") as TechniqueRail
 	if rail == null:
 		return Rect2()
-	for slot in StaffManager.slots.size():
-		if StaffManager.slots[slot] != null:
+	for slot in TechniqueManager.slots.size():
+		if TechniqueManager.slots[slot] != null:
 			return rail.get_slot_global_rect(slot)
 	return Rect2()
 

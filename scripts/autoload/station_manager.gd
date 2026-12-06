@@ -569,7 +569,7 @@ func output_scale_for(tile: BoardCell, card: TileCard) -> float:
 		var neighbour := cell.active_tile_card
 		if neighbour != null and neighbour != card:
 			scale *= neighbour.station_output_scale_for(card)
-	scale *= StaffManager.output_scale_for(tile, card)
+	scale *= TechniqueManager.output_scale_for(tile, card)
 	return scale
 
 

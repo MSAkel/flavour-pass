@@ -3,9 +3,9 @@ extends RefCounted
 
 ## Shared drafting for the card pick, merchant, events and card effects.
 ## Card picks use lane_draw (by card type). The merchant, packs and card effects draw uniformly.
-## Staff still roll a rarity bucket first.
+## Technique still roll a rarity bucket first.
 
-# Chance to roll each staff rarity (must sum to 100).
+# Chance to roll each technique rarity (must sum to 100).
 const RARITY_WEIGHTS := {
 	Card.Rarity.COMMON: 65.0,
 	Card.Rarity.UNCOMMON: 25.0,
@@ -18,7 +18,7 @@ const RARITY_ROLL_ORDER: Array[Card.Rarity] = [
 ]
 
 
-## Roll one staff rarity using RARITY_WEIGHTS (or a custom weight table).
+## Roll one technique rarity using RARITY_WEIGHTS (or a custom weight table).
 static func roll_rarity(
 	weights: Dictionary = RARITY_WEIGHTS,
 	rng: RandomNumberGenerator = null

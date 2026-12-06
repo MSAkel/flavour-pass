@@ -27,7 +27,7 @@ func restore_state(_state: Dictionary) -> void:
 	pass
 
 
-## Start of a day, before the first Hour. Staff can be rearranged here.
+## Start of a day, before the first Hour. Technique can be rearranged here.
 func on_day_started() -> void:
 	pass
 

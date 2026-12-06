@@ -2,7 +2,7 @@ extends RefCounted
 
 ## What-if Hours for the playtest bot. Snapshots the run, applies a change, resolves one Hour
 ## with the real resolver, reads the Hour score, then rolls everything back.
-## Card effects, staff, station perks, and chef specialities all count because the game runs them.
+## Card effects, technique, station perks, and chef specialities all count because the game runs them.
 
 const FRAME_EVERY_SIMULATIONS := 4
 
@@ -33,7 +33,7 @@ func _owners() -> Array:
 		GameManager,
 		EconomyManager,
 		RunRng,
-		StaffManager,
+		TechniqueManager,
 		StationManager,
 		CondimentManager,
 		RunLedger,
@@ -75,7 +75,7 @@ func restore(state: Dictionary) -> void:
 			owners[index].apply_run_state(managers[index])
 
 
-## Calls change (which may place cards, seat staff, or drink condiments), resolves one Hour,
+## Calls change (which may place cards, seat technique, or drink condiments), resolves one Hour,
 ## and returns {score, gold, flavour, mult}. The run is rolled back before returning.
 ## One Station cooks per Hour (Board.get_cooking_segment). segment picks the Station this
 ## what-if Hour cooks; -1 cooks the Hour's own Station, as the real Hour would. after (optional)

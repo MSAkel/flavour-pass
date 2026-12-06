@@ -88,7 +88,7 @@ static func pick_weighted_kind(
 
 ## Why this pack cannot be bought right now. Empty when it can.
 static func get_purchase_block_reason(kind: Kind) -> String:
-	if kind == Kind.TECHNIQUES and not StaffManager.has_free_slot():
+	if kind == Kind.TECHNIQUES and not TechniqueManager.has_free_slot():
 		return "No free %s slot" % GameTerms.TECHNIQUE
 	return ""
 
@@ -134,8 +134,8 @@ static func draw_contents(
 	)
 	var cards: Array[Card] = []
 	if kind == Kind.TECHNIQUES:
-		for staff in StaffCatalog.draw(CARD_COUNT, rng, StaffManager.owned_ids()):
-			cards.append(staff)
+		for technique in TechniqueCatalog.draw(CARD_COUNT, rng, TechniqueManager.owned_ids()):
+			cards.append(technique)
 		return cards
 	var pool := tile_pool(kind)
 	# An empty pool would fall back to the whole card pool and break the category.
@@ -148,7 +148,7 @@ static func draw_contents(
 
 static func _has_stock(kind: Kind) -> bool:
 	if kind == Kind.TECHNIQUES:
-		var probe := StaffCatalog.draw(1, RandomNumberGenerator.new(), StaffManager.owned_ids())
+		var probe := TechniqueCatalog.draw(1, RandomNumberGenerator.new(), TechniqueManager.owned_ids())
 		return not probe.is_empty()
 	return not tile_pool(kind).is_empty()
 

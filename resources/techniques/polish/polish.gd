@@ -1,11 +1,11 @@
-extends StaffCard
+extends TechniqueCard
 
 ## Pays after the cards: +1 Mult for each card on the board that has stars (star level 2 or more).
 ## One per card however many stars it has, so merging one card many times does not run away.
 const MULT_PER_STARRED_CARD := 1.0
 
 
-func on_station_finished(ctx: StaffContext) -> void:
+func on_station_finished(ctx: TechniqueContext) -> void:
 	if ctx.map == null:
 		return
 	var starred := 0

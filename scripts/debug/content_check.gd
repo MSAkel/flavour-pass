@@ -83,7 +83,7 @@ func _is_known_kit_entry(card_id: String) -> bool:
 
 
 func _check_techniques() -> void:
-	var count := StaffCatalog.get_all().size()
+	var count := TechniqueCatalog.get_all().size()
 	_check("Technique catalog", count > 0, "%d Techniques loaded" % count)
 
 
@@ -137,7 +137,7 @@ func _check_meal_base_rule() -> void:
 func _check_merchant_shelf() -> void:
 	var stock := Merchant.draw_shelf_stock(0)
 	_check("Merchant shelf", stock.size() == Merchant.shelf_card_count(), "%d drawn" % stock.size())
-	var techniques := StaffCatalog.draw(1, RandomNumberGenerator.new())
+	var techniques := TechniqueCatalog.draw(1, RandomNumberGenerator.new())
 	_check("Merchant Technique stock", techniques.size() == 1, "%d drawn" % techniques.size())
 	var notebook := MerchantPacks.draw_contents(MerchantPacks.Kind.TECHNIQUES, 0, 0)
 	_check(

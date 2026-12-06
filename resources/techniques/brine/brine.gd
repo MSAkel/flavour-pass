@@ -1,9 +1,9 @@
-extends StaffCard
+extends TechniqueCard
 
 ## One Seafood per Hour, so it adds to Catch of the Day instead of replacing it.
 
 
-func on_station_started(ctx: StaffContext) -> void:
+func on_station_started(ctx: TechniqueContext) -> void:
 	for card: TileCard in ctx.station_cards(TileCard.TileCardType.INGREDIENT):
 		if not card.has_ingredient_tag(TileCard.TAG_SEAFOOD):
 			continue
