@@ -45,7 +45,7 @@ func matches(card: TileCard) -> bool:
 
 ## True when meal matches this perk's Meal targets (course, family or Next Station Meal). Courses a
 ## perk on the Meal's station adds count (Fish & Chips).
-func matches_meal(meal: MealCard, tile: Hex) -> bool:
+func matches_meal(meal: MealCard, tile: BoardCell) -> bool:
 	if meal == null:
 		return false
 	for course: int in target_meal_courses:
@@ -59,37 +59,37 @@ func matches_meal(meal: MealCard, tile: Hex) -> bool:
 #region --- Hooks (override in perk scripts) ---
 
 ## Flat Flavour for a card seated on this perk's own station.
-func flat_flavour_on_station(_seg: int, _tile: Hex, card: TileCard) -> int:
+func flat_flavour_on_station(_seg: int, _tile: BoardCell, card: TileCard) -> int:
 	return flat_flavour if matches(card) else 0
 
 
 ## Output scale for a card seated on this perk's own station.
-func output_scale_on_station(_seg: int, _tile: Hex, card: TileCard) -> float:
+func output_scale_on_station(_seg: int, _tile: BoardCell, card: TileCard) -> float:
 	return output_scale if matches(card) else 1.0
 
 
 ## Flat Flavour this station lends to a card on another station (card_seg != seg).
-func flat_flavour_elsewhere(_seg: int, _card_seg: int, _tile: Hex, _card: TileCard) -> int:
+func flat_flavour_elsewhere(_seg: int, _card_seg: int, _tile: BoardCell, _card: TileCard) -> int:
 	return 0
 
 
 ## Output scale this station lends to a card on another station (card_seg != seg).
-func output_scale_elsewhere(_seg: int, _card_seg: int, _tile: Hex, _card: TileCard) -> float:
+func output_scale_elsewhere(_seg: int, _card_seg: int, _tile: BoardCell, _card: TileCard) -> float:
 	return 1.0
 
 
 ## Right before a card on this station triggers, before its output is worked out.
-func before_card_triggers(_seg: int, _tile: Hex, _card: TileCard) -> void:
+func before_card_triggers(_seg: int, _tile: BoardCell, _card: TileCard) -> void:
 	pass
 
 
 ## Right after a card on this station has triggered.
-func after_card_triggered(_seg: int, _tile: Hex, _card: TileCard) -> void:
+func after_card_triggered(_seg: int, _tile: BoardCell, _card: TileCard) -> void:
 	pass
 
 
 ## A Meal was served on any station (meal_seg may differ from seg). Called while the Meal resolves.
-func on_meal_served(_seg: int, _meal_seg: int, _tile: Hex, _meal: MealCard) -> void:
+func on_meal_served(_seg: int, _meal_seg: int, _tile: BoardCell, _meal: MealCard) -> void:
 	pass
 
 
@@ -129,17 +129,17 @@ func shares_beverages_with(_seg: int, _other_seg: int) -> bool:
 
 ## Flavour a Meal on this station adds to its own output, before its scales (Grilling, Cold).
 ## preview is true for chips and the Station menu, false when paying.
-func meal_flavour(_seg: int, _tile: Hex, _meal: MealCard, _preview: bool) -> float:
+func meal_flavour(_seg: int, _tile: BoardCell, _meal: MealCard, _preview: bool) -> float:
 	return 0.0
 
 
 ## +Mult a Meal on this station adds to its own output, before its scales (Fish, Roasting).
-func meal_additive_mult(_seg: int, _tile: Hex, _meal: MealCard, _preview: bool) -> float:
+func meal_additive_mult(_seg: int, _tile: BoardCell, _meal: MealCard, _preview: bool) -> float:
 	return 0.0
 
 
 ## A card on this station was just triggered again by something (a retrigger), after it paid.
-func on_card_retriggered(_seg: int, _tile: Hex, _card: TileCard) -> void:
+func on_card_retriggered(_seg: int, _tile: BoardCell, _card: TileCard) -> void:
 	pass
 
 
@@ -150,7 +150,7 @@ func station_mult_this_turn(seg: int) -> float:
 
 ## Adds +Mult to the cooking Station (not Garnished, like Next Station gifts) and remembers it for
 ## the Station menu breakdown.
-func give_station_mult(seg: int, tile: Hex, amount: float) -> void:
+func give_station_mult(seg: int, tile: BoardCell, amount: float) -> void:
 	if tile == null or tile.map == null or is_zero_approx(amount):
 		return
 	tile.map.add_turn_additive_mult_for_segment(seg, amount)

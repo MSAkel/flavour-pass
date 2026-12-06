@@ -214,7 +214,7 @@ func save_current_run() -> void:
 		push_error("RunSaveManager: failed to write run save.")
 
 
-func restore_run(hand: Hand, tile_map: HexTileMap) -> bool:
+func restore_run(hand: Hand, tile_map: Board) -> bool:
 	var payload := _load_save_payload()
 	if payload.is_empty():
 		push_error("RunSaveManager: no save data to restore.")
@@ -268,8 +268,8 @@ func _run_state_owners_before_map() -> Array:
 		["events", EventManager],
 		["round_flow", RoundFlow],
 		["run_rng", RunRng],
-		# Staff first. Dish chips read the recipe discount while the map restores.
-		["staff", StaffManager],
+		# Technique first. Dish chips read the recipe discount while the map restores.
+		["technique", TechniqueManager],
 		# Stations before the map. Meal slot locks and station perks read them while cards restore.
 		["stations", StationManager],
 		# The deck before the hand, which shows DeckManager's hand.
@@ -320,7 +320,7 @@ func _can_save_now() -> bool:
 
 
 ## A checkpoint the run can sit in indefinitely. Partial plays and animations are not this.
-func _is_checkpoint_stable(hand: Hand, tile_map: HexTileMap) -> bool:
+func _is_checkpoint_stable(hand: Hand, tile_map: Board) -> bool:
 	if GameManager.is_processing_turn:
 		return false
 	if hand.has_pending_auto_end():
@@ -391,10 +391,10 @@ func _restore_idle_card_pick() -> void:
 		merchant.restore_open_if_needed()
 
 
-func _find_tile_map() -> HexTileMap:
-	# hex_map_group is also on a child TileMapLayer. Skip anything that is not the map.
-	for node in get_tree().get_nodes_in_group("hex_map_group"):
-		var tile_map := node as HexTileMap
+func _find_tile_map() -> Board:
+	# board_group is also on a child TileMapLayer. Skip anything that is not the map.
+	for node in get_tree().get_nodes_in_group("board_group"):
+		var tile_map := node as Board
 		if tile_map != null:
 			return tile_map
 	return null

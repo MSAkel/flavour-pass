@@ -7,7 +7,7 @@ func on_hour_started(seg: int) -> void:
 	var next := StationManager.next_segment(seg)
 	if next < 0:
 		return
-	var meals := StationManager.meal_hexes(next)
+	var meals := StationManager.meal_cells(next)
 	if meals.is_empty():
 		return
 	meals[0].active_tile_card.add_garnish()

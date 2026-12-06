@@ -25,7 +25,7 @@ enum InteractionMode {
 	PREVIEW,
 }
 
-# Typed payload. TileCard occupies hexes on the board.
+# Typed payload. TileCard occupies cells on the board.
 var card: Card = null
 var interaction_mode: InteractionMode = InteractionMode.HAND
 # Preview cards (e.g. chef select) should not play hover elevation.

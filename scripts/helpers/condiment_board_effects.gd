@@ -6,7 +6,7 @@ extends RefCounted
 
 ## Bin It: destroys the placed card and gives nothing back. Its deck card is not touched, so it still
 ## comes back with the Day reshuffle. Counts as a destroy (Zero Waste, Deglaze) and a Ward stops it.
-static func bin_it(tile: Hex) -> bool:
+static func bin_it(tile: BoardCell) -> bool:
 	var target := tile.active_tile_card
 	if target == null:
 		return false
@@ -18,7 +18,7 @@ static func bin_it(tile: Hex) -> bool:
 
 
 ## Copies the placed card (at ★1) into the draw pile, shuffled in.
-static func duplicate_order(tile: Hex) -> bool:
+static func duplicate_order(tile: BoardCell) -> bool:
 	if tile.active_tile_card == null:
 		return false
 
@@ -27,18 +27,18 @@ static func duplicate_order(tile: Hex) -> bool:
 	return true
 
 
-static func swap_spots(hex_a: Hex, hex_b: Hex) -> bool:
-	if hex_a == null or hex_b == null or hex_a.map == null:
+static func swap_spots(cell_a: BoardCell, cell_b: BoardCell) -> bool:
+	if cell_a == null or cell_b == null or cell_a.map == null:
 		return false
-	if hex_a.active_tile_card == null or hex_b.active_tile_card == null:
+	if cell_a.active_tile_card == null or cell_b.active_tile_card == null:
 		return false
 	# Meals and Meal slots stay paired.
-	if not hex_a.active_tile_card.can_place_on_tile(hex_b) or not hex_b.active_tile_card.can_place_on_tile(hex_a):
-		_show_failure(hex_a)
+	if not cell_a.active_tile_card.can_place_on_tile(cell_b) or not cell_b.active_tile_card.can_place_on_tile(cell_a):
+		_show_failure(cell_a)
 		return false
-	hex_a.map.swap_placed_tile_cards(hex_a, hex_b)
-	_show_text(hex_a, "Swapped")
-	_show_text(hex_b, "Swapped")
+	cell_a.map.swap_placed_tile_cards(cell_a, cell_b)
+	_show_text(cell_a, "Swapped")
+	_show_text(cell_b, "Swapped")
 	return true
 
 
@@ -50,7 +50,7 @@ static func copy_placed_to_deck(source_card: TileCard) -> void:
 
 ## The one way a placed card gains stars: a merge, Star Anise (its effect_value, 2), Haute Cuisine,
 ## Flambé. The seated instance keeps its state and gains stars stars, with the shared star-gain effect.
-static func star_up_placed_at(tile: Hex, stars: int = 1) -> void:
+static func star_up_placed_at(tile: BoardCell, stars: int = 1) -> void:
 	var target := tile.active_tile_card
 	if target == null:
 		return
@@ -65,7 +65,7 @@ static func star_up_placed_at(tile: Hex, stars: int = 1) -> void:
 
 ## The one Destroy rule: a Ward stops it, otherwise the card is counted and removed.
 ## Returns false when a Ward saved the card.
-static func destroy_placed_at(source_tile: Hex, placed_card: TileCard) -> bool:
+static func destroy_placed_at(source_tile: BoardCell, placed_card: TileCard) -> bool:
 	if source_tile == null or source_tile.map == null or placed_card == null:
 		return false
 	if CondimentManager.try_prevent_destroy(placed_card):
@@ -78,12 +78,12 @@ static func destroy_placed_at(source_tile: Hex, placed_card: TileCard) -> bool:
 	return true
 
 
-static func _show_text(tile: Hex, text: String, color: Color = Color.WHITE) -> void:
+static func _show_text(tile: BoardCell, text: String, color: Color = Color.WHITE) -> void:
 	if tile == null or tile.map == null:
 		return
-	var pos := tile.map.floating_text_position_for_hex(tile.coordinates)
+	var pos := tile.map.floating_text_position_for_cell(tile.coordinates)
 	tile.map.create_floating_text(pos, text, color)
 
 
-static func _show_failure(tile: Hex) -> void:
+static func _show_failure(tile: BoardCell) -> void:
 	_show_text(tile, "Failed", Color(1.0, 0.45, 0.45, 1.0))

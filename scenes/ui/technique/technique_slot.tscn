@@ -1,11 +1,11 @@
 [gd_scene format=3 uid="uid://cicoh2v7t3gd3"]
 
-[ext_resource type="Script" uid="uid://bmdi4ilbj64uk" path="res://scenes/ui/staff/staff_slot.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://bmdi4ilbj64uk" path="res://scenes/ui/technique/technique_slot.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://u433044huqg5" path="res://assets/tilesets/tile_hover_highlight.png" id="4_rim"]
 [ext_resource type="Texture2D" uid="uid://chih18colxf1w" path="res://assets/gui/panels/box_container.png" id="5_droql"]
 [ext_resource type="Texture2D" uid="uid://w60yr212n562" path="res://assets/gui/panels/techniques_bg.png" id="6_techbg"]
 
-[node name="StaffSlot" type="Control" unique_id=629578661]
+[node name="TechniqueSlot" type="Control" unique_id=629578661]
 layout_mode = 3
 anchors_preset = 0
 offset_right = 130.0

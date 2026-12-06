@@ -1,12 +1,12 @@
-class_name HexHoverUI
+class_name BoardHoverUI
 extends Node
 
-## Tile inspect panel, occupied-card overlay, and hover process gating for HexTileMap.
+## Tile inspect panel, occupied-card overlay, and hover process gating for Board.
 
 const TILE_PANEL_HOVER_DELAY := 0.4
 const LOCKED_MEAL_SLOT_TOOLTIP := "Requires station level %d"
 
-var map: HexTileMap
+var map: Board
 var _tile_panel_hover_coords: Vector2i = Vector2i(-1, -1)
 var _occupied_icon_hover_coords: Vector2i = Vector2i(-1, -1)
 var _tile_panel_timer: Timer
@@ -14,7 +14,7 @@ var _tile_panel_timer: Timer
 var _locked_tooltip_coords: Vector2i = Vector2i(-1, -1)
 
 
-func setup(tile_map: HexTileMap) -> void:
+func setup(tile_map: Board) -> void:
 	map = tile_map
 	_tile_panel_timer = Timer.new()
 	_tile_panel_timer.one_shot = true
@@ -45,10 +45,10 @@ func update_tile_panel_hover(map_coords: Vector2i, immediate: bool = false) -> v
 		_hide_card_panel()
 		return
 
-	var hex: Hex = map.map_data[map_coords]
+	var cell: BoardCell = map.map_data[map_coords]
 
 	# Empty tiles have nothing for the panel. Segment role tints come from selection hover.
-	if hex.active_tile_card == null:
+	if cell.active_tile_card == null:
 		hide_tile_panel()
 		return
 
@@ -63,7 +63,7 @@ func update_tile_panel_hover(map_coords: Vector2i, immediate: bool = false) -> v
 	# Placement drag still shows the inspect panel. Skip the icon pop so recipe dim stays on.
 	if map.card_placement_handler == null or not map.card_placement_handler.is_card_selected:
 		_set_occupied_icon_hover(map_coords)
-	_update_occupied_inspect_overlay(hex)
+	_update_occupied_inspect_overlay(cell)
 	map.tile_panel.hide()
 	_set_panel_process(false)
 	if immediate:
@@ -93,13 +93,13 @@ func refresh_current_hover() -> void:
 		return
 	if not map.map_data.has(_tile_panel_hover_coords):
 		return
-	var hex: Hex = map.map_data[_tile_panel_hover_coords]
-	if hex.active_tile_card == null:
+	var cell: BoardCell = map.map_data[_tile_panel_hover_coords]
+	if cell.active_tile_card == null:
 		hide_tile_panel()
 		return
-	_update_occupied_inspect_overlay(hex)
+	_update_occupied_inspect_overlay(cell)
 	if map.tile_panel.visible:
-		map.tile_panel.set_hex(hex, map.get_tile_screen_rect(_tile_panel_hover_coords))
+		map.tile_panel.set_cell(cell, map.get_tile_screen_rect(_tile_panel_hover_coords))
 
 
 func _show_locked_slot_tooltip(coords: Vector2i) -> void:
@@ -130,10 +130,10 @@ func _show_tile_panel_at_hover_coords() -> void:
 		return
 	if not map.map_data.has(_tile_panel_hover_coords):
 		return
-	var hex: Hex = map.map_data[_tile_panel_hover_coords]
-	if hex.active_tile_card == null:
+	var cell: BoardCell = map.map_data[_tile_panel_hover_coords]
+	if cell.active_tile_card == null:
 		return
-	map.tile_panel.set_hex(hex, map.get_tile_screen_rect(_tile_panel_hover_coords))
+	map.tile_panel.set_cell(cell, map.get_tile_screen_rect(_tile_panel_hover_coords))
 	_set_panel_process(true)
 
 
@@ -142,17 +142,17 @@ func _on_card_drag_started_hide_tile_panel(_card: CardUI) -> void:
 
 
 # Light tiles this placed card would affect. Skip the hovered cell, matching placement preview.
-func _update_occupied_inspect_overlay(hex: Hex) -> void:
+func _update_occupied_inspect_overlay(cell: BoardCell) -> void:
 	_clear_occupied_inspect_overlay()
-	if hex == null or hex.active_tile_card == null:
+	if cell == null or cell.active_tile_card == null:
 		return
 	if map.card_placement_handler != null and map.card_placement_handler.is_card_selected:
 		return
 
-	var origin := hex.coordinates
-	var tile_card := hex.active_tile_card
-	var counted_coords := tile_card.get_trigger_preview_gold_coords(hex)
-	for coords: Vector2i in tile_card.get_trigger_preview_coords(hex):
+	var origin := cell.coordinates
+	var tile_card := cell.active_tile_card
+	var counted_coords := tile_card.get_trigger_preview_gold_coords(cell)
+	for coords: Vector2i in tile_card.get_trigger_preview_coords(cell):
 		if not map.is_in_map(coords):
 			continue
 		if coords == origin:
@@ -163,8 +163,8 @@ func _update_occupied_inspect_overlay(hex: Hex) -> void:
 			continue
 		map.card_highlight_overlay_layer.set_cell(
 			coords,
-			HexTileMap.CARD_HIGHLIGHT_SOURCE_ID,
-			HexTileMap.OVERLAY_TILE_ATLAS_COORDS
+			Board.CARD_HIGHLIGHT_SOURCE_ID,
+			Board.OVERLAY_TILE_ATLAS_COORDS
 		)
 		map._inspect_highlight_coords.append(coords)
 
@@ -188,10 +188,10 @@ func _set_occupied_icon_hover(map_coords: Vector2i) -> void:
 		return
 	if not map.map_data.has(map_coords):
 		return
-	var hex: Hex = map.map_data[map_coords]
-	if hex.card_icon_ui == null:
+	var cell: BoardCell = map.map_data[map_coords]
+	if cell.card_icon_ui == null:
 		return
-	hex.card_icon_ui.play_inspect_hover_in()
+	cell.card_icon_ui.play_inspect_hover_in()
 
 
 func _clear_occupied_icon_hover() -> void:
@@ -204,7 +204,7 @@ func _play_inspect_hover_out_at(coords: Vector2i) -> void:
 		return
 	if not map.map_data.has(coords):
 		return
-	var hex: Hex = map.map_data[coords]
-	if hex.card_icon_ui == null:
+	var cell: BoardCell = map.map_data[coords]
+	if cell.card_icon_ui == null:
 		return
-	hex.card_icon_ui.play_inspect_hover_out()
+	cell.card_icon_ui.play_inspect_hover_out()

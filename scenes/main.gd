@@ -9,7 +9,7 @@ const RESTART_HOLD_DURATION := 1.5
 @export_range(1, 100, 1, "or_greater") var debug_starting_round: int = 1
 
 @onready var hand: Hand = $MainUI/CardsHand/Hand
-@onready var tile_map: HexTileMap = $HexTileMap
+@onready var tile_map: Board = $Board
 @onready var scene_enter_transition: SceneEnterTransition = $SceneEnterTransition
 @onready var pause_menu: Control = $MainUI/PauseMenu
 @onready var game_over_screen: Control = $MainUI/GameOverScreen

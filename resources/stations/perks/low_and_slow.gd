@@ -4,7 +4,7 @@ extends StationPerk
 ## Meals here when the Day starts are remembered by seat and card.
 
 
-func output_scale_on_station(seg: int, tile: Hex, card: TileCard) -> float:
+func output_scale_on_station(seg: int, tile: BoardCell, card: TileCard) -> float:
 	if not card is MealCard:
 		return 1.0
 	var veterans: Array = StationManager.get_state(seg).get("veterans", [])
@@ -13,10 +13,10 @@ func output_scale_on_station(seg: int, tile: Hex, card: TileCard) -> float:
 
 func on_day_started(seg: int) -> void:
 	var veterans: Array = []
-	for hex: Hex in StationManager.meal_hexes(seg):
-		veterans.append(_key(hex, hex.active_tile_card))
+	for cell: BoardCell in StationManager.meal_cells(seg):
+		veterans.append(_key(cell, cell.active_tile_card))
 	StationManager.get_state(seg)["veterans"] = veterans
 
 
-func _key(tile: Hex, card: TileCard) -> String:
+func _key(tile: BoardCell, card: TileCard) -> String:
 	return "%d,%d:%s" % [tile.coordinates.x, tile.coordinates.y, card.id]

@@ -7,7 +7,7 @@ extends ChefPerk
 @export var ingredients_only: bool = false
 
 
-func output_scale_for(_state: Dictionary, _tile: Hex, card: TileCard) -> float:
+func output_scale_for(_state: Dictionary, _tile: BoardCell, card: TileCard) -> float:
 	if card == null:
 		return 1.0
 	if ingredients_only and card.type != TileCard.TileCardType.INGREDIENT:

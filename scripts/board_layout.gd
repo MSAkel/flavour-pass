@@ -1,10 +1,10 @@
-class_name HexMapLayout
+class_name BoardLayout
 extends RefCounted
 
 # Shared kitchen board helpers. Ring distances, fire order, and station grouping.
-# Seated-card lookups live on HexBoardQuery. Hour piles live in the scoring region below.
+# Seated-card lookups live on BoardQuery. Hour piles live in the scoring region below.
 
-# Shared kitchen board. Four stations of eight hexes, left-to-right fire order.
+# Shared kitchen board. Four stations of eight cells, left-to-right fire order.
 const BOARD_ROW_LENGTHS: Array[int] = [8, 8, 8, 8]
 const BOARD_TILE_COUNT := 32
 # The last seats of every station are Meal slots. Slot 0 is open, slot 1 unlocks with station level.
@@ -21,7 +21,7 @@ const NEIGHBORS: Array[TileSet.CellNeighbor] = [
 ]
 
 var _map: Node
-var _hex_center: Vector2i = Vector2i.ZERO
+var _cell_center: Vector2i = Vector2i.ZERO
 var _ring_distances: Dictionary = {}
 var _segments_cache: Array[Array] = []
 var _segments_cache_valid: bool = false
@@ -71,7 +71,7 @@ static func compute_board_cells(base_layer: TileMapLayer, origin: Vector2i = BOA
 
 
 ## Center seat used for ring math and gamepad default focus.
-static func board_hex_center(cells: Array[Vector2i]) -> Vector2i:
+static func board_cell_center(cells: Array[Vector2i]) -> Vector2i:
 	if cells.is_empty():
 		return BOARD_ORIGIN
 	# Middle of the middle row.
@@ -85,8 +85,8 @@ static func board_hex_center(cells: Array[Vector2i]) -> Vector2i:
 
 
 ## Rebuilds ring distances, opposite seats, and clears the segment cache after terrain generation.
-func reset(hex_center: Vector2i) -> void:
-	_hex_center = hex_center
+func reset(cell_center: Vector2i) -> void:
+	_cell_center = cell_center
 	_ring_distances.clear()
 	_opposite_by_coords.clear()
 	_invalidate_segments_cache()
@@ -95,8 +95,8 @@ func reset(hex_center: Vector2i) -> void:
 
 
 ## Map center tile used as the origin for ring distance calculations.
-func get_hex_center() -> Vector2i:
-	return _hex_center
+func get_cell_center() -> Vector2i:
+	return _cell_center
 
 
 ## Tile 180 degrees from coords around the map center. Returns coords when the map is empty.
@@ -431,8 +431,8 @@ func _trigger_order_cache_matches_map() -> bool:
 
 ## Breadth-first fill of ring distance from the map center tile.
 func _compute_ring_distances() -> void:
-	var queue: Array[Vector2i] = [_hex_center]
-	_ring_distances[_hex_center] = 0
+	var queue: Array[Vector2i] = [_cell_center]
+	_ring_distances[_cell_center] = 0
 	while not queue.is_empty():
 		var current: Vector2i = queue.pop_front()
 		var distance: int = _ring_distances[current]

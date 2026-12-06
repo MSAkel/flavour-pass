@@ -1,4 +1,4 @@
-extends StaffCard
+extends TechniqueCard
 
 ## Chef's Knife, Skillet and Deep Fryer each target one more following Ingredient. The extra trigger is
 ## a full trigger: it applies every effect a trigger causes and can chain.

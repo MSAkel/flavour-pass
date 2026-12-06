@@ -370,8 +370,8 @@ func _hand() -> Hand:
 	return _main_ui.get_node_or_null("CardsHand/Hand") as Hand
 
 
-func _board() -> HexTileMap:
-	return _main_ui.get_node_or_null("../HexTileMap") as HexTileMap
+func _board() -> Board:
+	return _main_ui.get_node_or_null("../Board") as Board
 
 #endregion
 
@@ -419,8 +419,8 @@ func _resolve_anchor(anchor: StringName) -> Rect2:
 			return board.get_station_badge_screen_rect(_first_occupied_segment(board))
 		&"meal_slot":
 			return _meal_slot_rect(board)
-		&"staff_slot":
-			return _staff_slot_rect()
+		&"technique_slot":
+			return _technique_slot_rect()
 		&"typed_station":
 			return _segment_rect(board, _pick_segment(board, _last_typed_segment, _is_typed))
 		&"leveled_station":
@@ -446,32 +446,32 @@ func _find_empty_spot() -> Vector2i:
 	var board := _board()
 	if board == null:
 		return Vector2i(-1, -1)
-	for hex: Hex in board.get_hexes_in_trigger_order():
-		var coords := hex.coordinates
-		if hex.active_tile_card == null and board.is_tile_interactable(coords) and not board.is_meal_slot(coords):
+	for cell: BoardCell in board.get_cells_in_trigger_order():
+		var coords := cell.coordinates
+		if cell.active_tile_card == null and board.is_tile_interactable(coords) and not board.is_meal_slot(coords):
 			return coords
 	return Vector2i(-1, -1)
 
 
-func _segment_rect(board: HexTileMap, segment: int) -> Rect2:
+func _segment_rect(board: Board, segment: int) -> Rect2:
 	var union := Rect2()
-	for hex: Hex in board.get_hexes_in_segment(segment):
-		var rect := board.get_tile_screen_rect(hex.coordinates)
+	for cell: BoardCell in board.get_cells_in_segment(segment):
+		var rect := board.get_tile_screen_rect(cell.coordinates)
 		union = rect if union.size == Vector2.ZERO else union.merge(rect)
 	return union
 
 
-func _first_occupied_segment(board: HexTileMap) -> int:
+func _first_occupied_segment(board: Board) -> int:
 	for segment in board.get_segment_count():
-		for hex: Hex in board.get_hexes_in_segment(segment):
-			if hex.active_tile_card != null:
+		for cell: BoardCell in board.get_cells_in_segment(segment):
+			if cell.active_tile_card != null:
 				return segment
 	return 0
 
 
 ## The Station that triggered the hint if it still qualifies, else the first one that does.
 ## A hint can wait a whole Day for its screen, and a Station can lose its type meanwhile.
-func _pick_segment(board: HexTileMap, preferred: int, qualifies: Callable) -> int:
+func _pick_segment(board: Board, preferred: int, qualifies: Callable) -> int:
 	if preferred >= 0 and qualifies.call(preferred):
 		return preferred
 	for segment in board.get_segment_count():
@@ -488,7 +488,7 @@ func _is_leveled(segment: int) -> bool:
 	return StationManager.get_level(segment) > StationManager.START_LEVEL
 
 
-func _meal_slot_rect(board: HexTileMap) -> Rect2:
+func _meal_slot_rect(board: Board) -> Rect2:
 	for segment in board.get_segment_count():
 		for coords: Vector2i in board.get_meal_slot_coords(segment):
 			if not StationManager.is_meal_slot_locked(coords):
@@ -496,12 +496,12 @@ func _meal_slot_rect(board: HexTileMap) -> Rect2:
 	return Rect2()
 
 
-func _staff_slot_rect() -> Rect2:
-	var rail := get_tree().get_first_node_in_group("staff_rail") as StaffRail
+func _technique_slot_rect() -> Rect2:
+	var rail := get_tree().get_first_node_in_group("technique_rail") as TechniqueRail
 	if rail == null:
 		return Rect2()
-	for slot in StaffManager.slots.size():
-		if StaffManager.slots[slot] != null:
+	for slot in TechniqueManager.slots.size():
+		if TechniqueManager.slots[slot] != null:
 			return rail.get_slot_global_rect(slot)
 	return Rect2()
 

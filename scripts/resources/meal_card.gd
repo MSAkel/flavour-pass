@@ -80,11 +80,11 @@ class Output:
 		return not is_equal_approx(multiplicative_mult, 1.0) and not is_zero_approx(multiplicative_mult)
 
 
-func _on_activate_tile_card(tile: Hex) -> void:
+func _on_activate_tile_card(tile: BoardCell) -> void:
 	if not is_recipe_ready(tile):
 		failed_tile_card_text(tile)
 		EventBus.meal_fired.emit(self, false)
-		StaffManager.after_meal_failed(tile, self)
+		TechniqueManager.after_meal_failed(tile, self)
 		return
 	EventBus.meal_fired.emit(self, true)
 	# activate_tile_card already folded station perks into this fire's output scale.
@@ -101,7 +101,7 @@ func _on_activate_tile_card(tile: Hex) -> void:
 
 ## The Meal's own effect and its gift to the next Station. A retrigger is a trigger, so every serve
 ## does this again.
-func _after_served(tile: Hex) -> void:
+func _after_served(tile: BoardCell) -> void:
 	if tile == null or tile.map == null:
 		return
 	_on_served(tile)
@@ -111,26 +111,26 @@ func _after_served(tile: Hex) -> void:
 
 
 ## The Meal's own effect after each serve (Chicken Curry). Does nothing by default.
-func _on_served(_tile: Hex) -> void:
+func _on_served(_tile: BoardCell) -> void:
 	pass
 
 
 ## Another card on this Meal's Station triggered (card on card_tile). meal_tile is this Meal's spot.
 ## Does nothing by default.
-func on_station_card_triggered(_meal_tile: Hex, _card_tile: Hex, _card: TileCard) -> void:
+func on_station_card_triggered(_meal_tile: BoardCell, _card_tile: BoardCell, _card: TileCard) -> void:
 	pass
 
 
 ## Meal output for this fire. preview is true for chips, false when paying.
 ## Keys: flavour (int), additive_mult (float), multiplicative_mult (float, 1.0 = none).
-func _meal_outputs(_tile: Hex, _preview: bool) -> Dictionary:
+func _meal_outputs(_tile: BoardCell, _preview: bool) -> Dictionary:
 	return {}
 
 
 ## _meal_outputs as an Output. scale multiplies Flavour and +Mult, the way an activation scale does.
 ## On xMult it boosts only the part above x1, matching multiply_multiplicative_mult.
 ## star_scale joins scale: stars follow the same rule.
-func _read_output(tile: Hex, preview: bool, scale: float, star_scale: float = 1.0) -> Output:
+func _read_output(tile: BoardCell, preview: bool, scale: float, star_scale: float = 1.0) -> Output:
 	var raw := _meal_outputs(tile, preview)
 	var total_scale := scale * star_scale
 	var output := Output.new()
@@ -152,27 +152,27 @@ func _read_output(tile: Hex, preview: bool, scale: float, star_scale: float = 1.
 
 
 ## Every served Meal adds a serving for its station. Gold only comes from a Meal's own effect.
-func _serve(tile: Hex) -> void:
+func _serve(tile: BoardCell) -> void:
 	var appetizer_bonus := 0.0
 	if course == Course.APPETIZER:
 		appetizer_bonus = MealRules.APPETIZER_MAIN_MULT * appetizer_bonus_scale(tile)
 	RunLedger.record_dish_plated(self, _get_segment_index(tile), appetizer_bonus)
 	if _missing_ingredient_count(tile) > 0:
-		StaffManager.notify_dish_discount_used(tile)
+		TechniqueManager.notify_dish_discount_used(tile)
 	StationManager.record_serving(_get_segment_index(tile))
 	StationManager.on_meal_served(tile, self)
 	GameManager.chef.on_meal_served(tile, self)
-	StaffManager.after_meal_served(tile, self)
+	TechniqueManager.after_meal_served(tile, self)
 
 
 ## Meal Gold goes straight to the total. No float or sound on the Meal itself.
-func _add_quiet_gold(tile: Hex, amount: int) -> void:
+func _add_quiet_gold(tile: BoardCell, amount: int) -> void:
 	if tile != null and tile.map != null:
 		tile.map.add_turn_gold_for_tile(tile, amount)
 
 
 ## What the stars add right now: this Meal's output with its stars minus the same output at 1 star.
-func get_star_bonus(tile: Hex = null) -> Dictionary:
+func get_star_bonus(tile: BoardCell = null) -> Dictionary:
 	var bonus := {"flavour": 0, "mult": 0.0}
 	if star_level <= 1:
 		return bonus
@@ -185,7 +185,7 @@ func get_star_bonus(tile: Hex = null) -> Dictionary:
 
 
 ## Primary number is Flavour, else Mult. One extra slot shows Mult or xMult beside it.
-func get_board_chip(tile: Hex = null) -> Dictionary:
+func get_board_chip(tile: BoardCell = null) -> Dictionary:
 	if tile != null and tile.map != null and not is_recipe_ready(tile):
 		return _hidden_board_chip()
 	# Idle in a locked second slot. It pays nothing until the station is level 3 again.
@@ -218,19 +218,19 @@ func _with_mult_extra(chip: Dictionary, text: String, amount: float) -> Dictiona
 	return chip
 
 
-func get_trigger_preview_coords(hover_tile: Hex) -> Array[Vector2i]:
+func get_trigger_preview_coords(hover_tile: BoardCell) -> Array[Vector2i]:
 	return get_trigger_preview_gold_coords(hover_tile)
 
 
 ## Station cards this Meal's requirements can use.
-func get_trigger_preview_gold_coords(hover_tile: Hex) -> Array[Vector2i]:
+func get_trigger_preview_gold_coords(hover_tile: BoardCell) -> Array[Vector2i]:
 	return _coords_for_placed_tile_cards(hover_tile, _matching_station_cards(hover_tile))
 
 
 #region --- Requirements ---
 ## True when this Meal would be served if it fired now. Its requirements are met and it is not
 ## idle in a locked second Meal slot. A Failed or idle Meal does not count.
-func is_serving(tile: Hex) -> bool:
+func is_serving(tile: BoardCell) -> bool:
 	if tile == null or tile.map == null:
 		return false
 	if StationManager.is_meal_slot_locked(tile.coordinates):
@@ -241,7 +241,7 @@ func is_serving(tile: Hex) -> bool:
 	return is_recipe_ready(tile)
 
 
-## Number of cards the requirements ask for, before any staff discount.
+## Number of cards the requirements ask for, before any technique discount.
 func get_recipe_size() -> int:
 	var total := recipe_required_card_ids.size()
 	for count: int in _recipe_slot_counts().values():
@@ -249,14 +249,14 @@ func get_recipe_size() -> int:
 	return total
 
 
-## Ingredient requirements staff let this Meal skip. Kitchenware and named cards are never waived.
+## Ingredient requirements technique let this Meal skip. Kitchenware and named cards are never waived.
 func get_waived_ingredient_slots() -> int:
 	var ingredient_slots := get_recipe_size() - recipe_kitchenware_count - recipe_required_card_ids.size()
-	return clampi(StaffManager.dish_ingredient_discount(), 0, maxi(ingredient_slots, 0))
+	return clampi(TechniqueManager.dish_ingredient_discount(), 0, maxi(ingredient_slots, 0))
 
 
 ## True when the station holds everything this Meal asks for.
-func is_recipe_ready(tile: Hex) -> bool:
+func is_recipe_ready(tile: BoardCell) -> bool:
 	if get_recipe_size() <= 0:
 		return true
 	if tile == null or tile.map == null:
@@ -272,7 +272,7 @@ func is_recipe_ready(tile: Hex) -> bool:
 
 ## One entry per requirement, in inspect text order, with how many of it the Meal's station
 ## already holds (same counting as is_recipe_ready, waived slots not applied). A null tile has none.
-func get_recipe_requirements(tile: Hex) -> Array[StationType.Requirement]:
+func get_recipe_requirements(tile: BoardCell) -> Array[StationType.Requirement]:
 	var out: Array[StationType.Requirement] = []
 	var cards: Array[TileCard] = _station_cards(tile)
 	for card_id: String in recipe_required_card_ids:
@@ -350,7 +350,7 @@ func get_requirement_icons() -> Array[Dictionary]:
 ## Cards on this Meal's station regular spots, plus Ingredients a Cutting Board on the station
 ## above passed down to it (Passed). Requirements and "for each" effects read these.
 ## Meals never fill requirements.
-func _station_cards(tile: Hex) -> Array[TileCard]:
+func _station_cards(tile: BoardCell) -> Array[TileCard]:
 	var cards := _own_station_cards(tile)
 	cards.append_array(_passed_in_cards(tile))
 	return cards
@@ -358,21 +358,21 @@ func _station_cards(tile: Hex) -> Array[TileCard]:
 
 ## Cards seated on this Meal's station regular spots only. Flavour reads use these, since a
 ## Passed Ingredient counts on this station but does not pay its Flavour here.
-func _own_station_cards(tile: Hex) -> Array[TileCard]:
+func _own_station_cards(tile: BoardCell) -> Array[TileCard]:
 	if tile == null or tile.map == null:
 		return []
 	return tile.map.get_regular_tile_cards(_get_segment_index(tile))
 
 
 ## Ingredients passed down to this Meal's station by a Cutting Board on the station above.
-func _passed_in_cards(tile: Hex) -> Array[TileCard]:
+func _passed_in_cards(tile: BoardCell) -> Array[TileCard]:
 	var board := _board(tile)
 	if board == null:
 		return []
 	return board.passed_into_segment(_get_segment_index(tile))
 
 
-func _matching_station_cards(tile: Hex) -> Array[TileCard]:
+func _matching_station_cards(tile: BoardCell) -> Array[TileCard]:
 	var matching: Array[TileCard] = []
 	var counts := _recipe_slot_counts()
 	for card: TileCard in _station_cards(tile):
@@ -445,8 +445,8 @@ func _cards_left_for_kind_slots(cards: Array[TileCard], tag: StringName) -> Arra
 	return left
 
 
-## Ingredient requirements the station does not cover. Staff discounts can waive these.
-func _missing_ingredient_count(tile: Hex) -> int:
+## Ingredient requirements the station does not cover. Technique discounts can waive these.
+func _missing_ingredient_count(tile: BoardCell) -> int:
 	var cards := _station_cards(tile)
 	var missing := 0
 	for tag: StringName in RECIPE_INGREDIENT_TAGS:
@@ -457,12 +457,12 @@ func _missing_ingredient_count(tile: Hex) -> int:
 
 #region --- Course rules and Station perks ---
 ## Flavour Station perks give this Meal's own output, before its scales (Grilling, Cold).
-func _rule_flavour(tile: Hex, preview: bool) -> float:
+func _rule_flavour(tile: BoardCell, preview: bool) -> float:
 	return StationManager.meal_flavour_for(tile, self, preview)
 
 
 ## +Mult this Meal's course rule and its Station's perks add to its own output, before its scales.
-func _rule_additive_mult(tile: Hex, preview: bool) -> float:
+func _rule_additive_mult(tile: BoardCell, preview: bool) -> float:
 	var mult := 0.0
 	match course:
 		Course.APPETIZER:
@@ -475,19 +475,19 @@ func _rule_additive_mult(tile: Hex, preview: bool) -> float:
 ## +Mult other Meals give this one: the Side bonus of a Side on its Station, Appetizers served earlier
 ## today (Mains), the reach of Beverages on its Station or served earlier today on another Station, and
 ## gifts from the Station above (Soda, Shrimp Cocktail). It goes on this Meal, so its Garnish boosts it.
-func received_mult(tile: Hex) -> float:
+func received_mult(tile: BoardCell) -> float:
 	if tile == null or tile.map == null:
 		return 0.0
 	var segment := _get_segment_index(tile)
 	if segment < 0:
 		return 0.0
 	var total := 0.0
-	for hex: Hex in MealRules.meals_on_segment(tile.map, segment):
-		var other := hex.active_tile_card as MealCard
-		if other == null or other == self or not other.is_serving(hex):
+	for cell: BoardCell in MealRules.meals_on_segment(tile.map, segment):
+		var other := cell.active_tile_card as MealCard
+		if other == null or other == self or not other.is_serving(cell):
 			continue
-		if StationManager.meal_is_course(other, hex, Course.SIDE):
-			total += other.side_bonus_amount(self, hex)
+		if StationManager.meal_is_course(other, cell, Course.SIDE):
+			total += other.side_bonus_amount(self, cell)
 		total += other.reach_mult_for(self)
 	for entry: Dictionary in RunLedger.get_serves_today():
 		if course == Course.MAIN and int(entry.get("course", 0)) == Course.APPETIZER:
@@ -505,12 +505,12 @@ func received_mult(tile: Hex) -> float:
 
 
 ## Multiplies this Appetizer's course rule (both parts). Ricotta overrides it.
-func appetizer_bonus_scale(_tile: Hex) -> float:
+func appetizer_bonus_scale(_tile: BoardCell) -> float:
 	return 1.0
 
 
 ## +Mult this Side gives the other Meal on its Station. French Fries and Mashed Potatoes override it.
-func side_bonus_amount(receiver: MealCard, _tile: Hex) -> float:
+func side_bonus_amount(receiver: MealCard, _tile: BoardCell) -> float:
 	if receiver != null and receiver.course == Course.MAIN:
 		return MealRules.SIDE_MAIN_MULT
 	return MealRules.SIDE_MULT
@@ -529,12 +529,12 @@ func gives_to_next_station() -> bool:
 
 ## Called on every serve when there is a Station below this one (board position). Next Station Meals
 ## leave their gift with RunLedger.add_next_station_gift.
-func _leave_next_station_gift(_tile: Hex, _target: int) -> void:
+func _leave_next_station_gift(_tile: BoardCell, _target: int) -> void:
 	pass
 
 
 ## +Mult a "station" gift gives the Station at segment when it starts cooking, before scale.
-func next_station_mult(_map: HexTileMap, _segment: int) -> float:
+func next_station_mult(_map: Board, _segment: int) -> float:
 	return 0.0
 
 
@@ -556,14 +556,14 @@ static func template_of(meal_id: String) -> MealCard:
 
 
 ## The Turn (1-based) this Meal's Station cooks today, by cook order. -1 off the board.
-func _cook_turn(tile: Hex) -> int:
+func _cook_turn(tile: BoardCell) -> int:
 	if tile == null or tile.map == null:
 		return -1
 	return MealRules.cook_turn_for_segment(tile.map, _get_segment_index(tile))
 
 
 ## Turns this Day before this Meal's Station cooks.
-func _turns_before_cook(tile: Hex) -> int:
+func _turns_before_cook(tile: BoardCell) -> int:
 	if tile == null or tile.map == null:
 		return 0
 	return MealRules.turns_before_cook(tile.map, _get_segment_index(tile))
@@ -588,13 +588,13 @@ func _served_earlier_today_by_id(meal_id: String) -> int:
 ## slot takes the first matching card in trigger order. The Meals on a Station claim in Meal slot
 ## order, and each prefers cards no earlier Meal claimed; two Meals share a card only when there is
 ## no second match. Incomplete recipes return what they could claim.
-func claimed_recipe_cards(tile: Hex) -> Array[TileCard]:
+func claimed_recipe_cards(tile: BoardCell) -> Array[TileCard]:
 	if tile == null or tile.map == null:
 		return []
 	var cards := _station_cards(tile)
 	var taken := {}
-	for hex: Hex in MealRules.meals_on_segment(tile.map, _get_segment_index(tile)):
-		var meal := hex.active_tile_card as MealCard
+	for cell: BoardCell in MealRules.meals_on_segment(tile.map, _get_segment_index(tile)):
+		var meal := cell.active_tile_card as MealCard
 		if meal == null:
 			continue
 		var claims := meal._claim_recipe_cards(cards, taken)
@@ -638,13 +638,13 @@ static func _first_claimable(cards: Array[TileCard], taken: Dictionary, claims: 
 #region --- Station reads for dish formulas ---
 ## Station cards with a kind tag, Meals and Passed Ingredients included. Used by "per Fruit on
 ## the station" style effects.
-func _count_station_cards_by_kind(tile: Hex, kind: StringName) -> int:
+func _count_station_cards_by_kind(tile: BoardCell, kind: StringName) -> int:
 	return _cards_by_kind(tile, kind, QueryScope.SAME_SEGMENT).size() + _filter_tile_cards_by_kind(_passed_in_cards(tile), kind).size()
 
 
 ## Flavour paid this Hour by station cards of a kind. Before they fire, their chips stand in.
 ## Passed Ingredients are left out: they count on this station but pay their Flavour at home.
-func _station_flavour_for_kind(tile: Hex, kind: StringName, preview: bool) -> int:
+func _station_flavour_for_kind(tile: BoardCell, kind: StringName, preview: bool) -> int:
 	var total := 0
 	for card: TileCard in _own_station_cards(tile):
 		if matches_kind_filter(card, kind):
@@ -653,17 +653,17 @@ func _station_flavour_for_kind(tile: Hex, kind: StringName, preview: bool) -> in
 
 
 ## Flavour a station card paid this Hour. Before it fires, its chip stands in (preview only).
-func _card_flavour(tile: Hex, card: TileCard, preview: bool) -> int:
+func _card_flavour(tile: BoardCell, card: TileCard, preview: bool) -> int:
 	if card.hour_flavour_produced != 0 or not preview:
 		return card.hour_flavour_produced
-	var chip: Dictionary = card.get_board_chip(_hex_for(tile, card))
+	var chip: Dictionary = card.get_board_chip(_cell_for(tile, card))
 	if int(chip.get("mode", BoardChipMode.HIDDEN)) == BoardChipMode.AMOUNT and card.product == Product.FLAVOUR:
 		return int(round(float(chip.get("amount", 0.0))))
 	return 0
 
 
 ## Different Ingredient kinds on this Meal's station (Passed Ingredients and lent kinds included).
-func _station_ingredient_kinds(tile: Hex) -> Dictionary:
+func _station_ingredient_kinds(tile: BoardCell) -> Dictionary:
 	var kinds := {}
 	for card: TileCard in _station_cards(tile):
 		if card.type != TileCardType.INGREDIENT:
@@ -675,7 +675,7 @@ func _station_ingredient_kinds(tile: Hex) -> Dictionary:
 
 
 ## Garnish stacks on every card of this Meal's station, Meals included.
-func _station_garnish_stacks(tile: Hex) -> int:
+func _station_garnish_stacks(tile: BoardCell) -> int:
 	var total := 0
 	for card: TileCard in _get_all_tile_cards_on_same_segment(tile):
 		total += card.garnish_stacks
@@ -683,7 +683,7 @@ func _station_garnish_stacks(tile: Hex) -> int:
 
 
 ## Courses of the Meals placed anywhere on the board, this one included (course -> true).
-func _courses_on_board(tile: Hex) -> Dictionary:
+func _courses_on_board(tile: BoardCell) -> Dictionary:
 	var courses := {}
 	if tile == null or tile.map == null:
 		if course != Course.NONE:
@@ -699,7 +699,7 @@ func _courses_on_board(tile: Hex) -> Dictionary:
 ## Extra triggers the Deep Fryers on this Meal's station gave this Hour. Fried Meals read it,
 ## which keeps them tied to Fry now that their recipes no longer name the Deep Fryer.
 ## Before the Deep Fryers have triggered, a preview counts what they would give.
-func _deep_fryer_triggers(tile: Hex, preview: bool) -> int:
+func _deep_fryer_triggers(tile: BoardCell, preview: bool) -> int:
 	var total := 0
 	if tile == null or tile.map == null:
 		return total
@@ -707,7 +707,7 @@ func _deep_fryer_triggers(tile: Hex, preview: bool) -> int:
 		if card.id != DEEP_FRYER_ID:
 			continue
 		if preview and card.hour_prepared_count == 0:
-			total += card.get_planned_preparations(_hex_for(tile, card))
+			total += card.get_planned_preparations(_cell_for(tile, card))
 		else:
 			total += card.hour_prepared_count
 	return total

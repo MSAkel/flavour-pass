@@ -1,10 +1,10 @@
-extends StaffCard
+extends TechniqueCard
 
 ## After the cards: x(1 + 0.1 for each level across every Station on the board).
 const XMULT_PER_LEVEL := 0.1
 
 
-func on_station_finished(ctx: StaffContext) -> void:
+func on_station_finished(ctx: TechniqueContext) -> void:
 	if ctx.map == null:
 		return
 	var levels := 0

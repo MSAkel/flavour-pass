@@ -1,7 +1,7 @@
 class_name DayMealLog
 extends RefCounted
 
-## Different Meals served during the current Day, kept in a staff member's run_state so it is
+## Different Meals served during the current Day, kept in a technique member's run_state so it is
 ## saved with the slot and rolled back with the playtest bot's what-if Hours.
 
 const DAY_KEY := "log_day"

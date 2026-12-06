@@ -1,18 +1,18 @@
-extends StaffCard
+extends TechniqueCard
 
 ## Multiplier growth with no cap, fed by Meal variety every Day.
 const MULT_PER_MEAL := 0.02
 
 
-func on_station_finished(ctx: StaffContext) -> void:
+func on_station_finished(ctx: TechniqueContext) -> void:
 	ctx.multiply_mult(1.0 + run_total("mult_x"))
 
 
-func on_meal_served(ctx: StaffContext, _tile: Hex, meal: TileCard) -> void:
+func on_meal_served(ctx: TechniqueContext, _tile: BoardCell, meal: TileCard) -> void:
 	DayMealLog.record(run_state, meal)
 
 
-func on_day_ended(ctx: StaffContext) -> void:
+func on_day_ended(ctx: TechniqueContext) -> void:
 	ctx.grow("mult_x", MULT_PER_MEAL * DayMealLog.count(run_state))
 	DayMealLog.clear(run_state)
 

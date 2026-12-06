@@ -5,7 +5,7 @@ extends ChefPerk
 @export var repeat_every: int = 3
 
 
-func after_card_triggered(state: Dictionary, tile: Hex, card: TileCard) -> void:
+func after_card_triggered(state: Dictionary, tile: BoardCell, card: TileCard) -> void:
 	if tile == null or card == null or card.type != TileCard.TileCardType.KITCHENWARE:
 		return
 	if state.get("hour_repeat_active", false):

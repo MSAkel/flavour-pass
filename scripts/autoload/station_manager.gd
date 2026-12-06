@@ -44,12 +44,12 @@ const BASE_STATION_NAME := "Station"
 ## Station levelling. Off: Stations stay at level 1 (served Meals are still counted), there are no
 ## level 3 and 6 picks, and a difficulty-locked second Meal slot is open.
 const LEVELING_ENABLED := true
-## Station badges, type tints and Station info (HexTileMap, StationBoardOverlay). Off hides them;
+## Station badges, type tints and Station info (Board, StationBoardOverlay). Off hides them;
 ## Meal slot fills stay and Station types still form.
 const SHOW_STATION_UI := true
 
 ## Fired when a pending pick (perk or type choice) is made or dropped.
-## HexTurnResolver waits on this mid-Hour.
+## BoardTurnResolver waits on this mid-Hour.
 signal choice_resolved(segment_index: int)
 
 
@@ -98,8 +98,8 @@ var _types_by_id: Dictionary = {}
 var _stations: Array[Station] = []
 ## Stations waiting on a pick, oldest first.
 var _pending_choices: Array[int] = []
-## Live board. HexTileMap registers itself, so headless boards work without the main scene.
-var _board: HexTileMap = null
+## Live board. Board registers itself, so headless boards work without the main scene.
+var _board: Board = null
 ## True while a deferred evaluate_station_types is waiting for the end of the frame.
 var _evaluation_queued := false
 
@@ -117,16 +117,16 @@ func _ready() -> void:
 	EventBus.turn_started.connect(evaluate_station_types)
 
 
-func bind_board(board: HexTileMap) -> void:
+func bind_board(board: Board) -> void:
 	_board = board
 
 
-func unbind_board(board: HexTileMap) -> void:
+func unbind_board(board: Board) -> void:
 	if _board == board:
 		_board = null
 
 
-func get_board() -> HexTileMap:
+func get_board() -> Board:
 	return _board
 
 
@@ -153,7 +153,7 @@ func _roll_meal_slot_locks() -> void:
 
 func _reset_stations() -> void:
 	_stations.clear()
-	for _i in HexMapLayout.BOARD_ROW_LENGTHS.size():
+	for _i in BoardLayout.BOARD_ROW_LENGTHS.size():
 		_stations.append(Station.new())
 
 
@@ -450,26 +450,26 @@ func hour_number() -> int:
 	return maxi(1, GameManager.get_turn_number())
 
 
-## Meal hexes on a row (Meal slots that hold a Meal), in trigger order.
-func meal_hexes(segment_index: int) -> Array[Hex]:
-	var result: Array[Hex] = []
+## Meal cells on a row (Meal slots that hold a Meal), in trigger order.
+func meal_cells(segment_index: int) -> Array[BoardCell]:
+	var result: Array[BoardCell] = []
 	if _board == null or segment_index < 0 or segment_index >= _board.get_segment_count():
 		return result
-	for hex: Hex in _board.get_hexes_in_segment(segment_index):
-		if hex.active_tile_card is MealCard:
-			result.append(hex)
+	for cell: BoardCell in _board.get_cells_in_segment(segment_index):
+		if cell.active_tile_card is MealCard:
+			result.append(cell)
 	return result
 
 
-## Ingredient hexes on a row, in trigger order.
-func ingredient_hexes(segment_index: int) -> Array[Hex]:
-	var result: Array[Hex] = []
+## Ingredient cells on a row, in trigger order.
+func ingredient_cells(segment_index: int) -> Array[BoardCell]:
+	var result: Array[BoardCell] = []
 	if _board == null or segment_index < 0 or segment_index >= _board.get_segment_count():
 		return result
-	for hex: Hex in _board.get_hexes_in_segment(segment_index):
-		var card := hex.active_tile_card
+	for cell: BoardCell in _board.get_cells_in_segment(segment_index):
+		var card := cell.active_tile_card
 		if card != null and card.type == TileCard.TileCardType.INGREDIENT:
-			result.append(hex)
+			result.append(cell)
 	return result
 
 
@@ -480,7 +480,7 @@ func station_cards(segment_index: int) -> Array[TileCard]:
 	return _board.get_regular_tile_cards(segment_index)
 
 
-func segment_of_tile(tile: Hex) -> int:
+func segment_of_tile(tile: BoardCell) -> int:
 	if tile == null or tile.map == null:
 		return -1
 	return tile.map.get_segment_index(tile.coordinates)
@@ -488,7 +488,7 @@ func segment_of_tile(tile: Hex) -> int:
 
 ## True when the Meal is of course (MealCard.Course): its own course, or one a perk on its station
 ## adds (Fish & Chips).
-func meal_is_course(meal: MealCard, tile: Hex, course: int) -> bool:
+func meal_is_course(meal: MealCard, tile: BoardCell, course: int) -> bool:
 	if meal == null:
 		return false
 	if int(meal.course) == course:
@@ -513,7 +513,7 @@ func meal_gives_to_next_station(meal: MealCard) -> bool:
 
 
 ## True when a perk on the card's station makes the Deep Fryer trigger it once more (Tempura).
-func gets_extra_fryer_trigger(tile: Hex, card: TileCard) -> bool:
+func gets_extra_fryer_trigger(tile: BoardCell, card: TileCard) -> bool:
 	var seg := segment_of_tile(tile)
 	if seg < 0:
 		return false
@@ -525,7 +525,7 @@ func gets_extra_fryer_trigger(tile: Hex, card: TileCard) -> bool:
 
 ## Garnishes target from a card's activation, with the usual float. Returns false at the cap.
 ## extra adds more stacks on top (Sunday Roast, Sauce level 3 option B).
-func garnish_from(source_tile: Hex, source_card: TileCard, target: TileCard, stacks: int = 1) -> bool:
+func garnish_from(source_tile: BoardCell, source_card: TileCard, target: TileCard, stacks: int = 1) -> bool:
 	if target == null:
 		return false
 	var landed := false
@@ -538,7 +538,7 @@ func garnish_from(source_tile: Hex, source_card: TileCard, target: TileCard, sta
 
 
 ## Garnish given by a Next Station Meal. Perks on the target's station can make it count twice.
-func sauce_garnish(source_tile: Hex, source_card: TileCard, target_tile: Hex, target: TileCard, stacks: int = 1) -> bool:
+func sauce_garnish(source_tile: BoardCell, source_card: TileCard, target_tile: BoardCell, target: TileCard, stacks: int = 1) -> bool:
 	var source_seg := segment_of_tile(source_tile)
 	var target_seg := segment_of_tile(target_tile)
 	var extra := 0
@@ -553,7 +553,7 @@ func sauce_garnish(source_tile: Hex, source_card: TileCard, target_tile: Hex, ta
 #region --- Perks ---
 
 ## Whole-activation scale from station perks and from cards on the same station.
-func output_scale_for(tile: Hex, card: TileCard) -> float:
+func output_scale_for(tile: BoardCell, card: TileCard) -> float:
 	if tile == null or tile.map == null or card == null:
 		return 1.0
 	var segment_index := tile.map.get_segment_index(tile.coordinates)
@@ -565,18 +565,18 @@ func output_scale_for(tile: Hex, card: TileCard) -> float:
 			continue
 		for perk: StationPerk in get_active_perks(other):
 			scale *= perk.output_scale_elsewhere(other, segment_index, tile, card)
-	for hex: Hex in tile.map.get_hexes_in_segment(segment_index):
-		var neighbour := hex.active_tile_card
+	for cell: BoardCell in tile.map.get_cells_in_segment(segment_index):
+		var neighbour := cell.active_tile_card
 		if neighbour != null and neighbour != card:
 			scale *= neighbour.station_output_scale_for(card)
-	scale *= StaffManager.output_scale_for(tile, card)
+	scale *= TechniqueManager.output_scale_for(tile, card)
 	return scale
 
 
 ## Flat Flavour station perks add to an Ingredient's base amount, before every multiplier.
 ## Run-long Flavour a card gained (TileCard.RUN_FLAVOUR_KEY: Well-Seasoned Pan, Rendering) joins it,
 ## for Ingredients and Kitchenware.
-func flat_flavour_bonus_for(tile: Hex, card: TileCard) -> int:
+func flat_flavour_bonus_for(tile: BoardCell, card: TileCard) -> int:
 	if tile == null or tile.map == null or card == null:
 		return 0
 	var growth := card.run_flavour_growth()
@@ -595,7 +595,7 @@ func flat_flavour_bonus_for(tile: Hex, card: TileCard) -> int:
 
 
 ## Flavour the perks on a Meal's station add to its own output, before its scales (MealCard).
-func meal_flavour_for(tile: Hex, meal: MealCard, preview: bool) -> float:
+func meal_flavour_for(tile: BoardCell, meal: MealCard, preview: bool) -> float:
 	var seg := segment_of_tile(tile)
 	if seg < 0 or meal == null:
 		return 0.0
@@ -606,7 +606,7 @@ func meal_flavour_for(tile: Hex, meal: MealCard, preview: bool) -> float:
 
 
 ## +Mult the perks on a Meal's station add to its own output, before its scales (MealCard).
-func meal_additive_mult_for(tile: Hex, meal: MealCard, preview: bool) -> float:
+func meal_additive_mult_for(tile: BoardCell, meal: MealCard, preview: bool) -> float:
 	var seg := segment_of_tile(tile)
 	if seg < 0 or meal == null:
 		return 0.0
@@ -616,8 +616,8 @@ func meal_additive_mult_for(tile: Hex, meal: MealCard, preview: bool) -> float:
 	return total
 
 
-## A card was triggered again (HexTurnResolver, after a queued trigger resolved).
-func on_card_retriggered(tile: Hex, card: TileCard) -> void:
+## A card was triggered again (BoardTurnResolver, after a queued trigger resolved).
+func on_card_retriggered(tile: BoardCell, card: TileCard) -> void:
 	var seg := segment_of_tile(tile)
 	if seg < 0 or card == null:
 		return
@@ -625,7 +625,7 @@ func on_card_retriggered(tile: Hex, card: TileCard) -> void:
 		perk.on_card_retriggered(seg, tile, card)
 
 
-func before_card_triggers(tile: Hex, card: TileCard) -> void:
+func before_card_triggers(tile: BoardCell, card: TileCard) -> void:
 	var seg := segment_of_tile(tile)
 	if seg < 0:
 		return
@@ -633,7 +633,7 @@ func before_card_triggers(tile: Hex, card: TileCard) -> void:
 		perk.before_card_triggers(seg, tile, card)
 
 
-func after_card_triggered(tile: Hex, card: TileCard) -> void:
+func after_card_triggered(tile: BoardCell, card: TileCard) -> void:
 	var seg := segment_of_tile(tile)
 	if seg < 0:
 		return
@@ -642,7 +642,7 @@ func after_card_triggered(tile: Hex, card: TileCard) -> void:
 
 
 ## Every station's perks see every served Meal, so cross-station perks (Digestif) can react.
-func on_meal_served(tile: Hex, meal: MealCard) -> void:
+func on_meal_served(tile: BoardCell, meal: MealCard) -> void:
 	var meal_seg := segment_of_tile(tile)
 	for seg in _stations.size():
 		for perk: StationPerk in get_active_perks(seg):
@@ -680,9 +680,9 @@ func on_day_ended() -> void:
 				state.erase(key)
 	if _board == null:
 		return
-	for hex: Hex in _board.get_hexes_in_trigger_order():
-		if hex.active_tile_card != null:
-			hex.active_tile_card.clear_garnish()
+	for cell: BoardCell in _board.get_cells_in_trigger_order():
+		if cell.active_tile_card != null:
+			cell.active_tile_card.clear_garnish()
 
 ## Where this station's extra Flavour and Mult come from right now, for the Station menu. One entry
 ## per source with something to show: {source, flavour (int, before multipliers), mult (float),
@@ -704,13 +704,13 @@ func get_bonus_breakdown(segment_index: int) -> Array[Dictionary]:
 		if other == segment_index:
 			continue
 		for perk: StationPerk in get_active_perks(other):
-			for hex: Hex in _board.get_hexes_in_segment(segment_index):
-				var card := hex.active_tile_card
+			for cell: BoardCell in _board.get_cells_in_segment(segment_index):
+				var card := cell.active_tile_card
 				if card == null:
 					continue
 				if _takes_flat_flavour(card):
-					elsewhere["flavour"] = int(elsewhere["flavour"]) + perk.flat_flavour_elsewhere(other, segment_index, hex, card)
-				_note_scale(elsewhere, perk.output_scale_elsewhere(other, segment_index, hex, card))
+					elsewhere["flavour"] = int(elsewhere["flavour"]) + perk.flat_flavour_elsewhere(other, segment_index, cell, card)
+				_note_scale(elsewhere, perk.output_scale_elsewhere(other, segment_index, cell, card))
 	_append_if_any(rows, elsewhere)
 	var waiting := MealRules.waiting_station_mult(_board, segment_index)
 	_append_if_any(rows, {"source": "Station above", "flavour": 0, "mult": waiting, "scale": 1.0, "scaled": 0})
@@ -721,17 +721,17 @@ func _perk_breakdown(segment_index: int, perk: StationPerk) -> Dictionary:
 	var row := {"flavour": 0, "mult": 0.0, "scale": 1.0, "scaled": 0}
 	var flavour := 0.0
 	var mult := perk.station_mult_this_turn(segment_index)
-	for hex: Hex in _board.get_hexes_in_segment(segment_index):
-		var card := hex.active_tile_card
+	for cell: BoardCell in _board.get_cells_in_segment(segment_index):
+		var card := cell.active_tile_card
 		if card == null:
 			continue
 		if _takes_flat_flavour(card):
-			flavour += perk.flat_flavour_on_station(segment_index, hex, card)
+			flavour += perk.flat_flavour_on_station(segment_index, cell, card)
 		var meal := card as MealCard
-		if meal != null and meal.is_serving(hex):
-			flavour += perk.meal_flavour(segment_index, hex, meal, true)
-			mult += perk.meal_additive_mult(segment_index, hex, meal, true)
-		_note_scale(row, perk.output_scale_on_station(segment_index, hex, card))
+		if meal != null and meal.is_serving(cell):
+			flavour += perk.meal_flavour(segment_index, cell, meal, true)
+			mult += perk.meal_additive_mult(segment_index, cell, meal, true)
+		_note_scale(row, perk.output_scale_on_station(segment_index, cell, card))
 	row["flavour"] = int(round(flavour))
 	row["mult"] = mult
 	return row

@@ -251,8 +251,8 @@ func _finish_drop() -> void:
 		return
 	EventBus.condiment_drag_ended.emit()
 	if condiment.needs_tile_target():
-		# Tile drinks only apply when the cursor is over a valid occupied hex.
-		if CondimentManager.try_apply_to_hex_under_mouse():
+		# Tile drinks only apply when the cursor is over a valid occupied cell.
+		if CondimentManager.try_apply_to_cell_under_mouse():
 			return
 		CondimentManager.show_tile_drop_failure_feedback()
 		_cancel_drag()

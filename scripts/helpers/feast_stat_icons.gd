@@ -10,7 +10,7 @@ const GOLD := preload("res://assets/icons/stats/gold.png")
 const GARNISH := preload("res://assets/icons/stats/garnish.png")
 const FIRE := preload("res://assets/icons/stats/fire.png")
 
-## Fallback for cards and staff that have no icon yet.
+## Fallback for cards and technique that have no icon yet.
 const PLACEHOLDER := preload("res://assets/icons/placeholder.png")
 
 ## Random pool for the scene-enter loading splash. Stats, ingredients, and kitchenware.

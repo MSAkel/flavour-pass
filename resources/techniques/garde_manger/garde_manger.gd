@@ -1,10 +1,10 @@
-extends StaffCard
+extends TechniqueCard
 
 ## Pays after the cards: +2 Mult for each card on the board holding a Garnish.
 const MULT_PER_GARNISHED := 2.0
 
 
-func on_station_finished(ctx: StaffContext) -> void:
+func on_station_finished(ctx: TechniqueContext) -> void:
 	if ctx.map == null:
 		return
 	var garnished := 0

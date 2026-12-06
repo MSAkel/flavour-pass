@@ -120,9 +120,9 @@ func record_card_fired(card: TileCard, is_retrigger: bool = false) -> void:
 		retriggers_this_run += 1
 
 
-## A card from the hand landed on hex (placed or merged). Call after the board changed.
-func record_card_played(card: TileCard, hex: Hex, merged: bool) -> void:
-	if card == null or hex == null or hex.map == null:
+## A card from the hand landed on cell (placed or merged). Call after the board changed.
+func record_card_played(card: TileCard, cell: BoardCell, merged: bool) -> void:
+	if card == null or cell == null or cell.map == null:
 		return
 	var kinds: Array = []
 	for tag: StringName in TileCard.queryable_kind_tags(card):
@@ -131,8 +131,8 @@ func record_card_played(card: TileCard, hex: Hex, merged: bool) -> void:
 		"id": card.id,
 		"type": int(card.type),
 		"kinds": kinds,
-		"segment": hex.map.get_segment_index(hex.coordinates),
-		"coords": [hex.coordinates.x, hex.coordinates.y],
+		"segment": cell.map.get_segment_index(cell.coordinates),
+		"coords": [cell.coordinates.x, cell.coordinates.y],
 		"merged": merged,
 	})
 

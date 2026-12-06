@@ -66,7 +66,7 @@ enum SupportRole {
 	FIRE,
 }
 
-# Honest hex chip. HIDDEN when a number would misrepresent this card.
+# Honest cell chip. HIDDEN when a number would misrepresent this card.
 enum BoardChipMode {
 	HIDDEN,
 	AMOUNT,
@@ -91,7 +91,7 @@ enum QueryScope {
 ## Each Garnish stack adds this much output scale (untuned): 1 stack x1.75, 2 stacks x2.5.
 ## Stacks add, they do not multiply. Use garnish_scale_for(). Garnish never scales Gold.
 const GARNISH_SCALE_PER_STACK := 0.75
-## Staff can raise the cap. Read StaffManager.max_garnish_stacks_for() for a seated card.
+## Technique can raise the cap. Read TechniqueManager.max_garnish_stacks_for() for a seated card.
 const MAX_GARNISH_STACKS := 2
 ## Shared chip fill. White numbers stay readable on this purple.
 const CHIP_PANEL_COLOR := Color(0.22, 0.16, 0.28)
@@ -111,7 +111,7 @@ const MEAL_SHOP_PRICE := 3
 ## Stars have no cap. Untuned.
 const STAR_SCALE_STEP := 0.15
 
-## What playing a hand card onto a hex would do.
+## What playing a hand card onto a cell would do.
 enum Overplay { NONE, PLACE, MERGE, REPLACE }
 ## Debug A/B switch for the playtest runner. False keeps cards to empty spots.
 static var overplay_enabled := true
@@ -189,7 +189,7 @@ var hour_additive_mult_produced: float = 0.0
 
 ## Extra per-instance state for a placed card. Saved with the map between loads.
 ## Shared fields such as activation_count, star_level, and run_trigger_count
-## are already written by hex_tile_map. Override this for card-specific progress.
+## are already written by board. Override this for card-specific progress.
 func capture_placed_save_state() -> Dictionary:
 	return {}
 
@@ -335,7 +335,7 @@ func get_card_type_display() -> String:
 
 # Default chip: Ingredients show amount plus any station perk. Kitchenware shows its Flavour and role icon.
 # Uses _effect_amount so chips stay honest when a card scales from the board.
-func get_board_chip(tile: Hex = null) -> Dictionary:
+func get_board_chip(tile: BoardCell = null) -> Dictionary:
 	if is_producer_type(type):
 		if product == Product.HYBRID or product == Product.NONE:
 			return _hidden_board_chip()
@@ -349,7 +349,7 @@ func get_board_chip(tile: Hex = null) -> Dictionary:
 	return _stat_board_chip(tile)
 
 
-func _stat_board_chip(tile: Hex = null) -> Dictionary:
+func _stat_board_chip(tile: BoardCell = null) -> Dictionary:
 	if type == TileCardType.KITCHENWARE and base_production_amount > 0:
 		var flavour := _get_production_amount() + float(StationManager.flat_flavour_bonus_for(tile, self))
 		var scaled := flavour * StationManager.output_scale_for(tile, self) * star_output_scale()
@@ -458,20 +458,20 @@ func get_shop_price(discount: float = 0.0) -> int:
 
 
 # Empty spot, or an occupied spot holding the same card to merge into, plus placement restrictions.
-func can_play_on(hex: Hex) -> bool:
-	return get_overplay(hex) != Overplay.NONE
+func can_play_on(cell: BoardCell) -> bool:
+	return get_overplay(cell) != Overplay.NONE
 
 
-func is_placement_candidate(hex: Hex) -> bool:
-	if hex.is_placement_blocked():
+func is_placement_candidate(cell: BoardCell) -> bool:
+	if cell.is_placement_blocked():
 		return false
-	return overplay_enabled or hex.active_tile_card == null
+	return overplay_enabled or cell.active_tile_card == null
 
 
-func get_overplay(hex: Hex) -> Overplay:
-	if hex == null or hex.is_placement_blocked() or not can_place_on_tile(hex):
+func get_overplay(cell: BoardCell) -> Overplay:
+	if cell == null or cell.is_placement_blocked() or not can_place_on_tile(cell):
 		return Overplay.NONE
-	var occupant := hex.active_tile_card
+	var occupant := cell.active_tile_card
 	if occupant == null:
 		return Overplay.PLACE
 	if not overplay_enabled:
@@ -490,33 +490,33 @@ func get_overplay(hex: Hex) -> Overplay:
 # occupant with no refund.
 ## Every play is logged (RunLedger.turn_plays) and goes to the Techniques' on_card_played, with the
 ## Meals on that Station whose recipe this play completed.
-func play_on(hex: Hex, animate: bool = true) -> void:
-	var overplay := get_overplay(hex)
-	var waiting := _meals_waiting_on_station(hex)
+func play_on(cell: BoardCell, animate: bool = true) -> void:
+	var overplay := get_overplay(cell)
+	var waiting := _meals_waiting_on_station(cell)
 	match overplay:
 		Overplay.PLACE:
-			hex.place_tile_card(self, animate)
+			cell.place_tile_card(self, animate)
 		Overplay.MERGE:
-			CondimentBoardEffects.star_up_placed_at(hex)
+			CondimentBoardEffects.star_up_placed_at(cell)
 		Overplay.REPLACE:
-			CondimentBoardEffects.destroy_placed_at(hex, hex.active_tile_card)
-			hex.place_tile_card(self, animate)
-	var completed: Array[Hex] = []
-	for meal_hex: Hex in waiting:
-		var meal := meal_hex.active_tile_card as MealCard
-		if meal != null and meal.is_recipe_ready(meal_hex):
-			completed.append(meal_hex)
+			CondimentBoardEffects.destroy_placed_at(cell, cell.active_tile_card)
+			cell.place_tile_card(self, animate)
+	var completed: Array[BoardCell] = []
+	for meal_cell: BoardCell in waiting:
+		var meal := meal_cell.active_tile_card as MealCard
+		if meal != null and meal.is_recipe_ready(meal_cell):
+			completed.append(meal_cell)
 	var merged := overplay == Overplay.MERGE
-	RunLedger.record_card_played(self, hex, merged)
-	StaffManager.after_card_played(hex, merged, completed)
+	RunLedger.record_card_played(self, cell, merged)
+	TechniqueManager.after_card_played(cell, merged, completed)
 
 
-## Meal spots on hex's Station whose Meal still misses part of its recipe.
-func _meals_waiting_on_station(hex: Hex) -> Array[Hex]:
-	var waiting: Array[Hex] = []
-	if hex == null or hex.map == null:
+## Meal spots on cell's Station whose Meal still misses part of its recipe.
+func _meals_waiting_on_station(cell: BoardCell) -> Array[BoardCell]:
+	var waiting: Array[BoardCell] = []
+	if cell == null or cell.map == null:
 		return waiting
-	for other: Hex in hex.map.get_hexes_in_segment(hex.map.get_segment_index(hex.coordinates)):
+	for other: BoardCell in cell.map.get_cells_in_segment(cell.map.get_segment_index(cell.coordinates)):
 		var meal := other.active_tile_card as MealCard
 		if meal != null and not meal.is_recipe_ready(other):
 			waiting.append(other)
@@ -529,7 +529,7 @@ func star_output_scale() -> float:
 
 ## What this card's stars add to one trigger right now, on tile (null off the board):
 ## {"flavour": int, "mult": float}. Zero below 2 stars. The tooltip shows it. Meals override it.
-func get_star_bonus(tile: Hex = null) -> Dictionary:
+func get_star_bonus(tile: BoardCell = null) -> Dictionary:
 	var bonus := {"flavour": 0, "mult": 0.0}
 	if star_level <= 1:
 		return bonus
@@ -546,7 +546,7 @@ func get_star_bonus(tile: Hex = null) -> Dictionary:
 
 ## Output scale from Garnish stacks. Each stack adds GARNISH_SCALE_PER_STACK (x1.75, x2.5, ...).
 static func garnish_scale_for(stacks: int) -> float:
-	return 1.0 + StaffManager.garnish_scale_per_stack(GARNISH_SCALE_PER_STACK) * float(maxi(stacks, 0))
+	return 1.0 + TechniqueManager.garnish_scale_per_stack(GARNISH_SCALE_PER_STACK) * float(maxi(stacks, 0))
 
 
 ## Flat Flavour this placed card gained for the run (RUN_FLAVOUR_KEY).
@@ -567,8 +567,8 @@ static func star_text(level: int) -> String:
 	return "★%d" % level
 
 
-# Entry point for spot card activation. Mainly called by Hex.apply_tile_card_activation()
-func activate_tile_card(tile: Hex, activation_scale: float = 1.0) -> void:
+# Entry point for spot card activation. Mainly called by BoardCell.apply_tile_card_activation()
+func activate_tile_card(tile: BoardCell, activation_scale: float = 1.0) -> void:
 	if not is_active:
 		return
 
@@ -606,7 +606,7 @@ func activate_tile_card(tile: Hex, activation_scale: float = 1.0) -> void:
 	_play_trigger_sound()
 	GameManager.chef.after_card_triggered(tile, self)
 	CondimentManager.after_card_activated(tile, self)
-	StaffManager.after_card_activated(tile, self)
+	TechniqueManager.after_card_activated(tile, self)
 	StationManager.after_card_triggered(tile, self)
 	if tile.map != null:
 		MealRules.after_station_card_triggered(tile, self)
@@ -622,7 +622,7 @@ func activate_tile_card(tile: Hex, activation_scale: float = 1.0) -> void:
 
 ## Runs at the start of each trigger, before Garnish and output scales are read, so a card can
 ## Garnish itself for this trigger (Grilled Steak). Does nothing by default.
-func _before_trigger(_tile: Hex) -> void:
+func _before_trigger(_tile: BoardCell) -> void:
 	pass
 
 
@@ -639,13 +639,13 @@ func end_hour_garnish() -> void:
 	EventBus.tile_card_garnish_cleared.emit(self)
 
 # Queue extra spot card activations to resolve before fire flow continues.
-func queue_tile_card_triggers(source_tile: Hex, tile_cards: Array[TileCard], activation_scales: Array[float] = []) -> void:
+func queue_tile_card_triggers(source_tile: BoardCell, tile_cards: Array[TileCard], activation_scales: Array[float] = []) -> void:
 	source_tile.map.queue_tile_card_triggers(tile_cards, activation_scales, source_tile)
 
 
 ## Queues only triggerable spot cards. Shows Failed when nothing valid can fire.
 func _try_queue_tile_card_triggers(
-	source_tile: Hex,
+	source_tile: BoardCell,
 	tile_cards: Array[TileCard],
 	activation_scales: Array[float] = [],
 ) -> bool:
@@ -673,7 +673,7 @@ func _try_queue_tile_card_triggers(
 
 
 ## Isolated RNG for this card's current activation. Same seed and same play replay.
-func _effect_rng(tile: Hex, tag: String = "effect") -> RandomNumberGenerator:
+func _effect_rng(tile: BoardCell, tag: String = "effect") -> RandomNumberGenerator:
 	return RunRng.create_card_effect_rng(tile, self, tag)
 
 
@@ -681,7 +681,7 @@ func _effect_rng(tile: Hex, tag: String = "effect") -> RandomNumberGenerator:
 # Meals only go on the Meal slots at the end of a station. Every other card stays off them.
 ## A Station can't hold two copies of the same card (Plan B, Dec 2026). Dropping a copy onto the
 ## placed one still merges it for a star, since that adds no second copy.
-func can_place_on_tile(tile: Hex) -> bool:
+func can_place_on_tile(tile: BoardCell) -> bool:
 	if tile == null or tile.map == null:
 		return false
 	if tile.map.is_meal_slot(tile.coordinates) != (type == TileCardType.MEAL):
@@ -691,13 +691,13 @@ func can_place_on_tile(tile: Hex) -> bool:
 
 ## True when another spot on tile's Station already holds a card with this id. A card being moved
 ## (swapped) is ignored, so it doesn't block itself, and so is the card on tile (a merge).
-func is_repeat_on_station(tile: Hex) -> bool:
+func is_repeat_on_station(tile: BoardCell) -> bool:
 	if tile == null or tile.map == null:
 		return false
 	var segment := tile.map.get_segment_index(tile.coordinates)
 	if segment < 0:
 		return false
-	for other: Hex in tile.map.get_hexes_in_segment(segment):
+	for other: BoardCell in tile.map.get_cells_in_segment(segment):
 		if other == tile:
 			continue
 		var seated := other.active_tile_card
@@ -708,17 +708,17 @@ func is_repeat_on_station(tile: Hex) -> bool:
 
 # Spot coordinates that would be impacted when this card is placed on hover_tile.
 # Override when the preview is not a placed-card list from _effect_preview_cards.
-func get_trigger_preview_coords(hover_tile: Hex) -> Array[Vector2i]:
+func get_trigger_preview_coords(hover_tile: BoardCell) -> Array[Vector2i]:
 	return _coords_for_placed_tile_cards(hover_tile, _effect_preview_cards(hover_tile))
 
 
 ## Seats that count toward this card's output. Meals override with the station cards they use.
-func get_trigger_preview_gold_coords(_hover_tile: Hex) -> Array[Vector2i]:
+func get_trigger_preview_gold_coords(_hover_tile: BoardCell) -> Array[Vector2i]:
 	return []
 
 
 #region --- Flavour, Gold, Mult, and floating text helpers ---
-func add_flavour(tile: Hex, base_points: Variant) -> void:
+func add_flavour(tile: BoardCell, base_points: Variant) -> void:
 	# The station's flat bonus joins the first Flavour payout's base, so every multiplier scales it.
 	var base := float(base_points) + float(_activation_flat_bonus)
 	_activation_flat_bonus = 0
@@ -728,14 +728,14 @@ func add_flavour(tile: Hex, base_points: Variant) -> void:
 	_create_floating_text(tile, "+%d" % points, Color.AQUA, ICON_FLAVOUR, null, _payout_float_is_garnished())
 
 
-func add_gold(tile: Hex, base_amount: Variant, scaled: bool = true) -> void:
+func add_gold(tile: BoardCell, base_amount: Variant, scaled: bool = true) -> void:
 	# Garnish does not scale Gold. Every other scale still does.
 	var gold_scale := _activation_output_scale / _activation_garnish_scale
 	var amount := int(round(float(base_amount) * (gold_scale if scaled else 1.0)))
 	tile.map.add_turn_gold_for_tile(tile, amount)
 	_create_floating_text(tile, "+%d" % amount, Color(1.0, 0.85, 0.2, 1.0), ICON_GOLD, null, false)
 
-func add_additive_mult(tile: Hex, base_amount: Variant, scaled: bool = true) -> void:
+func add_additive_mult(tile: BoardCell, base_amount: Variant, scaled: bool = true) -> void:
 	var amount := float(base_amount)
 	if scaled:
 		amount *= _activation_output_scale
@@ -751,7 +751,7 @@ func add_additive_mult(tile: Hex, base_amount: Variant, scaled: bool = true) -> 
 	)
 
 
-func multiply_multiplicative_mult(tile: Hex, factor: Variant, scaled: bool = true) -> void:
+func multiply_multiplicative_mult(tile: BoardCell, factor: Variant, scaled: bool = true) -> void:
 	var amount := float(factor)
 	if scaled:
 		# Only the part above x1 is boosted, by the whole output scale (Garnish, stars, chef, Station).
@@ -767,28 +767,28 @@ func multiply_multiplicative_mult(tile: Hex, factor: Variant, scaled: bool = tru
 	)
 
 
-func failed_tile_card_text(tile: Hex) -> void:
+func failed_tile_card_text(tile: BoardCell) -> void:
 	_create_floating_text(tile, "Failed", Color.RED)
 
 
-func _is_triggerable_tile_card(source_tile: Hex, tile_card: TileCard) -> bool:
+func _is_triggerable_tile_card(source_tile: BoardCell, tile_card: TileCard) -> bool:
 	var board := _board(source_tile)
 	if board == null or tile_card == null:
 		return false
-	return board.card_on_hex(board.get_hex_for_card(tile_card)) != null
+	return board.card_on_cell(board.get_cell_for_card(tile_card)) != null
 
 
 ## Adds one Garnish stack to a triggerable spot card, up to its stack cap.
 ## Returns how many stacks landed (0 when none did).
-func _try_garnish_tile_card(source_tile: Hex, target: TileCard) -> int:
+func _try_garnish_tile_card(source_tile: BoardCell, target: TileCard) -> int:
 	if not _is_triggerable_tile_card(source_tile, target):
 		return 0
 	if not target.add_garnish():
 		return 0
 	var landed := 1
-	# Staff can make a Kitchenware Garnish land more than once.
+	# Technique can make a Kitchenware Garnish land more than once.
 	if type == TileCardType.KITCHENWARE:
-		for _i in StaffManager.extra_garnish_applications(source_tile, self, target):
+		for _i in TechniqueManager.extra_garnish_applications(source_tile, self, target):
 			if target.add_garnish():
 				landed += 1
 		target.hour_times_prepared += landed
@@ -796,14 +796,14 @@ func _try_garnish_tile_card(source_tile: Hex, target: TileCard) -> int:
 
 
 func _create_floating_text(
-	tile: Hex,
+	tile: BoardCell,
 	text: String,
 	color: Color = Color.WHITE,
 	text_icon: Texture2D = null,
 	target_icon: Texture2D = null,
 	garnished: bool = false
 ) -> void:
-	var tile_pos := tile.map.floating_text_position_for_hex(tile.coordinates)
+	var tile_pos := tile.map.floating_text_position_for_cell(tile.coordinates)
 	tile.map.create_floating_text(tile_pos, text, color, text_icon, target_icon, garnished)
 
 
@@ -814,7 +814,7 @@ func _payout_float_is_garnished(scaled: bool = true) -> bool:
 
 ## Kitchenware target feedback as [ability icon] [target card icon].
 func _create_targeted_ability_floating_text(
-	tile: Hex,
+	tile: BoardCell,
 	ability_icon: Texture2D,
 	target: TileCard
 ) -> void:
@@ -824,27 +824,27 @@ func _create_targeted_ability_floating_text(
 
 
 ## Garnish feedback: the Garnish icon flies from this card to the target.
-func _create_garnish_floating_text(tile: Hex, target: TileCard) -> void:
+func _create_garnish_floating_text(tile: BoardCell, target: TileCard) -> void:
 	_create_effect_flight(tile, ICON_GARNISH, target)
 
 
 ## Retrigger feedback: the fire icon flies from this card to the target.
-func _create_fired_floating_text(tile: Hex, target: TileCard) -> void:
+func _create_fired_floating_text(tile: BoardCell, target: TileCard) -> void:
 	_create_effect_flight(tile, ICON_FIRE, target)
 
 
 ## One icon per target, from the source card's spot to the target card's centre. Falls back to the
 ## old [icon][target] float when the target is not on the board.
-func _create_effect_flight(tile: Hex, icon: Texture2D, target: TileCard) -> void:
+func _create_effect_flight(tile: BoardCell, icon: Texture2D, target: TileCard) -> void:
 	if tile == null or tile.map == null:
 		return
-	var target_tile := tile.map.get_hex_for_tile_card(target)
+	var target_tile := tile.map.get_cell_for_tile_card(target)
 	if target_tile == null:
 		_create_targeted_ability_floating_text(tile, icon, target)
 		return
 	tile.map.create_effect_flight(
-		tile.map.floating_text_position_for_hex(tile.coordinates),
-		tile.map.floating_text_position_for_hex(target_tile.coordinates),
+		tile.map.floating_text_position_for_cell(tile.coordinates),
+		tile.map.floating_text_position_for_cell(target_tile.coordinates),
 		icon,
 		target_tile
 	)
@@ -863,18 +863,18 @@ func _get_production_amount() -> float:
 
 
 ## Amount this card should pay and show. Override instead of duplicating chip and activate math.
-func _effect_amount(tile: Hex) -> float:
+func _effect_amount(tile: BoardCell) -> float:
 	return _get_production_amount() + IngredientKindRules.flavour_bonus(self, tile)
 
 
 ## Placed cards this effect cares about. Default preview maps these to coordinates.
-func _effect_preview_cards(tile: Hex) -> Array[TileCard]:
+func _effect_preview_cards(tile: BoardCell) -> Array[TileCard]:
 	return IngredientKindRules.preview_cards(self, tile)
 
 
 ## Pays _effect_amount using this card's product. Silent when the amount is empty.
 ## Pass fail_if_empty to show Failed instead of paying nothing.
-func _pay_effect_amount(tile: Hex, fail_if_empty: bool = false) -> bool:
+func _pay_effect_amount(tile: BoardCell, fail_if_empty: bool = false) -> bool:
 	var amount := _effect_amount(tile)
 	var paid := false
 	match product:
@@ -898,14 +898,14 @@ func _pay_effect_amount(tile: Hex, fail_if_empty: bool = false) -> bool:
 
 ## Adds one Garnish stack. Returns false when already at the stack cap.
 func add_garnish() -> bool:
-	if garnish_stacks >= StaffManager.max_garnish_stacks_for(self):
+	if garnish_stacks >= TechniqueManager.max_garnish_stacks_for(self):
 		return false
 
 	if garnish_stacks <= 0:
-		garnish_hours_left = 1 + StaffManager.extra_garnish_hours(self)
+		garnish_hours_left = 1 + TechniqueManager.extra_garnish_hours(self)
 	garnish_stacks += 1
 	EventBus.tile_card_garnished.emit(self)
-	StaffManager.after_card_garnished(self)
+	TechniqueManager.after_card_garnished(self)
 	return true
 
 
@@ -925,14 +925,14 @@ func station_output_scale_for(_card: TileCard) -> float:
 
 
 ## Default fire. Override when the card does more than pay its product.
-func _on_activate_tile_card(tile: Hex) -> void:
+func _on_activate_tile_card(tile: BoardCell) -> void:
 	_pay_effect_amount(tile)
 
 
 ## Kitchenware output: the flat Flavour printed on the card. Kitchenware gives no Mult (untuned).
 ## prepared is the Ingredients it prepared this trigger (each retrigger, Garnish stack or status
 ## counts). It no longer pays anything, but hour_prepared_count keeps it for fried Meals and Dairy.
-func _pay_kitchenware_output(tile: Hex, prepared: int = 0) -> void:
+func _pay_kitchenware_output(tile: BoardCell, prepared: int = 0) -> void:
 	hour_prepared_count += maxi(prepared, 0)
 	var amount := _get_production_amount()
 	if amount > 0.0:
@@ -941,20 +941,20 @@ func _pay_kitchenware_output(tile: Hex, prepared: int = 0) -> void:
 
 ## Ingredients this Kitchenware would prepare if it triggered now. Board chips and fried Meal
 ## previews read it. Kitchenware scripts override it.
-func get_planned_preparations(_tile: Hex) -> int:
+func get_planned_preparations(_tile: BoardCell) -> int:
 	return 0
 
 
 ## Board-position statuses this seated Kitchenware lends (Seasoned, Blended, Passed). Called by
-## HexBoardQuery.refresh_kitchenware_prep in fire order whenever a seat changes. See KitchenwarePrep.
-func apply_board_prep(_tile: Hex, _board: HexBoardQuery) -> void:
+## BoardQuery.refresh_kitchenware_prep in fire order whenever a seat changes. See KitchenwarePrep.
+func apply_board_prep(_tile: BoardCell, _board: BoardQuery) -> void:
 	pass
 
 
 ## Garnishes each target that can take another stack, floating the Garnish icon for each.
 ## Shows Failed when none of them took it. Returns the Garnish stacks that landed, which
 ## Whisk and Kitchen Torch count as prepared Ingredients for their Mult.
-func _garnish_targets(tile: Hex, targets: Array[TileCard]) -> int:
+func _garnish_targets(tile: BoardCell, targets: Array[TileCard]) -> int:
 	var landed := 0
 	for target: TileCard in targets:
 		var stacks := _try_garnish_tile_card(tile, target)
@@ -967,21 +967,21 @@ func _garnish_targets(tile: Hex, targets: Array[TileCard]) -> int:
 
 
 #region --- Map query helpers ---
-## Indexed board lookups for this activation. Null when the hex is not on a live map.
-func _board(tile: Hex) -> HexBoardQuery:
+## Indexed board lookups for this activation. Null when the cell is not on a live map.
+func _board(tile: BoardCell) -> BoardQuery:
 	if tile == null or tile.map == null:
 		return null
 	return tile.map.query
 
 
-func _get_all_placed_tile_cards(tile: Hex, filter_type: Variant = null) -> Array[TileCard]:
+func _get_all_placed_tile_cards(tile: BoardCell, filter_type: Variant = null) -> Array[TileCard]:
 	var board := _board(tile)
 	if board == null:
 		return []
 	return board.placed_cards(filter_type)
 
 
-func _get_all_adjacent_tile_cards(tile: Hex, filter_type: Variant = null) -> Array[TileCard]:
+func _get_all_adjacent_tile_cards(tile: BoardCell, filter_type: Variant = null) -> Array[TileCard]:
 	var board := _board(tile)
 	if board == null:
 		return []
@@ -989,7 +989,7 @@ func _get_all_adjacent_tile_cards(tile: Hex, filter_type: Variant = null) -> Arr
 
 
 func _get_next_tile_cards_in_trigger_order(
-	tile: Hex,
+	tile: BoardCell,
 	count: int = 1,
 	filter_type: Variant = null
 ) -> Array[TileCard]:
@@ -1008,33 +1008,33 @@ func reset_hour_product_snapshot() -> void:
 	hour_additive_mult_produced = 0.0
 
 
-func _get_segment_index(tile: Hex) -> int:
+func _get_segment_index(tile: BoardCell) -> int:
 	if tile == null or tile.map == null:
 		return -1
 	return tile.map.get_segment_index(tile.coordinates)
 
 
-func _get_segment_count(tile: Hex) -> int:
+func _get_segment_count(tile: BoardCell) -> int:
 	if tile == null or tile.map == null:
 		return 0
 	return tile.map.get_segment_count()
 
 
-func _get_next_segment_index(tile: Hex) -> int:
+func _get_next_segment_index(tile: BoardCell) -> int:
 	var next_segment_index := _get_segment_index(tile) + 1
 	if next_segment_index < 0 or next_segment_index >= _get_segment_count(tile):
 		return -1
 	return next_segment_index
 
 
-func _get_all_tile_cards_on_same_segment(tile: Hex, filter_type: Variant = null) -> Array[TileCard]:
+func _get_all_tile_cards_on_same_segment(tile: BoardCell, filter_type: Variant = null) -> Array[TileCard]:
 	var board := _board(tile)
 	if board == null:
 		return []
 	return board.cards_on_same_segment(tile, filter_type)
 
 
-func _cards_by_kind(tile: Hex, filter_kind: Variant, scope: QueryScope) -> Array[TileCard]:
+func _cards_by_kind(tile: BoardCell, filter_kind: Variant, scope: QueryScope) -> Array[TileCard]:
 	var board := _board(tile)
 	if board == null:
 		return []
@@ -1049,22 +1049,22 @@ func _filter_tile_cards_by_kind(cards: Array[TileCard], filter_kind: Variant) ->
 	return result
 
 
-func _coords_for_placed_tile_cards(tile: Hex, tile_cards: Array[TileCard]) -> Array[Vector2i]:
+func _coords_for_placed_tile_cards(tile: BoardCell, tile_cards: Array[TileCard]) -> Array[Vector2i]:
 	var board := _board(tile)
 	if board == null:
 		return []
 	return board.coords_for_cards(tile_cards)
 
 
-func _coords_for_cards_by_kind(tile: Hex, filter_kind: Variant, scope: QueryScope) -> Array[Vector2i]:
+func _coords_for_cards_by_kind(tile: BoardCell, filter_kind: Variant, scope: QueryScope) -> Array[Vector2i]:
 	return _coords_for_placed_tile_cards(tile, _cards_by_kind(tile, filter_kind, scope))
 
 
-func _hex_for(tile: Hex, card: TileCard) -> Hex:
+func _cell_for(tile: BoardCell, card: TileCard) -> BoardCell:
 	var board := _board(tile)
 	if board == null:
 		return null
-	return board.get_hex_for_card(card)
+	return board.get_cell_for_card(card)
 
 #endregion --- Map query helpers ---
 #endregion --- Spot card destruction helpers ---

@@ -13,12 +13,12 @@ func reset_hour_product_snapshot() -> void:
 	_hour_honey_triggers = 0
 
 
-func on_station_card_triggered(_meal_tile: Hex, _card_tile: Hex, card: TileCard) -> void:
+func on_station_card_triggered(_meal_tile: BoardCell, _card_tile: BoardCell, card: TileCard) -> void:
 	if card.id == HONEY_ID:
 		_hour_honey_triggers += 1
 
 
-func _meal_outputs(tile: Hex, preview: bool) -> Dictionary:
+func _meal_outputs(tile: BoardCell, preview: bool) -> Dictionary:
 	var triggers := _hour_honey_triggers
 	if preview and triggers == 0 and tile != null:
 		triggers = _own_station_cards(tile).filter(func(card: TileCard) -> bool: return card.id == HONEY_ID).size()

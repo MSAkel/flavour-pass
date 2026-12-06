@@ -1,4 +1,4 @@
-class_name Hex
+class_name BoardCell
 extends RefCounted
 
 ## One map cell. RefCounted so it does not leak when dropped from map_data.
@@ -7,20 +7,20 @@ extends RefCounted
 const CARD_ICON_UI = preload("uid://b2u0uxxntwomn")
 
 var _coordinates: Vector2i = Vector2i(0, 0)
-## The TileCard currently occupying this hex.
+## The TileCard currently occupying this cell.
 var active_tile_card: TileCard = null
 var card_icon_ui: CardIconUI = null
 
-var map: HexTileMap
+var map: Board
 var items_grid: Control
 # Optional event tint layered on top of the normal active/inactive state.
 var _event_card_modulate: Color = Color.WHITE
 
-# Match the dashed hex art size so overlays sit on the tile texture.
-const HEX_TILE_SIZE := Vector2(HexTileMap.HEX_TEXTURE_SIZE)
-const HEX_TILE_HALF := HEX_TILE_SIZE / 2
-# Square card controls. Centered on the hex because the icons still have side padding.
-const HEX_CARD_SIZE := HexTileMap.HEX_CARD_SIZE
+# Match the dashed cell art size so overlays sit on the tile texture.
+const CELL_TILE_SIZE := Vector2(Board.CELL_TEXTURE_SIZE)
+const CELL_TILE_HALF := CELL_TILE_SIZE / 2
+# Square card controls. Centered on the cell because the icons still have side padding.
+const CELL_CARD_SIZE := Board.CELL_CARD_SIZE
 const CARD_INACTIVE_MODULATE := Color(0.35, 0.35, 0.42, 0.78)
 const CARD_FADED_SECTOR_MODULATE := Color(0.58, 0.46, 0.34, 0.9)
 
@@ -34,13 +34,13 @@ func _init(coords: Vector2i) -> void:
 
 func setup(map_ref: Node2D) -> void:
 	map = map_ref
-	# Container sized to one hex; map_to_local returns the tile center
+	# Container sized to one cell; map_to_local returns the tile center
 	items_grid = Control.new()
-	items_grid.custom_minimum_size = HEX_TILE_SIZE
-	items_grid.size = HEX_TILE_SIZE
+	items_grid.custom_minimum_size = CELL_TILE_SIZE
+	items_grid.size = CELL_TILE_SIZE
 	# Layout only. A default STOP filter would swallow motion before the map's hover sees it.
 	items_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	items_grid.position = map.base_layer.map_to_local(coordinates) - HEX_TILE_HALF
+	items_grid.position = map.base_layer.map_to_local(coordinates) - CELL_TILE_HALF
 	map.add_child(items_grid)
 
 
@@ -54,23 +54,23 @@ func dispose() -> void:
 	map = null
 
 
-## False after dispose, or before setup, when this hex should not drive animations.
+## False after dispose, or before setup, when this cell should not drive animations.
 func is_on_map() -> bool:
 	return map != null and items_grid != null and is_instance_valid(items_grid)
 
 
 func _fit_card_ui(card_ui_node: CardIconUI) -> void:
-	card_ui_node.custom_minimum_size = HEX_CARD_SIZE
-	card_ui_node.size = HEX_CARD_SIZE
-	card_ui_node.position = (HEX_TILE_SIZE - HEX_CARD_SIZE) * 0.5
+	card_ui_node.custom_minimum_size = CELL_CARD_SIZE
+	card_ui_node.size = CELL_CARD_SIZE
+	card_ui_node.position = (CELL_TILE_SIZE - CELL_CARD_SIZE) * 0.5
 
 
-## True when this hex cannot receive a new card. Sealed Hexes and a station's second Meal slot
+## True when this cell cannot receive a new card. Sealed Plates and a station's second Meal slot
 ## before level 3 both count.
 func is_placement_blocked() -> bool:
 	if StationManager.is_meal_slot_locked(coordinates):
 		return true
-	return EventManager.is_hex_sealed(coordinates)
+	return EventManager.is_cell_sealed(coordinates)
 
 
 func place_tile_card(card: TileCard, animate: bool = true) -> void:
@@ -90,7 +90,7 @@ func place_tile_card(card: TileCard, animate: bool = true) -> void:
 	new_card_ui.tile = self
 	new_card_ui.center_coordinates = coordinates
 	_fit_card_ui(new_card_ui)
-	# Add first so setup is not deferred. Deferred setup can run after the hex is disposed.
+	# Add first so setup is not deferred. Deferred setup can run after the cell is disposed.
 	items_grid.add_child(new_card_ui)
 	new_card_ui.setup(active_tile_card)
 	if animate and not GameManager.skip_presentation:
@@ -209,7 +209,7 @@ func play_segment_result_animation() -> void:
 	card_icon_ui.play_segment_result_animation()
 
 
-## Keeps HexBoardQuery's card-to-hex index aligned with this seat.
+## Keeps BoardQuery's card-to-cell index aligned with this seat.
 func _notify_occupancy_changed(previous: TileCard, current: TileCard) -> void:
 	if map != null:
 		map.notify_tile_card_occupancy_changed(self, previous, current)

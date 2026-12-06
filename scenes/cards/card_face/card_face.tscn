@@ -111,7 +111,7 @@ offset_right = 95.5
 offset_bottom = 94.0
 grow_horizontal = 1
 grow_vertical = 1
-show_hex = false
+show_cell = false
 
 [node name="TypeLabel" type="Label" parent="." unique_id=1751951717]
 unique_name_in_owner = true

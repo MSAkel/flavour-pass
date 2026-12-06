@@ -1,6 +1,6 @@
-extends StaffCard
+extends TechniqueCard
 
-## Every +Mult the leftmost seated Technique pays is doubled (StaffContext.add_mult). Two of them (or a
+## Every +Mult the leftmost seated Technique pays is doubled (TechniqueContext.add_mult). Two of them (or a
 ## Copycat Recipe copying one) double it again.
 
 

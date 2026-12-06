@@ -88,7 +88,7 @@ func create_rng(stream_name: String) -> RandomNumberGenerator:
 
 ## Isolated RNG for one card effect. Same seed, tile, card, and trigger count replay.
 ## Combat rolls no longer share a single advancing tape that other effects can desync.
-func create_card_effect_rng(tile: Hex, card: TileCard = null, tag: String = "effect") -> RandomNumberGenerator:
+func create_card_effect_rng(tile: BoardCell, card: TileCard = null, tag: String = "effect") -> RandomNumberGenerator:
 	var resolved_card := card
 	if resolved_card == null and tile != null:
 		resolved_card = tile.active_tile_card
@@ -126,13 +126,13 @@ func pick_random_with(rng: RandomNumberGenerator, array: Array) -> Variant:
 
 
 ## Sort placed cards by map coordinates so pool order cannot change a pick.
-func sort_placed_tile_cards(candidates: Array[TileCard], tile_map: HexTileMap) -> Array[TileCard]:
+func sort_placed_tile_cards(candidates: Array[TileCard], tile_map: Board) -> Array[TileCard]:
 	var sorted := candidates.duplicate()
 	# Snapshot coords once. The comparator would otherwise look up each card on every compare.
 	var coords_by_card := {}
 	for card: TileCard in sorted:
-		var hex := tile_map.get_hex_for_tile_card(card) if tile_map != null else null
-		coords_by_card[card] = hex.coordinates if hex != null else Vector2i(2147483647, 2147483647)
+		var cell := tile_map.get_cell_for_tile_card(card) if tile_map != null else null
+		coords_by_card[card] = cell.coordinates if cell != null else Vector2i(2147483647, 2147483647)
 	sorted.sort_custom(func(a: TileCard, b: TileCard) -> bool:
 		var a_coords: Vector2i = coords_by_card[a]
 		var b_coords: Vector2i = coords_by_card[b]
@@ -148,7 +148,7 @@ func sort_placed_tile_cards(candidates: Array[TileCard], tile_map: HexTileMap) -
 func pick_random_placed_tile_card(
 	candidates: Array[TileCard],
 	rng: RandomNumberGenerator,
-	tile_map: HexTileMap
+	tile_map: Board
 ) -> TileCard:
 	return pick_random_with(rng, sort_placed_tile_cards(candidates, tile_map)) as TileCard
 

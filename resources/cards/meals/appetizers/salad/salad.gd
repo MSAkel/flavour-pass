@@ -4,7 +4,7 @@ extends MealCard
 const VEGETABLE_SHARE := 0.75
 
 
-func _meal_outputs(tile: Hex, preview: bool) -> Dictionary:
+func _meal_outputs(tile: BoardCell, preview: bool) -> Dictionary:
 	var vegetables := float(_station_flavour_for_kind(tile, TAG_VEGETABLE, preview)) if tile != null else 0.0
 	return {
 		"flavour": int(round(vegetables * VEGETABLE_SHARE)),

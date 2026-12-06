@@ -32,7 +32,7 @@ extends Node
 ## chef's speciality through the real rules. Compare two reports with
 ## scripts/debug/compare_playtest_reports.py and list picks with analyze_pick_report.py.
 
-const HEX_MAP_SCENE := preload("res://scenes/hex_tile_map.tscn")
+const BOARD_SCENE := preload("res://scenes/board.tscn")
 const SCRIPT_ERROR_TRACKER := preload("res://scripts/debug/playtest_script_error_tracker.gd")
 const PLAYTEST_SIM := preload("res://scripts/debug/playtest/playtest_sim.gd")
 const HUMAN_POLICY := preload("res://scripts/debug/playtest/human_policy.gd")
@@ -49,8 +49,8 @@ const PROBE_SKIPPED_EVENTS: Array[int] = [
 ]
 ## --events=<name,name,name>: the Day 3, 6 and 9 events, by EventManager.Type name.
 var _forced_events: Array[int] = []
-## --staff: Technique ids seated in seat order at the start of every run (a test hook).
-var _forced_staff: Array[String] = []
+## --technique: Technique ids seated in seat order at the start of every run (a test hook).
+var _forced_technique: Array[String] = []
 ## Safety stops for a run or Hour that never finishes.
 const MAX_HOURS_PER_RUN := 120
 const MAX_ACTIONS_PER_HOUR := 30
@@ -63,7 +63,7 @@ class MerchantVisit:
 	extends RefCounted
 
 	var cards: Array[TileCard] = []
-	var staff: Array[StaffCard] = []
+	var technique: Array[TechniqueCard] = []
 	var condiments: Array[Condiment] = []
 	## MerchantPacks.Kind per shelf slot, -1 once bought.
 	var packs: Array[int] = []
@@ -86,10 +86,10 @@ class MerchantVisit:
 	func _roll_stock() -> void:
 		# One shelf of weighted slots, split the way the policies read it.
 		cards.clear()
-		staff.clear()
-		for item in Merchant.draw_shelf_stock(_reroll_count, [] as Array[String], StaffManager.owned_ids()):
-			if item is StaffCard:
-				staff.append(item as StaffCard)
+		technique.clear()
+		for item in Merchant.draw_shelf_stock(_reroll_count, [] as Array[String], TechniqueManager.owned_ids()):
+			if item is TechniqueCard:
+				technique.append(item as TechniqueCard)
 			elif item is TileCard:
 				cards.append(item as TileCard)
 		condiments = Merchant.draw_condiment_stock(_reroll_count)
@@ -138,15 +138,15 @@ class MerchantVisit:
 		return contents
 
 	## Keeps one card of an opened pack. The pack's gold was paid in open_pack.
-	func keep_from_pack(card: Card, staff_slot: int) -> void:
+	func keep_from_pack(card: Card, technique_slot: int) -> void:
 		if card is TileCard:
 			_runner.note_buy("", card.id, 0)
 			DeckManager.gain_card(card as TileCard, DeckManager.Source.PACK)
-		elif card is StaffCard:
-			var seated := StaffManager.add_staff(card as StaffCard)
-			if staff_slot >= 0 and seated >= 0 and staff_slot != seated:
-				StaffManager.move_staff(seated, staff_slot)
-			_runner.note_buy("staff:", card.id, 0)
+		elif card is TechniqueCard:
+			var seated := TechniqueManager.add_technique(card as TechniqueCard)
+			if technique_slot >= 0 and seated >= 0 and technique_slot != seated:
+				TechniqueManager.move_technique(seated, technique_slot)
+			_runner.note_buy("technique:", card.id, 0)
 
 	func buy_card(index: int) -> bool:
 		var card := cards[index]
@@ -167,20 +167,20 @@ class MerchantVisit:
 		_runner.note_removal(card.id, price)
 		return true
 
-	## Seats the new staff member in the first free slot, as the shop does, then moves it.
-	func buy_staff(index: int, slot: int) -> bool:
-		var member := staff[index]
+	## Seats the new technique member in the first free slot, as the shop does, then moves it.
+	func buy_technique(index: int, slot: int) -> bool:
+		var member := technique[index]
 		if member == null or not member.get_purchase_block_reason().is_empty():
 			return false
 		var price := price_of(member)
 		if not EconomyManager.can_afford(price):
 			return false
 		EconomyManager.remove(price)
-		staff[index] = null
-		var seated := StaffManager.add_staff(member)
+		technique[index] = null
+		var seated := TechniqueManager.add_technique(member)
 		if slot >= 0 and slot != seated:
-			StaffManager.move_staff(seated, slot)
-		_runner.note_buy("staff:", member.id, price)
+			TechniqueManager.move_technique(seated, slot)
+		_runner.note_buy("technique:", member.id, price)
 		return true
 
 	func buy_condiment(index: int) -> bool:
@@ -228,7 +228,7 @@ class MerchantVisit:
 		return true
 
 
-var map: HexTileMap
+var map: Board
 var sim: RefCounted
 ## The bot's hand: DeckManager draws it, as for a player.
 var hand: Array[TileCard]:
@@ -295,7 +295,7 @@ func _ready() -> void:
 		"on" if use_condiments else "off",
 		"on" if extra_hours else "off",
 	])
-	map = HEX_MAP_SCENE.instantiate() as HexTileMap
+	map = BOARD_SCENE.instantiate() as Board
 	add_child(map)
 	sim = PLAYTEST_SIM.new(map)
 	sim.check_purity = _check_sim
@@ -310,10 +310,10 @@ func _ready() -> void:
 	get_tree().quit(1 if _failed > 0 else 0)
 
 
-## --staff: seats the listed Techniques from the left, up to the seat count (a test hook).
-func _seat_forced_staff() -> void:
-	for index in mini(_forced_staff.size(), StaffManager.SLOT_COUNT):
-		StaffManager.add_staff_to_slot(StaffCatalog.get_by_id(_forced_staff[index]), index)
+## --technique: seats the listed Techniques from the left, up to the seat count (a test hook).
+func _seat_forced_technique() -> void:
+	for index in mini(_forced_technique.size(), TechniqueManager.SLOT_COUNT):
+		TechniqueManager.add_technique_to_slot(TechniqueCatalog.get_by_id(_forced_technique[index]), index)
 
 
 ## --events: replaces the Day 3, 6 and 9 events, in order (a test hook; legality is not checked).
@@ -383,14 +383,14 @@ func _parse_args() -> void:
 					_forced_events.append(int(EventManager.Type[key]))
 				else:
 					push_error("PlaytestRunner: unknown event %s (%s)" % [entry, ", ".join(EventManager.Type.keys())])
-		elif arg.begins_with("--staff="):
-			_forced_staff.clear()
+		elif arg.begins_with("--technique="):
+			_forced_technique.clear()
 			for entry: String in value.split(",", false):
-				var staff_id := entry.strip_edges().to_lower()
-				if StaffCatalog.get_by_id(staff_id) == null:
-					push_error("PlaytestRunner: unknown Technique %s" % staff_id)
+				var technique_id := entry.strip_edges().to_lower()
+				if TechniqueCatalog.get_by_id(technique_id) == null:
+					push_error("PlaytestRunner: unknown Technique %s" % technique_id)
 				else:
-					_forced_staff.append(staff_id)
+					_forced_technique.append(technique_id)
 		elif arg == "--verbose":
 			_verbose = true
 		elif arg == "--trace":
@@ -594,7 +594,7 @@ func _run_one(suite: String, chef_id: String, seed_text: String, repeat_index: i
 	details["won"] = _won
 	details["reached_round"] = ScoreProgression.RUN_LENGTH_ROUNDS if _won else GameManager.current_round
 	details["gold"] = EconomyManager.amount
-	details["staff"] = StaffManager.owned_ids()
+	details["technique"] = TechniqueManager.owned_ids()
 	details["difficulty"] = _difficulty
 	details["after_goal_days"] = _after_goal_days
 	details["power"] = power_mode
@@ -657,7 +657,7 @@ func _begin_run(chef_id: String, seed_text: String) -> void:
 		"perks": [],
 		# Meal id -> [times served, times Failed], real Hours only.
 		"meal_fires": {},
-		"staff_moves": 0,
+		"technique_moves": 0,
 		"days": [],
 		"invariants": [],
 	}
@@ -670,13 +670,13 @@ func _begin_run(chef_id: String, seed_text: String) -> void:
 		deck_ids.append(String(card.id))
 	_log["starting_deck"] = deck_ids
 	_log["kitchen"] = deck["stations"]
-	_seat_forced_staff()
+	_seat_forced_technique()
 
 
 func _clear_board() -> void:
-	for hex: Hex in map.map_data.values():
-		if hex.active_tile_card != null:
-			hex.remove_tile_card()
+	for cell: BoardCell in map.map_data.values():
+		if cell.active_tile_card != null:
+			cell.remove_tile_card()
 	map.reset_hour_results()
 
 
@@ -739,7 +739,7 @@ func _play_hand() -> void:
 			break
 		trace("choosing hand action")
 		var action: Dictionary = await policy.choose_hand_action(hand)
-		trace("hand action %s %s" % [action.get("card").id if action.get("card") else "?", "end" if action.get("end", false) else str(action.get("hex").coordinates if action.get("hex") else "")])
+		trace("hand action %s %s" % [action.get("card").id if action.get("card") else "?", "end" if action.get("end", false) else str(action.get("cell").coordinates if action.get("cell") else "")])
 		actions += 1
 		if not _apply_hand_action(action):
 			_log["passes"] = int(_log["passes"]) + 1
@@ -829,18 +829,18 @@ func _apply_hand_action(action: Dictionary) -> bool:
 	if card == null or not hand.has(card):
 		_note_invariant("bot chose a card that is not in hand")
 		return false
-	var hex: Hex = action.get("hex")
-	if hex == null or not card.can_play_on(hex):
+	var cell: BoardCell = action.get("cell")
+	if cell == null or not card.can_play_on(cell):
 		_note_invariant("bot chose an illegal spot for %s" % card.id)
-		var legal := legal_hexes(card)
+		var legal := legal_cells(card)
 		if legal.is_empty():
 			return false
-		hex = legal[0]
-	match card.get_overplay(hex):
+		cell = legal[0]
+	match card.get_overplay(cell):
 		TileCard.Overplay.MERGE:
-			_log["merges"].append("%d:%s>%d" % [GameManager.current_round, card.id, hex.active_tile_card.star_level + 1])
+			_log["merges"].append("%d:%s>%d" % [GameManager.current_round, card.id, cell.active_tile_card.star_level + 1])
 		TileCard.Overplay.REPLACE:
-			var old_card := hex.active_tile_card
+			var old_card := cell.active_tile_card
 			_log["replaces"].append("%d:%s>%s" % [GameManager.current_round, old_card.id, card.id])
 			(_log["replace_detail"] as Array).append({
 				"day": GameManager.current_round,
@@ -855,10 +855,10 @@ func _apply_hand_action(action: Dictionary) -> bool:
 	# that one Station cooks per Hour.
 	(_log["play_log"] as Array).append("%d:%d:%s@%d%s" % [
 		GameManager.current_round, int(_day.get("hours", 0)) + 1, card.id,
-		map.get_segment_index(hex.coordinates), "+" if card.get_overplay(hex) == TileCard.Overplay.MERGE else "",
+		map.get_segment_index(cell.coordinates), "+" if card.get_overplay(cell) == TileCard.Overplay.MERGE else "",
 	])
 	DeckManager.play(card)
-	card.play_on(hex)
+	card.play_on(cell)
 	StationManager.evaluate_station_types()
 	_log["plays"] = int(_log["plays"]) + 1
 	return true
@@ -930,10 +930,10 @@ func _close_day() -> void:
 	_day["stations"] = stations
 	# Techniques seated at the Day's end, by slot ("" for an empty slot).
 	var seated: Array[String] = []
-	for slot in StaffManager.SLOT_COUNT:
-		var staff: StaffCard = StaffManager.get_staff(slot)
-		seated.append(String(staff.id) if staff != null else "")
-	_day["staff"] = seated
+	for slot in TechniqueManager.SLOT_COUNT:
+		var technique: TechniqueCard = TechniqueManager.get_technique(slot)
+		seated.append(String(technique.id) if technique != null else "")
+	_day["technique"] = seated
 	_log["days"].append(_day)
 	if _verbose:
 		print("[playtest]   day %d %d/%d hours=%d leftover=%d gold=%d%s" % [
@@ -978,16 +978,16 @@ func _on_station_choice_requested(segment_index: int) -> void:
 	var station_id := StationManager.get_station_type_id(segment_index)
 	var options := StationManager.get_choice_options(segment_index)
 	var seated: Array[String] = []
-	for hex: Hex in map.get_hexes_in_segment(segment_index):
-		if hex.active_tile_card != null:
-			seated.append(String(hex.active_tile_card.id))
+	for cell: BoardCell in map.get_cells_in_segment(segment_index):
+		if cell.active_tile_card != null:
+			seated.append(String(cell.active_tile_card.id))
 	var option_texts: Array[String] = []
 	var matching: Array[int] = []
 	for perk: StationPerk in options:
 		option_texts.append(perk.description)
 		var count := 0
-		for hex: Hex in map.get_hexes_in_segment(segment_index):
-			if perk.matches(hex.active_tile_card):
+		for cell: BoardCell in map.get_cells_in_segment(segment_index):
+			if perk.matches(cell.active_tile_card):
 				count += 1
 		matching.append(count)
 	var choice: int = policy.choose_station_perk(segment_index) if policy != null else 0
@@ -1056,43 +1056,43 @@ func note_search_discard() -> void:
 	_log["search_discards"] = int(_log.get("search_discards", 0)) + 1
 
 
-func legal_hexes(card: TileCard) -> Array[Hex]:
-	var hexes: Array[Hex] = []
-	for hex: Hex in map.get_hexes_in_trigger_order():
-		if card.can_play_on(hex):
-			hexes.append(hex)
-	return hexes
+func legal_cells(card: TileCard) -> Array[BoardCell]:
+	var cells: Array[BoardCell] = []
+	for cell: BoardCell in map.get_cells_in_trigger_order():
+		if card.can_play_on(cell):
+			cells.append(cell)
+	return cells
 
 
 ## True while a regular spot is open.
 func board_has_room() -> bool:
-	for hex: Hex in map.get_hexes_in_trigger_order():
-		if hex.active_tile_card == null and not hex.is_placement_blocked() and not map.is_meal_slot(hex.coordinates):
+	for cell: BoardCell in map.get_cells_in_trigger_order():
+		if cell.active_tile_card == null and not cell.is_placement_blocked() and not map.is_meal_slot(cell.coordinates):
 			return true
 	return false
 
 
 ## slot may be CondimentManager.BIN_IT_SLOT (Bin It).
-func drink_condiment(slot: int, hex: Hex = null, hex_b: Hex = null) -> bool:
+func drink_condiment(slot: int, cell: BoardCell = null, cell_b: BoardCell = null) -> bool:
 	var condiment: Condiment = CondimentManager.get_slot(slot)
-	if condiment == null or not CondimentManager.headless_use_slot(slot, hex, hex_b):
+	if condiment == null or not CondimentManager.headless_use_slot(slot, cell, cell_b):
 		return false
 	_log["drinks"].append("%d:%s" % [GameManager.current_round, condiment.id])
 	return true
 
 
-func move_staff(from_slot: int, to_slot: int) -> bool:
-	if not StaffManager.move_staff(from_slot, to_slot):
+func move_technique(from_slot: int, to_slot: int) -> bool:
+	if not TechniqueManager.move_technique(from_slot, to_slot):
 		return false
-	_log["staff_moves"] = int(_log["staff_moves"]) + 1
+	_log["technique_moves"] = int(_log["technique_moves"]) + 1
 	return true
 
 
-func sell_staff(slot: int) -> bool:
-	var staff := StaffManager.get_staff(slot)
-	if staff == null or StaffManager.sell_staff(slot) < 0:
+func sell_technique(slot: int) -> bool:
+	var technique := TechniqueManager.get_technique(slot)
+	if technique == null or TechniqueManager.sell_technique(slot) < 0:
 		return false
-	_log["sells"].append("%d:staff:%s" % [GameManager.current_round, staff.id])
+	_log["sells"].append("%d:technique:%s" % [GameManager.current_round, technique.id])
 	return true
 
 
@@ -1120,7 +1120,7 @@ func _collect_invariant_failures(score_before: int) -> Array[String]:
 	var reasons: Array[String] = []
 	var storm := map.turn_resolver != null and map.turn_resolver.aborted_retrigger_storm
 	if storm:
-		reasons.append("retrigger storm aborted at %d activations" % HexTurnResolver.SKIP_PRESENTATION_STORM_LIMIT)
+		reasons.append("retrigger storm aborted at %d activations" % BoardTurnResolver.SKIP_PRESENTATION_STORM_LIMIT)
 	if EconomyManager.amount < 0:
 		reasons.append("gold went negative (%d)" % EconomyManager.amount)
 	if GameManager.remaining_turns < 0:
@@ -1128,22 +1128,22 @@ func _collect_invariant_failures(score_before: int) -> Array[String]:
 
 	var seen_instances: Dictionary = {}
 	var occupied_by_segment: Dictionary = {}
-	for hex: Hex in map.get_hexes_in_trigger_order():
-		var card := hex.active_tile_card
+	for cell: BoardCell in map.get_cells_in_trigger_order():
+		var card := cell.active_tile_card
 		if card == null:
 			continue
 		if card.id.strip_edges().is_empty():
-			reasons.append("placed card with empty id at %s" % str(hex.coordinates))
+			reasons.append("placed card with empty id at %s" % str(cell.coordinates))
 		var instance_id := card.get_instance_id()
 		if seen_instances.has(instance_id):
-			reasons.append("same card instance on %s and %s" % [str(seen_instances[instance_id]), str(hex.coordinates)])
+			reasons.append("same card instance on %s and %s" % [str(seen_instances[instance_id]), str(cell.coordinates)])
 		else:
-			seen_instances[instance_id] = hex.coordinates
-		if map.get_hex_for_tile_card(card) != hex:
-			reasons.append("get_hex_for_tile_card mismatch for %s" % card.id)
-		var segment_index := map.get_segment_index(hex.coordinates)
+			seen_instances[instance_id] = cell.coordinates
+		if map.get_cell_for_tile_card(card) != cell:
+			reasons.append("get_cell_for_tile_card mismatch for %s" % card.id)
+		var segment_index := map.get_segment_index(cell.coordinates)
 		if segment_index < 0 or segment_index >= map.get_segment_count():
-			reasons.append("hex %s has segment_index %d" % [str(hex.coordinates), segment_index])
+			reasons.append("cell %s has segment_index %d" % [str(cell.coordinates), segment_index])
 		occupied_by_segment[segment_index] = int(occupied_by_segment.get(segment_index, 0)) + 1
 
 	for index in map.get_segment_count():

@@ -1,12 +1,12 @@
-class_name StaffSlot
+class_name TechniqueSlot
 extends Control
 
-## One square in the staff column. Shows the seated staff member, or the empty box when empty.
-## StaffRail owns layout, drag and drop, and decides which animation plays.
-## Layout lives in staff_slot.tscn.
+## One square in the technique column. Shows the seated technique member, or the empty box when empty.
+## TechniqueRail owns layout, drag and drop, and decides which animation plays.
+## Layout lives in technique_slot.tscn.
 
 signal drag_started(slot_index: int)
-## Pressed and released without becoming a drag. StaffRail opens the Sell button.
+## Pressed and released without becoming a drag. TechniqueRail opens the Sell button.
 signal clicked(slot_index: int)
 signal hover_changed(slot_index: int, hovered: bool)
 
@@ -50,9 +50,9 @@ const PAYOUT_FLOAT_GAP := 48.0
 @onready var _rim: TextureRect = %Rim
 @onready var _name_tag: Label = %NameTag
 
-var staff: StaffCard = null
+var technique: TechniqueCard = null
 
-# Hidden while the staff member is on the cursor.
+# Hidden while the technique member is on the cursor.
 var _lifted := false
 # False while the column is faded out under an overlay.
 var _interactive := true
@@ -71,7 +71,7 @@ var _dust: CPUParticles2D
 
 func _ready() -> void:
 	# Square board tiles, so the rims use the same generated squares as the spots.
-	var rim_texture := SquareTileTexture.get_texture(SquareTileTexture.HOVER, HexTileMap.HEX_TEXTURE_SIZE)
+	var rim_texture := SquareTileTexture.get_texture(SquareTileTexture.HOVER, Board.CELL_TEXTURE_SIZE)
 	_drop_glow.texture = rim_texture
 	_rim.texture = rim_texture
 	mouse_entered.connect(_on_mouse_entered)
@@ -82,8 +82,8 @@ func _ready() -> void:
 	_refresh()
 
 
-func set_staff(new_staff: StaffCard) -> void:
-	staff = new_staff
+func set_technique(new_technique: TechniqueCard) -> void:
+	technique = new_technique
 	if is_node_ready():
 		_refresh()
 
@@ -103,13 +103,13 @@ func set_interactive(enabled: bool) -> void:
 	_refresh()
 
 
-## Hide the seated staff member while it rides the cursor.
+## Hide the seated technique member while it rides the cursor.
 func set_lifted(lifted: bool) -> void:
 	_lifted = lifted
 	_refresh()
 
 
-## Lit while a dragged staff member would land here.
+## Lit while a dragged technique member would land here.
 func set_drop_target(active: bool) -> void:
 	_drop_glow.visible = active
 
@@ -125,7 +125,7 @@ func clear_press() -> void:
 	_press_held = false
 
 
-## Ghost only. Lean and scale while riding the cursor, driven each frame by StaffRail.
+## Ghost only. Lean and scale while riding the cursor, driven each frame by TechniqueRail.
 func set_drag_pose(tilt: float, scale_factor: float) -> void:
 	_kill_motion()
 	_token.rotation = tilt
@@ -175,7 +175,7 @@ func play_arrival(from_global_center: Vector2) -> void:
 
 
 ## Slides in from another point on screen. bulge bows the path sideways so two
-## swapping staff pass each other instead of overlapping. on_top draws above the other.
+## swapping technique pass each other instead of overlapping. on_top draws above the other.
 func play_travel_from(from_global_center: Vector2, bulge: float = 0.0, on_top: bool = false) -> void:
 	if GameManager.skip_presentation:
 		return
@@ -200,9 +200,9 @@ func play_travel_from(from_global_center: Vector2, bulge: float = 0.0, on_top: b
 
 
 ## Effect fired. Same pop, squash, and settle as a spot card so the board pacing matches.
-## copied is the staff member whose effect ran when this slot holds a copy staff member.
-func play_effect_pulse(copied: StaffCard = null) -> void:
-	if GameManager.skip_presentation or staff == null:
+## copied is the technique member whose effect ran when this slot holds a copy technique member.
+func play_effect_pulse(copied: TechniqueCard = null) -> void:
+	if GameManager.skip_presentation or technique == null:
 		return
 	_kill_motion()
 	var speed := GameManager.game_speed
@@ -219,7 +219,7 @@ func play_effect_pulse(copied: StaffCard = null) -> void:
 	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_motion_tween.tween_callback(_finish_motion)
 	_flash_rim(RIM_FADE_DURATION / speed)
-	if copied != null and copied != staff:
+	if copied != null and copied != technique:
 		_flash_copy_ghost(copied, COPY_GHOST_DURATION / speed)
 
 
@@ -235,7 +235,7 @@ func play_reject() -> void:
 	_motion_tween.tween_callback(_finish_motion)
 
 
-## Ghost only. Shrinks into target_global_center (the sell panel, or its own hex), then calls done.
+## Ghost only. Shrinks into target_global_center (the sell panel, or its own cell), then calls done.
 func play_sell_into(target_global_center: Vector2, done: Callable) -> void:
 	if GameManager.skip_presentation:
 		done.call()
@@ -308,7 +308,7 @@ func _flash_rim(duration: float) -> void:
 	if _rim_tween != null and _rim_tween.is_valid():
 		_rim_tween.kill()
 	var color: Color = RARITY_RIM_COLORS.get(
-		staff.rarity if staff != null else Card.Rarity.COMMON,
+		technique.rarity if technique != null else Card.Rarity.COMMON,
 		RARITY_RIM_COLORS[Card.Rarity.COMMON]
 	)
 	_rim.modulate = color
@@ -318,8 +318,8 @@ func _flash_rim(duration: float) -> void:
 	).set_ease(Tween.EASE_IN)
 
 
-## Briefly shows whose effect a copy staff member just ran.
-func _flash_copy_ghost(copied: StaffCard, duration: float) -> void:
+## Briefly shows whose effect a copy technique member just ran.
+func _flash_copy_ghost(copied: TechniqueCard, duration: float) -> void:
 	if _ghost_tween != null and _ghost_tween.is_valid():
 		_ghost_tween.kill()
 	_copy_ghost.texture = _icon_for(copied)
@@ -370,23 +370,23 @@ func _shake_screen(strength: float, duration: float) -> void:
 
 
 func _refresh() -> void:
-	var shown := staff != null and not _lifted
+	var shown := technique != null and not _lifted
 	_token.visible = shown
 	if _is_ghost:
 		_well.hide()
-	# Empty hexes pass the pointer through. Drops are resolved by rect, not by hover.
-	var takes_input := _interactive and staff != null and not _is_ghost
+	# Empty cells pass the pointer through. Drops are resolved by rect, not by hover.
+	var takes_input := _interactive and technique != null and not _is_ghost
 	mouse_filter = Control.MOUSE_FILTER_STOP if takes_input else Control.MOUSE_FILTER_IGNORE
-	if staff == null:
+	if technique == null:
 		return
-	_icon.texture = _icon_for(staff)
-	_name_tag.text = staff.name
+	_icon.texture = _icon_for(technique)
+	_name_tag.text = technique.name
 	_icon.modulate = Color.WHITE
 	_name_tag.modulate = Color.WHITE
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 
-func _icon_for(card: StaffCard) -> Texture2D:
+func _icon_for(card: TechniqueCard) -> Texture2D:
 	return card.icon if card.icon != null else FeastStatIcons.PLACEHOLDER
 
 
@@ -397,7 +397,7 @@ func _update_pivot() -> void:
 func _rest_scale() -> Vector2:
 	if _controller_focused:
 		return CONTROLLER_FOCUS_SCALE
-	if _hovered and staff != null and not _is_ghost:
+	if _hovered and technique != null and not _is_ghost:
 		return HOVER_SCALE
 	return Vector2.ONE
 
@@ -428,7 +428,7 @@ func _on_mouse_exited() -> void:
 
 
 func _on_gui_input(event: InputEvent) -> void:
-	if _is_ghost or staff == null:
+	if _is_ghost or technique == null:
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:

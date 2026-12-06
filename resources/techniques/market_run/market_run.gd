@@ -1,15 +1,15 @@
-extends StaffCard
+extends TechniqueCard
 
 ## Grows for the rest of the run with gold spent, a step per GOLD_STEP.
 const GOLD_STEP := 5
 const MULT_PER_STEP := 0.5
 
 
-func on_station_finished(ctx: StaffContext) -> void:
+func on_station_finished(ctx: TechniqueContext) -> void:
 	ctx.add_mult(_mult())
 
 
-func on_gold_spent(ctx: StaffContext, amount: int) -> void:
+func on_gold_spent(ctx: TechniqueContext, amount: int) -> void:
 	ctx.grow("spent", amount)
 
 

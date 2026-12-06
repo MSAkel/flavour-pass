@@ -1,8 +1,8 @@
-class_name HexShape
+class_name CellShape
 extends RefCounted
 
 ## Geometry for board tokens and their outline strokes.
-## The board is square now. corners() is kept for any remaining pointy-top hex drawing.
+## The board is square now. corners() is kept for any remaining pointy-top cell drawing.
 
 const SIDES := 6
 ## Corner rounding as a fraction of the half extent. Matches SquareTileTexture's 10px on a 52px half tile.
@@ -10,7 +10,7 @@ const SQUARE_CORNER_RATIO := 10.0 / 52.0
 const SQUARE_CORNER_SEGMENTS := 4
 
 
-## Corners of a regular pointy-top hex. Starts at the top and steps clockwise in Godot's y-down space.
+## Corners of a regular pointy-top cell. Starts at the top and steps clockwise in Godot's y-down space.
 static func corners(center: Vector2, radius: float) -> PackedVector2Array:
 	var points := PackedVector2Array()
 	for i in SIDES:

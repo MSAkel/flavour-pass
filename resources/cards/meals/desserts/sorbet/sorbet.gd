@@ -4,7 +4,7 @@ extends MealCard
 const MULT_PER_COURSE := 1.0
 
 
-func _meal_outputs(_tile: Hex, _preview: bool) -> Dictionary:
+func _meal_outputs(_tile: BoardCell, _preview: bool) -> Dictionary:
 	var courses := {}
 	for entry: Dictionary in RunLedger.get_serves_today():
 		var served_course := int(entry.get("course", 0))

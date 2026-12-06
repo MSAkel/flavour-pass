@@ -26,7 +26,7 @@ const BOARD := [
 	["olive", "apple", "chef_knife", "", "blender", "lemon"],
 ]
 const MEALS := ["grilled_steak", "lobster_roll", "creme_brulee", ""]
-const STAFF := ["", "brine", "", ""]
+const TECHNIQUE := ["", "brine", "", ""]
 const HAND := ["avocado", "lemon", "tomato"]
 const OFFER := ["soda", "wine", "hot_dog"]
 ## Where the board's avocado and wine go in the last station.
@@ -78,7 +78,7 @@ func _make_cursor() -> void:
 #region Staging
 
 func _stage() -> void:
-	var map: HexTileMap = _main.get_node("HexTileMap")
+	var map: Board = _main.get_node("Board")
 	GameManager.debug_jump_to_round(ROUND)
 	for segment in BOARD.size():
 		var spots := _segment_spots(map, segment)
@@ -87,9 +87,9 @@ func _stage() -> void:
 				GameManager.get_tile_card_by_id(BOARD[segment][i]).play_on(spots["regular"][i], false)
 		if MEALS[segment] != "":
 			GameManager.get_tile_card_by_id(MEALS[segment]).play_on(spots["meal"], false)
-	for slot in STAFF.size():
-		if STAFF[slot] != "":
-			StaffManager.add_staff_to_slot(StaffCatalog.get_by_id(STAFF[slot]), slot)
+	for slot in TECHNIQUE.size():
+		if TECHNIQUE[slot] != "":
+			TechniqueManager.add_technique_to_slot(TechniqueCatalog.get_by_id(TECHNIQUE[slot]), slot)
 	var hand: Hand = _main.get_node("MainUI/CardsHand/Hand")
 	for card_ui in hand._get_hand_cards():
 		card_ui.queue_free()
@@ -101,16 +101,16 @@ func _stage() -> void:
 	EventBus.turn_changed.emit()
 
 
-## {"regular": [Hex...] in fire order, "meal": first Meal slot}.
-func _segment_spots(map: HexTileMap, segment: int) -> Dictionary:
-	var regular: Array[Hex] = []
-	var meal: Hex = null
-	for hex: Hex in map.get_hexes_in_segment(segment):
-		if map.is_meal_slot(hex.coordinates):
+## {"regular": [BoardCell...] in fire order, "meal": first Meal slot}.
+func _segment_spots(map: Board, segment: int) -> Dictionary:
+	var regular: Array[BoardCell] = []
+	var meal: BoardCell = null
+	for cell: BoardCell in map.get_cells_in_segment(segment):
+		if map.is_meal_slot(cell.coordinates):
 			if meal == null:
-				meal = hex
+				meal = cell
 		else:
-			regular.append(hex)
+			regular.append(cell)
 	return {"regular": regular, "meal": meal}
 
 #endregion
@@ -119,7 +119,7 @@ func _segment_spots(map: HexTileMap, segment: int) -> Dictionary:
 #region Clip
 
 func _play() -> void:
-	var map: HexTileMap = _main.get_node("HexTileMap")
+	var map: Board = _main.get_node("Board")
 	print("SHOWCASE_START frame=%d" % Engine.get_frames_drawn())
 	var panel := get_tree().get_first_node_in_group("run_card_selection") as CardSelectionUI
 	UiManager.show_cards_choice_panel.emit()
@@ -138,10 +138,10 @@ func _play() -> void:
 	await _wait(0.6)
 
 	var spots := _segment_spots(map, CLIP_STATION)
-	await _drag_hand_card("avocado", _hex_screen(spots["regular"][FRUIT_SPOT]))
+	await _drag_hand_card("avocado", _cell_screen(spots["regular"][FRUIT_SPOT]))
 	await _wait(0.25)
 	var score_before := GameManager.total_round_score
-	await _drag_hand_card("wine", _hex_screen(spots["meal"]))
+	await _drag_hand_card("wine", _cell_screen(spots["meal"]))
 	if not _probe:
 		Engine.time_scale = RESOLVE_TIME_SCALE
 
@@ -193,9 +193,9 @@ func _center(control: Control) -> Vector2:
 	return control.get_global_rect().get_center()
 
 
-func _hex_screen(hex: Hex) -> Vector2:
-	var map: HexTileMap = _main.get_node("HexTileMap")
-	return map.get_viewport().get_canvas_transform() * map.floating_text_position_for_hex(hex.coordinates)
+func _cell_screen(cell: BoardCell) -> Vector2:
+	var map: Board = _main.get_node("Board")
+	return map.get_viewport().get_canvas_transform() * map.floating_text_position_for_cell(cell.coordinates)
 
 
 func _move_to(target: Vector2, duration: float) -> void:

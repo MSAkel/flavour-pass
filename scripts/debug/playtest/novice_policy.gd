@@ -4,7 +4,7 @@ extends "res://scripts/debug/playtest/human_policy.gd"
 ## as a what-if Hour with the real rules) but three things keep it from playing well:
 ##
 ##   Knowledge gaps  Before its "discovery day" it does not use a mechanic at all: merging a card
-##                   onto its copy, replacing a card, rerolling, drinking condiments, moving staff,
+##                   onto its copy, replacing a card, rerolling, drinking condiments, moving technique,
 ##                   the Discard button.
 ##   Plans           Credits a Meal plan (human_policy) only in proportion to its skill.
 ##                   Each run draws the day it notices each one. The lower the skill, the later.
@@ -35,7 +35,7 @@ const MAX_NOISE := 1.0
 const DISCOVERY_SPAN := 9.0
 ## Chance of acting on a reroll idea at skill 0, rising to 1 at skill 1.
 const REROLL_NERVE_MIN := 0.4
-const MECHANICS: Array[String] = ["merge", "replace", "reroll", "condiments", "staff", "discard"]
+const MECHANICS: Array[String] = ["merge", "replace", "reroll", "condiments", "technique", "discard"]
 
 var _profile_name := "novice"
 var _skill_start := 0.25
@@ -125,17 +125,17 @@ func _evaluate(change: Callable, segments: Array[int] = []) -> float:
 
 
 ## Spots this player would think of for a card: no merging or replacing until it has found out.
-func _filter_known(hexes: Array[Hex], card: TileCard) -> Array[Hex]:
-	var kept: Array[Hex] = []
-	for hex: Hex in hexes:
-		match card.get_overplay(hex):
+func _filter_known(cells: Array[BoardCell], card: TileCard) -> Array[BoardCell]:
+	var kept: Array[BoardCell] = []
+	for cell: BoardCell in cells:
+		match card.get_overplay(cell):
 			TileCard.Overplay.MERGE:
 				if not _knows("merge"):
 					continue
 			TileCard.Overplay.REPLACE:
 				if not _knows("replace"):
 					continue
-		kept.append(hex)
+		kept.append(cell)
 	return kept
 
 #endregion
@@ -168,8 +168,8 @@ func _may_discard() -> bool:
 	return _knows("discard")
 
 
-func _candidate_hexes(card: TileCard) -> Array[Hex]:
-	return _filter_known(super._candidate_hexes(card), card)
+func _candidate_cells(card: TileCard) -> Array[BoardCell]:
+	return _filter_known(super._candidate_cells(card), card)
 
 
 func choose_hand_action(hand: Array[TileCard]) -> Dictionary:
@@ -187,19 +187,19 @@ func _slip_placement(card: TileCard) -> Dictionary:
 	await _refresh_baseline()
 	var slot_cost := _slot_cost()
 	var ranked: Array[Dictionary] = []
-	for hex: Hex in _candidate_hexes(card):
-		var cost := slot_cost if hex.active_tile_card == null else 0.0
-		var value := await _evaluate(func() -> void: card.play_on(hex, false), [_segment_of(hex)] as Array[int])
-		value += _station_progress_bonus(card, hex) + _unique_meal_gold(card) - cost
-		value += await _plan_bonus(card, hex)
-		ranked.append({"hex": hex, "net": value})
+	for cell: BoardCell in _candidate_cells(card):
+		var cost := slot_cost if cell.active_tile_card == null else 0.0
+		var value := await _evaluate(func() -> void: card.play_on(cell, false), [_segment_of(cell)] as Array[int])
+		value += _station_progress_bonus(card, cell) + _unique_meal_gold(card) - cost
+		value += await _plan_bonus(card, cell)
+		ranked.append({"cell": cell, "net": value})
 	if ranked.is_empty():
 		return {}
 	ranked.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return float(a["net"]) > float(b["net"])
 	)
 	var pick: Dictionary = ranked[_rng().randi_range(0, mini(SLIP_GOOD_SPOTS, ranked.size()) - 1)]
-	return {"card": card, "hex": pick["hex"]}
+	return {"card": card, "cell": pick["cell"]}
 
 
 func before_resolve() -> void:
@@ -209,7 +209,7 @@ func before_resolve() -> void:
 
 
 func on_day_started() -> void:
-	if not _knows("staff"):
+	if not _knows("technique"):
 		return
 	await super.on_day_started()
 

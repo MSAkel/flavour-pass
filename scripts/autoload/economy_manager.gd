@@ -148,12 +148,12 @@ func get_unique_meal_day_gold(unique_meals: int) -> int:
 
 ## Different Meals (by card id) seated on the board right now.
 func count_unique_board_meals() -> int:
-	var map := get_tree().get_first_node_in_group("hex_map_group") as HexTileMap
+	var map := get_tree().get_first_node_in_group("board_group") as Board
 	if map == null:
 		return 0
 	var ids: Dictionary = {}
-	for hex: Hex in map.get_all_hexes_with_cards():
-		var card := hex.active_tile_card
+	for cell: BoardCell in map.get_all_cells_with_cards():
+		var card := cell.active_tile_card
 		if card != null and card.type == TileCard.TileCardType.MEAL:
 			ids[card.id] = true
 	return ids.size()

@@ -4,7 +4,7 @@ extends StationPerk
 @export var per_kind: float = 0.25
 
 
-func output_scale_on_station(seg: int, _tile: Hex, card: TileCard) -> float:
+func output_scale_on_station(seg: int, _tile: BoardCell, card: TileCard) -> float:
 	if card.type != TileCard.TileCardType.INGREDIENT or not matches(card):
 		return 1.0
 	var ids := {}

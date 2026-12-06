@@ -43,15 +43,15 @@ func _ready() -> void:
 	ensure_loaded()
 	EventBus.card_drag_started.connect(func(_card: CardUI) -> void: _dragging = true)
 	EventBus.card_drag_ended.connect(func(_card: CardUI, _outcome: int) -> void: _dragging = false)
-	EventBus.staff_drag_started.connect(func(_slot: int) -> void: _dragging = true)
-	EventBus.staff_drag_ended.connect(func() -> void: _dragging = false)
+	EventBus.technique_drag_started.connect(func(_slot: int) -> void: _dragging = true)
+	EventBus.technique_drag_ended.connect(func() -> void: _dragging = false)
 	EventBus.condiment_drag_started.connect(func(_slot: int) -> void: _dragging = true)
 	EventBus.condiment_drag_ended.connect(func() -> void: _dragging = false)
 	EventBus.turn_ended.connect(_on_turn_ended)
 	EventBus.turn_started.connect(_on_turn_started)
 	EventBus.card_played.connect(_on_card_played)
 	EventBus.tile_card_selected.connect(func(_card: TileCard) -> void: _check_state_hints())
-	EventBus.staff_added.connect(func(_slot: int) -> void: request(&"staff"))
+	EventBus.technique_added.connect(func(_slot: int) -> void: request(&"technique"))
 	EventBus.condiment_belt_changed.connect(_on_condiment_belt_changed)
 	EventBus.station_type_changed.connect(func(_segment: int, _type: String) -> void:
 		# No Station type tip while the Station UI is hidden (StationManager.SHOW_STATION_UI).
@@ -308,12 +308,12 @@ func _check_state_hints() -> void:
 		request(&"overplay")
 	if GameManager.current_round >= 2:
 		request(&"event_preview")
-	if _has_staff():
-		request(&"staff")
+	if _has_technique():
+		request(&"technique")
 	if _belt_has_condiment():
 		request(&"condiments")
 	# Bin It: once a board card could be binned, from the first Day the run has one.
-	if CondimentManager.bin_it_count > 0 and board != null and not board.get_all_hexes_with_cards().is_empty():
+	if CondimentManager.bin_it_count > 0 and board != null and not board.get_all_cells_with_cards().is_empty():
 		request(&"bin_it")
 	if board != null:
 		for segment in board.get_segment_count():
@@ -329,11 +329,11 @@ func _check_state_hints() -> void:
 
 #region State checks
 
-func _board() -> HexTileMap:
-	# hex_map_group is also on a child TileMapLayer. Skip anything that is not the map.
-	for node in get_tree().get_nodes_in_group(CondimentManager.HEX_MAP_GROUP):
-		if node is HexTileMap and node.is_node_ready():
-			return node as HexTileMap
+func _board() -> Board:
+	# board_group is also on a child TileMapLayer. Skip anything that is not the map.
+	for node in get_tree().get_nodes_in_group(CondimentManager.BOARD_GROUP):
+		if node is Board and node.is_node_ready():
+			return node as Board
 	return null
 
 
@@ -348,7 +348,7 @@ func _hand_cards() -> Array[TileCard]:
 	return cards
 
 
-func _hand_matches_board(board: HexTileMap) -> bool:
+func _hand_matches_board(board: Board) -> bool:
 	if board == null:
 		return false
 	var seated_ids := {}
@@ -360,9 +360,9 @@ func _hand_matches_board(board: HexTileMap) -> bool:
 	return false
 
 
-func _has_staff() -> bool:
-	for staff in StaffManager.slots:
-		if staff != null:
+func _has_technique() -> bool:
+	for technique in TechniqueManager.slots:
+		if technique != null:
 			return true
 	return false
 
@@ -415,7 +415,7 @@ func _show(id: StringName) -> void:
 
 
 ## A hint can wait a whole Day for its screen, and its state may be gone by then
-## (Staff sold, Condiment used, Station lost its type). Stale hints are dropped unseen;
+## (Technique sold, Condiment used, Station lost its type). Stale hints are dropped unseen;
 ## _check_state_hints queues them again once their state is back.
 func _is_still_relevant(id: StringName) -> bool:
 	match id:
@@ -425,8 +425,8 @@ func _is_still_relevant(id: StringName) -> bool:
 			return _any_segment(func(segment: int) -> bool: return StationManager.get_station_type(segment) != null)
 		&"station_level":
 			return _any_segment(func(segment: int) -> bool: return StationManager.get_level(segment) > _StationManagerScript.START_LEVEL)
-		&"staff":
-			return _has_staff()
+		&"technique":
+			return _has_technique()
 		&"condiments":
 			return _belt_has_condiment()
 		&"overplay":

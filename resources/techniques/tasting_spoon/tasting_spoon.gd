@@ -1,12 +1,12 @@
-extends StaffCard
+extends TechniqueCard
 
 ## A steady Garnish source for Basting, Layering and Preserving.
 
 
-func on_station_started(ctx: StaffContext) -> void:
+func on_station_started(ctx: TechniqueContext) -> void:
 	var cards := ctx.station_cards()
 	if cards.is_empty():
 		return
 	var first: TileCard = cards[0]
 	if first.add_garnish():
-		ctx.garnish_landed(ctx.map.get_hex_for_tile_card(first))
+		ctx.garnish_landed(ctx.map.get_cell_for_tile_card(first))

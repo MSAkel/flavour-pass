@@ -40,7 +40,7 @@ RunRng="*res://scripts/autoload/run_rng.gd"
 MetaProgressionManager="*res://scripts/autoload/meta_progression_manager.gd"
 MenuBackground="*res://scripts/autoload/menu_background.gd"
 CondimentManager="*res://scripts/autoload/condiment_manager.gd"
-StaffManager="*res://scripts/autoload/staff_manager.gd"
+TechniqueManager="*res://scripts/autoload/technique_manager.gd"
 StationManager="*res://scripts/autoload/station_manager.gd"
 RunLedger="*res://scripts/autoload/run_ledger.gd"
 EventManager="*res://scripts/autoload/event_manager.gd"
@@ -77,7 +77,7 @@ folder_colors={
 [global_group]
 
 ui_layer=""
-hex_map_group=""
+board_group=""
 main_ui="UI which is always on display"
 run_hand="Run hand used by checkpoints"
 run_merchant="Merchant overlay used by checkpoints"

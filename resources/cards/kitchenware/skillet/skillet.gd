@@ -5,7 +5,7 @@ extends TileCard
 const TARGET_COUNT := 2
 
 
-func _on_activate_tile_card(tile: Hex) -> void:
+func _on_activate_tile_card(tile: BoardCell) -> void:
 	var targets := _effect_preview_cards(tile)
 	if targets.is_empty():
 		failed_tile_card_text(tile)
@@ -19,11 +19,11 @@ func _on_activate_tile_card(tile: Hex) -> void:
 	_pay_kitchenware_output(tile, given)
 
 
-func get_planned_preparations(tile: Hex) -> int:
+func get_planned_preparations(tile: BoardCell) -> int:
 	return _effect_preview_cards(tile).size()
 
 
-func _effect_preview_cards(tile: Hex) -> Array[TileCard]:
+func _effect_preview_cards(tile: BoardCell) -> Array[TileCard]:
 	# Double Time adds following Ingredients.
-	var count := TARGET_COUNT + StaffManager.extra_retrigger_targets()
+	var count := TARGET_COUNT + TechniqueManager.extra_retrigger_targets()
 	return _get_next_tile_cards_in_trigger_order(tile, count, TileCard.PRODUCER_TYPE_FILTER)

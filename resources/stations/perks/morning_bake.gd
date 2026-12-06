@@ -4,7 +4,7 @@ extends StationPerk
 @export var decay_per_hour: float = 0.2
 
 
-func output_scale_on_station(_seg: int, _tile: Hex, card: TileCard) -> float:
+func output_scale_on_station(_seg: int, _tile: BoardCell, card: TileCard) -> float:
 	if not matches(card):
 		return 1.0
 	return maxf(1.0, output_scale - decay_per_hour * float(StationManager.hour_number() - 1))

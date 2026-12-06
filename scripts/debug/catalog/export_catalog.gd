@@ -124,15 +124,15 @@ func _product_label(product: TileCard.Product) -> String:
 
 func _techniques() -> Array:
 	var result: Array = []
-	for staff: StaffCard in StaffCatalog.get_all():
+	for technique: TechniqueCard in TechniqueCatalog.get_all():
 		result.append({
-			"id": staff.id,
-			"name": staff.name,
-			"rarity": Card.Rarity.keys()[staff.rarity].capitalize(),
-			"price": staff.get_shop_price(),
-			"description": _text(staff.description),
-			"file": staff.resource_path,
-			"script": _script_name(staff),
+			"id": technique.id,
+			"name": technique.name,
+			"rarity": Card.Rarity.keys()[technique.rarity].capitalize(),
+			"price": technique.get_shop_price(),
+			"description": _text(technique.description),
+			"file": technique.resource_path,
+			"script": _script_name(technique),
 		})
 	return result
 

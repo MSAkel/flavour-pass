@@ -1,9 +1,9 @@
 shader_type canvas_item;
 
-// Crops the painted interior of a hex background into a rounded square with a dark rim.
-// Lets the staff token keep its hex art on the square board. Expects a square TextureRect in scale mode.
+// Crops the painted interior of a cell background into a rounded square with a dark rim.
+// Lets the technique token keep its cell art on the square board. Expects a square TextureRect in scale mode.
 
-// Half size of the square cut from the texture, in texture UV. Fits inside the 221x253 hex rim.
+// Half size of the square cut from the texture, in texture UV. Fits inside the 221x253 cell rim.
 uniform vec2 crop_half = vec2(0.31, 0.27);
 // Token half side in control UV. Matches CardIcon.TOKEN_HALF_RATIO on the board tile.
 uniform float half_extent = 0.442;

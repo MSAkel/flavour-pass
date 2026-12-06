@@ -5,7 +5,7 @@ extends StationPerk
 @export var recipe_flavour_share: float = 0.5
 
 
-func meal_flavour(_seg: int, tile: Hex, meal: MealCard, preview: bool) -> float:
+func meal_flavour(_seg: int, tile: BoardCell, meal: MealCard, preview: bool) -> float:
 	var own := meal._own_station_cards(tile)
 	var total := 0
 	for card: TileCard in meal.claimed_recipe_cards(tile):

@@ -91,7 +91,7 @@ signal show_station_menu(segment_index: int, cards: Array[TileCard], element_rec
 signal toggle_keyword_tooltips(visible: bool, entries: Array, element_rect: Rect2, source: Object)
 ## A Meal is hovered (meal null: hover ended). tile is its spot when it sits on the board, else null.
 ## MealRulePanel shows its family and course rules.
-signal meal_rules_hovered(meal: MealCard, tile: Hex, source: Object)
+signal meal_rules_hovered(meal: MealCard, tile: BoardCell, source: Object)
 ## RunLedger.next_station_gifts changed: a gift was left or landed (Station chips refresh).
 signal next_station_gifts_changed
 ## Re-evaluate the control beneath a stationary cursor after a covering UI closes.
@@ -107,16 +107,16 @@ signal meal_slot_unlocked(segment_index: int)
 ## A typed station reached level 3 and waits on a perk pick.
 signal station_choice_requested(segment_index: int)
 
-## Staff column contents or order changed.
-signal staff_roster_changed
-## A staff member was seated in this slot.
-signal staff_added(slot: int)
-## A staff member moved from one slot to another. An occupied target means the two swapped.
-signal staff_moved(from_slot: int, to_slot: int)
-## The staff member in this slot applied its effect.
-signal staff_effect_triggered(slot: int)
-signal staff_drag_started(slot: int)
-signal staff_drag_ended
+## Technique column contents or order changed.
+signal technique_roster_changed
+## A technique member was seated in this slot.
+signal technique_added(slot: int)
+## A technique member moved from one slot to another. An occupied target means the two swapped.
+signal technique_moved(from_slot: int, to_slot: int)
+## The technique member in this slot applied its effect.
+signal technique_effect_triggered(slot: int)
+signal technique_drag_started(slot: int)
+signal technique_drag_ended
 
 ## Condiment belt contents changed.
 signal condiment_belt_changed

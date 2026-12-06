@@ -266,10 +266,10 @@ func _capture_final() -> Dictionary:
 	for card: TileCard in DeckManager.all_cards():
 		cards.append(card.id)
 	var techniques: Array[String] = []
-	for slot in StaffManager.SLOT_COUNT:
-		var staff: StaffCard = StaffManager.slots[slot]
-		if staff != null:
-			techniques.append(staff.id)
+	for slot in TechniqueManager.SLOT_COUNT:
+		var technique: TechniqueCard = TechniqueManager.slots[slot]
+		if technique != null:
+			techniques.append(technique.id)
 	var condiments: Array[String] = []
 	for condiment: Condiment in CondimentManager.belt:
 		if condiment != null:

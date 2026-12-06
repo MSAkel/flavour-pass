@@ -1,8 +1,8 @@
 extends "res://scripts/debug/playtest/playtest_policy.gd"
 
 ## Plays like a careful player who previews each option before committing.
-## Every play, pick, buy, staff move and drink is tried as a what-if Hour with the real resolver
-## (PlaytestSim). Card text, staff, station perks and the chef speciality all count because the game
+## Every play, pick, buy, technique move and drink is tried as a what-if Hour with the real resolver
+## (PlaytestSim). Card text, technique, station perks and the chef speciality all count because the game
 ## runs them, so there is no card table to keep in sync with balance changes.
 ##
 ## Values are in run-score units: the change in one Hour's score times the Hours left in the run.
@@ -45,7 +45,7 @@ const REROLL_BELOW_MARKET := 0.55
 ## How quickly the typical-pick estimate follows new offers.
 const MARKET_SMOOTHING := 0.3
 ## Candidate spots per station. The first and last empty spot cover order-sensitive effects.
-const MAX_HEXES_PER_STATION := 2
+const MAX_CELLES_PER_STATION := 2
 ## Weakest seated cards tried as replacement targets once a card has no empty spot left.
 const MAX_REPLACE_CANDIDATES := 3
 ## Moving a base station one card closer to a type is worth this share of a typical pick.
@@ -105,12 +105,12 @@ const PAID_REROLL_BELOW_MARKET := 0.3
 
 var _profile: Dictionary = DEFAULT_PROFILE
 ## What-if result for the board as it stands, one per Station (segment index): only one Station
-## cooks an Hour (HexTileMap.get_cooking_segment), so each is resolved on its own. Refreshed before
+## cooks an Hour (Board.get_cooking_segment), so each is resolved on its own. Refreshed before
 ## each group of decisions.
 var _baselines: Array[Dictionary] = []
 ## The cooking Station's baseline (this Hour's Station), for the one-Hour estimates.
 var _baseline: Dictionary = {"score": 0, "gold": 0, "flavour": 0, "mult": 1.0}
-## Hex coordinates -> score a placed card added the last time its Station was resolved.
+## BoardCell coordinates -> score a placed card added the last time its Station was resolved.
 var _contributions: Dictionary = {}
 ## Running value of the best card in an offer or hand, run-long value only (today's urgency left
 ## out, or Day 1's first hand would set the yardstick for gold and Meal bonuses at many times a
@@ -199,8 +199,8 @@ func _all_segments() -> Array[int]:
 	return segments
 
 
-func _segment_of(hex: Hex) -> int:
-	return runner.map.get_segment_index(hex.coordinates)
+func _segment_of(cell: BoardCell) -> int:
+	return runner.map.get_segment_index(cell.coordinates)
 
 
 ## Run-score value of one coin. Half of what a typical merchant card buys per coin,
@@ -229,10 +229,10 @@ func _refresh_baseline() -> void:
 	for segment in _segment_count():
 		var produced: Dictionary = {}
 		var read := func() -> void:
-			for hex: Hex in runner.map.get_hexes_in_segment(segment):
-				var card := hex.active_tile_card
+			for cell: BoardCell in runner.map.get_cells_in_segment(segment):
+				var card := cell.active_tile_card
 				if card != null:
-					produced[hex.coordinates] = [float(card.hour_flavour_produced), float(card.hour_additive_mult_produced)]
+					produced[cell.coordinates] = [float(card.hour_flavour_produced), float(card.hour_additive_mult_produced)]
 		var result: Dictionary = await runner.sim.evaluate(func() -> void: pass, segment, read)
 		_baselines.append(result)
 		for coords: Vector2i in produced:
@@ -249,7 +249,7 @@ func _baseline_for(segment: int) -> Dictionary:
 
 
 ## Value of a change over the rest of the run. segments are the Stations it can touch (a placement:
-## its own Station); empty means every Station (staff, swaps). Each is resolved as its own Hour and
+## its own Station); empty means every Station (technique, swaps). Each is resolved as its own Hour and
 ## counted once for every time that Station still cooks.
 func _evaluate(change: Callable, segments: Array[int] = []) -> float:
 	var targets := segments if not segments.is_empty() else _all_segments()
@@ -294,10 +294,10 @@ func _note_market(value: float) -> void:
 	_market = value if _market <= 0.0 else lerpf(_market, value, MARKET_SMOOTHING)
 
 
-## Score the card on this hex added the last time its Station was resolved, from its own Flavour
+## Score the card on this cell added the last time its Station was resolved, from its own Flavour
 ## and Mult.
-func _contribution(hex: Hex) -> float:
-	return float(_contributions.get(hex.coordinates, 0.0))
+func _contribution(cell: BoardCell) -> float:
+	return float(_contributions.get(cell.coordinates, 0.0))
 
 
 func _one_shot_worth() -> float:
@@ -323,85 +323,85 @@ func _pick_bias(card: TileCard) -> float:
 
 #region Placement
 
-## {"hex": best Hex or null, "value": float, "net": value less the board room it uses}
+## {"cell": best BoardCell or null, "value": float, "net": value less the board room it uses}
 func _best_placement(card: TileCard) -> Dictionary:
-	var best_hex: Hex = null
+	var best_cell: BoardCell = null
 	var best_value := -INF
 	var best_net := -INF
 	var best_urgency := 0.0
 	var slot_cost := _slot_cost()
-	for hex: Hex in _candidate_hexes(card):
+	for cell: BoardCell in _candidate_cells(card):
 		# Only an empty spot gives up board room. A merge or replacement's what-if already prices its cost.
-		var cost := slot_cost if hex.active_tile_card == null else 0.0
+		var cost := slot_cost if cell.active_tile_card == null else 0.0
 		_urgency_seen = 0.0
-		var value := await _evaluate(func() -> void: card.play_on(hex, false), [_segment_of(hex)] as Array[int])
+		var value := await _evaluate(func() -> void: card.play_on(cell, false), [_segment_of(cell)] as Array[int])
 		var urgency := _urgency_seen
-		value += _station_progress_bonus(card, hex) + _unique_meal_gold(card)
-		value += await _plan_bonus(card, hex)
+		value += _station_progress_bonus(card, cell) + _unique_meal_gold(card)
+		value += await _plan_bonus(card, cell)
 		if value - cost > best_net:
 			best_net = value - cost
 			best_value = value
-			best_hex = hex
+			best_cell = cell
 			best_urgency = urgency
-	return {"hex": best_hex, "value": best_value, "net": best_net, "urgency": best_urgency}
+	return {"cell": best_cell, "value": best_value, "net": best_net, "urgency": best_urgency}
 
 
-func _candidate_hexes(card: TileCard) -> Array[Hex]:
-	var empty: Array[Hex] = []
-	var picked: Array[Hex] = []
-	var replaceable: Array[Hex] = []
-	for hex: Hex in runner.legal_hexes(card):
-		match card.get_overplay(hex):
+func _candidate_cells(card: TileCard) -> Array[BoardCell]:
+	var empty: Array[BoardCell] = []
+	var picked: Array[BoardCell] = []
+	var replaceable: Array[BoardCell] = []
+	for cell: BoardCell in runner.legal_cells(card):
+		match card.get_overplay(cell):
 			TileCard.Overplay.PLACE:
-				empty.append(hex)
+				empty.append(cell)
 			TileCard.Overplay.MERGE:
-				picked.append(hex)
+				picked.append(cell)
 			TileCard.Overplay.REPLACE:
-				replaceable.append(hex)
+				replaceable.append(cell)
 	picked.append_array(_spread_by_station(empty))
 	if empty.is_empty():
-		replaceable.sort_custom(func(a: Hex, b: Hex) -> bool:
+		replaceable.sort_custom(func(a: BoardCell, b: BoardCell) -> bool:
 			return _contribution(a) < _contribution(b)
 		)
 		picked.append_array(replaceable.slice(0, MAX_REPLACE_CANDIDATES))
 	return picked
 
 
-func _spread_by_station(hexes_in_order: Array[Hex]) -> Array[Hex]:
+func _spread_by_station(cells_in_order: Array[BoardCell]) -> Array[BoardCell]:
 	var by_segment: Dictionary = {}
-	for hex: Hex in hexes_in_order:
-		var segment_index: int = runner.map.get_segment_index(hex.coordinates)
+	for cell: BoardCell in cells_in_order:
+		var segment_index: int = runner.map.get_segment_index(cell.coordinates)
 		if not by_segment.has(segment_index):
-			by_segment[segment_index] = [] as Array[Hex]
-		by_segment[segment_index].append(hex)
-	var picked: Array[Hex] = []
+			by_segment[segment_index] = [] as Array[BoardCell]
+		by_segment[segment_index].append(cell)
+	var picked: Array[BoardCell] = []
 	for segment_index: int in by_segment:
-		var hexes: Array[Hex] = by_segment[segment_index]
-		if hexes.size() <= MAX_HEXES_PER_STATION:
-			picked.append_array(hexes)
+		var cells: Array[BoardCell] = by_segment[segment_index]
+		if cells.size() <= MAX_CELLES_PER_STATION:
+			picked.append_array(cells)
 		else:
-			picked.append(hexes[0])
-			picked.append(hexes[hexes.size() - 1])
+			picked.append(cells[0])
+			picked.append(cells[cells.size() - 1])
 	return picked
 
 
 #region Meal plans
 
-## Plan bonus for placing card on hex: for a Meal, the worth of its plan on that Station; for an
+## Plan bonus for placing card on cell: for a Meal, the worth of its plan on that Station; for an
 ## Ingredient or Kitchenware, how much likelier it makes the plans of the Station's waiting Meals
 ## and of the Meals in hand that could go there. A recipe it completes on the spot is left to the
 ## what-if Hour, which already serves the Meal.
-func _plan_bonus(card: TileCard, hex: Hex) -> float:
-	var segment := _segment_of(hex)
+func _plan_bonus(card: TileCard, cell: BoardCell) -> float:
+	var segment := _segment_of(cell)
 	var meal := card as MealCard
 	if meal != null:
-		if not runner.map.is_meal_slot(hex.coordinates) or meal.is_recipe_ready(hex):
+		if not runner.map.is_meal_slot(cell.coordinates) or meal.is_recipe_ready(cell):
 			return 0.0
-		var plan: Dictionary = await _plan_for(segment, meal, hex)
+		var plan: Dictionary = await _plan_for(segment, meal, cell)
 		# Every plan counts on the same draws, plays and discards: a new Meal is credited less for
 		# each plan on the board still short of its recipe.
 		return _plan_share() * _plan_ev(plan, _scenario_now(), []) / float(1 + _open_plan_count())
-	if runner.map.is_meal_slot(hex.coordinates) or hex.active_tile_card != null:
+	if runner.map.is_meal_slot(cell.coordinates) or cell.active_tile_card != null:
 		return 0.0
 	var bonus := 0.0
 	for plan: Dictionary in await _plans_on(segment):
@@ -414,9 +414,9 @@ func _plan_bonus(card: TileCard, hex: Hex) -> float:
 ## Meals on the board still short of their recipe.
 func _open_plan_count() -> int:
 	var count := 0
-	for hex: Hex in runner.map.get_hexes_in_trigger_order():
-		var meal := hex.active_tile_card as MealCard
-		if meal != null and not meal.is_recipe_ready(hex):
+	for cell: BoardCell in runner.map.get_cells_in_trigger_order():
+		var meal := cell.active_tile_card as MealCard
+		if meal != null and not meal.is_recipe_ready(cell):
 			count += 1
 	return count
 
@@ -431,11 +431,11 @@ func _plan_share() -> float:
 func _plans_on(segment: int) -> Array[Dictionary]:
 	var plans: Array[Dictionary] = []
 	var seen: Dictionary = {}
-	for meal_hex: Hex in runner.map.get_hexes_in_segment(segment):
-		var meal := meal_hex.active_tile_card as MealCard
-		if meal != null and not meal.is_recipe_ready(meal_hex):
+	for meal_cell: BoardCell in runner.map.get_cells_in_segment(segment):
+		var meal := meal_cell.active_tile_card as MealCard
+		if meal != null and not meal.is_recipe_ready(meal_cell):
 			seen[meal.id] = true
-			plans.append(await _plan_for(segment, meal, meal_hex))
+			plans.append(await _plan_for(segment, meal, meal_cell))
 	for card: TileCard in DeckManager.hand:
 		var meal := card as MealCard
 		if meal == null or seen.has(meal.id):
@@ -448,26 +448,26 @@ func _plans_on(segment: int) -> Array[Dictionary]:
 	return plans
 
 
-func _free_meal_slot(meal: MealCard, segment: int) -> Hex:
-	for hex: Hex in runner.map.get_hexes_in_segment(segment):
-		if runner.map.is_meal_slot(hex.coordinates) and hex.active_tile_card == null and meal.can_play_on(hex):
-			return hex
+func _free_meal_slot(meal: MealCard, segment: int) -> BoardCell:
+	for cell: BoardCell in runner.map.get_cells_in_segment(segment):
+		if runner.map.is_meal_slot(cell.coordinates) and cell.active_tile_card == null and meal.can_play_on(cell):
+			return cell
 	return null
 
 
 ## {segment, meal_id, placed (Meal already on its slot), needs: Array of {"id"} or {"tag"},
 ## worth: score (and gold) the Station adds when it cooks with the recipe complete}. worth 0 when the
 ## Station has no room for the missing cards or nothing in the deck can fill them.
-func _plan_for(segment: int, meal: MealCard, slot: Hex) -> Dictionary:
+func _plan_for(segment: int, meal: MealCard, slot: BoardCell) -> Dictionary:
 	var key := "%d|%s" % [segment, meal.id]
 	if _plans.has(key):
 		return _plans[key]
 	var plan := {"segment": segment, "meal_id": meal.id, "placed": slot.active_tile_card != null,
 		"needs": _recipe_needs(meal, segment), "worth": 0.0}
-	var empty: Array[Hex] = []
-	for hex: Hex in runner.map.get_hexes_in_segment(segment):
-		if not runner.map.is_meal_slot(hex.coordinates) and hex.active_tile_card == null and not hex.is_placement_blocked():
-			empty.append(hex)
+	var empty: Array[BoardCell] = []
+	for cell: BoardCell in runner.map.get_cells_in_segment(segment):
+		if not runner.map.is_meal_slot(cell.coordinates) and cell.active_tile_card == null and not cell.is_placement_blocked():
+			empty.append(cell)
 	var fillers := _filler_cards(plan["needs"])
 	if fillers.size() == (plan["needs"] as Array).size() and fillers.size() <= empty.size():
 		var placed: bool = plan["placed"]
@@ -693,18 +693,18 @@ func _discard_plan_gain() -> float:
 func _unique_meal_gold(card: TileCard) -> float:
 	if card.type != TileCard.TileCardType.MEAL:
 		return 0.0
-	for hex: Hex in runner.map.get_hexes_in_trigger_order():
-		if hex.active_tile_card != null and hex.active_tile_card.id == card.id:
+	for cell: BoardCell in runner.map.get_cells_in_trigger_order():
+		if cell.active_tile_card != null and cell.active_tile_card.id == card.id:
 			return 0.0
 	var days := float(_merchants_left() + 1)
 	var share := float(EconomyManager.GOLD_PER_UNIQUE_MEAL_SET) / float(EconomyManager.UNIQUE_MEALS_PER_GOLD)
 	return share * days * _gold_value()
 
 
-func _station_progress_bonus(card: TileCard, hex: Hex) -> float:
-	if card.type == TileCard.TileCardType.MEAL or runner.map.is_meal_slot(hex.coordinates):
+func _station_progress_bonus(card: TileCard, cell: BoardCell) -> float:
+	if card.type == TileCard.TileCardType.MEAL or runner.map.is_meal_slot(cell.coordinates):
 		return 0.0
-	var segment_index: int = runner.map.get_segment_index(hex.coordinates)
+	var segment_index: int = runner.map.get_segment_index(cell.coordinates)
 	if StationManager.get_station_type(segment_index) != null:
 		return 0.0
 	var cards: Array[TileCard] = runner.map.get_regular_tile_cards(segment_index)
@@ -730,11 +730,11 @@ func _closest_type_missing(cards: Array[TileCard]) -> int:
 func _slot_cost() -> float:
 	var total := 0
 	var occupied := 0
-	for hex: Hex in runner.map.get_hexes_in_trigger_order():
-		if hex.is_placement_blocked() and hex.active_tile_card == null:
+	for cell: BoardCell in runner.map.get_cells_in_trigger_order():
+		if cell.is_placement_blocked() and cell.active_tile_card == null:
 			continue
 		total += 1
-		if hex.active_tile_card != null:
+		if cell.active_tile_card != null:
 			occupied += 1
 	if total <= 0:
 		return 0.0
@@ -757,7 +757,7 @@ func choose_offer(offer: Array[TileCard], is_reward: bool) -> int:
 		var card := offer[index]
 		var placement := await _best_placement(card)
 		var value := 0.0
-		if placement["hex"] != null:
+		if placement["cell"] != null:
 			value = maxf(value, float(placement["value"]))
 		if value > 0.0:
 			value *= _pick_bias(card)
@@ -796,12 +796,12 @@ func choose_hand_action(hand: Array[TileCard]) -> Dictionary:
 	var nets: Array[float] = []
 	for card: TileCard in hand:
 		var placement := await _best_placement(card)
-		var value := float(placement["net"]) if placement["hex"] != null else -INF
+		var value := float(placement["net"]) if placement["cell"] != null else -INF
 		nets.append(maxf(0.0, value))
-		if placement["hex"] != null and value > best_value:
+		if placement["cell"] != null and value > best_value:
 			best_value = value
 			best_long_value = float(placement["value"]) - float(placement["urgency"])
-			best = {"card": card, "hex": placement["hex"]}
+			best = {"card": card, "cell": placement["cell"]}
 	# With no card picks the hand is where the bot sees cards, so it keeps the yardstick current.
 	_note_market(best_long_value)
 	# A weak hand: throw it away for a new one while the Day has discards (no play used), else end
@@ -844,11 +844,11 @@ func choose_station_perk(segment_index: int) -> int:
 	for index in options.size():
 		var perk := options[index]
 		var value := 0.0
-		for hex: Hex in runner.map.get_hexes_in_segment(segment_index):
-			var card := hex.active_tile_card
+		for cell: BoardCell in runner.map.get_cells_in_segment(segment_index):
+			var card := cell.active_tile_card
 			if card == null or not perk.matches(card):
 				continue
-			value += (perk.output_scale - 1.0) * _contribution(hex)
+			value += (perk.output_scale - 1.0) * _contribution(cell)
 			value += float(perk.flat_flavour) * float(_baseline_for(segment_index)["mult"])
 		if value > best_value:
 			best_value = value
@@ -857,36 +857,36 @@ func choose_station_perk(segment_index: int) -> int:
 
 #endregion
 
-#region Staff
+#region Technique
 
 func on_day_started() -> void:
 	await _refresh_baseline()
-	# Staff act for the station in their slot. Try each seated staff member in every other slot.
+	# Technique act for the station in their slot. Try each seated technique member in every other slot.
 	var best_move := Vector2i(-1, -1)
 	var best_value := 0.0
-	for from_slot in StaffManager.SLOT_COUNT:
-		if StaffManager.get_staff(from_slot) == null:
+	for from_slot in TechniqueManager.SLOT_COUNT:
+		if TechniqueManager.get_technique(from_slot) == null:
 			continue
-		for to_slot in StaffManager.SLOT_COUNT:
+		for to_slot in TechniqueManager.SLOT_COUNT:
 			if to_slot == from_slot:
 				continue
-			if to_slot < from_slot and StaffManager.get_staff(to_slot) != null:
+			if to_slot < from_slot and TechniqueManager.get_technique(to_slot) != null:
 				continue
-			var value := await _evaluate(func() -> void: StaffManager.move_staff(from_slot, to_slot))
+			var value := await _evaluate(func() -> void: TechniqueManager.move_technique(from_slot, to_slot))
 			if value > best_value:
 				best_value = value
 				best_move = Vector2i(from_slot, to_slot)
 	if best_move.x >= 0 and best_value > _market * 0.05:
-		runner.move_staff(best_move.x, best_move.y)
+		runner.move_technique(best_move.x, best_move.y)
 
 
-func _staff_value(staff: StaffCard, slot: int) -> float:
-	var seat := func() -> void: StaffManager.add_staff_to_slot(staff, slot)
+func _technique_value(technique: TechniqueCard, slot: int) -> float:
+	var seat := func() -> void: TechniqueManager.add_technique_to_slot(technique, slot)
 	return await _evaluate(seat) + _day_hook_value(seat)
 
 
-func _seated_staff_value(slot: int) -> float:
-	var remove := func() -> void: StaffManager.slots[slot] = null
+func _seated_technique_value(slot: int) -> float:
+	var remove := func() -> void: TechniqueManager.slots[slot] = null
 	var hour_value := -await _evaluate(remove)
 	return hour_value - _day_hook_value(remove)
 
@@ -911,8 +911,8 @@ func _measure_day_hooks(change: Callable) -> Dictionary:
 	change.call()
 	var gold_before := EconomyManager.amount
 	var empty_before := CondimentManager.empty_slot_count()
-	StaffManager.on_day_ended()
-	StaffManager.on_day_started()
+	TechniqueManager.on_day_ended()
+	TechniqueManager.on_day_started()
 	var result := {
 		"gold": EconomyManager.amount - gold_before,
 		"condiments": empty_before - CondimentManager.empty_slot_count(),
@@ -940,10 +940,10 @@ func shop(visit: RefCounted) -> void:
 			match str(best["kind"]):
 				"card":
 					bought = visit.buy_card(int(best["index"]))
-				"staff":
+				"technique":
 					if int(best["sell_slot"]) >= 0:
-						runner.sell_staff(int(best["sell_slot"]))
-					bought = visit.buy_staff(int(best["index"]), int(best["slot"]))
+						runner.sell_technique(int(best["sell_slot"]))
+					bought = visit.buy_technique(int(best["index"]), int(best["slot"]))
 					await _refresh_baseline()
 					card_values.clear()
 				"condiment":
@@ -990,7 +990,7 @@ func _use_removal_service(visit: RefCounted, reserve: int) -> void:
 		var weakest_value := INF
 		for card: TileCard in _removal_candidates():
 			var placement := await _best_placement(card)
-			var value := float(placement["net"]) if placement["hex"] != null else -INF
+			var value := float(placement["net"]) if placement["cell"] != null else -INF
 			if value < weakest_value:
 				weakest_value = value
 				weakest = card
@@ -1004,9 +1004,9 @@ func _use_removal_service(visit: RefCounted, reserve: int) -> void:
 ## at most REMOVAL_CANDIDATES of them so a visit stays cheap.
 func _removal_candidates() -> Array[TileCard]:
 	var on_board: Array[String] = []
-	for hex: Hex in runner.map.get_hexes_in_trigger_order():
-		if hex.active_tile_card != null:
-			on_board.append(String(hex.active_tile_card.id))
+	for cell: BoardCell in runner.map.get_cells_in_trigger_order():
+		if cell.active_tile_card != null:
+			on_board.append(String(cell.active_tile_card.id))
 	var loose: Array[TileCard] = []
 	var placed: Array[TileCard] = []
 	var seen: Array[String] = []
@@ -1040,7 +1040,7 @@ func _best_shop_item(visit: RefCounted, reserve: int, card_values: Dictionary) -
 			continue
 		if not card_values.has(index):
 			var placement := await _best_placement(card)
-			var value := float(placement["value"]) if placement["hex"] != null else 0.0
+			var value := float(placement["value"]) if placement["cell"] != null else 0.0
 			# Bought cards are shuffled into the deck, so they come up less often than a pick.
 			value *= _deck_draw_share()
 			card_values[index] = value * _pick_bias(card) if value > 0.0 else value
@@ -1049,20 +1049,20 @@ func _best_shop_item(visit: RefCounted, reserve: int, card_values: Dictionary) -
 			best_ratio = ratio
 			best = {"kind": "card", "index": index}
 
-	for index in visit.staff.size():
-		var staff: StaffCard = visit.staff[index]
-		if staff == null:
+	for index in visit.technique.size():
+		var technique: TechniqueCard = visit.technique[index]
+		if technique == null:
 			continue
-		var choice := await _staff_purchase_choice(staff)
+		var choice := await _technique_purchase_choice(technique)
 		if choice.is_empty():
 			continue
-		var cost: int = visit.price_of(staff) - int(choice["refund"])
+		var cost: int = visit.price_of(technique) - int(choice["refund"])
 		if cost > spendable:
 			continue
 		var ratio := _buy_ratio(float(choice["value"]), cost)
 		if ratio > best_ratio:
 			best_ratio = ratio
-			best = {"kind": "staff", "index": index, "slot": choice["slot"], "sell_slot": choice["sell_slot"]}
+			best = {"kind": "technique", "index": index, "slot": choice["slot"], "sell_slot": choice["sell_slot"]}
 
 	if runner.use_condiments and CondimentManager.can_add():
 		for index in visit.condiments.size():
@@ -1099,15 +1099,15 @@ func _pack_value(visit: RefCounted, index: int) -> float:
 
 ## {"value", "slot"} for keeping this card from a pack. slot is the Technique seat, else -1.
 func _kept_card_choice(card: Card) -> Dictionary:
-	if card is StaffCard:
-		var choice := await _staff_purchase_choice(card as StaffCard)
+	if card is TechniqueCard:
+		var choice := await _technique_purchase_choice(card as TechniqueCard)
 		if choice.is_empty():
-			return {"value": 0.0, "slot": StaffManager.first_free_slot()}
+			return {"value": 0.0, "slot": TechniqueManager.first_free_slot()}
 		return {"value": float(choice["value"]), "slot": int(choice["slot"])}
 	var tile_card := card as TileCard
 	var placement := await _best_placement(tile_card)
 	var value := 0.0
-	if placement["hex"] != null:
+	if placement["cell"] != null:
 		value = maxf(value, float(placement["value"])) * _deck_draw_share()
 	if value > 0.0:
 		value *= _pick_bias(tile_card)
@@ -1144,16 +1144,16 @@ func _buy_ratio(value: float, price: int) -> float:
 
 
 ## {"slot", "sell_slot", "refund", "value"} for the best seat, or empty when it does not help.
-func _staff_purchase_choice(staff: StaffCard) -> Dictionary:
+func _technique_purchase_choice(technique: TechniqueCard) -> Dictionary:
 	var best: Dictionary = {}
 	var best_value := 0.0
 	var free_slots: Array[int] = []
-	for slot in StaffManager.SLOT_COUNT:
-		if StaffManager.get_staff(slot) == null:
+	for slot in TechniqueManager.SLOT_COUNT:
+		if TechniqueManager.get_technique(slot) == null:
 			free_slots.append(slot)
 	if not free_slots.is_empty():
 		for slot: int in free_slots:
-			var value := await _staff_value(staff, slot)
+			var value := await _technique_value(technique, slot)
 			if value > best_value:
 				best_value = value
 				best = {"slot": slot, "sell_slot": -1, "refund": 0, "value": value}
@@ -1161,22 +1161,22 @@ func _staff_purchase_choice(staff: StaffCard) -> Dictionary:
 	# Full roster. Replace the weakest seat if the newcomer is worth more there.
 	var weakest_slot := -1
 	var weakest_value := INF
-	for slot in StaffManager.SLOT_COUNT:
-		var value := await _seated_staff_value(slot)
+	for slot in TechniqueManager.SLOT_COUNT:
+		var value := await _seated_technique_value(slot)
 		if value < weakest_value:
 			weakest_value = value
 			weakest_slot = slot
 	if weakest_slot < 0:
 		return best
 	# Measured against the current roster, so the seat's old value is already subtracted.
-	var replace := func() -> void: StaffManager.add_staff_to_slot(staff, weakest_slot)
+	var replace := func() -> void: TechniqueManager.add_technique_to_slot(technique, weakest_slot)
 	var gain := await _evaluate(replace) + _day_hook_value(replace)
 	if gain <= 0.0:
 		return best
 	return {
 		"slot": weakest_slot,
 		"sell_slot": weakest_slot,
-		"refund": StaffManager.get_staff(weakest_slot).get_sell_value(),
+		"refund": TechniqueManager.get_technique(weakest_slot).get_sell_value(),
 		"value": gain,
 	}
 
@@ -1284,18 +1284,18 @@ func _should_spend_one_shot() -> bool:
 
 
 func _drink_on_best_target(slot: int) -> bool:
-	var best_hex: Hex = null
+	var best_cell: BoardCell = null
 	var best_value := 0.0
 	# A drink lasts one Hour and only the cooking Station scores in it, so only its cards are targets.
 	var cooking := _cooking_segment()
-	var targets: Array[Hex] = []
-	for hex: Hex in _placed_by_contribution(false):
-		if _segment_of(hex) == cooking:
-			targets.append(hex)
+	var targets: Array[BoardCell] = []
+	for cell: BoardCell in _placed_by_contribution(false):
+		if _segment_of(cell) == cooking:
+			targets.append(cell)
 	for index in mini(DRINK_TARGETS, targets.size()):
-		var hex: Hex = targets[index]
+		var cell: BoardCell = targets[index]
 		var result: Dictionary = await runner.sim.evaluate(
-			func() -> void: CondimentManager.headless_use_slot(slot, hex)
+			func() -> void: CondimentManager.headless_use_slot(slot, cell)
 		)
 		# A drink lasts one Hour, so it is not multiplied by the Hours left.
 		var score_delta := float(int(result["score"]) - int(_baseline["score"]))
@@ -1303,21 +1303,21 @@ func _drink_on_best_target(slot: int) -> bool:
 		var value := score_delta + gold_delta * _gold_value() + _urgency(score_delta)
 		if value > best_value:
 			best_value = value
-			best_hex = hex
-	if best_hex == null:
+			best_cell = cell
+	if best_cell == null:
 		return false
-	return runner.drink_condiment(slot, best_hex)
+	return runner.drink_condiment(slot, best_cell)
 
 
 func _drink_best_swap(slot: int) -> bool:
 	var cards := _placed_by_contribution(false)
 	cards.resize(mini(SWAP_CANDIDATES, cards.size()))
-	var best_pair: Array[Hex] = []
+	var best_pair: Array[BoardCell] = []
 	var best_value := _market * 0.3
 	for i in cards.size():
 		for j in range(i + 1, cards.size()):
-			var a: Hex = cards[i]
-			var b: Hex = cards[j]
+			var a: BoardCell = cards[i]
+			var b: BoardCell = cards[j]
 			var value := await _evaluate(func() -> void: CondimentManager.headless_use_slot(slot, a, b))
 			if value > best_value:
 				best_value = value
@@ -1327,24 +1327,24 @@ func _drink_best_swap(slot: int) -> bool:
 	return runner.drink_condiment(slot, best_pair[0], best_pair[1])
 
 
-## Occupied hexes, highest last-Hour contribution first. Producers only when asked.
-func _placed_by_contribution(producers_only: bool) -> Array[Hex]:
-	var hexes: Array[Hex] = []
-	for hex: Hex in runner.map.get_hexes_in_trigger_order():
-		var card := hex.active_tile_card
+## Occupied cells, highest last-Hour contribution first. Producers only when asked.
+func _placed_by_contribution(producers_only: bool) -> Array[BoardCell]:
+	var cells: Array[BoardCell] = []
+	for cell: BoardCell in runner.map.get_cells_in_trigger_order():
+		var card := cell.active_tile_card
 		if card == null:
 			continue
 		if producers_only and not TileCard.is_producer_type(card.type):
 			continue
-		hexes.append(hex)
-	hexes.sort_custom(func(a: Hex, b: Hex) -> bool:
+		cells.append(cell)
+	cells.sort_custom(func(a: BoardCell, b: BoardCell) -> bool:
 		return _contribution(a) > _contribution(b)
 	)
-	return hexes
+	return cells
 
 
-func _weakest_card(producers_only: bool) -> Hex:
-	var hexes := _placed_by_contribution(producers_only)
-	return hexes[hexes.size() - 1] if not hexes.is_empty() else null
+func _weakest_card(producers_only: bool) -> BoardCell:
+	var cells := _placed_by_contribution(producers_only)
+	return cells[cells.size() - 1] if not cells.is_empty() else null
 
 #endregion

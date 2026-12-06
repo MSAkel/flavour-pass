@@ -253,7 +253,7 @@ func _complete_current_round(skipped_turns: int = get_skipped_turns()) -> void:
 	# No hand between Days: nothing may be played at the summary or the Merchant.
 	DeckManager.end_day()
 	EconomyManager.apply_round_speed_rewards(skipped_turns)
-	StaffManager.on_day_ended()
+	TechniqueManager.on_day_ended()
 	StationManager.on_day_ended()
 	EventManager.on_day_ended()
 	if EventManager.is_completing_final_event_round():
@@ -286,7 +286,7 @@ func _apply_round_state() -> void:
 
 #region TileCard activation
 ## Register a tile card activation from tile_card.gd activate_tile_card()
-## for it to be read by hex_tile_map.gd can_consume_next_tile_card_in_trigger_order()
+## for it to be read by board.gd can_consume_next_tile_card_in_trigger_order()
 func register_tile_card_activation(card: TileCard) -> void:
 	var hour_count := int(_activation_counts_this_turn.get(card, 0)) + 1
 	_activation_counts_this_turn[card] = hour_count
@@ -298,7 +298,7 @@ func register_tile_card_activation(card: TileCard) -> void:
 	RunLedger.record_card_fired(card, is_retrigger)
 
 ## Read card activation to check if it has already fired this turn.
-## Used by hex_tile_map.gd can_consume_next_tile_card_in_trigger_order()
+## Used by board.gd can_consume_next_tile_card_in_trigger_order()
 func has_tile_card_activated_this_turn(card: TileCard) -> bool:
 	return int(_activation_counts_this_turn.get(card, 0)) > 0
 
@@ -416,7 +416,7 @@ func reset_for_new_run() -> void:
 		bind_chef()
 	CondimentManager.reset_for_new_run()
 	DeckManager.reset_for_new_run()
-	StaffManager.reset_for_new_run()
+	TechniqueManager.reset_for_new_run()
 	StationManager.reset_for_new_run()
 	RunLedger.reset_for_new_run()
 	CollectionStats.reset_for_new_run()

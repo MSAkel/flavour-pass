@@ -1,8 +1,8 @@
-class_name HexBoardQuery
+class_name BoardQuery
 extends RefCounted
 
 ## Indexed lookups for seated cards, fire order, adjacency, and QueryScope.
-## HexTileMap owns the live tiles. This object answers "which cards sit where" without
+## Board owns the live tiles. This object answers "which cards sit where" without
 ## walking the whole board on every card effect.
 
 ## How strictly a seated card must qualify before a query returns it.
@@ -15,19 +15,19 @@ enum SeatFilter {
 	TRIGGERABLE,
 }
 
-var _map: HexTileMap
-## TileCard instance to the hex currently seating it.
-var _hex_by_card: Dictionary = {}
+var _map: Board
+## TileCard instance to the cell currently seating it.
+var _cell_by_card: Dictionary = {}
 ## Board cell to its fire-order index.
 var _trigger_index_by_coords: Dictionary = {}
-## Every live hex in fire order. Stable until the board is regenerated.
-var _hexes_in_order: Array[Hex] = []
+## Every live cell in fire order. Stable until the board is regenerated.
+var _cells_in_order: Array[BoardCell] = []
 ## Vector2i to the up-to-four orthogonal neighbor tiles that exist on this board.
 var _neighbors_by_coords: Dictionary = {}
 ## Vector2i to true when at least one neighbor direction leaves the board.
 var _edge_by_coords: Dictionary = {}
-## Per-station hex lists in fire order, aligned with HexMapLayout.build_segments().
-var _hexes_by_segment: Array = []
+## Per-station cell lists in fire order, aligned with BoardLayout.build_segments().
+var _cells_by_segment: Array = []
 ## Kitchenware statuses that depend on board position (Seasoned, Blended, Passed). Rebuilt by
 ## refresh_kitchenware_prep whenever a seat changes. Station index to Ingredients passed down into it.
 var _passed_into_segment: Dictionary = {}
@@ -36,19 +36,19 @@ var _prepped_cards: Array[TileCard] = []
 var _refreshing_prep := false
 
 
-func setup(map: HexTileMap) -> void:
+func setup(map: Board) -> void:
 	_map = map
 
 
 ## Drops every cache. Call when map_data itself is being thrown away.
 func clear() -> void:
 	_clear_kitchenware_prep()
-	_hex_by_card.clear()
+	_cell_by_card.clear()
 	_trigger_index_by_coords.clear()
-	_hexes_in_order.clear()
+	_cells_in_order.clear()
 	_neighbors_by_coords.clear()
 	_edge_by_coords.clear()
-	_hexes_by_segment.clear()
+	_cells_by_segment.clear()
 
 
 ## Rebuilds fire-order, adjacency, and occupancy from the current map_data.
@@ -58,65 +58,65 @@ func rebuild_spatial_index() -> void:
 		return
 
 	for coords: Vector2i in _map.get_coords_in_trigger_order():
-		var hex: Hex = _map.map_data.get(coords)
-		if hex == null:
+		var cell: BoardCell = _map.map_data.get(coords)
+		if cell == null:
 			continue
-		_trigger_index_by_coords[coords] = _hexes_in_order.size()
-		_hexes_in_order.append(hex)
-		_cache_neighbors(hex)
+		_trigger_index_by_coords[coords] = _cells_in_order.size()
+		_cells_in_order.append(cell)
+		_cache_neighbors(cell)
 
 	for segment: Array in _map.build_segments():
-		var hexes: Array[Hex] = []
+		var cells: Array[BoardCell] = []
 		for coords: Vector2i in segment:
-			var hex: Hex = _map.map_data.get(coords)
-			if hex != null:
-				hexes.append(hex)
-		_hexes_by_segment.append(hexes)
+			var cell: BoardCell = _map.map_data.get(coords)
+			if cell != null:
+				cells.append(cell)
+		_cells_by_segment.append(cells)
 
 	_rebuild_occupancy_from_map()
 
 
-## Keeps the card-to-hex index in sync when a seat is filled or cleared.
-func set_occupancy(hex: Hex, previous: TileCard, current: TileCard) -> void:
+## Keeps the card-to-cell index in sync when a seat is filled or cleared.
+func set_occupancy(cell: BoardCell, previous: TileCard, current: TileCard) -> void:
 	if previous != null:
-		_hex_by_card.erase(previous)
-	if current != null and hex != null:
-		_hex_by_card[current] = hex
+		_cell_by_card.erase(previous)
+	if current != null and cell != null:
+		_cell_by_card[current] = cell
 	refresh_kitchenware_prep()
 
 
-func get_hex_for_card(card: TileCard) -> Hex:
+func get_cell_for_card(card: TileCard) -> BoardCell:
 	if card == null:
 		return null
-	var hex: Hex = _hex_by_card.get(card)
-	if hex != null and hex.active_tile_card == card:
-		return hex
+	var cell: BoardCell = _cell_by_card.get(card)
+	if cell != null and cell.active_tile_card == card:
+		return cell
 	_rebuild_occupancy_from_map()
-	hex = _hex_by_card.get(card)
-	if hex != null and hex.active_tile_card == card:
-		return hex
+	cell = _cell_by_card.get(card)
+	if cell != null and cell.active_tile_card == card:
+		return cell
 	return null
 
 
-func trigger_index(hex: Hex) -> int:
-	if hex == null:
+func trigger_index(cell: BoardCell) -> int:
+	if cell == null:
 		return -1
-	return int(_trigger_index_by_coords.get(hex.coordinates, -1))
+	return int(_trigger_index_by_coords.get(cell.coordinates, -1))
 
 
-func hexes_in_trigger_order() -> Array[Hex]:
-	var hexes: Array[Hex] = []
-	hexes.assign(_hexes_in_order)
-	return hexes
+func cells_in_trigger_order() -> Array[BoardCell]:
+	var cells: Array[BoardCell] = []
+	cells.assign(_cells_in_order)
+	return cells
 
 
-func adjacent_hexes(coords: Vector2i) -> Array[Hex]:
+func adjacent_cells(coords: Vector2i) -> Array[BoardCell]:
 	var stored: Variant = _neighbors_by_coords.get(coords)
 	if stored is Array:
-		var hexes: Array[Hex] = []
-		hexes.assign(stored)
-		return hexes
-	var empty: Array[Hex] = []
+		var cells: Array[BoardCell] = []
+		cells.assign(stored)
+		return cells
+	var empty: Array[BoardCell] = []
 	return empty
 
 
@@ -124,99 +124,99 @@ func is_edge_tile(coords: Vector2i) -> bool:
 	return bool(_edge_by_coords.get(coords, false))
 
 
-func hexes_in_segment(segment_index: int) -> Array[Hex]:
-	if segment_index < 0 or segment_index >= _hexes_by_segment.size():
-		var empty: Array[Hex] = []
+func cells_in_segment(segment_index: int) -> Array[BoardCell]:
+	if segment_index < 0 or segment_index >= _cells_by_segment.size():
+		var empty: Array[BoardCell] = []
 		return empty
-	var hexes: Array[Hex] = []
-	hexes.assign(_hexes_by_segment[segment_index])
-	return hexes
+	var cells: Array[BoardCell] = []
+	cells.assign(_cells_by_segment[segment_index])
+	return cells
 
 
-## Occupied hexes in dictionary order. Use hexes_in_trigger_order when order matters.
-func occupied_hexes() -> Array[Hex]:
-	var hexes: Array[Hex] = []
-	for hex: Hex in _hex_by_card.values():
-		if hex != null:
-			hexes.append(hex)
-	return hexes
+## Occupied cells in dictionary order. Use cells_in_trigger_order when order matters.
+func occupied_cells() -> Array[BoardCell]:
+	var cells: Array[BoardCell] = []
+	for cell: BoardCell in _cell_by_card.values():
+		if cell != null:
+			cells.append(cell)
+	return cells
 
 
-func card_on_hex(
-	hex: Hex,
+func card_on_cell(
+	cell: BoardCell,
 	filter_type: Variant = null,
 	seat_filter: SeatFilter = SeatFilter.TRIGGERABLE
 ) -> TileCard:
-	if hex == null or hex.active_tile_card == null:
+	if cell == null or cell.active_tile_card == null:
 		return null
 	match seat_filter:
 		SeatFilter.ACTIVE:
-			if not _map.is_tile_card_active(hex):
+			if not _map.is_tile_card_active(cell):
 				return null
 		SeatFilter.TRIGGERABLE:
-			if not _map.is_tile_card_triggerable(hex):
+			if not _map.is_tile_card_triggerable(cell):
 				return null
 		_:
 			pass
-	if filter_type != null and not TileCard.matches_type_filter(hex.active_tile_card.type, filter_type):
+	if filter_type != null and not TileCard.matches_type_filter(cell.active_tile_card.type, filter_type):
 		return null
-	return hex.active_tile_card
+	return cell.active_tile_card
 
 
-func cards_from_hexes(
-	hexes: Array,
+func cards_from_cells(
+	cells: Array,
 	filter_type: Variant = null,
 	seat_filter: SeatFilter = SeatFilter.TRIGGERABLE
 ) -> Array[TileCard]:
 	var result: Array[TileCard] = []
-	for hex: Hex in hexes:
-		var card := card_on_hex(hex, filter_type, seat_filter)
+	for cell: BoardCell in cells:
+		var card := card_on_cell(cell, filter_type, seat_filter)
 		if card != null:
 			result.append(card)
 	return result
 
 
 func placed_cards(filter_type: Variant = null) -> Array[TileCard]:
-	return cards_from_hexes(_hexes_in_order, filter_type)
+	return cards_from_cells(_cells_in_order, filter_type)
 
 
-func adjacent_cards(tile: Hex, filter_type: Variant = null) -> Array[TileCard]:
+func adjacent_cards(tile: BoardCell, filter_type: Variant = null) -> Array[TileCard]:
 	if tile == null:
 		return []
-	return cards_from_hexes(adjacent_hexes(tile.coordinates), filter_type)
+	return cards_from_cells(adjacent_cells(tile.coordinates), filter_type)
 
 
-## Adjacent hexes that fire after tile, earliest-first.
-func following_adjacent_hexes(tile: Hex) -> Array[Hex]:
-	var result: Array[Hex] = []
+## Adjacent cells that fire after tile, earliest-first.
+func following_adjacent_cells(tile: BoardCell) -> Array[BoardCell]:
+	var result: Array[BoardCell] = []
 	var self_index := trigger_index(tile)
 	if self_index < 0:
 		return result
-	for hex: Hex in adjacent_hexes(tile.coordinates):
-		if trigger_index(hex) > self_index:
-			result.append(hex)
-	result.sort_custom(func(a: Hex, b: Hex) -> bool:
+	for cell: BoardCell in adjacent_cells(tile.coordinates):
+		if trigger_index(cell) > self_index:
+			result.append(cell)
+	result.sort_custom(func(a: BoardCell, b: BoardCell) -> bool:
 		return trigger_index(a) < trigger_index(b)
 	)
 	return result
 
 
-func following_adjacent_cards(tile: Hex, filter_type: Variant = null) -> Array[TileCard]:
-	return cards_from_hexes(following_adjacent_hexes(tile), filter_type)
+func following_adjacent_cards(tile: BoardCell, filter_type: Variant = null) -> Array[TileCard]:
+	return cards_from_cells(following_adjacent_cells(tile), filter_type)
 
 
 func cards_on_segment(segment_index: int, filter_type: Variant = null) -> Array[TileCard]:
-	return cards_from_hexes(hexes_in_segment(segment_index), filter_type)
+	return cards_from_cells(cells_in_segment(segment_index), filter_type)
 
 
-func cards_on_same_segment(tile: Hex, filter_type: Variant = null) -> Array[TileCard]:
+func cards_on_same_segment(tile: BoardCell, filter_type: Variant = null) -> Array[TileCard]:
 	if tile == null or _map == null:
 		return []
 	return cards_on_segment(_map.get_segment_index(tile.coordinates), filter_type)
 
 
 func cards_relative_to_trigger_order(
-	tile: Hex,
+	tile: BoardCell,
 	count: int,
 	previous: bool,
 	filter_type: Variant = null
@@ -227,11 +227,11 @@ func cards_relative_to_trigger_order(
 		return result
 
 	var start := current_index - 1 if previous else current_index + 1
-	var end := -1 if previous else _hexes_in_order.size()
+	var end := -1 if previous else _cells_in_order.size()
 	var step := -1 if previous else 1
 	for i in range(start, end, step):
 		# Fire-order walks use ACTIVE so Overdrive still occupies its own slot.
-		var card := card_on_hex(_hexes_in_order[i], filter_type, SeatFilter.ACTIVE)
+		var card := card_on_cell(_cells_in_order[i], filter_type, SeatFilter.ACTIVE)
 		if card == null:
 			continue
 		result.append(card)
@@ -241,7 +241,7 @@ func cards_relative_to_trigger_order(
 
 
 func cards_in_scope(
-	tile: Hex,
+	tile: BoardCell,
 	scope: TileCard.QueryScope,
 	filter_type: Variant = null
 ) -> Array[TileCard]:
@@ -263,7 +263,7 @@ func cards_in_scope(
 
 
 func cards_by_kind(
-	tile: Hex,
+	tile: BoardCell,
 	filter_kind: Variant,
 	scope: TileCard.QueryScope
 ) -> Array[TileCard]:
@@ -277,47 +277,47 @@ func cards_by_kind(
 func coords_for_cards(cards: Array[TileCard]) -> Array[Vector2i]:
 	var coords: Array[Vector2i] = []
 	for card: TileCard in cards:
-		var hex := get_hex_for_card(card)
-		if hex != null:
-			coords.append(hex.coordinates)
+		var cell := get_cell_for_card(card)
+		if cell != null:
+			coords.append(cell.coordinates)
 	return coords
 
 
-func _cards_on_same_segment_as(cards: Array[TileCard], tile: Hex) -> Array[TileCard]:
+func _cards_on_same_segment_as(cards: Array[TileCard], tile: BoardCell) -> Array[TileCard]:
 	if tile == null or _map == null:
 		return []
 	var segment_index := _map.get_segment_index(tile.coordinates)
 	var result: Array[TileCard] = []
 	for card: TileCard in cards:
-		var hex := get_hex_for_card(card)
-		if hex == null:
+		var cell := get_cell_for_card(card)
+		if cell == null:
 			continue
-		if _map.get_segment_index(hex.coordinates) != segment_index:
+		if _map.get_segment_index(cell.coordinates) != segment_index:
 			continue
 		result.append(card)
 	return result
 
 
-func _cache_neighbors(hex: Hex) -> void:
-	var neighbors: Array[Hex] = []
+func _cache_neighbors(cell: BoardCell) -> void:
+	var neighbors: Array[BoardCell] = []
 	var is_edge := false
-	for direction in HexMapLayout.NEIGHBORS:
-		var neighbor_coords: Vector2i = _map.base_layer.get_neighbor_cell(hex.coordinates, direction)
+	for direction in BoardLayout.NEIGHBORS:
+		var neighbor_coords: Vector2i = _map.base_layer.get_neighbor_cell(cell.coordinates, direction)
 		if _map.map_data.has(neighbor_coords):
 			neighbors.append(_map.map_data[neighbor_coords])
 		else:
 			is_edge = true
-	_neighbors_by_coords[hex.coordinates] = neighbors
-	_edge_by_coords[hex.coordinates] = is_edge
+	_neighbors_by_coords[cell.coordinates] = neighbors
+	_edge_by_coords[cell.coordinates] = is_edge
 
 
 func _rebuild_occupancy_from_map() -> void:
-	_hex_by_card.clear()
+	_cell_by_card.clear()
 	if _map == null:
 		return
-	for hex: Hex in _map.map_data.values():
-		if hex.active_tile_card != null:
-			_hex_by_card[hex.active_tile_card] = hex
+	for cell: BoardCell in _map.map_data.values():
+		if cell.active_tile_card != null:
+			_cell_by_card[cell.active_tile_card] = cell
 	refresh_kitchenware_prep()
 
 
@@ -329,10 +329,10 @@ func refresh_kitchenware_prep() -> void:
 		return
 	_refreshing_prep = true
 	_clear_kitchenware_prep()
-	for hex: Hex in _hexes_in_order:
-		var card := hex.active_tile_card
+	for cell: BoardCell in _cells_in_order:
+		var card := cell.active_tile_card
 		if card != null and card.type == TileCard.TileCardType.KITCHENWARE:
-			card.apply_board_prep(hex, self)
+			card.apply_board_prep(cell, self)
 	_refreshing_prep = false
 
 
@@ -351,7 +351,7 @@ func mark_prepped(card: TileCard) -> void:
 
 ## Records an Ingredient passed from its station to the next one down. Returns false when its
 ## station is the bottom one.
-func pass_card_down(from_tile: Hex, card: TileCard) -> bool:
+func pass_card_down(from_tile: BoardCell, card: TileCard) -> bool:
 	if from_tile == null or card == null or _map == null:
 		return false
 	var target := _map.get_segment_index(from_tile.coordinates) + 1
@@ -375,17 +375,17 @@ func passed_into_segment(segment_index: int) -> Array[TileCard]:
 
 
 ## The next count Ingredients after tile in fire order, on tile's own station only.
-func next_ingredients_on_station(tile: Hex, count: int) -> Array[TileCard]:
+func next_ingredients_on_station(tile: BoardCell, count: int) -> Array[TileCard]:
 	var result: Array[TileCard] = []
 	var index := trigger_index(tile)
 	if index < 0 or count <= 0 or _map == null:
 		return result
 	var segment := _map.get_segment_index(tile.coordinates)
-	for i in range(index + 1, _hexes_in_order.size()):
-		var hex := _hexes_in_order[i]
-		if _map.get_segment_index(hex.coordinates) != segment:
+	for i in range(index + 1, _cells_in_order.size()):
+		var cell := _cells_in_order[i]
+		if _map.get_segment_index(cell.coordinates) != segment:
 			break
-		var card := hex.active_tile_card
+		var card := cell.active_tile_card
 		if card == null or card.type != TileCard.TileCardType.INGREDIENT:
 			continue
 		result.append(card)
@@ -395,17 +395,17 @@ func next_ingredients_on_station(tile: Hex, count: int) -> Array[TileCard]:
 
 
 ## The nearest count Ingredients before tile in fire order, on tile's own station only, closest first.
-func previous_ingredients_on_station(tile: Hex, count: int) -> Array[TileCard]:
+func previous_ingredients_on_station(tile: BoardCell, count: int) -> Array[TileCard]:
 	var result: Array[TileCard] = []
 	var index := trigger_index(tile)
 	if index < 0 or count <= 0 or _map == null:
 		return result
 	var segment := _map.get_segment_index(tile.coordinates)
 	for i in range(index - 1, -1, -1):
-		var hex := _hexes_in_order[i]
-		if _map.get_segment_index(hex.coordinates) != segment:
+		var cell := _cells_in_order[i]
+		if _map.get_segment_index(cell.coordinates) != segment:
 			break
-		var card := hex.active_tile_card
+		var card := cell.active_tile_card
 		if card == null or card.type != TileCard.TileCardType.INGREDIENT:
 			continue
 		result.append(card)

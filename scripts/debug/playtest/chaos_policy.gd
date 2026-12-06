@@ -55,10 +55,10 @@ func choose_hand_action(hand: Array[TileCard]) -> Dictionary:
 	if DeckManager.can_discard_hand() and _rng().randf() < 0.1:
 		return {"discard": true}
 	var card: TileCard = hand[_weighted_index(hand)]
-	var hexes: Array[Hex] = runner.legal_hexes(card)
-	if hexes.is_empty() or _rng().randf() < 0.1:
+	var cells: Array[BoardCell] = runner.legal_cells(card)
+	if cells.is_empty() or _rng().randf() < 0.1:
 		return {"end": true}
-	return {"card": card, "hex": hexes[_rng().randi_range(0, hexes.size() - 1)]}
+	return {"card": card, "cell": cells[_rng().randi_range(0, cells.size() - 1)]}
 
 
 func before_resolve() -> void:
@@ -68,14 +68,14 @@ func before_resolve() -> void:
 		var condiment: Condiment = CondimentManager.get_slot(slot)
 		if condiment == null or _rng().randf() > 0.4:
 			continue
-		var occupied: Array[Hex] = []
-		for hex: Hex in runner.map.get_hexes_in_trigger_order():
-			if hex.active_tile_card != null:
-				occupied.append(hex)
+		var occupied: Array[BoardCell] = []
+		for cell: BoardCell in runner.map.get_cells_in_trigger_order():
+			if cell.active_tile_card != null:
+				occupied.append(cell)
 		if condiment.needs_tile_target() and occupied.is_empty():
 			continue
-		var a: Hex = null
-		var b: Hex = null
+		var a: BoardCell = null
+		var b: BoardCell = null
 		if condiment.needs_tile_target():
 			a = occupied[_rng().randi_range(0, occupied.size() - 1)]
 			b = occupied[_rng().randi_range(0, occupied.size() - 1)]
@@ -83,10 +83,10 @@ func before_resolve() -> void:
 
 
 func on_day_started() -> void:
-	var from_slot := _rng().randi_range(0, StaffManager.SLOT_COUNT - 1)
-	var to_slot := _rng().randi_range(0, StaffManager.SLOT_COUNT - 1)
-	if StaffManager.get_staff(from_slot) != null and from_slot != to_slot:
-		runner.move_staff(from_slot, to_slot)
+	var from_slot := _rng().randi_range(0, TechniqueManager.SLOT_COUNT - 1)
+	var to_slot := _rng().randi_range(0, TechniqueManager.SLOT_COUNT - 1)
+	if TechniqueManager.get_technique(from_slot) != null and from_slot != to_slot:
+		runner.move_technique(from_slot, to_slot)
 
 
 func shop(visit: RefCounted) -> void:
@@ -100,13 +100,13 @@ func shop(visit: RefCounted) -> void:
 					if visit.cards[index] != null and EconomyManager.can_afford(visit.price_of(visit.cards[index])):
 						visit.buy_card(index)
 			1:
-				if not visit.staff.is_empty():
-					var index := _rng().randi_range(0, visit.staff.size() - 1)
-					if visit.staff[index] != null:
-						if not StaffManager.has_free_slot():
-							runner.sell_staff(_rng().randi_range(0, StaffManager.SLOT_COUNT - 1))
-						if EconomyManager.can_afford(visit.price_of(visit.staff[index])):
-							visit.buy_staff(index, StaffManager.first_free_slot())
+				if not visit.technique.is_empty():
+					var index := _rng().randi_range(0, visit.technique.size() - 1)
+					if visit.technique[index] != null:
+						if not TechniqueManager.has_free_slot():
+							runner.sell_technique(_rng().randi_range(0, TechniqueManager.SLOT_COUNT - 1))
+						if EconomyManager.can_afford(visit.price_of(visit.technique[index])):
+							visit.buy_technique(index, TechniqueManager.first_free_slot())
 			2:
 				if runner.use_condiments and CondimentManager.can_add():
 					var index := _rng().randi_range(0, visit.condiments.size() - 1)
@@ -119,7 +119,7 @@ func shop(visit: RefCounted) -> void:
 					# Sometimes take nothing, as a player can.
 					if not contents.is_empty() and _rng().randf() < 0.85:
 						var kept: Card = contents[_rng().randi_range(0, contents.size() - 1)]
-						visit.keep_from_pack(kept, StaffManager.first_free_slot())
+						visit.keep_from_pack(kept, TechniqueManager.first_free_slot())
 	if runner.use_condiments and _rng().randf() < 0.3:
 		visit.buy_bin_it()
 	# Now and then use the removal service on a random deck card.

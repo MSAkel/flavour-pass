@@ -162,16 +162,16 @@ tooltip_text = "Add the selected condiment to the belt."
 layout_mode = 2
 text = "Add"
 
-[node name="StaffRow" type="HBoxContainer" parent="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody"]
+[node name="TechniqueRow" type="HBoxContainer" parent="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="StaffOption" type="OptionButton" parent="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/StaffRow"]
+[node name="TechniqueOption" type="OptionButton" parent="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/TechniqueRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 tooltip_text = "Seat the selected Technique in the first empty Technique slot."
 
-[node name="AddStaffButton" type="Button" parent="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/StaffRow"]
+[node name="AddTechniqueButton" type="Button" parent="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/TechniqueRow"]
 layout_mode = 2
 text = "Add"
 
@@ -284,7 +284,7 @@ columns = 6
 [connection signal="pressed" from="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/PickCardButton" to="." method="_on_pick_card_pressed"]
 [connection signal="pressed" from="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/EventRow/ActivateEventButton" to="." method="_on_activate_event_pressed"]
 [connection signal="pressed" from="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/CondimentRow/AddCondimentButton" to="." method="_on_add_condiment_pressed"]
-[connection signal="pressed" from="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/StaffRow/AddStaffButton" to="." method="_on_add_staff_pressed"]
+[connection signal="pressed" from="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/TechniqueRow/AddTechniqueButton" to="." method="_on_add_technique_pressed"]
 [connection signal="pressed" from="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/GoldRow/SetGoldButton" to="." method="_on_set_gold_pressed"]
 [connection signal="pressed" from="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/OpenMerchantButton" to="." method="_on_open_merchant_pressed"]
 [connection signal="pressed" from="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/OpenCardSelectionButton" to="." method="_on_open_card_selection_pressed"]

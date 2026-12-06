@@ -4,14 +4,14 @@ extends StationPerk
 const SAUCE_TYPE_ID := "sauce_station"
 
 
-func on_meal_served(seg: int, meal_seg: int, tile: Hex, meal: MealCard) -> void:
+func on_meal_served(seg: int, meal_seg: int, tile: BoardCell, meal: MealCard) -> void:
 	if meal_seg != seg or not StationManager.meal_in_family(meal, MealCard.Family.MEAT):
 		return
 	for side: int in StationManager.adjacent_segments(seg):
 		if StationManager.get_station_type_id(side) != SAUCE_TYPE_ID:
 			continue
-		for hex: Hex in StationManager.meal_hexes(side):
-			var target := hex.active_tile_card as MealCard
+		for cell: BoardCell in StationManager.meal_cells(side):
+			var target := cell.active_tile_card as MealCard
 			if StationManager.meal_gives_to_next_station(target):
 				if StationManager.garnish_from(tile, meal, target):
 					return

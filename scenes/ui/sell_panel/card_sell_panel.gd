@@ -75,8 +75,8 @@ func sell_condiment(slot: int) -> bool:
 
 
 ## Sells without a pointer check. The controller's Sell button uses this.
-func sell_staff(slot: int) -> bool:
-	if StaffManager.sell_staff(slot) < 0:
+func sell_technique(slot: int) -> bool:
+	if TechniqueManager.sell_technique(slot) < 0:
 		return false
 	AudioManager.play_sfx(UISounds.GOLD_GAINED)
 	return true

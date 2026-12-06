@@ -7,7 +7,7 @@ const SAVE_FILE := preload("res://scripts/helpers/atomic_save_file.gd")
 const SAVE_FILE_NAME := "run_history.json"
 const SAVE_VERSION := 1
 const MAX_ENTRIES := 50
-const HEX_MAP_GROUP := "hex_map_group"
+const BOARD_GROUP := "board_group"
 
 var _entries: Array = []
 var _loaded := false
@@ -124,7 +124,7 @@ func archive_from_save_payload(save_payload: Dictionary, is_win: bool) -> void:
 	_save()
 
 
-## Slim board for the Past Runs preview. card_id plus hex coords, not live card state.
+## Slim board for the Past Runs preview. card_id plus cell coords, not live card state.
 func _capture_board_snapshot() -> Dictionary:
 	var tile_map := _find_tile_map()
 	if tile_map == null:
@@ -157,11 +157,11 @@ func _coords_pair(coords_data: Variant) -> Array:
 	return [int(coords_data[0]), int(coords_data[1])]
 
 
-func _find_tile_map() -> HexTileMap:
+func _find_tile_map() -> Board:
 	var tree := get_tree()
 	if tree == null:
 		return null
-	return tree.get_first_node_in_group(HEX_MAP_GROUP) as HexTileMap
+	return tree.get_first_node_in_group(BOARD_GROUP) as Board
 
 
 func _save() -> void:

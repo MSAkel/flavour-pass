@@ -5,7 +5,7 @@ extends StationPerk
 const COLD_TYPE_ID := "cold_station"
 
 
-func flat_flavour_on_station(seg: int, _tile: Hex, card: TileCard) -> int:
+func flat_flavour_on_station(seg: int, _tile: BoardCell, card: TileCard) -> int:
 	if not matches(card):
 		return 0
 	var vegetables := 0

@@ -29,7 +29,7 @@ const MAX_BODY_HEIGHT := 350.0
 @onready var _activate_event_button: Button = $OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/EventRow/ActivateEventButton
 @onready var _condiment_option: OptionButton = $OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/CondimentRow/CondimentOption
 @onready var _add_condiment_button: Button = $OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/CondimentRow/AddCondimentButton
-@onready var _staff_option: OptionButton = $OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/StaffRow/StaffOption
+@onready var _technique_option: OptionButton = $OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/TechniqueRow/TechniqueOption
 @onready var _card_picker: Control = $CardPicker
 @onready var _card_search: LineEdit = $CardPicker/Panel/MarginContainer/VBoxContainer/SearchRow/CardSearch
 @onready var _card_grid: GridContainer = $CardPicker/Panel/MarginContainer/VBoxContainer/ScrollContainer/CardGrid
@@ -48,7 +48,7 @@ func _ready() -> void:
 	_populate_chef_options()
 	_populate_event_options()
 	_populate_condiment_options()
-	_populate_staff_options()
+	_populate_technique_options()
 	_sync_event_option()
 	_refresh_action_buttons()
 	_refresh_seed_label()
@@ -305,30 +305,30 @@ func _on_add_condiment_pressed() -> void:
 	CondimentManager.add_condiment(condiment)
 
 
-## Seats the selected staff member in the first empty slot. Does nothing when the column is full.
-func _on_add_staff_pressed() -> void:
+## Seats the selected technique member in the first empty slot. Does nothing when the column is full.
+func _on_add_technique_pressed() -> void:
 	AudioManager.play_sfx(UISounds.CLICK)
-	var selected_index := _staff_option.selected
+	var selected_index := _technique_option.selected
 	if selected_index < 0:
 		return
-	var staff := StaffCatalog.get_by_id(str(_staff_option.get_item_metadata(selected_index)))
-	if staff == null:
+	var technique := TechniqueCatalog.get_by_id(str(_technique_option.get_item_metadata(selected_index)))
+	if technique == null:
 		return
-	StaffManager.add_staff(staff)
+	TechniqueManager.add_technique(technique)
 
 
-func _populate_staff_options() -> void:
-	_staff_option.clear()
-	var staff_pool: Array[StaffCard] = []
-	for staff in StaffCatalog.get_all():
-		staff_pool.append(staff)
-	staff_pool.sort_custom(func(a: StaffCard, b: StaffCard) -> bool:
+func _populate_technique_options() -> void:
+	_technique_option.clear()
+	var technique_pool: Array[TechniqueCard] = []
+	for technique in TechniqueCatalog.get_all():
+		technique_pool.append(technique)
+	technique_pool.sort_custom(func(a: TechniqueCard, b: TechniqueCard) -> bool:
 		return a.name.naturalnocasecmp_to(b.name) < 0
 	)
-	for staff in staff_pool:
-		var index := _staff_option.item_count
-		_staff_option.add_item(staff.name)
-		_staff_option.set_item_metadata(index, staff.id)
+	for technique in technique_pool:
+		var index := _technique_option.item_count
+		_technique_option.add_item(technique.name)
+		_technique_option.set_item_metadata(index, technique.id)
 
 
 func _populate_event_options() -> void:

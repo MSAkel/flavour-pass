@@ -1,11 +1,11 @@
-class_name HexTileMap
+class_name Board
 extends Node2D
 
 # Live map state: tiles, cards, overlays, and save.
-# Geometry lives on HexMapLayout. Seated-card lookups live on HexBoardQuery.
+# Geometry lives on BoardLayout. Seated-card lookups live on BoardQuery.
 
-var hover_ui: HexHoverUI
-var turn_resolver: HexTurnResolver
+var hover_ui: BoardHoverUI
+var turn_resolver: BoardTurnResolver
 
 @onready var tile_panel: TilePanel = get_node_or_null("../MainUI/TerrainTileUI")
 @onready var base_layer: TileMapLayer = $BaseLayer
@@ -24,7 +24,7 @@ var station_overlay: StationBoardOverlay
 # One badge per station at the right end of its row.
 var _station_badges: Array[StationBadge] = []
 
-# Selection and placement-valid overlays share one hover tile on source 0 in hex_tile_map.tscn.
+# Selection and placement-valid overlays share one hover tile on source 0 in board.tscn.
 const HOVER_OVERLAY_NORMAL := 0
 const OVERLAY_TILE_ATLAS_COORDS := Vector2i(0, 0)
 # Valid placement targets for restricted cards such as edge, first, or last segment tiles.
@@ -33,19 +33,19 @@ const PLACEMENT_VALID_OVERLAY_MODULATE := Color(0.45, 0.88, 1.15, 0.72)
 # TileCard trigger preview overlay on CardHighlightOverlayLayer.
 const CARD_HIGHLIGHT_SOURCE_ID := 0
 # Tile-shaped overlays sit under card icons.
-# CardHighlightOverlayLayer tiles use per-tile z_index 3 in hex_tile_map.tscn so they paint above hex items_grid.
+# CardHighlightOverlayLayer tiles use per-tile z_index 3 in board.tscn so they paint above cell items_grid.
 const TILE_OVERLAY_LAYER_Z_INDEX := 0
 # Disabled and fading-sector layers each expose a single tile on source 0.
 const OVERLAY_TILE_SOURCE_ID := 0
 
 # Extra pixels added to tile_size so adjacent tile visuals do not touch. Negative overlaps neighbouring borders.
-@export_range(-16, 64, 1) var hex_tile_gap_x: int = 4
-@export_range(0, 64, 1) var hex_tile_gap_y: int = 8
+@export_range(-16, 64, 1) var cell_tile_gap_x: int = 4
+@export_range(0, 64, 1) var cell_tile_gap_y: int = 8
 
 # Square tile art size. tile_size = this + the X/Y gaps.
-const HEX_TEXTURE_SIZE := Vector2i(104, 104)
+const CELL_TEXTURE_SIZE := Vector2i(104, 104)
 # Placed card UI. Square token centered on the cell.
-const HEX_CARD_SIZE := Vector2(112, 112)
+const CELL_CARD_SIZE := Vector2(112, 112)
 
 # Atlas coords for the single base tile on BaseLayer (source 0)
 const BASE_TILE_ATLAS_COORDS := Vector2i(0, 0)
@@ -53,14 +53,14 @@ const BASE_TILE_ATLAS_COORDS := Vector2i(0, 0)
 var hovered_cell: Vector2i = Vector2i(-1, -1)
 # Controller navigation focus, separate from mouse hover.
 var _gamepad_focus_cell: Vector2i = Vector2i(-1, -1)
-# Dictionary<Vector2i, Hex>
+# Dictionary<Vector2i, BoardCell>
 var map_data: Dictionary = {}
 # Ring distances, trigger order, and segment grouping.
-var _layout: HexMapLayout
+var _layout: BoardLayout
 # Indexed seated-card lookups. Rebuilt with the board, occupancy updated on place/remove.
-var query: HexBoardQuery
-var _save_data: HexMapSaveData
-var _lookahead: HexMapLookahead
+var query: BoardQuery
+var _save_data: BoardSaveData
+var _lookahead: BoardLookahead
 # Nested visual refreshes must not restart a board-chip walk already in progress.
 var _refreshing_board_chips: bool = false
 # Scene Transform position, kept after generate_terrain recenters the board.
@@ -73,7 +73,7 @@ var card_placement_handler: CardPlacementHandler
 var _hand: Hand
 
 var _event_highlighted_coords: Array[Vector2i] = []
-# Empty tiles locked by the Sealed Hexes event. Shares the disabled overlay layer.
+# Empty tiles locked by the Sealed Plates event. Shares the disabled overlay layer.
 var _event_sealed_coords: Array[Vector2i] = []
 # Valid placement target while a hand card is selected.
 var _placement_preview_cell: Vector2i = Vector2i(-1, -1)
@@ -82,10 +82,10 @@ var _flashed_segment_coords: Array[Vector2i] = []
 var _flash_segment_generation: int = 0
 ## Occupied tiles lit while aiming a tile-target condiment.
 var _condiment_target_coords: Array[Vector2i] = []
-## Screen-space centers of the staff hexes, one per station. See set_staff_screen_centers().
-var _staff_screen_centers: Array[Vector2] = []
-## Screen-space points just under each staff slot, where its payout text floats.
-var _staff_screen_float_points: Array[Vector2] = []
+## Screen-space centers of the technique cells, one per station. See set_technique_screen_centers().
+var _technique_screen_centers: Array[Vector2] = []
+## Screen-space points just under each technique slot, where its payout text floats.
+var _technique_screen_float_points: Array[Vector2] = []
 
 ## Gold wash on a dedicated layer so dish recipe seats do not recolor other card highlights.
 const DISH_RECIPE_GOLD_MODULATE := Color(1.35, 1.05, 0.25, 1.0)
@@ -105,7 +105,7 @@ var _dish_recipe_gold_coords: Array[Vector2i] = []
 # inspect panel can't cover the event text or its Continue button.
 var _event_reveal_open: bool = false
 ## Station (segment index) that cooks while an Hour resolves, -1 outside resolution. Only its cards
-## fire, are retriggered or score. Set by HexTurnResolver.resolve_turn.
+## fire, are retriggered or score. Set by BoardTurnResolver.resolve_turn.
 var cooking_segment: int = -1
 ## Playtest bot only: a what-if Hour cooks this Station instead of the Hour's own (-1 = off).
 ## PlaytestSim sets it so the bot can value a card on a Station that cooks later in the Day.
@@ -113,15 +113,15 @@ var playtest_cooking_override: int = -1
 
 
 func _ready() -> void:
-	_layout = HexMapLayout.new()
+	_layout = BoardLayout.new()
 	_layout.setup(self)
-	query = HexBoardQuery.new()
+	query = BoardQuery.new()
 	query.setup(self)
-	_save_data = HexMapSaveData.new()
+	_save_data = BoardSaveData.new()
 	_save_data.setup(self, _layout)
-	_lookahead = HexMapLookahead.new()
+	_lookahead = BoardLookahead.new()
 	_lookahead.setup(self, _layout, _save_data)
-	# Hex fills stay under card icons.
+	# BoardCell fills stay under card icons.
 	card_highlight_overlay_layer.z_index = TILE_OVERLAY_LAYER_Z_INDEX
 	placement_valid_overlay_layer.z_index = TILE_OVERLAY_LAYER_Z_INDEX
 	placement_valid_overlay_layer.modulate = PLACEMENT_VALID_OVERLAY_MODULATE
@@ -134,9 +134,9 @@ func _ready() -> void:
 	generate_terrain()
 	EventBus.turn_ended.connect(on_turn_ended)
 	EventBus.condiment_fuses_changed.connect(_refresh_condiment_fuse_badges)
-	# Dish chips read the staff recipe discount, so a roster change can move them.
-	EventBus.staff_roster_changed.connect(refresh_board_output_chips)
-	StaffManager.bind_board(self)
+	# Dish chips read the technique recipe discount, so a roster change can move them.
+	EventBus.technique_roster_changed.connect(refresh_board_output_chips)
+	TechniqueManager.bind_board(self)
 	StationManager.bind_board(self)
 	EventBus.station_state_changed.connect(_on_station_state_changed)
 	EventBus.event_banner_shown.connect(_on_event_banner_shown)
@@ -149,34 +149,34 @@ func _ready() -> void:
 
 	# Headless playtests have no TerrainTileUI. Hover setup would null-deref.
 	if tile_panel != null:
-		hover_ui = HexHoverUI.new()
+		hover_ui = BoardHoverUI.new()
 		hover_ui.name = "HoverUI"
 		add_child(hover_ui)
 		hover_ui.setup(self)
 
-	turn_resolver = HexTurnResolver.new()
+	turn_resolver = BoardTurnResolver.new()
 	turn_resolver.name = "TurnResolver"
 	add_child(turn_resolver)
 	turn_resolver.setup(self)
 
 
 func _refresh_condiment_fuse_badges() -> void:
-	for hex: Hex in get_all_hexes_with_cards():
-		if hex.card_icon_ui != null and hex.active_tile_card != null:
-			hex.card_icon_ui.refresh_condiment_badges(hex.active_tile_card, hex.coordinates)
+	for cell: BoardCell in get_all_cells_with_cards():
+		if cell.card_icon_ui != null and cell.active_tile_card != null:
+			cell.card_icon_ui.refresh_condiment_badges(cell.active_tile_card, cell.coordinates)
 	_refresh_map_focus_overlays()
 	if hover_ui != null:
 		hover_ui.refresh_current_hover()
 
 
 func _exit_tree() -> void:
-	StaffManager.unbind_board(self)
+	TechniqueManager.unbind_board(self)
 	StationManager.unbind_board(self)
-	_free_map_hexes()
+	_free_map_cells()
 
 
-## Swap each overlay layer's authored hex PNG for a generated square tile in the same colours.
-## BaseLayer keeps the box art set in hex_tile_map.tscn.
+## Swap each overlay layer's authored cell PNG for a generated square tile in the same colours.
+## BaseLayer keeps the box art set in board.tscn.
 func _apply_square_tile_textures() -> void:
 	var styles := {
 		selection_overlay_layer: SquareTileTexture.HOVER,
@@ -189,15 +189,15 @@ func _apply_square_tile_textures() -> void:
 			continue
 		var atlas := layer.tile_set.get_source(OVERLAY_TILE_SOURCE_ID) as TileSetAtlasSource
 		if atlas != null:
-			atlas.texture = SquareTileTexture.get_texture(styles[layer], HEX_TEXTURE_SIZE)
+			atlas.texture = SquareTileTexture.get_texture(styles[layer], CELL_TEXTURE_SIZE)
 
 
 # Widen the grid cells past the tile texture, creating visible gaps.
 # Atlas region follows the texture so a single tile still slices as one tile.
 func _apply_tile_spacing() -> void:
 	var spaced_tile_size := Vector2i(
-		HEX_TEXTURE_SIZE.x + hex_tile_gap_x,
-		HEX_TEXTURE_SIZE.y + hex_tile_gap_y
+		CELL_TEXTURE_SIZE.x + cell_tile_gap_x,
+		CELL_TEXTURE_SIZE.y + cell_tile_gap_y
 	)
 	for layer: TileMapLayer in [
 		base_layer,
@@ -223,7 +223,7 @@ func _sync_tileset_atlas_regions(tile_set: TileSet) -> void:
 			if atlas.texture != null:
 				atlas.texture_region_size = Vector2i(atlas.texture.get_size())
 			else:
-				atlas.texture_region_size = HEX_TEXTURE_SIZE
+				atlas.texture_region_size = CELL_TEXTURE_SIZE
 
 
 func _on_event_banner_shown(_event_name: String, dock_immediately: bool) -> void:
@@ -247,7 +247,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			# CardPlacementHandler drives tile-panel inspect during placement drag.
 			pass
 		elif _is_cursor_on_hand_card():
-			# A lifted hand card covers the bottom hexes. Do not inspect tiles through it.
+			# A lifted hand card covers the bottom cells. Do not inspect tiles through it.
 			dismiss_hover_feedback()
 		else:
 			_update_hover_highlight()
@@ -301,8 +301,8 @@ func _refresh_map_focus_overlays() -> void:
 
 
 func _refresh_tile_card_visibility() -> void:
-	for hex: Hex in get_all_hexes_with_cards():
-		hex._apply_display_mode()
+	for cell: BoardCell in get_all_cells_with_cards():
+		cell._apply_display_mode()
 
 
 func set_placement_preview_cell(coords: Vector2i) -> void:
@@ -357,7 +357,7 @@ func _setup_station_overlay() -> void:
 	station_overlay.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	station_overlay.z_index = TILE_OVERLAY_LAYER_Z_INDEX
 	add_child(station_overlay)
-	# Draw over the dashed base hexes and under every overlay layer and seated card.
+	# Draw over the dashed base cells and under every overlay layer and seated card.
 	move_child(station_overlay, base_layer.get_index() + 1)
 	station_overlay.setup(self)
 
@@ -372,8 +372,8 @@ func refresh_station_visuals() -> void:
 func _on_station_state_changed(segment_index: int) -> void:
 	refresh_station_visuals()
 	# A Meal slot can lock or unlock under a seated Meal. Re-dim it.
-	for hex: Hex in get_hexes_in_segment(segment_index):
-		hex.refresh_own_visuals()
+	for cell: BoardCell in get_cells_in_segment(segment_index):
+		cell.refresh_own_visuals()
 	refresh_board_output_chips()
 
 
@@ -401,7 +401,7 @@ func _ensure_station_badges() -> void:
 		var center_y := base_layer.position.y + base_layer.map_to_local(first).y
 		badge.reset_size()
 		var badge_size := badge.get_combined_minimum_size()
-		var x := base_layer.position.x + right_edge + HEX_TEXTURE_SIZE.x * 0.5 + STATION_BADGE_GAP
+		var x := base_layer.position.x + right_edge + CELL_TEXTURE_SIZE.x * 0.5 + STATION_BADGE_GAP
 		badge.position = Vector2(x, center_y - badge_size.y * 0.5)
 
 
@@ -453,7 +453,7 @@ func get_gamepad_focus_cell() -> Vector2i:
 
 func get_default_gamepad_focus_cell() -> Vector2i:
 	if _layout != null:
-		return _layout.get_hex_center()
+		return _layout.get_cell_center()
 	return Vector2i.ZERO
 
 
@@ -506,8 +506,8 @@ func inspect_gamepad_focus_tile() -> void:
 	if not is_tile_interactable(coords):
 		hover_ui.hide_tile_panel()
 		return
-	var hex: Hex = map_data.get(coords)
-	if hex == null or hex.active_tile_card == null:
+	var cell: BoardCell = map_data.get(coords)
+	if cell == null or cell.active_tile_card == null:
 		hover_ui.hide_tile_panel()
 		return
 	hover_ui.update_tile_panel_hover(coords, true)
@@ -602,10 +602,10 @@ func refresh_board_output_chips() -> void:
 	if _refreshing_board_chips:
 		return
 	_refreshing_board_chips = true
-	for hex: Hex in get_all_hexes_with_cards():
-		if hex.active_tile_card == null or hex.card_icon_ui == null:
+	for cell: BoardCell in get_all_cells_with_cards():
+		if cell.active_tile_card == null or cell.card_icon_ui == null:
 			continue
-		hex.card_icon_ui.refresh_output_chip(hex.active_tile_card)
+		cell.card_icon_ui.refresh_output_chip(cell.active_tile_card)
 	_refreshing_board_chips = false
 
 
@@ -624,7 +624,7 @@ func get_station_badge_screen_rect(segment_index: int) -> Rect2:
 
 # Convert a map cell into a viewport/CanvasLayer rect so the panel aligns with the camera.
 func get_tile_screen_rect(coords: Vector2i) -> Rect2:
-	var tile_size := Vector2(HEX_TEXTURE_SIZE)
+	var tile_size := Vector2(CELL_TEXTURE_SIZE)
 	var center_local: Vector2 = base_layer.map_to_local(coords)
 	var top_left_local: Vector2 = center_local - tile_size * 0.5
 	# Use the canvas transform so Camera2D position/zoom are included.
@@ -646,7 +646,7 @@ func is_tile_interactable(coords: Vector2i) -> bool:
 	return not map_data[coords].is_placement_blocked()
 
 
-## Outer ring tiles have at least one hex neighbor direction that leaves the map.
+## Outer ring tiles have at least one cell neighbor direction that leaves the map.
 func is_edge_tile(coords: Vector2i) -> bool:
 	if query == null:
 		return false
@@ -664,17 +664,17 @@ func get_all_placed_tile_cards(card_type: Variant = null) -> Array[TileCard]:
 ## True when a placed card can fire during its own trigger-order slot this turn.
 ## A Meal left in a station's second slot after the station drops below level 3 sits idle.
 ## While an Hour resolves, only the cooking Station's cards fire (see cooking_segment).
-func is_tile_card_active(hex: Hex) -> bool:
-	if hex == null or hex.active_tile_card == null:
+func is_tile_card_active(cell: BoardCell) -> bool:
+	if cell == null or cell.active_tile_card == null:
 		return false
-	if StationManager.is_meal_slot_locked(hex.coordinates):
+	if StationManager.is_meal_slot_locked(cell.coordinates):
 		return false
-	if cooking_segment >= 0 and get_segment_index(hex.coordinates) != cooking_segment:
+	if cooking_segment >= 0 and get_segment_index(cell.coordinates) != cooking_segment:
 		return false
 	# Sealed Plates, 86'd and No Repeats.
-	if EventManager.is_card_blocked(hex):
+	if EventManager.is_card_blocked(cell):
 		return false
-	return hex.active_tile_card.is_active
+	return cell.active_tile_card.is_active
 
 
 ## The Station that cooks in the given Hour of the Day (1-based): one Station per Hour, top to bottom,
@@ -698,34 +698,34 @@ func get_cooking_segment() -> int:
 
 
 ## Inactive cards are skipped instantly during trigger order.
-func _is_bypassed_in_trigger_order(hex: Hex) -> bool:
-	if hex.active_tile_card == null:
+func _is_bypassed_in_trigger_order(cell: BoardCell) -> bool:
+	if cell.active_tile_card == null:
 		return false
-	return not is_tile_card_active(hex)
+	return not is_tile_card_active(cell)
 
 
 ## True when another card may queue or target this card this turn.
-func is_tile_card_triggerable(hex: Hex) -> bool:
-	return is_tile_card_active(hex)
+func is_tile_card_triggerable(cell: BoardCell) -> bool:
+	return is_tile_card_active(cell)
 
 
-## Hex tiles that currently hold a card.
-func get_all_hexes_with_cards() -> Array[Hex]:
+## BoardCell tiles that currently hold a card.
+func get_all_cells_with_cards() -> Array[BoardCell]:
 	if query == null:
 		return []
-	return query.occupied_hexes()
+	return query.occupied_cells()
 
 
-func _place_hex_tile(offset: Vector2i) -> void:
-	var h := Hex.new(offset)
+func _place_cell_tile(offset: Vector2i) -> void:
+	var h := BoardCell.new(offset)
 	h.setup(self)
 	map_data[offset] = h
 	base_layer.set_cell(offset, 0, BASE_TILE_ATLAS_COORDS)
 
 
-## Builds the shared kitchen board: four stations of eight hexes.
+## Builds the shared kitchen board: four stations of eight cells.
 func generate_terrain() -> void:
-	_free_map_hexes()
+	_free_map_cells()
 	base_layer.clear()
 	selection_overlay_layer.clear()
 	placement_valid_overlay_layer.clear()
@@ -741,26 +741,26 @@ func generate_terrain() -> void:
 	fading_sector_overlay_layer.clear()
 	card_highlight_overlay_layer.modulate = Color.WHITE
 
-	var cells := HexMapLayout.compute_board_cells(base_layer)
+	var cells := BoardLayout.compute_board_cells(base_layer)
 	for coords: Vector2i in cells:
-		_place_hex_tile(coords)
+		_place_cell_tile(coords)
 
-	var hex_center := HexMapLayout.board_hex_center(cells)
-	_layout.reset(hex_center)
+	var cell_center := BoardLayout.board_cell_center(cells)
+	_layout.reset(cell_center)
 	if query != null:
 		query.rebuild_spatial_index()
-	if map_data.size() != HexMapLayout.BOARD_TILE_COUNT:
-		push_warning("HexTileMap: expected %d kitchen tiles, got %d." % [HexMapLayout.BOARD_TILE_COUNT, map_data.size()])
+	if map_data.size() != BoardLayout.BOARD_TILE_COUNT:
+		push_warning("Board: expected %d kitchen tiles, got %d." % [BoardLayout.BOARD_TILE_COUNT, map_data.size()])
 	_layout.reset_turn_results()
 	_center_map_on_origin()
 	refresh_station_visuals()
 
 
-## Frees Hex UI Controls and drops dict refs so Nodes/RefCounted tiles cannot pile up.
-func _free_map_hexes() -> void:
-	for hex: Hex in map_data.values():
-		if hex != null:
-			hex.dispose()
+## Frees BoardCell UI Controls and drops dict refs so Nodes/RefCounted tiles cannot pile up.
+func _free_map_cells() -> void:
+	for cell: BoardCell in map_data.values():
+		if cell != null:
+			cell.dispose()
 	map_data.clear()
 	# map_data.clear() does not touch layout or query caches. Stale coords would crash turn resolution.
 	if query != null:
@@ -769,15 +769,15 @@ func _free_map_hexes() -> void:
 		_layout.invalidate_caches()
 
 
-## Occupancy changed on a live hex. Keeps HexBoardQuery's card-to-hex index current and
+## Occupancy changed on a live cell. Keeps BoardQuery's card-to-cell index current and
 ## re-checks station types once the edit settles (a card leaving can cost a station its type).
-func notify_tile_card_occupancy_changed(hex: Hex, previous: TileCard, current: TileCard) -> void:
+func notify_tile_card_occupancy_changed(cell: BoardCell, previous: TileCard, current: TileCard) -> void:
 	if query != null:
-		query.set_occupancy(hex, previous, current)
+		query.set_occupancy(cell, previous, current)
 	StationManager.queue_type_evaluation()
 
 
-## Stamps the disabled overlay on empty tiles locked by Sealed Hexes.
+## Stamps the disabled overlay on empty tiles locked by Sealed Plates.
 func set_event_sealed_overlay(coords: Array[Vector2i]) -> void:
 	clear_event_sealed_overlay()
 	for cell: Vector2i in coords:
@@ -791,7 +791,7 @@ func set_event_sealed_overlay(coords: Array[Vector2i]) -> void:
 		_event_sealed_coords.append(cell)
 
 
-## Removes the Sealed Hexes overlay cells.
+## Removes the Sealed Plates overlay cells.
 func clear_event_sealed_overlay() -> void:
 	for cell: Vector2i in _event_sealed_coords:
 		disabled_tile_overlay_layer.set_cell(cell, -1)
@@ -808,11 +808,11 @@ func get_coords_in_trigger_order() -> Array[Vector2i]:
 	return _layout.get_coords_in_trigger_order()
 
 
-## All map hex tiles in trigger order.
-func get_hexes_in_trigger_order() -> Array[Hex]:
+## All board cells in trigger order.
+func get_cells_in_trigger_order() -> Array[BoardCell]:
 	if query == null:
 		return []
-	return query.hexes_in_trigger_order()
+	return query.cells_in_trigger_order()
 
 
 ## Station (row) index for a tile, or -1 when the tile is not on the board.
@@ -852,9 +852,9 @@ func get_last_tile_coords_in_segment(segment_index: int) -> Vector2i:
 ## Cards on a station's regular (non-Meal) spots. Station types and Meal requirements read these.
 func get_regular_tile_cards(segment_index: int) -> Array[TileCard]:
 	var cards: Array[TileCard] = []
-	for hex: Hex in get_hexes_in_segment(segment_index):
-		if hex.active_tile_card != null and not is_meal_slot(hex.coordinates):
-			cards.append(hex.active_tile_card)
+	for cell: BoardCell in get_cells_in_segment(segment_index):
+		if cell.active_tile_card != null and not is_meal_slot(cell.coordinates):
+			cards.append(cell.active_tile_card)
 	return cards
 
 
@@ -899,11 +899,11 @@ func get_segment_destroys(segment_index: int) -> int:
 
 ## Records a Destroy on the card's segment for the Hour results.
 func notify_card_destroyed(tile_card: TileCard) -> void:
-	var hex := get_hex_for_tile_card(tile_card)
-	if hex == null:
+	var cell := get_cell_for_tile_card(tile_card)
+	if cell == null:
 		return
-	_layout.add_segment_destroy(get_segment_index(hex.coordinates))
-	StaffManager.before_card_destroyed(hex, tile_card)
+	_layout.add_segment_destroy(get_segment_index(cell.coordinates))
+	TechniqueManager.before_card_destroyed(cell, tile_card)
 
 
 ## Number of chef-specific segments on the current map.
@@ -911,11 +911,11 @@ func get_segment_count() -> int:
 	return _layout.build_segments().size()
 
 
-## All hex tiles belonging to one segment index.
-func get_hexes_in_segment(segment_index: int) -> Array[Hex]:
+## All board cells in one segment.
+func get_cells_in_segment(segment_index: int) -> Array[BoardCell]:
 	if query == null:
 		return []
-	return query.hexes_in_segment(segment_index)
+	return query.cells_in_segment(segment_index)
 
 
 ## Clears per-segment turn totals at the start of turn resolution.
@@ -925,7 +925,7 @@ func reset_hour_results() -> void:
 
 
 ## Records Flavour produced by a card on its spot's segment.
-func add_turn_flavour_for_tile(tile: Hex, amount: int) -> void:
+func add_turn_flavour_for_tile(tile: BoardCell, amount: int) -> void:
 	add_turn_flavour_for_segment(get_segment_index(tile.coordinates), amount)
 
 
@@ -940,7 +940,7 @@ func add_turn_flavour_for_segment(segment_index: int, amount: int) -> void:
 
 
 ## Records additive mult produced by a card on its tile's segment.
-func add_turn_additive_mult_for_tile(tile: Hex, amount: float) -> void:
+func add_turn_additive_mult_for_tile(tile: BoardCell, amount: float) -> void:
 	add_turn_additive_mult_for_segment(get_segment_index(tile.coordinates), amount)
 
 
@@ -955,7 +955,7 @@ func add_turn_additive_mult_for_segment(segment_index: int, amount: float) -> vo
 
 
 ## Records multiplicative mult produced by a card on its tile's segment.
-func multiply_turn_multiplicative_mult_for_tile(tile: Hex, factor: float) -> void:
+func multiply_turn_multiplicative_mult_for_tile(tile: BoardCell, factor: float) -> void:
 	multiply_turn_multiplicative_mult_for_segment(get_segment_index(tile.coordinates), factor)
 
 
@@ -970,7 +970,7 @@ func multiply_turn_multiplicative_mult_for_segment(segment_index: int, factor: f
 
 
 ## Records gold produced by a card on its tile's segment and updates the gold pool.
-func add_turn_gold_for_tile(tile: Hex, amount: int) -> void:
+func add_turn_gold_for_tile(tile: BoardCell, amount: int) -> void:
 	if amount == 0:
 		return
 	var segment_index := get_segment_index(tile.coordinates)
@@ -1039,7 +1039,7 @@ func get_segment_turn_trigger_count(segment_index: int) -> int:
 
 
 ## Records that a tile card on this tile is activating during turn resolution.
-func record_segment_trigger_for_tile(tile: Hex) -> void:
+func record_segment_trigger_for_tile(tile: BoardCell) -> void:
 	var segment_index := get_segment_index(tile.coordinates)
 	_layout.add_segment_turn_trigger(segment_index)
 
@@ -1075,8 +1075,8 @@ func flash_segment_highlight(segment_index: int) -> void:
 	if segment_index < 0:
 		return
 
-	for hex: Hex in get_hexes_in_segment(segment_index):
-		var coords := hex.coordinates
+	for cell: BoardCell in get_cells_in_segment(segment_index):
+		var coords := cell.coordinates
 		card_highlight_overlay_layer.set_cell(
 			coords,
 			CARD_HIGHLIGHT_SOURCE_ID,
@@ -1152,57 +1152,57 @@ func has_hovered_segment_highlight_at(coords: Vector2i) -> bool:
 	)
 
 
-func _get_hex_trigger_order_index(current_tile: Hex) -> int:
+func _get_cell_trigger_order_index(current_tile: BoardCell) -> int:
 	if query == null:
 		return -1
 	return query.trigger_index(current_tile)
 
 
 ## True when the next card in trigger order can be consumed in-sequence this turn.
-func can_consume_next_tile_card_in_trigger_order(current_tile: Hex) -> bool:
-	var hexes := get_hexes_in_trigger_order()
-	var current_index := _get_hex_trigger_order_index(current_tile)
+func can_consume_next_tile_card_in_trigger_order(current_tile: BoardCell) -> bool:
+	var cells := get_cells_in_trigger_order()
+	var current_index := _get_cell_trigger_order_index(current_tile)
 	if current_index == -1:
 		return false
 
 	# Every earlier card that will actually fire must have already activated this turn.
 	for i in range(current_index):
-		var prior_hex := hexes[i]
-		var prior_card := prior_hex.active_tile_card
-		if prior_card == null or _is_bypassed_in_trigger_order(prior_hex):
+		var prior_cell := cells[i]
+		var prior_card := prior_cell.active_tile_card
+		if prior_card == null or _is_bypassed_in_trigger_order(prior_cell):
 			continue
 		if not GameManager.has_tile_card_activated_this_turn(prior_card):
 			return false
 
-	for i in range(current_index + 1, hexes.size()):
-		var next_hex := hexes[i]
-		var next_card := next_hex.active_tile_card
-		if next_card == null or _is_bypassed_in_trigger_order(next_hex):
+	for i in range(current_index + 1, cells.size()):
+		var next_cell := cells[i]
+		var next_card := next_cell.active_tile_card
+		if next_card == null or _is_bypassed_in_trigger_order(next_cell):
 			continue
 		return not GameManager.has_tile_card_activated_this_turn(next_card)
 
 	return false
 
 
-## Returns the hex tile that currently holds the card, or null when it is not placed.
-func get_hex_for_tile_card(card: TileCard) -> Hex:
+## Returns the cell that currently holds the card, or null when it is not placed.
+func get_cell_for_tile_card(card: TileCard) -> BoardCell:
 	if query == null:
 		return null
-	return query.get_hex_for_card(card)
+	return query.get_cell_for_card(card)
 
 
 ## Moves two placed cards onto each other's tiles without duplicating their resources.
-func swap_placed_tile_cards(hex_a: Hex, hex_b: Hex) -> void:
-	if hex_a == null or hex_b == null or hex_a == hex_b:
+func swap_placed_tile_cards(cell_a: BoardCell, cell_b: BoardCell) -> void:
+	if cell_a == null or cell_b == null or cell_a == cell_b:
 		return
-	var card_a := hex_a.active_tile_card
-	var card_b := hex_b.active_tile_card
+	var card_a := cell_a.active_tile_card
+	var card_b := cell_b.active_tile_card
 	if card_a == null or card_b == null:
 		return
-	hex_a.remove_tile_card()
-	hex_b.remove_tile_card()
-	hex_a.restore_placed_tile_card(card_b)
-	hex_b.restore_placed_tile_card(card_a)
+	cell_a.remove_tile_card()
+	cell_b.remove_tile_card()
+	cell_a.restore_placed_tile_card(card_b)
+	cell_b.restore_placed_tile_card(card_a)
 
 
 ## Removes a placed card from its tile and cancels queued triggers targeting it.
@@ -1214,57 +1214,57 @@ func destroy_placed_tile_card(card: TileCard) -> void:
 func queue_tile_card_triggers(
 	cards: Array[TileCard],
 	activation_scales: Array[float] = [],
-	source_hex: Hex = null,
+	source_cell: BoardCell = null,
 ) -> int:
-	return turn_resolver.queue_tile_card_triggers(cards, activation_scales, source_hex)
+	return turn_resolver.queue_tile_card_triggers(cards, activation_scales, source_cell)
 
 
-## Runs callback after every trigger queued from source_hex resolves.
-func run_after_trigger_link(source_hex: Hex, callback: Callable) -> void:
-	turn_resolver.run_after_trigger_link(source_hex, callback)
+## Runs callback after every trigger queued from source_cell resolves.
+func run_after_trigger_link(source_cell: BoardCell, callback: Callable) -> void:
+	turn_resolver.run_after_trigger_link(source_cell, callback)
 
 
 #region Technique seat anchors
 
-## Screen positions of the staff hexes, pushed by the staff column UI. Empty on headless boards.
-func set_staff_screen_centers(centers: Array[Vector2], float_points: Array[Vector2] = []) -> void:
-	_staff_screen_centers = centers
-	_staff_screen_float_points = float_points
+## Screen positions of the technique cells, pushed by the technique column UI. Empty on headless boards.
+func set_technique_screen_centers(centers: Array[Vector2], float_points: Array[Vector2] = []) -> void:
+	_technique_screen_centers = centers
+	_technique_screen_float_points = float_points
 
 
-## Scene-global point under a staff slot where its Flavour, Mult, xMult and Gold payouts float.
-## Without the staff UI (headless boards) it falls back to the cooking Station's badge.
-func get_staff_float_anchor_global(slot_index: int, station_index: int) -> Vector2:
-	if slot_index >= 0 and slot_index < _staff_screen_float_points.size() and is_inside_tree():
+## Scene-global point under a technique slot where its Flavour, Mult, xMult and Gold payouts float.
+## Without the technique UI (headless boards) it falls back to the cooking Station's badge.
+func get_technique_float_anchor_global(slot_index: int, station_index: int) -> Vector2:
+	if slot_index >= 0 and slot_index < _technique_screen_float_points.size() and is_inside_tree():
 		var canvas_xform: Transform2D = base_layer.get_global_transform_with_canvas()
-		return to_global(canvas_xform.affine_inverse() * _staff_screen_float_points[slot_index])
+		return to_global(canvas_xform.affine_inverse() * _technique_screen_float_points[slot_index])
 	return get_segment_float_anchor_global(station_index)
 
 
-## Map-local center of the staff hex linked to a station. The column is fixed on screen,
+## Map-local center of the technique cell linked to a station. The column is fixed on screen,
 ## so its position is converted back through the camera. Headless boards have no column
 ## and fall back to the row's first spot.
-func get_staff_anchor_local(segment_index: int) -> Vector2:
-	if segment_index >= 0 and segment_index < _staff_screen_centers.size() and is_inside_tree():
+func get_technique_anchor_local(segment_index: int) -> Vector2:
+	if segment_index >= 0 and segment_index < _technique_screen_centers.size() and is_inside_tree():
 		var canvas_xform: Transform2D = base_layer.get_global_transform_with_canvas()
-		return canvas_xform.affine_inverse() * _staff_screen_centers[segment_index]
+		return canvas_xform.affine_inverse() * _technique_screen_centers[segment_index]
 	var rows: Array = _layout.get_spatial_rows()
 	if segment_index < 0 or segment_index >= rows.size() or rows[segment_index].is_empty():
 		return Vector2.ZERO
 	return base_layer.map_to_local(rows[segment_index][0])
 
 
-## Scene-global center of a staff hex, for floating text.
-func get_staff_anchor_global(segment_index: int) -> Vector2:
-	return to_global(get_staff_anchor_local(segment_index))
+## Scene-global center of a technique cell, for floating text.
+func get_technique_anchor_global(segment_index: int) -> Vector2:
+	return to_global(get_technique_anchor_local(segment_index))
 
 
-## Bolt from a staff hex to the spot its effect just reached.
-func play_staff_bolt(segment_index: int, target: Hex) -> void:
+## Bolt from a technique cell to the spot its effect just reached.
+func play_technique_bolt(segment_index: int, target: BoardCell) -> void:
 	if target == null or GameManager.skip_presentation:
 		return
 	trigger_link_overlay.play_bolt_between(
-		get_staff_anchor_local(segment_index),
+		get_technique_anchor_local(segment_index),
 		base_layer.map_to_local(target.coordinates)
 	)
 
@@ -1281,21 +1281,21 @@ func get_segment_float_anchor_global(segment_index: int) -> Vector2:
 	var first := _layout.get_first_tile_coords_in_segment(segment_index)
 	if first == Vector2i(-1, -1):
 		return global_position
-	return floating_text_position_for_hex(first)
+	return floating_text_position_for_cell(first)
 
 
-## Scene-global center of a hex tile. Callers convert this to screen space for CanvasLayer floats.
-func floating_text_position_for_hex(coords: Vector2i) -> Vector2:
+## Scene-global center of a cell. Callers convert this to screen space for CanvasLayer floats.
+func floating_text_position_for_cell(coords: Vector2i) -> Vector2:
 	return to_global(base_layer.map_to_local(coords))
 
 
-## World-space center of the generated hexes.
+## World-space center of the generated cells.
 func get_map_world_center() -> Vector2:
 	if map_data.is_empty():
 		return global_position
 	var min_p := Vector2(INF, INF)
 	var max_p := Vector2(-INF, -INF)
-	var half := Vector2(HEX_TEXTURE_SIZE) * 0.5
+	var half := Vector2(CELL_TEXTURE_SIZE) * 0.5
 	for coords: Vector2i in map_data.keys():
 		var center := to_global(base_layer.map_to_local(coords))
 		min_p = min_p.min(center - half)
@@ -1327,12 +1327,12 @@ func create_floating_text(
 
 
 ## Flies an effect icon (Garnish, Retrigger) from one scene-global position to another. Pass the
-## target Hex so a Garnish badge appears when the icon lands.
-func create_effect_flight(from_pos: Vector2, to_pos: Vector2, icon: Texture2D, target_hex: Hex = null) -> void:
-	turn_resolver.create_effect_flight(from_pos, to_pos, icon, target_hex)
+## target BoardCell so a Garnish badge appears when the icon lands.
+func create_effect_flight(from_pos: Vector2, to_pos: Vector2, icon: Texture2D, target_cell: BoardCell = null) -> void:
+	turn_resolver.create_effect_flight(from_pos, to_pos, icon, target_cell)
 
 
-## True while a hand card is snapping onto a hex and has not committed yet.
+## True while a hand card is snapping onto a cell and has not committed yet.
 func is_card_placement_in_progress() -> bool:
 	return card_placement_handler != null and card_placement_handler.is_placement_in_progress()
 
@@ -1343,7 +1343,7 @@ func on_turn_ended() -> void:
 
 
 #region Run save / load and playtest lookahead
-# The work lives in HexMapSaveData and HexMapLookahead. These stay as the public entry points.
+# The work lives in BoardSaveData and BoardLookahead. These stay as the public entry points.
 
 func capture_map_state() -> Dictionary:
 	return _save_data.capture_map_state()

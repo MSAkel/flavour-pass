@@ -1,11 +1,11 @@
-extends StaffCard
+extends TechniqueCard
 
 ## After the cards, this Turn's different card types played (Ingredient, Kitchenware, Meal) join a Day
 ## tally; it pays x(1 + 0.1 per type in the tally). The tally resets each Day.
 const XMULT_PER_TYPE := 0.1
 
 
-func on_station_finished(ctx: StaffContext) -> void:
+func on_station_finished(ctx: TechniqueContext) -> void:
 	if int(run_state.get("day", -1)) != GameManager.current_round:
 		run_state["day"] = GameManager.current_round
 		run_state["types"] = 0

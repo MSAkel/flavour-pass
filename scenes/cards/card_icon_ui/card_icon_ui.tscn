@@ -7,7 +7,7 @@
 [ext_resource type="Texture2D" uid="uid://b0io1cfe8fqo" path="res://assets/particles/smoke/smoke_08.png" id="5_b01h6"]
 [ext_resource type="Texture2D" uid="uid://ckkj012xvfaf4" path="res://assets/particles/slash/slash_01.png" id="6_2n4xw"]
 [ext_resource type="Texture2D" uid="uid://b7o3wmx04suuu" path="res://assets/icons/stats/garnish.png" id="7_8l3cu"]
-[ext_resource type="Script" uid="uid://oseck4kpvgh2" path="res://scenes/cards/card_icon_ui/hex_stroke.gd" id="8_qx4s6"]
+[ext_resource type="Script" uid="uid://oseck4kpvgh2" path="res://scenes/cards/card_icon_ui/cell_stroke.gd" id="8_qx4s6"]
 [ext_resource type="Texture2D" uid="uid://gmxnx6ksvag2" path="res://assets/gui/panels/ingredient_card_icon_container.png" id="9_ingframe"]
 [ext_resource type="Texture2D" uid="uid://1dd3hpc8l3wk" path="res://assets/gui/panels/kitchenware_card_icon_container.png" id="10_kitframe"]
 [ext_resource type="Texture2D" uid="uid://coy82wswwp7sm" path="res://assets/gui/panels/meal_card_icon_container.png" id="11_mealframe"]
@@ -242,7 +242,7 @@ offset_left = 11.0
 offset_top = 11.0
 offset_right = -11.0
 offset_bottom = -11.0
-show_hex = false
+show_cell = false
 
 [node name="StarLabel" type="Label" parent="Container" unique_id=1620934880]
 visible = false
@@ -454,7 +454,7 @@ theme_override_font_sizes/font_size = 9
 text = "MAIN"
 vertical_alignment = 1
 
-[node name="HexStroke" type="Line2D" parent="." unique_id=1184104513]
+[node name="CellStroke" type="Line2D" parent="." unique_id=1184104513]
 z_index = 6
 width = 6.0
 default_color = Color(1, 0.86, 0.42, 0.95)

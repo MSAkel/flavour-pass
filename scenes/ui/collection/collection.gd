@@ -22,7 +22,7 @@ const EVENT_ICON := preload("res://assets/gui/map_layouts/challenge_icon.png")
 ## Menu order. Each menu button passes its index (the scene's pressed binds).
 enum CollectionPage {
 	CARDS,
-	STAFF,
+	TECHNIQUE,
 	STATIONS,
 	CHEFS,
 	CONDIMENTS,
@@ -137,7 +137,7 @@ func _page_title(page: int) -> String:
 	match page:
 		CollectionPage.CARDS:
 			return "Cards"
-		CollectionPage.STAFF:
+		CollectionPage.TECHNIQUE:
 			return GameTerms.TECHNIQUES
 		CollectionPage.STATIONS:
 			return "Stations"
@@ -159,8 +159,8 @@ func _page_entries(page: int) -> Array:
 				if card is TileCard:
 					cards.append(card)
 			entries = _with_meals_grouped_by_category(cards)
-		CollectionPage.STAFF:
-			entries.assign(StaffCatalog.get_all())
+		CollectionPage.TECHNIQUE:
+			entries.assign(TechniqueCatalog.get_all())
 		CollectionPage.STATIONS:
 			entries.assign(StationManager.get_station_types())
 		CollectionPage.CHEFS:
@@ -182,8 +182,8 @@ func _set_tile(tile: CollectionTile, entry: Variant) -> void:
 		var card := entry as TileCard
 		var kind := card.get_distinct_recipe_tag_label()
 		tile.set_entry(card.icon, card.name, kind if not kind.is_empty() else GameTerms.get_tile_card_type_label(card))
-	elif entry is StaffCard:
-		var technique := entry as StaffCard
+	elif entry is TechniqueCard:
+		var technique := entry as TechniqueCard
 		tile.set_entry(technique.icon, technique.name, CollectionDetail.rarity_label(technique.rarity))
 	elif entry is StationType:
 		var station_type := entry as StationType
@@ -212,8 +212,8 @@ func _show_detail(entry: Variant) -> void:
 		detail.show_meal(entry as MealCard)
 	elif entry is TileCard:
 		detail.show_tile_card(entry as TileCard)
-	elif entry is StaffCard:
-		detail.show_technique(entry as StaffCard)
+	elif entry is TechniqueCard:
+		detail.show_technique(entry as TechniqueCard)
 	elif entry is StationType:
 		detail.show_station(entry as StationType)
 	elif entry is ChefDefinition:

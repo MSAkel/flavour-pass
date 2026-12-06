@@ -5,7 +5,7 @@ extends StationPerk
 @export var mult_per_turn_before: float = 2.0
 
 
-func meal_additive_mult(seg: int, tile: Hex, _meal: MealCard, _preview: bool) -> float:
+func meal_additive_mult(seg: int, tile: BoardCell, _meal: MealCard, _preview: bool) -> float:
 	if tile == null or tile.map == null:
 		return 0.0
 	return mult_per_turn_before * float(MealRules.turns_before_cook(tile.map, seg))

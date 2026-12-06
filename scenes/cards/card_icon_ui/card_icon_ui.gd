@@ -1,14 +1,14 @@
 class_name CardIconUI
 extends Control
 
-## Visual representation of a [TileCard] on the hex map.
+## Visual representation of a [TileCard] on the board.
 ##
 ## This scene wraps [CardIcon] with board-only presentation: the output chip,
 ## condiment fuse badges, a token outline, a garnish badge, particle effects, and placement/resolution
 ## animations. Both placed cards and card-placement ghosts instantiate this class;
 ## call [method prepare_placement_ghost] to make a copy display-only.
 ##
-## [Hex] supplies [member tile], [member map], and [member center_coordinates] before
+## [BoardCell] supplies [member tile], [member map], and [member center_coordinates] before
 ## calling [method setup] for a placed card. Use [CardIcon] directly when only the
 ## card artwork is needed outside the board.
 
@@ -31,7 +31,7 @@ extends Control
 @onready var _garnish_stack_label: Label = $GarnishStackLabel
 @onready var _star_label: Label = $Container/StarLabel
 
-@onready var hex_stroke: HexStroke = $HexStroke
+@onready var cell_stroke: CellStroke = $CellStroke
 @onready var output_chip: PanelContainer = $Container/OutputChip
 @onready var output_chip_icon: TextureRect = $Container/OutputChip/OutputChipRow/OutputChipIcon
 @onready var output_chip_label: Label = $Container/OutputChip/OutputChipRow/OutputChipLabel
@@ -39,10 +39,10 @@ extends Control
 @onready var output_chip_extra_icon: TextureRect = $Container/OutputChipExtra/OutputChipExtraRow/OutputChipExtraIcon
 @onready var output_chip_extra_label: Label = $Container/OutputChipExtra/OutputChipExtraRow/OutputChipExtraLabel
 
-## Map that owns this icon. Assigned by [Hex] for placed cards and landing previews.
-var map: HexTileMap
-## Hex whose card this icon represents. May be [code]null[/code] for a cursor ghost.
-var tile: Hex
+## Map that owns this icon. Assigned by [BoardCell] for placed cards and landing previews.
+var map: Board
+## BoardCell whose card this icon represents. May be [code]null[/code] for a cursor ghost.
+var tile: BoardCell
 ## Board coordinates used to look up location-specific condiment fuses.
 var center_coordinates: Vector2i
 
@@ -56,7 +56,7 @@ var _activation_tween: Tween
 var _trigger_link_flash_tween: Tween
 var _inspect_hover_tween: Tween
 var _inspect_hover_active := false
-# Resting color supplied by the Hex. Transient animation colors temporarily override it.
+# Resting color supplied by the BoardCell. Transient animation colors temporarily override it.
 var _resting_modulate := Color.WHITE
 # Condiment UI is created lazily because placement ghosts and most cards never use it.
 var _fuse_bar: HBoxContainer
@@ -66,7 +66,7 @@ var _condiment_splash: GPUParticles2D
 
 #region Presentation constants
 
-# Pop, squash, then settle. Durations must stay in sync with HexTileMap._wait_for_activation_animation.
+# Pop, squash, then settle. Durations must stay in sync with Board._wait_for_activation_animation.
 const ACTIVATION_PEAK_SCALE := Vector2(1.12, 1.12)
 const ACTIVATION_SQUASH_SCALE := Vector2(0.88, 0.88)
 const ACTIVATION_HIGHLIGHT := Color(1.3, 1.15, 0.75, 1.0)
@@ -75,10 +75,10 @@ const ACTIVATION_SQUASH_DURATION := 0.08
 const ACTIVATION_SETTLE_DURATION := 0.08
 const ACTIVATION_SHAKE_STRENGTH := 4.5
 const ACTIVATION_SHAKE_DURATION := 0.14
-# Gold flash timing; kept in sync with HexTileMap.SEGMENT_REVEAL_ANIMATION_DURATION.
+# Gold flash timing; kept in sync with Board.SEGMENT_REVEAL_ANIMATION_DURATION.
 const SEGMENT_REVEAL_HIGHLIGHT_DURATION := 0.2
 const SEGMENT_REVEAL_FADE_DURATION := 0.16
-# Hover preview sits slightly larger than the hex. Slam overshoots, then seats at rest.
+# Hover preview sits slightly larger than the cell. Slam overshoots, then seats at rest.
 const PLACEMENT_HOVER_SCALE := 1.16
 const PLACEMENT_SLAM_SCALE := Vector2(1.08, 0.78)
 const PLACEMENT_DROP_OFFSET := -18.0
@@ -145,14 +145,14 @@ func _show_type_frame(card: TileCard) -> void:
 
 ## Configures this instance as the display-only ghost used while aiming a hand card.
 ## The ghost retains the same card face and output chip as a placed card, but cannot
-## consume mouse input and does not draw the board's persistent hex stroke.
+## consume mouse input and does not draw the board's persistent cell stroke.
 func prepare_placement_ghost() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	if card_button != null:
 		card_button.mouse_filter = MOUSE_FILTER_IGNORE
 		card_button.disabled = true
-	if hex_stroke != null:
-		hex_stroke.visible = false
+	if cell_stroke != null:
+		cell_stroke.visible = false
 	if output_chip != null:
 		output_chip.mouse_filter = MOUSE_FILTER_IGNORE
 	reset_ghost_visuals()
@@ -319,7 +319,7 @@ func _place_chip(chip: PanelContainer, left: float, right: float, height: float)
 
 #region Placement presentation
 
-## Drops a newly placed click-to-place card into its hex with a hard slam.
+## Drops a newly placed click-to-place card into its cell with a hard slam.
 ## This path owns the impact shake, dust burst, and outline draw; drag placement uses
 ## [method animate_ghost_snap_to] followed by [method play_drag_seat_animation].
 func play_placement_animation() -> void:
@@ -372,7 +372,7 @@ func play_placement_animation() -> void:
 
 ## Moves a dragged ghost to [param target_pos] and returns after the snap tween finishes.
 ## [param target_pos] is a global canvas position. Ease-out makes the ghost decelerate
-## as it reaches the hex; a non-positive [param duration] snaps immediately.
+## as it reaches the cell; a non-positive [param duration] snaps immediately.
 func animate_ghost_snap_to(target_pos: Vector2, duration: float) -> void:
 	modulate = Color.WHITE
 	_center_anim_pivot()
@@ -399,7 +399,7 @@ func animate_ghost_snap_to(target_pos: Vector2, duration: float) -> void:
 	await snap_tween.finished
 
 
-## Seats a dragged ghost that is already centered over its target hex.
+## Seats a dragged ghost that is already centered over its target cell.
 ## Returns after a gentler squash-and-settle than the click-to-place slam.
 func play_drag_seat_animation() -> void:
 	_center_anim_pivot()
@@ -442,8 +442,8 @@ func _on_drag_placement_impact() -> void:
 func _on_placement_impact() -> void:
 	_shake_screen(PLACEMENT_SHAKE_STRENGTH, PLACEMENT_SHAKE_DURATION)
 	_play_placement_dust()
-	if hex_stroke != null:
-		hex_stroke.play_clockwise_draw()
+	if cell_stroke != null:
+		cell_stroke.play_clockwise_draw()
 
 
 ## Plays the impact burst on the real card after a drag ghost has landed.
@@ -453,8 +453,8 @@ func _on_placement_impact() -> void:
 ## plus the clockwise outline draw.
 func play_placement_land_particles() -> void:
 	_play_placement_dust()
-	if hex_stroke != null:
-		hex_stroke.play_clockwise_draw()
+	if cell_stroke != null:
+		cell_stroke.play_clockwise_draw()
 
 
 func _play_placement_dust() -> void:
@@ -475,7 +475,7 @@ func _burst_emitter(emitter: GPUParticles2D) -> void:
 
 #region Resting color and inspect hover
 
-## Sets the base tint supplied by the owning [Hex].
+## Sets the base tint supplied by the owning [BoardCell].
 ##
 ## If a transient animation currently owns [member modulate], the new resting color is
 ## stored and applied when that animation ends.
@@ -567,9 +567,9 @@ func play_activation_animation() -> void:
 	stop_garnish_badge()
 	_clear_inspect_hover_state()
 	_play_activation_pop(ACTIVATION_PEAK_SCALE, ACTIVATION_HIGHLIGHT, true)
-	if hex_stroke != null:
+	if cell_stroke != null:
 		# Linger past the pop so the firing tile stays marked while its float appears.
-		hex_stroke.play_activation_glow(activation_animation_duration() + 0.28)
+		cell_stroke.play_activation_glow(activation_animation_duration() + 0.28)
 
 
 ## Plays the smaller orange pop used when this card is fired by another card's trigger.
@@ -579,8 +579,8 @@ func play_chained_activation_animation() -> void:
 	stop_garnish_badge()
 	var owns_color := _trigger_link_flash_tween == null or not _trigger_link_flash_tween.is_valid()
 	_play_activation_pop(CHAINED_ACTIVATION_PEAK_SCALE, CHAINED_ACTIVATION_HIGHLIGHT, owns_color)
-	if hex_stroke != null:
-		hex_stroke.play_chained_activation_glow(activation_animation_duration() + 0.28)
+	if cell_stroke != null:
+		cell_stroke.play_chained_activation_glow(activation_animation_duration() + 0.28)
 
 
 ## The pop, squash and settle both activation animations share. [param tint] is false when
@@ -704,7 +704,7 @@ func play_segment_result_animation() -> void:
 #region Ongoing resolution effects
 
 ## Shows the garnish badge in the token's top-right corner, with the stack scale beside it once
-## stacked. A Garnish from a card or Technique flies its icon in first (HexTurnResolver).
+## stacked. A Garnish from a card or Technique flies its icon in first (BoardTurnResolver).
 func start_garnish_badge(stacks: int = 1) -> void:
 	if garnish_badge == null:
 		return
@@ -761,8 +761,8 @@ func start_trigger_link_flash() -> void:
 	if _trigger_link_flash_tween != null and _trigger_link_flash_tween.is_valid():
 		_trigger_link_flash_tween.kill()
 
-	if hex_stroke != null:
-		hex_stroke.start_trigger_link_ring()
+	if cell_stroke != null:
+		cell_stroke.start_trigger_link_ring()
 
 	_trigger_link_flash_tween = create_tween()
 	_trigger_link_flash_tween.set_loops()
@@ -786,8 +786,8 @@ func stop_trigger_link_flash() -> void:
 		_trigger_link_flash_tween.kill()
 	_trigger_link_flash_tween = null
 
-	if hex_stroke != null:
-		hex_stroke.stop_trigger_link_ring()
+	if cell_stroke != null:
+		cell_stroke.stop_trigger_link_ring()
 
 	_apply_resting_modulate()
 

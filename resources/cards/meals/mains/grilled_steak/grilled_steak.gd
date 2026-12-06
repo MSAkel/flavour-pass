@@ -7,7 +7,7 @@ const SALT_ID := "salt"
 const WINE_ID := "wine"
 
 
-func _before_trigger(tile: Hex) -> void:
+func _before_trigger(tile: BoardCell) -> void:
 	if not is_recipe_ready(tile):
 		return
 	var salt := _station_salt(tile)
@@ -21,17 +21,17 @@ func _before_trigger(tile: Hex) -> void:
 			break
 		# The Salt's Garnish icon flies from the Salt card.
 		if i == 0 and salt != null:
-			var salt_hex := _hex_for(tile, salt)
-			if salt_hex != null:
-				salt._create_garnish_floating_text(salt_hex, self)
+			var salt_cell := _cell_for(tile, salt)
+			if salt_cell != null:
+				salt._create_garnish_floating_text(salt_cell, self)
 
 
-func _meal_outputs(_tile: Hex, _preview: bool) -> Dictionary:
+func _meal_outputs(_tile: BoardCell, _preview: bool) -> Dictionary:
 	return {"flavour": int(round(_get_production_amount()))}
 
 
 ## The first Salt on its Station, or null.
-func _station_salt(tile: Hex) -> TileCard:
+func _station_salt(tile: BoardCell) -> TileCard:
 	for card: TileCard in _station_cards(tile):
 		if card.id == SALT_ID:
 			return card

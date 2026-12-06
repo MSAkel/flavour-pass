@@ -4,7 +4,7 @@ extends Node2D
 ## Station dressing drawn in map space, between the base tiles and the seated cards.
 ## Meal slots show their own slot art. A locked second slot shows the locked box art.
 ## Typed stations tint their regular spots in the type colour (only while StationManager.SHOW_STATION_UI).
-## The Station that cooks this Hour (HexTileMap.get_cooking_segment) gets a gold fill and outline.
+## The Station that cooks this Hour (Board.get_cooking_segment) gets a gold fill and outline.
 ## Station events animate here.
 
 const MEAL_SLOT: Texture2D = preload("res://assets/gui/panels/meal_slot.png")
@@ -13,14 +13,14 @@ const STATION_TINT_ALPHA := 0.13
 const FLASH_ALPHA := 0.35
 const LOCKED_BOX: Texture2D = preload("res://assets/gui/panels/box_container_locked.png")
 ## Rounded square matching the base tile, inset so the tile border stays visible.
-const HEX_INSET := 0.9
+const CELL_INSET := 0.9
 ## The Station cooking this Hour: a light fill under the cards and an outline round each spot.
 const COOK_FILL := Color(1.0, 0.82, 0.3, 0.14)
 const COOK_OUTLINE := Color(1.0, 0.84, 0.36, 0.95)
 const COOK_OUTLINE_WIDTH := 4.0
 
-var _map: HexTileMap
-var _hex_points := PackedVector2Array()
+var _map: Board
+var _cell_points := PackedVector2Array()
 ## Running animations, keyed station -> 0..1 progress. Entries exist only while a tween runs.
 ## Flash brightens a station on type change or level up.
 var _flash := {}
@@ -32,10 +32,10 @@ var _lock_break := {}
 var _drawn_cooking_segment := -1
 
 
-func setup(map: HexTileMap) -> void:
+func setup(map: Board) -> void:
 	_map = map
-	var half := float(HexTileMap.HEX_TEXTURE_SIZE.x) * 0.5 * HEX_INSET
-	_hex_points = HexShape.rounded_square(Vector2.ZERO, half)
+	var half := float(Board.CELL_TEXTURE_SIZE.x) * 0.5 * CELL_INSET
+	_cell_points = CellShape.rounded_square(Vector2.ZERO, half)
 	EventBus.station_type_changed.connect(_on_station_type_changed)
 	EventBus.station_leveled_up.connect(_on_station_leveled_up)
 	EventBus.meal_slot_unlocked.connect(_on_meal_slot_unlocked)
@@ -70,11 +70,11 @@ func _cooking_segment() -> int:
 func _draw_cooking_station(segment_index: int) -> void:
 	if segment_index < 0:
 		return
-	for hex: Hex in _map.get_hexes_in_segment(segment_index):
-		var center := _cell_center(hex.coordinates)
-		_draw_hex(center, COOK_FILL)
+	for cell: BoardCell in _map.get_cells_in_segment(segment_index):
+		var center := _cell_center(cell.coordinates)
+		_draw_cell(center, COOK_FILL)
 		var outline := PackedVector2Array()
-		for point: Vector2 in _hex_points:
+		for point: Vector2 in _cell_points:
 			outline.append(center + point)
 		outline.append(outline[0])
 		draw_polyline(outline, COOK_OUTLINE, COOK_OUTLINE_WIDTH, true)
@@ -83,15 +83,15 @@ func _draw_cooking_station(segment_index: int) -> void:
 func _draw_station(segment_index: int) -> void:
 	var station_type := StationManager.get_station_type(segment_index)
 	var flash := float(_flash.get(segment_index, 0.0))
-	for hex: Hex in _map.get_hexes_in_segment(segment_index):
-		var center := _cell_center(hex.coordinates)
-		var meal_slot_index := _map.get_meal_slot_index(hex.coordinates)
+	for cell: BoardCell in _map.get_cells_in_segment(segment_index):
+		var center := _cell_center(cell.coordinates)
+		var meal_slot_index := _map.get_meal_slot_index(cell.coordinates)
 		if meal_slot_index >= 0:
 			_draw_meal_slot(segment_index, meal_slot_index, center, flash)
 		elif station_type != null and StationManager.SHOW_STATION_UI:
 			var color := station_type.color
 			color.a = STATION_TINT_ALPHA * float(_tint_fade.get(segment_index, 1.0)) + FLASH_ALPHA * flash
-			_draw_hex(center, color)
+			_draw_cell(center, color)
 
 
 func _draw_meal_slot(segment_index: int, meal_slot_index: int, center: Vector2, flash: float) -> void:
@@ -105,11 +105,11 @@ func _draw_meal_slot(segment_index: int, meal_slot_index: int, center: Vector2, 
 		_draw_lock(center, float(_lock_break[segment_index]))
 
 
-func _draw_hex(center: Vector2, color: Color) -> void:
+func _draw_cell(center: Vector2, color: Color) -> void:
 	if color.a <= 0.0:
 		return
 	var points := PackedVector2Array()
-	for point: Vector2 in _hex_points:
+	for point: Vector2 in _cell_points:
 		points.append(center + point)
 	draw_colored_polygon(points, color)
 
@@ -120,7 +120,7 @@ func _draw_lock(center: Vector2, progress: float) -> void:
 	if alpha <= 0.0:
 		return
 	var shake := sin(progress * 60.0) * 3.0 * (1.0 - progress) if progress > 0.0 else 0.0
-	var tile_size := Vector2(HexTileMap.HEX_TEXTURE_SIZE)
+	var tile_size := Vector2(Board.CELL_TEXTURE_SIZE)
 	var rect := Rect2(center + Vector2(shake, 0.0) - tile_size * 0.5, tile_size)
 	draw_texture_rect(LOCKED_BOX, rect, false, Color(1, 1, 1, alpha))
 

@@ -11,7 +11,7 @@ extends HFlowContainer
 
 
 ## Hides itself when the Meal has no recipe. tile is the Meal's spot.
-func show_meal(meal: MealCard, tile: Hex) -> void:
+func show_meal(meal: MealCard, tile: BoardCell) -> void:
 	for child: Node in get_children():
 		if child is StationMenuIngredient:
 			remove_child(child)

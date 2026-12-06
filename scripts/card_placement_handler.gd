@@ -1,4 +1,4 @@
-# Owns the pick-up, aim and drop of a hand card onto the hex tile map.
+# Owns the pick-up, aim and drop of a hand card onto the board.
 # Every pick-up starts with EventBus.card_drag_started and ends with exactly one
 # EventBus.card_drag_ended, whether the card was played, sold or put back.
 class_name CardPlacementHandler
@@ -13,7 +13,7 @@ enum DragOutcome {
 }
 
 # Reference to the tile map.
-var tile_map: HexTileMap
+var tile_map: Board
 
 ## Hand card currently picked up, or null.
 var selected_card: CardUI = null
@@ -22,14 +22,14 @@ var is_card_selected: bool:
 	get:
 		return selected_card != null
 
-# True from a drop on a legal hex until play_on commits. Cancel input is ignored meanwhile.
+# True from a drop on a legal cell until play_on commits. Cancel input is ignored meanwhile.
 var _is_placing := false
-# Ghost of the picked card. It follows the cursor, or the focused hex on a controller.
+# Ghost of the picked card. It follows the cursor, or the focused cell on a controller.
 var _card_preview: CardIconUI
-# Holds the dragged ghost above the HUD (staff column included). Mirrors the map's transform,
+# Holds the dragged ghost above the HUD (technique column included). Mirrors the map's transform,
 # so the ghost keeps working in map-canvas coordinates.
 var _drag_ghost_root: Node2D
-# Faded copy snapped to the hex the dragged card would land on.
+# Faded copy snapped to the cell the dragged card would land on.
 var _tile_landing_preview: CardIconUI
 # Tiles temporarily marked invalid while a card is held.
 var _restricted_invalid_coords: Array[Vector2i] = []
@@ -39,11 +39,11 @@ var _effect_preview_coords: Array[Vector2i] = []
 var _effect_preview_gold_coords: Array[Vector2i] = []
 # Valid placement tiles highlighted while a card is held. Meals light Meal slots, others the rest.
 var _valid_restriction_coords: Array[Vector2i] = []
-# Legal hex whose landing preview and effect highlights are showing, or NO_CELL.
+# Legal cell whose landing preview and effect highlights are showing, or NO_CELL.
 var _previewed_cell := NO_CELL
 # True until the mouse-up that belongs to the drag that picked the card up.
 var _awaiting_pointer_release := false
-# Preview follows the gamepad hex cursor instead of the mouse.
+# Preview follows the gamepad cell cursor instead of the mouse.
 var _use_gamepad_preview := false
 var _ghost_float_time := 0.0
 # Smoothed ghost position, before the float bob is added.
@@ -57,8 +57,8 @@ var _pickup_tween: Tween
 var _ghost_exit_tween: Tween
 
 const NO_CELL := Vector2i(-1, -1)
-# Loaded at runtime, not preloaded. card_icon_ui.gd types its map as HexTileMap, which owns this
-# handler, so a preload forms a cycle and comes back empty when hex_tile_map.tscn loads first.
+# Loaded at runtime, not preloaded. card_icon_ui.gd types its map as Board, which owns this
+# handler, so a preload forms a cycle and comes back empty when board.tscn loads first.
 const CARD_ICON_UI_PATH := "res://scenes/cards/card_icon_ui/card_icon_ui.tscn"
 # Ghost tint over a spot the card cannot be dropped on.
 const INVALID_GHOST_TINT := Color(1.0, 0.45, 0.45, 0.75)
@@ -139,9 +139,9 @@ func _make_ghost_card(scene: PackedScene, z: int, parent: Node) -> CardIconUI:
 	var ghost := scene.instantiate() as CardIconUI
 	ghost.visible = false
 	ghost.z_index = z
-	ghost.custom_minimum_size = HexTileMap.HEX_CARD_SIZE
-	ghost.size = HexTileMap.HEX_CARD_SIZE
-	ghost.pivot_offset = HexTileMap.HEX_CARD_SIZE / 2.0
+	ghost.custom_minimum_size = Board.CELL_CARD_SIZE
+	ghost.size = Board.CELL_CARD_SIZE
+	ghost.pivot_offset = Board.CELL_CARD_SIZE / 2.0
 	parent.add_child(ghost)
 	ghost.prepare_placement_ghost()
 	return ghost
@@ -312,7 +312,7 @@ func _drop_at_cursor() -> void:
 
 func _is_cursor_over_hand_slot() -> bool:
 	var map_coords := _get_active_map_coords()
-	# The fan overlaps the bottom hexes. A reachable tile wins over the slot beneath it.
+	# The fan overlaps the bottom cells. A reachable tile wins over the slot beneath it.
 	if tile_map.is_in_map(map_coords) and tile_map.is_tile_interactable(map_coords):
 		return false
 	return selected_card.is_mouse_over()
@@ -328,61 +328,61 @@ func _try_place_card() -> void:
 		_cancel_selection()
 		return
 
-	var hex: Hex = tile_map.map_data[map_coords]
-	if not tile_map.is_tile_interactable(map_coords) or not _can_place_on_hex(hex):
-		_show_placement_failed_feedback(hex, _placement_failure_message(hex))
+	var cell: BoardCell = tile_map.map_data[map_coords]
+	if not tile_map.is_tile_interactable(map_coords) or not _can_place_on_cell(cell):
+		_show_placement_failed_feedback(cell, _placement_failure_message(cell))
 		_cancel_selection()
 		return
 
-	_place_card_on_hex(hex)
+	_place_card_on_cell(cell)
 
 
-func _place_card_on_hex(hex: Hex) -> void:
+func _place_card_on_cell(cell: BoardCell) -> void:
 	# The drop is committed from here. Remember the card, since the snap is awaited.
 	var card := selected_card
 	_is_placing = true
 	_hide_tile_landing_preview()
 	if tile_map.hover_ui != null:
 		tile_map.hover_ui.hide_tile_panel()
-	await _animate_ghost_snap_into_hex(hex)
+	await _animate_ghost_snap_into_cell(cell)
 	if selected_card != card or not is_instance_valid(card) or card.card == null:
 		_is_placing = false
 		return
 	_hide_ghost()
-	card.card.play_on(hex, false)
+	card.card.play_on(cell, false)
 	# Ghost hide would kill in-flight particles. Burst on the seated card instead.
-	if hex.card_icon_ui != null and not GameManager.skip_presentation:
-		hex.card_icon_ui.play_placement_land_particles()
+	if cell.card_icon_ui != null and not GameManager.skip_presentation:
+		cell.card_icon_ui.play_placement_land_particles()
 	EventBus.card_played.emit(card)
 	AudioManager.play_sfx(UISounds.GROUND_IMPACT)
 	_end_selection(DragOutcome.PLAYED)
 	card.queue_free()
 
 
-func _animate_ghost_snap_into_hex(hex: Hex) -> void:
+func _animate_ghost_snap_into_cell(cell: BoardCell) -> void:
 	_kill_ghost_tweens()
 	_card_preview.visible = true
 	_card_preview.set_ghost_float_scale(1.0)
 	var snap_duration := 0.0 if GameManager.skip_presentation else GHOST_SNAP_DURATION
-	await _card_preview.animate_ghost_snap_to(_hex_ghost_target_position(hex), snap_duration)
+	await _card_preview.animate_ghost_snap_to(_cell_ghost_target_position(cell), snap_duration)
 	if GameManager.skip_presentation:
 		return
 	await _card_preview.play_drag_seat_animation()
 
 
-func _placement_failure_message(hex: Hex) -> String:
-	if StationManager.is_meal_slot_locked(hex.coordinates):
+func _placement_failure_message(cell: BoardCell) -> String:
+	if StationManager.is_meal_slot_locked(cell.coordinates):
 		return "Unlocks at %s Lv %d" % [GameTerms.STATION, StationManager.MEAL_SLOT_UNLOCK_LEVEL]
-	if hex.is_placement_blocked():
+	if cell.is_placement_blocked():
 		return "%s locked" % GameTerms.SPOT
 	var tile_card := _get_selected_tile_card()
 	if tile_card == null:
 		return "Can't place here"
-	if tile_card.is_repeat_on_station(hex):
+	if tile_card.is_repeat_on_station(cell):
 		return "This %s already has this card." % GameTerms.STATION
-	if not tile_card.can_place_on_tile(hex):
+	if not tile_card.can_place_on_tile(cell):
 		return _meal_slot_rule_message(tile_card)
-	if hex.active_tile_card != null and not TileCard.REPLACE_ENABLED:
+	if cell.active_tile_card != null and not TileCard.REPLACE_ENABLED:
 		return "%s taken" % GameTerms.SPOT
 	return "Can't place here"
 
@@ -393,12 +393,12 @@ func _meal_slot_rule_message(tile_card: TileCard) -> String:
 	return "%ss only" % GameTerms.MEAL_SLOT
 
 
-func _show_placement_failed_feedback(hex: Hex, message: String) -> void:
+func _show_placement_failed_feedback(cell: BoardCell, message: String) -> void:
 	if message.is_empty():
 		return
 	var world_pos: Vector2
-	if hex != null and hex.is_on_map():
-		world_pos = tile_map.floating_text_position_for_hex(hex.coordinates)
+	if cell != null and cell.is_on_map():
+		world_pos = tile_map.floating_text_position_for_cell(cell.coordinates)
 	else:
 		world_pos = tile_map.get_global_mouse_position()
 	tile_map.create_floating_text(world_pos, message, Color(1.0, 0.45, 0.45, 1.0))
@@ -423,16 +423,16 @@ func _update_preview_texture() -> void:
 	_tile_landing_preview.hide_output_chip()
 
 
-## Re-aims the preview at the hex under the cursor or controller focus.
+## Re-aims the preview at the cell under the cursor or controller focus.
 func _update_card_preview() -> void:
 	if selected_card == null or _is_placing:
 		return
 
 	var map_coords := _get_active_map_coords()
-	var hex: Hex = tile_map.map_data.get(map_coords) if tile_map.is_in_map(map_coords) else null
-	var over_interactable_map := hex != null and tile_map.is_tile_interactable(map_coords)
-	var over_valid_tile := over_interactable_map and _can_place_on_hex(hex)
-	var overplay := _get_overplay(hex) if over_valid_tile else TileCard.Overplay.NONE
+	var cell: BoardCell = tile_map.map_data.get(map_coords) if tile_map.is_in_map(map_coords) else null
+	var over_interactable_map := cell != null and tile_map.is_tile_interactable(map_coords)
+	var over_valid_tile := over_interactable_map and _can_place_on_cell(cell)
+	var overplay := _get_overplay(cell) if over_valid_tile else TileCard.Overplay.NONE
 
 	# Warn before the drop, not after it.
 	if over_interactable_map and not over_valid_tile:
@@ -443,7 +443,7 @@ func _update_card_preview() -> void:
 		_ghost_tint_target = Color.WHITE
 	_update_placed_card_tile_panel(map_coords)
 
-	# Highlights and the output chip only change when the targeted hex does.
+	# Highlights and the output chip only change when the targeted cell does.
 	var target_cell := map_coords if over_valid_tile else NO_CELL
 	if target_cell == _previewed_cell:
 		return
@@ -452,15 +452,15 @@ func _update_card_preview() -> void:
 	if over_valid_tile:
 		# Chip rides on the cursor ghost so it is not hidden under the icon.
 		tile_map.set_placement_preview_cell(map_coords)
-		_show_tile_landing_preview(hex)
+		_show_tile_landing_preview(cell)
 		var tile_card := _get_selected_tile_card()
 		if tile_card != null:
-			_card_preview.tile = hex
+			_card_preview.tile = cell
 			if overplay == TileCard.Overplay.MERGE:
-				_card_preview.refresh_output_chip(_merge_preview_card(tile_card, hex.active_tile_card))
+				_card_preview.refresh_output_chip(_merge_preview_card(tile_card, cell.active_tile_card))
 			else:
 				_card_preview.refresh_output_chip(tile_card)
-		_update_hover_highlights(hex)
+		_update_hover_highlights(cell)
 	else:
 		_hide_tile_landing_preview()
 		_card_preview.tile = null
@@ -490,8 +490,8 @@ func _update_placed_card_tile_panel(map_coords: Vector2i) -> void:
 	if not tile_map.is_in_map(map_coords) or not tile_map.is_tile_interactable(map_coords):
 		tile_map.hover_ui.hide_tile_panel()
 		return
-	var hex: Hex = tile_map.map_data[map_coords]
-	if hex.active_tile_card == null:
+	var cell: BoardCell = tile_map.map_data[map_coords]
+	if cell.active_tile_card == null:
 		tile_map.hover_ui.hide_tile_panel()
 		return
 	tile_map.hover_ui.update_tile_panel_hover(map_coords, true)
@@ -520,13 +520,13 @@ func _focus_gamepad_on_placeable_tile() -> void:
 func _is_placeable_map_coords(coords: Vector2i) -> bool:
 	if not tile_map.is_tile_interactable(coords):
 		return false
-	return _can_place_on_hex(tile_map.map_data[coords])
+	return _can_place_on_cell(tile_map.map_data[coords])
 
 
-func _show_tile_landing_preview(hex: Hex) -> void:
+func _show_tile_landing_preview(cell: BoardCell) -> void:
 	_tile_landing_preview.map = tile_map
-	_tile_landing_preview.tile = hex
-	_tile_landing_preview.global_position = _hex_ghost_target_position(hex)
+	_tile_landing_preview.tile = cell
+	_tile_landing_preview.global_position = _cell_ghost_target_position(cell)
 	_tile_landing_preview.set_ghost_float_scale(1.0)
 	_tile_landing_preview.modulate = TILE_LANDING_PREVIEW_COLOR
 	_tile_landing_preview.visible = true
@@ -587,21 +587,21 @@ func _update_ghost_motion(delta: float) -> void:
 	)
 
 
-## Top-left corner the ghost is drawn toward. The focused hex on a controller, else the cursor.
+## Top-left corner the ghost is drawn toward. The focused cell on a controller, else the cursor.
 func _ghost_target_position() -> Vector2:
 	if _use_gamepad_preview:
 		var coords := _get_active_map_coords()
 		if tile_map.is_in_map(coords):
-			return _hex_ghost_target_position(tile_map.map_data[coords])
-	return tile_map.get_global_mouse_position() - HexTileMap.HEX_CARD_SIZE / 2.0
+			return _cell_ghost_target_position(tile_map.map_data[coords])
+	return tile_map.get_global_mouse_position() - Board.CELL_CARD_SIZE / 2.0
 
 
-func _hex_ghost_target_position(hex: Hex) -> Vector2:
-	# Match Hex._fit_card_ui so the ghost lands where the placed card will sit.
-	if hex.is_on_map():
-		return hex.items_grid.global_position + (Hex.HEX_TILE_SIZE - Hex.HEX_CARD_SIZE) * 0.5
-	var tile_center: Vector2 = tile_map.base_layer.map_to_local(hex.coordinates)
-	return tile_map.to_global(tile_center - Hex.HEX_CARD_SIZE * 0.5)
+func _cell_ghost_target_position(cell: BoardCell) -> Vector2:
+	# Match BoardCell._fit_card_ui so the ghost lands where the placed card will sit.
+	if cell.is_on_map():
+		return cell.items_grid.global_position + (BoardCell.CELL_TILE_SIZE - BoardCell.CELL_CARD_SIZE) * 0.5
+	var tile_center: Vector2 = tile_map.base_layer.map_to_local(cell.coordinates)
+	return tile_map.to_global(tile_center - BoardCell.CELL_CARD_SIZE * 0.5)
 
 
 ## Shrinks the ghost into a point on the map canvas, then hides it. Used once the pick-up has ended.
@@ -611,7 +611,7 @@ func _fly_ghost_to(world_center: Vector2, duration: float, on_arrived: Callable 
 	_card_preview.hide_output_chip()
 	_ghost_exit_tween = create_tween().set_parallel(true)
 	_ghost_exit_tween.tween_property(
-		_card_preview, "global_position", world_center - HexTileMap.HEX_CARD_SIZE / 2.0, duration
+		_card_preview, "global_position", world_center - Board.CELL_CARD_SIZE / 2.0, duration
 	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	_ghost_exit_tween.tween_property(
 		_card_preview, "scale", Vector2.ONE * GHOST_EXIT_SCALE, duration
@@ -718,11 +718,11 @@ func _update_placement_overlays() -> void:
 		return
 	
 	for coords: Vector2i in tile_map.map_data:
-		var hex: Hex = tile_map.map_data[coords]
-		if not _is_placement_candidate(hex):
+		var cell: BoardCell = tile_map.map_data[coords]
+		if not _is_placement_candidate(cell):
 			continue
 		
-		var overplay := tile_card.get_overplay(hex)
+		var overplay := tile_card.get_overplay(cell)
 		if overplay == TileCard.Overplay.PLACE:
 			_stamp_valid_placement_highlight(coords)
 			_valid_restriction_coords.append(coords)
@@ -731,11 +731,11 @@ func _update_placement_overlays() -> void:
 			tile_map.stamp_placement_merge_highlight(coords)
 			continue
 		# Seated cards stay unwashed when the drop would replace them or is not allowed.
-		if hex.active_tile_card != null:
+		if cell.active_tile_card != null:
 			continue
 		
 		_restricted_invalid_coords.append(coords)
-		if not hex.is_placement_blocked():
+		if not cell.is_placement_blocked():
 			tile_map.disabled_tile_overlay_layer.set_cell(
 				coords,
 				tile_map.OVERLAY_TILE_SOURCE_ID,
@@ -744,16 +744,16 @@ func _update_placement_overlays() -> void:
 
 
 # Highlights tiles the hovered card would affect. The placement tile itself stays unhighlighted.
-func _update_hover_highlights(hover_hex: Hex) -> void:
+func _update_hover_highlights(hover_cell: BoardCell) -> void:
 	_clear_hover_highlights()
 	
 	var tile_card := _get_selected_tile_card()
 	if tile_card == null:
 		return
 	
-	var placement_coords := hover_hex.coordinates
-	var counted_coords := tile_card.get_trigger_preview_gold_coords(hover_hex)
-	for coords: Vector2i in tile_card.get_trigger_preview_coords(hover_hex):
+	var placement_coords := hover_cell.coordinates
+	var counted_coords := tile_card.get_trigger_preview_gold_coords(hover_cell)
+	for coords: Vector2i in tile_card.get_trigger_preview_coords(hover_cell):
 		if not tile_map.is_in_map(coords):
 			continue
 		if coords == placement_coords:
@@ -773,17 +773,17 @@ func _get_selected_tile_card() -> TileCard:
 
 
 # Tiles that can receive the currently selected card before restriction checks.
-func _is_placement_candidate(hex: Hex) -> bool:
+func _is_placement_candidate(cell: BoardCell) -> bool:
 	if selected_card == null or selected_card.card == null:
 		return false
-	return selected_card.card.is_placement_candidate(hex)
+	return selected_card.card.is_placement_candidate(cell)
 
 
-func _get_overplay(hex: Hex) -> TileCard.Overplay:
+func _get_overplay(cell: BoardCell) -> TileCard.Overplay:
 	var tile_card := _get_selected_tile_card()
 	if tile_card == null:
 		return TileCard.Overplay.NONE
-	return tile_card.get_overplay(hex)
+	return tile_card.get_overplay(cell)
 
 
 # Chip preview for a merge: the seated card one star higher.
@@ -794,9 +794,9 @@ func _merge_preview_card(tile_card: TileCard, seated: TileCard) -> TileCard:
 
 
 # Delegates occupancy, restrictions, and attach rules to the selected Card.
-func _can_place_on_hex(hex: Hex) -> bool:
+func _can_place_on_cell(cell: BoardCell) -> bool:
 	if selected_card == null or selected_card.card == null:
 		return false
-	return selected_card.card.can_play_on(hex)
+	return selected_card.card.can_play_on(cell)
 
 #endregion

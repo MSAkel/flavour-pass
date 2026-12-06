@@ -1,11 +1,11 @@
-class_name StaffRail
+class_name TechniqueRail
 extends Control
 
 ## Technique row at the top center of the screen, in seat order. Slots are not tied to Station rows.
-## Drag a staff member onto another slot to move or swap it. Click one to open its Sell button.
+## Drag a technique member onto another slot to move or swap it. Click one to open its Sell button.
 ## Sits after the merchant in the tree, and takes the merchant's z_index while the shop is open,
-## so staff are drawn on the shop's layer and stay usable there.
-## The slots, their row and the drag ghost live in staff_rail.tscn.
+## so technique are drawn on the shop's layer and stay usable there.
+## The slots, their row and the drag ghost live in technique_rail.tscn.
 
 const LOCKED_MESSAGE := GameTerms.TECHNIQUES + " are locked"
 
@@ -14,24 +14,24 @@ const LOCKED_MESSAGE := GameTerms.TECHNIQUES + " are locked"
 @onready var _tile_panel: TilePanel = get_node_or_null("../TerrainTileUI")
 @onready var _merchant: Control = get_node_or_null("../Merchant")
 @onready var _slot_column: Control = %Slots
-@onready var _ghost: StaffSlot = %Ghost
+@onready var _ghost: TechniqueSlot = %Ghost
 @onready var _sell_prompt: SellPrompt = %SellPrompt
 ## z_index from the scene, used whenever the merchant is not open.
 @onready var _rest_z_index := z_index
 
-var _slots: Array[StaffSlot] = []
-var _tile_map: HexTileMap
+var _slots: Array[TechniqueSlot] = []
+var _tile_map: Board
 # False while a full-screen overlay such as the Day summary covers the run.
 var _shown := true
 var _fade_tween: Tween
 var _drag_slot := -1
-# Shelf card a just-bought staff member flies in from. Consumed by the next staff_added.
+# Shelf card a just-bought technique member flies in from. Consumed by the next technique_added.
 var _arrival_origin := Rect2()
 var _has_arrival_origin := false
-# Where the dragged staff was released, so its landing starts from the cursor.
+# Where the dragged technique was released, so its landing starts from the cursor.
 var _drop_origin := Vector2.ZERO
 var _has_drop_origin := false
-# Controller: focused slot, and the slot of the staff member being carried (-1 when none).
+# Controller: focused slot, and the slot of the technique member being carried (-1 when none).
 var _controller_focus := -1
 var _controller_held := -1
 # Drag ghost motion, matching a dragged hand card (CardPlacementHandler's GHOST_* constants):
@@ -44,26 +44,26 @@ var _pickup_tween: Tween
 
 
 func _ready() -> void:
-	add_to_group("staff_rail")
+	add_to_group("technique_rail")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for child in _slot_column.get_children():
-		var slot := child as StaffSlot
+		var slot := child as TechniqueSlot
 		if slot == null:
 			continue
-		assert(slot.slot_index == _slots.size(), "Staff slots must be in slot_index order")
+		assert(slot.slot_index == _slots.size(), "Technique slots must be in slot_index order")
 		slot.drag_started.connect(_on_slot_drag_started)
 		slot.clicked.connect(_on_slot_clicked)
 		slot.hover_changed.connect(_on_slot_hover_changed)
 		_slots.append(slot)
-	if _slots.size() != StaffManager.SLOT_COUNT:
-		push_error("StaffRail has %d slots, StaffManager expects %d" % [_slots.size(), StaffManager.SLOT_COUNT])
+	if _slots.size() != TechniqueManager.SLOT_COUNT:
+		push_error("TechniqueRail has %d slots, TechniqueManager expects %d" % [_slots.size(), TechniqueManager.SLOT_COUNT])
 	_ghost.configure_as_ghost()
 	_sell_prompt.sell_requested.connect(_on_sell_requested)
 
-	EventBus.staff_roster_changed.connect(_on_roster_changed)
-	EventBus.staff_added.connect(_on_staff_added)
-	EventBus.staff_moved.connect(_on_staff_moved)
-	EventBus.staff_effect_triggered.connect(_on_staff_effect_triggered)
+	EventBus.technique_roster_changed.connect(_on_roster_changed)
+	EventBus.technique_added.connect(_on_technique_added)
+	EventBus.technique_moved.connect(_on_technique_moved)
+	EventBus.technique_effect_triggered.connect(_on_technique_effect_triggered)
 	EventBus.turn_ended.connect(_on_turn_ended)
 	UiManager.active_panel_changed.connect(_on_active_panel_changed)
 	get_viewport().size_changed.connect(_layout)
@@ -89,7 +89,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if not event is InputEventMouseButton:
 		return
-	# Right click puts the staff member back in its slot.
+	# Right click puts the technique member back in its slot.
 	if event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 		_cancel_drag()
 		get_viewport().set_input_as_handled()
@@ -100,7 +100,7 @@ func _input(event: InputEvent) -> void:
 		# still see the release, or Viewport keeps GUI mouse focus on the column.
 
 
-## Merchant calls this right before seating a bought staff member so it flies in from the shelf.
+## Merchant calls this right before seating a bought technique member so it flies in from the shelf.
 func set_next_arrival_origin(shelf_rect: Rect2) -> void:
 	_arrival_origin = shelf_rect
 	_has_arrival_origin = true
@@ -108,7 +108,7 @@ func set_next_arrival_origin(shelf_rect: Rect2) -> void:
 
 func _refresh() -> void:
 	for i in _slots.size():
-		_slots[i].set_staff(StaffManager.get_staff(i))
+		_slots[i].set_technique(TechniqueManager.get_technique(i))
 		_slots[i].set_lifted(_drag_slot == i)
 
 
@@ -121,17 +121,17 @@ func _layout() -> void:
 		_tile_map = _find_tile_map()
 	var centers: Array[Vector2] = []
 	var float_points: Array[Vector2] = []
-	for slot: StaffSlot in _slots:
+	for slot: TechniqueSlot in _slots:
 		centers.append(slot.get_global_center())
 		float_points.append(slot.get_global_float_point())
 	if not _slots.is_empty():
 		_ghost.size = _slots[0].size
 	# Bolts and payout text start at the Technique, so the board needs to know where each one is.
 	if _tile_map != null:
-		_tile_map.set_staff_screen_centers(centers, float_points)
+		_tile_map.set_technique_screen_centers(centers, float_points)
 
 
-## Staff stay up for the run, the merchant and the card pick. Every other overlay hides them.
+## Technique stay up for the run, the merchant and the card pick. Every other overlay hides them.
 ## In the merchant they share its z_index. Being after it in the tree, they draw over its backdrop.
 func _on_active_panel_changed(panel: Control) -> void:
 	_sell_prompt.close()
@@ -144,7 +144,7 @@ func _on_active_panel_changed(panel: Control) -> void:
 	if not shown:
 		_cancel_drag()
 		_hide_inspect()
-	for slot: StaffSlot in _slots:
+	for slot: TechniqueSlot in _slots:
 		slot.set_interactive(shown)
 	if _fade_tween != null and _fade_tween.is_valid():
 		_fade_tween.kill()
@@ -163,10 +163,10 @@ func _on_active_panel_changed(panel: Control) -> void:
 func _on_slot_drag_started(index: int) -> void:
 	if _drag_slot >= 0 or not _shown:
 		return
-	var staff := StaffManager.get_staff(index)
-	if staff == null:
+	var technique := TechniqueManager.get_technique(index)
+	if technique == null:
 		return
-	if not StaffManager.can_rearrange():
+	if not TechniqueManager.can_rearrange():
 		_slots[index].play_reject()
 		_show_message(index, LOCKED_MESSAGE)
 		return
@@ -174,12 +174,12 @@ func _on_slot_drag_started(index: int) -> void:
 	_sell_prompt.close()
 	_hide_inspect()
 	AudioManager.play_sfx(UISounds.CONDIMENT_GRAB)
-	_ghost.set_staff(staff)
+	_ghost.set_technique(technique)
 	_ghost.modulate = Color.WHITE
 	_ghost.show()
 	_start_ghost_motion()
 	_refresh()
-	EventBus.staff_drag_started.emit(index)
+	EventBus.technique_drag_started.emit(index)
 
 
 func _ghost_target_position() -> Vector2:
@@ -249,7 +249,7 @@ func _update_drop_targets() -> void:
 
 
 func _clear_drop_targets() -> void:
-	for slot: StaffSlot in _slots:
+	for slot: TechniqueSlot in _slots:
 		slot.set_drop_target(false)
 
 
@@ -264,12 +264,12 @@ func _finish_drop() -> void:
 	if target >= 0 and target != source:
 		_has_drop_origin = true
 		_end_drag()
-		if not StaffManager.move_staff(source, target):
+		if not TechniqueManager.move_technique(source, target):
 			_has_drop_origin = false
 			_slots[source].play_travel_from(_drop_origin)
 		return
 
-	# Released over its own hex or over nothing. Glide back home.
+	# Released over its own cell or over nothing. Glide back home.
 	_end_drag()
 	_slots[source].play_travel_from(_drop_origin)
 
@@ -283,7 +283,7 @@ func _cancel_drag() -> void:
 	_slots[source].play_travel_from(from)
 
 
-## Clears drag state. The roster is unchanged, so the source hex shows its staff member again.
+## Clears drag state. The roster is unchanged, so the source cell shows its technique member again.
 func _end_drag() -> void:
 	if _drag_slot >= 0 and _drag_slot < _slots.size():
 		_slots[_drag_slot].clear_press()
@@ -293,7 +293,7 @@ func _end_drag() -> void:
 	_ghost.hide()
 	_clear_drop_targets()
 	_refresh()
-	EventBus.staff_drag_ended.emit()
+	EventBus.technique_drag_ended.emit()
 	EventBus.tooltip_hover_refresh_requested.emit()
 
 
@@ -302,37 +302,37 @@ func _end_drag() -> void:
 
 #region --- Selling ---
 
-## A click opens the Sell button beside the staff member. A second click on it closes the button.
+## A click opens the Sell button beside the technique member. A second click on it closes the button.
 func _on_slot_clicked(index: int) -> void:
 	if _drag_slot >= 0 or not _shown:
 		return
-	var staff := StaffManager.get_staff(index)
-	if staff == null:
+	var technique := TechniqueManager.get_technique(index)
+	if technique == null:
 		return
 	if _sell_prompt.shown_index() == index:
 		_sell_prompt.close()
 		return
-	if not StaffManager.can_rearrange():
+	if not TechniqueManager.can_rearrange():
 		_slots[index].play_reject()
 		_show_message(index, LOCKED_MESSAGE)
 		return
 	_sell_prompt.show_for(
-		index, _slots[index].get_global_rect(), staff.get_sell_value(), SellPrompt.Placement.BELOW
+		index, _slots[index].get_global_rect(), technique.get_sell_value(), SellPrompt.Placement.BELOW
 	)
 
 
 func _on_sell_requested(index: int) -> void:
-	var staff := StaffManager.get_staff(index)
-	if staff == null:
+	var technique := TechniqueManager.get_technique(index)
+	if technique == null:
 		return
-	if StaffManager.sell_staff(index) < 0:
+	if TechniqueManager.sell_technique(index) < 0:
 		_slots[index].play_reject()
 		_show_message(index, LOCKED_MESSAGE)
 		return
 	AudioManager.play_sfx(UISounds.GOLD_GAINED)
 	_hide_inspect()
-	# The hex is empty now. A ghost of the sold staff member shrinks away where it sat.
-	_ghost.set_staff(staff)
+	# The cell is empty now. A ghost of the sold technique member shrinks away where it sat.
+	_ghost.set_technique(technique)
 	_ghost.modulate = Color.WHITE
 	_ghost.global_position = _slots[index].global_position
 	_ghost.show()
@@ -351,7 +351,7 @@ func _on_roster_changed() -> void:
 	_refresh()
 
 
-func _on_staff_added(slot: int) -> void:
+func _on_technique_added(slot: int) -> void:
 	_refresh()
 	if slot < 0 or slot >= _slots.size():
 		return
@@ -362,25 +362,25 @@ func _on_staff_added(slot: int) -> void:
 	_slots[slot].play_travel_from(_slots[slot].get_global_center())
 
 
-## Both hexes already hold their new staff. Each one travels in from where it used to be.
-func _on_staff_moved(from_slot: int, to_slot: int) -> void:
+## Both cells already hold their new technique. Each one travels in from where it used to be.
+func _on_technique_moved(from_slot: int, to_slot: int) -> void:
 	_refresh()
 	var from_center := _slots[from_slot].get_global_center()
 	var to_center := _slots[to_slot].get_global_center()
-	# The moved staff lands from the cursor after a drag, or from its old hex otherwise.
+	# The moved technique lands from the cursor after a drag, or from its old cell otherwise.
 	var moved_origin := _drop_origin if _has_drop_origin else from_center
-	var moved_bulge := 0.0 if _has_drop_origin else StaffSlot.TRAVEL_BULGE
+	var moved_bulge := 0.0 if _has_drop_origin else TechniqueSlot.TRAVEL_BULGE
 	_has_drop_origin = false
 	_slots[to_slot].play_travel_from(moved_origin, moved_bulge, true)
-	# A displaced staff bows the other way so the two pass side by side.
-	if StaffManager.get_staff(from_slot) != null:
-		_slots[from_slot].play_travel_from(to_center, StaffSlot.TRAVEL_BULGE)
+	# A displaced technique bows the other way so the two pass side by side.
+	if TechniqueManager.get_technique(from_slot) != null:
+		_slots[from_slot].play_travel_from(to_center, TechniqueSlot.TRAVEL_BULGE)
 
 
-func _on_staff_effect_triggered(slot: int) -> void:
+func _on_technique_effect_triggered(slot: int) -> void:
 	if slot < 0 or slot >= _slots.size():
 		return
-	_slots[slot].play_effect_pulse(StaffManager.resolve_effect_at(slot))
+	_slots[slot].play_effect_pulse(TechniqueManager.resolve_effect_at(slot))
 
 
 func _on_turn_ended() -> void:
@@ -397,19 +397,19 @@ func _on_turn_ended() -> void:
 func _on_slot_hover_changed(index: int, hovered: bool) -> void:
 	if _tile_panel == null or _drag_slot >= 0:
 		return
-	var staff := StaffManager.get_staff(index)
-	if not hovered or staff == null:
+	var technique := TechniqueManager.get_technique(index)
+	if not hovered or technique == null:
 		_hide_inspect()
 		return
 	_show_inspect(index)
 
 
 func _show_inspect(index: int) -> void:
-	var staff := StaffManager.get_staff(index)
-	if _tile_panel == null or staff == null:
+	var technique := TechniqueManager.get_technique(index)
+	if _tile_panel == null or technique == null:
 		return
 	_tile_panel.show_card(
-		staff,
+		technique,
 		_slots[index].get_global_rect(),
 	)
 
@@ -418,7 +418,7 @@ func _hide_inspect() -> void:
 	if _tile_panel == null:
 		return
 	for i in _slots.size():
-		_tile_panel.hide_card(StaffManager.get_staff(i))
+		_tile_panel.hide_card(TechniqueManager.get_technique(i))
 
 
 func _show_message(index: int, text: String) -> void:
@@ -429,8 +429,8 @@ func _show_message(index: int, text: String) -> void:
 
 #region --- Controller ---
 
-## Focus moves left and right along the row. Confirm picks a staff member up, confirm again drops it.
-## The controller's Sell button sells the carried or focused staff member.
+## Focus moves left and right along the row. Confirm picks a technique member up, confirm again drops it.
+## The controller's Sell button sells the carried or focused technique member.
 func ensure_controller_focus() -> void:
 	_move_controller_focus_to(maxi(_controller_focus, 0))
 
@@ -455,10 +455,10 @@ func is_controller_holding() -> bool:
 	return _controller_held >= 0
 
 
-## Slot the Sell button acts on: the carried staff member, else the focused one. -1 when empty.
+## Slot the Sell button acts on: the carried technique member, else the focused one. -1 when empty.
 func get_controller_sell_slot() -> int:
 	var slot := _controller_held if _controller_held >= 0 else _controller_focus
-	return slot if StaffManager.get_staff(slot) != null else -1
+	return slot if TechniqueManager.get_technique(slot) != null else -1
 
 
 func get_slot_global_rect(slot: int) -> Rect2:
@@ -471,15 +471,15 @@ func activate_controller_focus() -> void:
 	if _controller_focus < 0 or not _shown:
 		return
 	if _controller_held < 0:
-		if StaffManager.get_staff(_controller_focus) == null:
+		if TechniqueManager.get_technique(_controller_focus) == null:
 			return
-		if not StaffManager.can_rearrange():
+		if not TechniqueManager.can_rearrange():
 			_slots[_controller_focus].play_reject()
 			_show_message(_controller_focus, LOCKED_MESSAGE)
 			return
 		_controller_held = _controller_focus
 		AudioManager.play_sfx(UISounds.CONDIMENT_GRAB)
-		EventBus.staff_drag_started.emit(_controller_held)
+		EventBus.technique_drag_started.emit(_controller_held)
 		_apply_controller_focus_visual()
 		_announce_controller_focus()
 		return
@@ -487,14 +487,14 @@ func activate_controller_focus() -> void:
 	var source := _controller_held
 	var target := _controller_focus
 	_controller_held = -1
-	EventBus.staff_drag_ended.emit()
+	EventBus.technique_drag_ended.emit()
 	if target != source:
-		StaffManager.move_staff(source, target)
+		TechniqueManager.move_technique(source, target)
 	_apply_controller_focus_visual()
 	_announce_controller_focus()
 
 
-## Back puts the carried staff member down where it was. True when there was one to put down.
+## Back puts the carried technique member down where it was. True when there was one to put down.
 func cancel_controller_hold() -> bool:
 	if _controller_held < 0:
 		return false
@@ -503,20 +503,20 @@ func cancel_controller_hold() -> bool:
 	return true
 
 
-## Sells the carried or focused staff member, and flies its ghost into the Sell panel.
+## Sells the carried or focused technique member, and flies its ghost into the Sell panel.
 func sell_controller_target() -> bool:
 	var slot := get_controller_sell_slot()
 	var sell_panel := _find_sell_panel()
 	if slot < 0 or sell_panel == null:
 		return false
-	var staff := StaffManager.get_staff(slot)
+	var technique := TechniqueManager.get_technique(slot)
 	_cancel_controller_hold()
-	if not sell_panel.sell_staff(slot):
+	if not sell_panel.sell_technique(slot):
 		_slots[slot].play_reject()
 		_show_message(slot, LOCKED_MESSAGE)
 		return false
 	_hide_inspect()
-	_ghost.set_staff(staff)
+	_ghost.set_technique(technique)
 	_ghost.modulate = Color.WHITE
 	_ghost.global_position = _slots[slot].global_position
 	_ghost.show()
@@ -531,7 +531,7 @@ func _cancel_controller_hold() -> void:
 	if _controller_held < 0:
 		return
 	_controller_held = -1
-	EventBus.staff_drag_ended.emit()
+	EventBus.technique_drag_ended.emit()
 	_apply_controller_focus_visual()
 
 
@@ -561,7 +561,7 @@ func _announce_controller_focus() -> void:
 	if _controller_held < 0:
 		_show_inspect(_controller_focus)
 		return
-	var held := StaffManager.get_staff(_controller_held)
+	var held := TechniqueManager.get_technique(_controller_held)
 	if held != null and _controller_focus != _controller_held:
 		_show_message(_controller_focus, "Move %s here" % held.name)
 
@@ -572,10 +572,10 @@ func _find_sell_panel() -> CardSellPanel:
 	return get_tree().get_first_node_in_group("card_sell_panel") as CardSellPanel
 
 
-func _find_tile_map() -> HexTileMap:
-	# hex_map_group is also on a child TileMapLayer. Skip anything that is not the map.
-	for node in get_tree().get_nodes_in_group("hex_map_group"):
-		var tile_map := node as HexTileMap
+func _find_tile_map() -> Board:
+	# board_group is also on a child TileMapLayer. Skip anything that is not the map.
+	for node in get_tree().get_nodes_in_group("board_group"):
+		var tile_map := node as Board
 		if tile_map != null:
 			return tile_map
 	return null
