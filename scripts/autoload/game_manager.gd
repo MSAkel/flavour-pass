@@ -372,25 +372,9 @@ func create_pauseable_timer(duration: float) -> SceneTreeTimer:
 #region tile card pool loading
 
 ## Recursively load every .tres TileCard under resources/cards, skipping duplicate ids.
-## ResourceLoader.list_directory works in exported builds. DirAccess only sees .gd files in PCK.
+## The folder walk is ResourceDirectory, which works in exported builds.
 func _load_tile_cards_from_directory(dir_path: String) -> void:
-	var normalized_path := dir_path
-	if not normalized_path.ends_with("/"):
-		normalized_path += "/"
-
-	for entry in ResourceLoader.list_directory(normalized_path):
-		if entry == "./" or entry == "../":
-			continue
-
-		if entry.ends_with("/"):
-			# Visit subfolders first so organized copies win over legacy root duplicates.
-			_load_tile_cards_from_directory(normalized_path.path_join(entry.trim_suffix("/")))
-			continue
-
-		if not entry.ends_with(".tres"):
-			continue
-
-		var resource_path := normalized_path.path_join(entry)
+	for resource_path: String in ResourceDirectory.tres_paths(dir_path):
 		var card := ResourceLoader.load(resource_path) as TileCard
 		if card == null:
 			push_error("Failed to load card: " + resource_path)

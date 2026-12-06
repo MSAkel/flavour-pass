@@ -323,9 +323,7 @@ func _place_chip(chip: PanelContainer, left: float, right: float, height: float)
 ## This path owns the impact shake, dust burst, and outline draw; drag placement uses
 ## [method animate_ghost_snap_to] followed by [method play_drag_seat_animation].
 func play_placement_animation() -> void:
-	_anim_target.pivot_offset = _anim_target.size / 2
-	if _anim_target.pivot_offset == Vector2.ZERO:
-		_anim_target.pivot_offset = size / 2
+	_center_anim_pivot()
 	_anim_target.scale = Vector2(PLACEMENT_HOVER_SCALE, PLACEMENT_HOVER_SCALE)
 	_anim_target.position.y = PLACEMENT_DROP_OFFSET
 	_anim_target.modulate = Color(1.0, 1.0, 1.0, 0.9)
@@ -377,9 +375,7 @@ func play_placement_animation() -> void:
 ## as it reaches the hex; a non-positive [param duration] snaps immediately.
 func animate_ghost_snap_to(target_pos: Vector2, duration: float) -> void:
 	modulate = Color.WHITE
-	_anim_target.pivot_offset = _anim_target.size / 2
-	if _anim_target.pivot_offset == Vector2.ZERO:
-		_anim_target.pivot_offset = size / 2
+	_center_anim_pivot()
 	if duration <= 0.0:
 		global_position = target_pos
 		rotation = 0.0
@@ -406,9 +402,7 @@ func animate_ghost_snap_to(target_pos: Vector2, duration: float) -> void:
 ## Seats a dragged ghost that is already centered over its target hex.
 ## Returns after a gentler squash-and-settle than the click-to-place slam.
 func play_drag_seat_animation() -> void:
-	_anim_target.pivot_offset = _anim_target.size / 2
-	if _anim_target.pivot_offset == Vector2.ZERO:
-		_anim_target.pivot_offset = size / 2
+	_center_anim_pivot()
 	modulate = Color.WHITE
 
 	var squash_duration := DRAG_SEAT_SQUASH_DURATION / GameManager.game_speed
@@ -432,6 +426,13 @@ func play_drag_seat_animation() -> void:
 		_anim_target.position = Vector2.ZERO
 	)
 	await seat_tween.finished
+
+
+## Pivots [member _anim_target] on its middle, or on this control's when it has no size yet.
+func _center_anim_pivot() -> void:
+	_anim_target.pivot_offset = _anim_target.size / 2
+	if _anim_target.pivot_offset == Vector2.ZERO:
+		_anim_target.pivot_offset = size / 2
 
 
 func _on_drag_placement_impact() -> void:
@@ -507,9 +508,7 @@ func play_inspect_hover_in() -> void:
 		return
 	_stop_inspect_hover_tween()
 	_inspect_hover_active = true
-	_anim_target.pivot_offset = _anim_target.size / 2
-	if _anim_target.pivot_offset == Vector2.ZERO:
-		_anim_target.pivot_offset = size / 2
+	_center_anim_pivot()
 	var duration := INSPECT_HOVER_DURATION / GameManager.game_speed
 	_inspect_hover_tween = create_tween()
 	_inspect_hover_tween.set_ease(Tween.EASE_OUT)
@@ -528,9 +527,7 @@ func play_inspect_hover_out() -> void:
 	_inspect_hover_active = false
 	if _anim_target == null:
 		return
-	_anim_target.pivot_offset = _anim_target.size / 2
-	if _anim_target.pivot_offset == Vector2.ZERO:
-		_anim_target.pivot_offset = size / 2
+	_center_anim_pivot()
 	var duration := INSPECT_HOVER_DURATION / GameManager.game_speed
 	_inspect_hover_tween = create_tween()
 	_inspect_hover_tween.set_ease(Tween.EASE_OUT)
@@ -569,42 +566,55 @@ func _clear_inspect_hover_state() -> void:
 func play_activation_animation() -> void:
 	stop_garnish_badge()
 	_clear_inspect_hover_state()
-	
-	if _activation_tween != null and _activation_tween.is_valid():
-		_activation_tween.kill()
-	
-	_anim_target.pivot_offset = _anim_target.size / 2
-	_anim_target.scale = Vector2.ONE
-	_anim_target.modulate = Color.WHITE
-	
-	var original_z_index := z_index
-	z_index = 10
-	_shake_on_activation()
+	_play_activation_pop(ACTIVATION_PEAK_SCALE, ACTIVATION_HIGHLIGHT, true)
 	if hex_stroke != null:
 		# Linger past the pop so the firing tile stays marked while its float appears.
 		hex_stroke.play_activation_glow(activation_animation_duration() + 0.28)
 
+
+## Plays the smaller orange pop used when this card is fired by another card's trigger.
+## If the source-card trigger-link flash is also active, that looping flash retains
+## ownership of the card color while this animation changes only the scale.
+func play_chained_activation_animation() -> void:
+	stop_garnish_badge()
+	var owns_color := _trigger_link_flash_tween == null or not _trigger_link_flash_tween.is_valid()
+	_play_activation_pop(CHAINED_ACTIVATION_PEAK_SCALE, CHAINED_ACTIVATION_HIGHLIGHT, owns_color)
+	if hex_stroke != null:
+		hex_stroke.play_chained_activation_glow(activation_animation_duration() + 0.28)
+
+
+## The pop, squash and settle both activation animations share. [param tint] is false when
+## something else owns the card color, so only the scale animates.
+func _play_activation_pop(peak_scale: Vector2, highlight: Color, tint: bool) -> void:
+	if _activation_tween != null and _activation_tween.is_valid():
+		_activation_tween.kill()
+
+	_anim_target.pivot_offset = _anim_target.size / 2
+	_anim_target.scale = Vector2.ONE
+	if tint:
+		_anim_target.modulate = Color.WHITE
+
+	var original_z_index := z_index
+	z_index = 10
+	_shake_on_activation()
+
 	var pop_duration := ACTIVATION_POP_DURATION / GameManager.game_speed
 	var squash_duration := ACTIVATION_SQUASH_DURATION / GameManager.game_speed
 	var settle_duration := ACTIVATION_SETTLE_DURATION / GameManager.game_speed
-	
+
 	_activation_tween = create_tween()
-	
-	# Step 1: pop outward with a gold-tinted highlight.
+
+	# Step 1: pop outward, with a highlight when this card owns its color.
 	_activation_tween.set_parallel(true)
 	_activation_tween.tween_property(
 		_anim_target,
 		"scale",
-		ACTIVATION_PEAK_SCALE,
+		peak_scale,
 		pop_duration
 	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_activation_tween.tween_property(
-		_anim_target,
-		"modulate",
-		ACTIVATION_HIGHLIGHT,
-		pop_duration
-	)
-	
+	if tint:
+		_activation_tween.tween_property(_anim_target, "modulate", highlight, pop_duration)
+
 	# Step 2: compress smaller than rest.
 	_activation_tween.set_parallel(false)
 	_activation_tween.tween_property(
@@ -613,7 +623,7 @@ func play_activation_animation() -> void:
 		ACTIVATION_SQUASH_SCALE,
 		squash_duration
 	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	
+
 	# Step 3: return to the resting pose.
 	_activation_tween.tween_property(
 		_anim_target,
@@ -621,74 +631,7 @@ func play_activation_animation() -> void:
 		Vector2.ONE,
 		settle_duration
 	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_activation_tween.parallel().tween_property(
-		_anim_target,
-		"modulate",
-		_resting_modulate,
-		settle_duration
-	)
-	_activation_tween.tween_callback(func() -> void:
-		z_index = original_z_index
-		_activation_tween = null
-		_apply_resting_modulate()
-	)
-
-
-## Plays the smaller orange pop used when this card is fired by another card's trigger.
-## If the source-card trigger-link flash is also active, that looping flash retains
-## ownership of the card color while this animation changes only the scale.
-func play_chained_activation_animation() -> void:
-	stop_garnish_badge()
-
-	if _activation_tween != null and _activation_tween.is_valid():
-		_activation_tween.kill()
-
-	_anim_target.pivot_offset = _anim_target.size / 2
-	_anim_target.scale = Vector2.ONE
-	if _trigger_link_flash_tween == null or not _trigger_link_flash_tween.is_valid():
-		_anim_target.modulate = Color.WHITE
-
-	var original_z_index := z_index
-	z_index = 10
-	_shake_on_activation()
-	if hex_stroke != null:
-		hex_stroke.play_chained_activation_glow(activation_animation_duration() + 0.28)
-
-	var pop_duration := ACTIVATION_POP_DURATION / GameManager.game_speed
-	var squash_duration := ACTIVATION_SQUASH_DURATION / GameManager.game_speed
-	var settle_duration := ACTIVATION_SETTLE_DURATION / GameManager.game_speed
-
-	_activation_tween = create_tween()
-	_activation_tween.set_parallel(true)
-	_activation_tween.tween_property(
-		_anim_target,
-		"scale",
-		CHAINED_ACTIVATION_PEAK_SCALE,
-		pop_duration
-	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	if _trigger_link_flash_tween == null or not _trigger_link_flash_tween.is_valid():
-		_activation_tween.tween_property(
-			_anim_target,
-			"modulate",
-			CHAINED_ACTIVATION_HIGHLIGHT,
-			pop_duration
-		)
-
-	_activation_tween.set_parallel(false)
-	_activation_tween.tween_property(
-		_anim_target,
-		"scale",
-		ACTIVATION_SQUASH_SCALE,
-		squash_duration
-	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-
-	_activation_tween.tween_property(
-		_anim_target,
-		"scale",
-		Vector2.ONE,
-		settle_duration
-	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	if _trigger_link_flash_tween == null or not _trigger_link_flash_tween.is_valid():
+	if tint:
 		_activation_tween.parallel().tween_property(
 			_anim_target,
 			"modulate",

@@ -61,19 +61,7 @@ static func draw(
 
 
 static func _load_from_directory(dir_path: String) -> void:
-	var normalized := dir_path
-	if not normalized.ends_with("/"):
-		normalized += "/"
-
-	for entry in ResourceLoader.list_directory(normalized):
-		if entry == "./" or entry == "../":
-			continue
-		if entry.ends_with("/"):
-			_load_from_directory(normalized.path_join(entry.trim_suffix("/")))
-			continue
-		if not entry.ends_with(".tres"):
-			continue
-		var resource_path := normalized.path_join(entry)
+	for resource_path: String in ResourceDirectory.tres_paths(dir_path):
 		var staff := ResourceLoader.load(resource_path) as StaffCard
 		if staff == null or staff.id.is_empty():
 			push_error("StaffCatalog: failed to load %s" % resource_path)
