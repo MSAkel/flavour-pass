@@ -7,7 +7,7 @@ const ICON_FLOAT_DISTANCE := 12.0
 const ICON_FLOAT_DURATION := 0.9
 
 @onready var fade: ColorRect = $Fade
-@onready var icon: TextureRect = $Rune
+@onready var icon: TextureRect = $Icon
 
 var _float_tween: Tween
 var _icon_rest_y: float = 0.0

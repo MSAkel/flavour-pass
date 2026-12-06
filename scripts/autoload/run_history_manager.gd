@@ -82,7 +82,7 @@ func archive_finished_run(is_win: bool) -> void:
 		"is_seeded_run": RunRng.is_seeded_run(),
 		"highest_round_score": GameManager.highest_round_score,
 		"gold_earned": EconomyManager.total_earned_this_run,
-		"card_triggers": GameManager.total_rune_activations,
+		"card_triggers": GameManager.total_card_activations,
 		"peak_gold_held": snapshot.get("peak_gold_held", 0),
 		"board": _capture_board_snapshot(),
 	}

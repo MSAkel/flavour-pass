@@ -4,7 +4,7 @@ extends Node
 
 signal game_speed_changed(new_speed: float)
 
-## Number of runes in a rune pack, picked at the end of each turn
+## Number of cards in a card pack, picked at the end of each turn
 const CARDS_PACK_SIZE := 3
 const MAX_TURNS_PER_ROUND := 4
 
@@ -14,14 +14,14 @@ var highest_round_score: int = 0
 
 ## Total tile card activations this run, shown on the game-over screen.
 ## Stored on RunLedger so payoff tallies and history share one run fire count.
-var total_rune_activations: int:
+var total_card_activations: int:
 	get:
 		return RunLedger.total_fires
 
 #region Turn state
 ## Remaining turns in the current round (counts down from get_max_turns_per_round()).
 var _remaining_turns := MAX_TURNS_PER_ROUND
-## Blocks player input while runes are resolving after end turn.
+## Blocks player input while cards are resolving after end turn.
 var _is_processing_turn := false
 
 var remaining_turns: int:
@@ -64,7 +64,7 @@ var turn_score: int:
 
 #region Tile card pool
 
-## Every rune resource loaded from disk at startup.
+## Every card resource loaded from disk at startup.
 var tile_cards_pool: Array[TileCard] = []
 ## Same pool keyed by card id. Startup load and get_tile_card_by_id share this index.
 var _tile_cards_by_id: Dictionary = {}
@@ -75,7 +75,7 @@ var _tile_cards_by_id: Dictionary = {}
 
 ## This-Hour fire counts keyed by card instance. Used for resolve identity, not payoff tallies.
 var _activation_counts_this_turn: Dictionary = {}
-## Incremented on each turn_started, placed runes use this to gate once-per-turn permanent effects.
+## Incremented on each turn_started, placed cards use this to gate once-per-turn permanent effects.
 var turn_stamp: int = 0
 
 #endregion
@@ -100,7 +100,7 @@ var _current_turn_trigger_count: int = 0
 
 #endregion
 
-## Headless playtests skip UI awaits, rune-pick panels, and round-flow screens.
+## Headless playtests skip UI awaits, card-pick panels, and round-flow screens.
 var skip_presentation: bool = false
 ## Headless playtest bot plays the real day: card picks, day end, and RoundFlow steps.
 ## Without it, headless runs stop at the goal and the caller owns the round loop.
@@ -140,7 +140,7 @@ func _ready() -> void:
 	EventBus.turn_started.connect(_on_turn_started)
 #region Turn flow
 
-## Pause after the top-panel round score lands before rune pick or round summary.
+## Pause after the top-panel round score lands before card pick or round summary.
 const POST_ROUND_SCORE_PANEL_DELAY := 0.75
 
 func end_turn() -> void:
@@ -238,7 +238,7 @@ func get_skipped_turns() -> int:
 
 
 ## Debug helper. Sets the round score to the goal and starts the normal complete-round flow.
-## Skips tile resolution so a sandbox can jump straight to the summary, rune pick, and merchant.
+## Skips tile resolution so a sandbox can jump straight to the summary, card pick, and merchant.
 func debug_meet_round_goal_and_complete() -> void:
 	if _is_processing_turn or RoundFlow.is_transitioning():
 		return
@@ -287,25 +287,25 @@ func _apply_round_state() -> void:
 #region TileCard activation
 ## Register a tile card activation from tile_card.gd activate_tile_card()
 ## for it to be read by hex_tile_map.gd can_consume_next_tile_card_in_trigger_order()
-func register_tile_card_activation(rune: TileCard) -> void:
-	var hour_count := int(_activation_counts_this_turn.get(rune, 0)) + 1
-	_activation_counts_this_turn[rune] = hour_count
+func register_tile_card_activation(card: TileCard) -> void:
+	var hour_count := int(_activation_counts_this_turn.get(card, 0)) + 1
+	_activation_counts_this_turn[card] = hour_count
 	var is_retrigger := hour_count >= 2
 	_current_turn_trigger_count += 1
 	_run_peak_triggers_single_turn = maxi(_run_peak_triggers_single_turn, _current_turn_trigger_count)
 	MetaProgressionManager.add_lifetime_triggers(1)
 	# Ledger owns run fire tallies. Pass retrigger so it does not scan Hour identity again.
-	RunLedger.record_card_fired(rune, is_retrigger)
+	RunLedger.record_card_fired(card, is_retrigger)
 
-## Read rune activation to check if it has already fired this turn.
+## Read card activation to check if it has already fired this turn.
 ## Used by hex_tile_map.gd can_consume_next_tile_card_in_trigger_order()
-func has_tile_card_activated_this_turn(rune: TileCard) -> bool:
-	return int(_activation_counts_this_turn.get(rune, 0)) > 0
+func has_tile_card_activated_this_turn(card: TileCard) -> bool:
+	return int(_activation_counts_this_turn.get(card, 0)) > 0
 
 
 ## How many times this tile card has activated so far this turn (includes the current one).
-func get_tile_card_activation_count_this_turn(rune: TileCard) -> int:
-	return int(_activation_counts_this_turn.get(rune, 0))
+func get_tile_card_activation_count_this_turn(card: TileCard) -> int:
+	return int(_activation_counts_this_turn.get(card, 0))
 
 #endregion
 
@@ -391,16 +391,16 @@ func _load_tile_cards_from_directory(dir_path: String) -> void:
 			continue
 
 		var resource_path := normalized_path.path_join(entry)
-		var rune := ResourceLoader.load(resource_path) as TileCard
-		if rune == null:
-			push_error("Failed to load rune: " + resource_path)
+		var card := ResourceLoader.load(resource_path) as TileCard
+		if card == null:
+			push_error("Failed to load card: " + resource_path)
 			continue
 
-		if _tile_cards_by_id.has(rune.id):
+		if _tile_cards_by_id.has(card.id):
 			continue
 
-		tile_cards_pool.append(rune)
-		_tile_cards_by_id[rune.id] = rune
+		tile_cards_pool.append(card)
+		_tile_cards_by_id[card.id] = card
 
 
 func _sort_tile_cards_pool() -> void:

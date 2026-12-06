@@ -5,7 +5,7 @@ extends Resource
 const CLICK = preload("res://assets/audio/ui/click.mp3")
 const SELECT = preload("res://assets/audio/ui/select.mp3")
 const END_TURN = preload("res://assets/audio/sfx/call_bell.mp3")
-const DESTROY = preload("res://assets/audio/sfx/rune_break.mp3")
+const DESTROY = preload("res://assets/audio/sfx/card_break.mp3")
 const GROUND_IMPACT = preload("res://assets/audio/sfx/ground_impact.mp3")
 const GOLD_GAINED = preload("res://assets/audio/sfx/gold_gained.mp3")
 const GAME_OVER = preload("res://assets/audio/sfx/game_over.mp3")

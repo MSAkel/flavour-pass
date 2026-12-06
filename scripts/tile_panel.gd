@@ -1,17 +1,17 @@
 class_name TilePanel
 extends Control
 
-@onready var card_icon: CardIcon = $VBoxContainer/RunePanelContainer/RuneIconPanel/RuneIcon
-@onready var card_name_label: Label = $VBoxContainer/RunePanelContainer/RuneVBox/NameRow/RuneName
-@onready var rarity_badge: PanelContainer = $VBoxContainer/RunePanelContainer/RuneVBox/NameRow/RarityBadge
-@onready var rarity_label: Label = $VBoxContainer/RunePanelContainer/RuneVBox/NameRow/RarityBadge/RarityLabel
-@onready var card_subtitle: RichTextLabel = $VBoxContainer/RunePanelContainer/RuneVBox/RuneSubtitle
-@onready var card_chip_line: Label = $VBoxContainer/RunePanelContainer/RuneVBox/RuneChipLine
-@onready var card_recipe_line: TilePanelRecipe = $VBoxContainer/RunePanelContainer/RuneVBox/RuneRecipe
-@onready var card_description: RichTextLabel = $VBoxContainer/RunePanelContainer/RuneVBox/RuneDescription
-@onready var card_bonus_line: Label = $VBoxContainer/RunePanelContainer/RuneVBox/RuneBonusLine
-@onready var condiment_fuse_line: Label = $VBoxContainer/RunePanelContainer/RuneVBox/CondimentFuseLine
-@onready var icon_box: PanelContainer = $VBoxContainer/RunePanelContainer/RuneIconPanel
+@onready var card_icon: CardIcon = $VBoxContainer/CardPanelContainer/CardIconPanel/CardIcon
+@onready var card_name_label: Label = $VBoxContainer/CardPanelContainer/CardVBox/NameRow/CardName
+@onready var rarity_badge: PanelContainer = $VBoxContainer/CardPanelContainer/CardVBox/NameRow/RarityBadge
+@onready var rarity_label: Label = $VBoxContainer/CardPanelContainer/CardVBox/NameRow/RarityBadge/RarityLabel
+@onready var card_subtitle: RichTextLabel = $VBoxContainer/CardPanelContainer/CardVBox/CardSubtitle
+@onready var card_chip_line: Label = $VBoxContainer/CardPanelContainer/CardVBox/CardChipLine
+@onready var card_recipe_line: TilePanelRecipe = $VBoxContainer/CardPanelContainer/CardVBox/CardRecipe
+@onready var card_description: RichTextLabel = $VBoxContainer/CardPanelContainer/CardVBox/CardDescription
+@onready var card_bonus_line: Label = $VBoxContainer/CardPanelContainer/CardVBox/CardBonusLine
+@onready var condiment_fuse_line: Label = $VBoxContainer/CardPanelContainer/CardVBox/CondimentFuseLine
+@onready var icon_box: PanelContainer = $VBoxContainer/CardPanelContainer/CardIconPanel
 
 const EMPTY_SPOT_TEXTURE: Texture2D = preload("res://assets/gui/panels/box_tile.png")
 const SUBTITLE_DOT_TEXTURE: Texture2D = preload("res://assets/gui/dividers/dot.png")
@@ -55,7 +55,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ignore_mouse_on_descendants(self)
 	_pin_content_sized_layout()
-	_pin_rune_icon_size()
+	_pin_card_icon_size()
 	reset_size()
 
 
@@ -312,7 +312,7 @@ func _pin_content_sized_layout() -> void:
 
 ## CardIcon.tscn is authored at 256px and scales with its host.
 ## In this panel it must stay an ICON_SIZE thumbnail inside the icon box.
-func _pin_rune_icon_size() -> void:
+func _pin_card_icon_size() -> void:
 	card_icon.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	card_icon.anchor_right = 0.0
 	card_icon.anchor_bottom = 0.0
@@ -332,7 +332,7 @@ func _ignore_mouse_on_descendants(node: Node) -> void:
 
 func _fit_and_position() -> void:
 	_pin_content_sized_layout()
-	_pin_rune_icon_size()
+	_pin_card_icon_size()
 	_ignore_mouse_on_descendants(self)
 	reset_size()
 	_update_position()

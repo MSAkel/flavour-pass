@@ -32,7 +32,7 @@ const PLACEMENT_VALID_OVERLAY_SOURCE_ID := HOVER_OVERLAY_NORMAL
 const PLACEMENT_VALID_OVERLAY_MODULATE := Color(0.45, 0.88, 1.15, 0.72)
 # TileCard trigger preview overlay on CardHighlightOverlayLayer.
 const CARD_HIGHLIGHT_SOURCE_ID := 0
-# Tile-shaped overlays sit under rune icons.
+# Tile-shaped overlays sit under card icons.
 # CardHighlightOverlayLayer tiles use per-tile z_index 3 in hex_tile_map.tscn so they paint above hex items_grid.
 const TILE_OVERLAY_LAYER_Z_INDEX := 0
 # Disabled and fading-sector layers each expose a single tile on source 0.
@@ -44,8 +44,8 @@ const OVERLAY_TILE_SOURCE_ID := 0
 
 # Square tile art size. tile_size = this + the X/Y gaps.
 const HEX_TEXTURE_SIZE := Vector2i(104, 104)
-# Placed rune UI. Square token centered on the cell.
-const HEX_RUNE_SIZE := Vector2(112, 112)
+# Placed card UI. Square token centered on the cell.
+const HEX_CARD_SIZE := Vector2(112, 112)
 
 # Atlas coords for the single base tile on BaseLayer (source 0)
 const BASE_TILE_ATLAS_COORDS := Vector2i(0, 0)
@@ -85,7 +85,7 @@ var _staff_screen_centers: Array[Vector2] = []
 ## Screen-space points just under each staff slot, where its payout text floats.
 var _staff_screen_float_points: Array[Vector2] = []
 
-## Gold wash on a dedicated layer so dish recipe seats do not recolor other rune highlights.
+## Gold wash on a dedicated layer so dish recipe seats do not recolor other card highlights.
 const DISH_RECIPE_GOLD_MODULATE := Color(1.35, 1.05, 0.25, 1.0)
 # How long a destination-segment flash stays visible during card activation.
 const SEGMENT_CREDIT_FLASH_DURATION := 0.5
@@ -155,7 +155,7 @@ func _ready() -> void:
 
 
 func _refresh_condiment_fuse_badges() -> void:
-	for hex: Hex in get_all_hexes_with_runes():
+	for hex: Hex in get_all_hexes_with_cards():
 		if hex.card_icon_ui != null and hex.active_tile_card != null:
 			hex.card_icon_ui.refresh_condiment_badges(hex.active_tile_card, hex.coordinates)
 	_refresh_map_focus_overlays()
@@ -295,7 +295,7 @@ func _refresh_map_focus_overlays() -> void:
 
 
 func _refresh_tile_card_visibility() -> void:
-	for hex: Hex in get_all_hexes_with_runes():
+	for hex: Hex in get_all_hexes_with_cards():
 		hex._apply_display_mode()
 
 
@@ -426,7 +426,7 @@ func clear_dish_recipe_gold_highlights_at(coords_list: Array[Vector2i]) -> void:
 		dish_recipe_gold_layer.set_cell(coords, -1)
 
 
-func _refresh_rune_highlight_modulate() -> void:
+func _refresh_card_highlight_modulate() -> void:
 	if not _condiment_target_coords.is_empty():
 		card_highlight_overlay_layer.modulate = Color(0.55, 1.15, 0.85, 1.0)
 		return
@@ -596,7 +596,7 @@ func refresh_board_output_chips() -> void:
 	if _refreshing_board_chips:
 		return
 	_refreshing_board_chips = true
-	for hex: Hex in get_all_hexes_with_runes():
+	for hex: Hex in get_all_hexes_with_cards():
 		if hex.active_tile_card == null or hex.card_icon_ui == null:
 			continue
 		hex.card_icon_ui.refresh_output_chip(hex.active_tile_card)
@@ -648,14 +648,14 @@ func is_edge_tile(coords: Vector2i) -> bool:
 
 
 ## Every seated card currently on the map.
-## rune_type: TileCardType, or TileCard.PRODUCER_TYPE_FILTER for seated Ingredients.
-func get_all_placed_tile_cards(rune_type: Variant = null) -> Array[TileCard]:
+## card_type: TileCardType, or TileCard.PRODUCER_TYPE_FILTER for seated Ingredients.
+func get_all_placed_tile_cards(card_type: Variant = null) -> Array[TileCard]:
 	if query == null:
 		return []
-	return query.placed_cards(rune_type)
+	return query.placed_cards(card_type)
 
 
-## True when a placed rune can fire during its own trigger-order slot this turn.
+## True when a placed card can fire during its own trigger-order slot this turn.
 ## A Meal left in a station's second slot after the station drops below level 3 sits idle.
 ## While an Hour resolves, only the cooking Station's cards fire (see cooking_segment).
 func is_tile_card_active(hex: Hex) -> bool:
@@ -698,13 +698,13 @@ func _is_bypassed_in_trigger_order(hex: Hex) -> bool:
 	return not is_tile_card_active(hex)
 
 
-## True when another card may queue or target this rune this turn.
+## True when another card may queue or target this card this turn.
 func is_tile_card_triggerable(hex: Hex) -> bool:
 	return is_tile_card_active(hex)
 
 
 ## Hex tiles that currently hold a card.
-func get_all_hexes_with_runes() -> Array[Hex]:
+func get_all_hexes_with_cards() -> Array[Hex]:
 	if query == null:
 		return []
 	return query.occupied_hexes()
@@ -933,7 +933,7 @@ func add_turn_flavour_for_segment(segment_index: int, amount: int) -> void:
 	_emit_hour_results_changed(segment_index)
 
 
-## Records additive mult produced by a rune on its tile's segment.
+## Records additive mult produced by a card on its tile's segment.
 func add_turn_additive_mult_for_tile(tile: Hex, amount: float) -> void:
 	add_turn_additive_mult_for_segment(get_segment_index(tile.coordinates), amount)
 
@@ -948,7 +948,7 @@ func add_turn_additive_mult_for_segment(segment_index: int, amount: float) -> vo
 	_emit_hour_results_changed(segment_index)
 
 
-## Records multiplicative mult produced by a rune on its tile's segment.
+## Records multiplicative mult produced by a card on its tile's segment.
 func multiply_turn_multiplicative_mult_for_tile(tile: Hex, factor: float) -> void:
 	multiply_turn_multiplicative_mult_for_segment(get_segment_index(tile.coordinates), factor)
 
@@ -963,7 +963,7 @@ func multiply_turn_multiplicative_mult_for_segment(segment_index: int, factor: f
 	_emit_hour_results_changed(segment_index)
 
 
-## Records gold produced by a rune on its tile's segment and updates the gold pool.
+## Records gold produced by a card on its tile's segment and updates the gold pool.
 func add_turn_gold_for_tile(tile: Hex, amount: int) -> void:
 	if amount == 0:
 		return
@@ -1091,7 +1091,7 @@ func flash_segment_highlight(segment_index: int) -> void:
 
 func _clear_flashed_segment_highlight() -> void:
 	for coords: Vector2i in _flashed_segment_coords:
-		if _rune_highlight_still_needed(coords, true):
+		if _card_highlight_still_needed(coords, true):
 			continue
 		card_highlight_overlay_layer.set_cell(coords, -1)
 	_flashed_segment_coords.clear()
@@ -1114,14 +1114,14 @@ func clear_condiment_target_highlights() -> void:
 	var previous := _condiment_target_coords.duplicate()
 	_condiment_target_coords.clear()
 	for cell in previous:
-		if _rune_highlight_still_needed(cell, false):
+		if _card_highlight_still_needed(cell, false):
 			continue
 		card_highlight_overlay_layer.set_cell(cell, -1)
-	_refresh_rune_highlight_modulate()
+	_refresh_card_highlight_modulate()
 
 
 ## True while placement preview, a credit flash, inspect, or condiment aim still owns this overlay cell.
-func _rune_highlight_still_needed(
+func _card_highlight_still_needed(
 	coords: Vector2i,
 	from_flash: bool,
 	from_inspect: bool = false
@@ -1152,37 +1152,37 @@ func _get_hex_trigger_order_index(current_tile: Hex) -> int:
 	return query.trigger_index(current_tile)
 
 
-## True when the next rune in trigger order can be consumed in-sequence this turn.
+## True when the next card in trigger order can be consumed in-sequence this turn.
 func can_consume_next_tile_card_in_trigger_order(current_tile: Hex) -> bool:
 	var hexes := get_hexes_in_trigger_order()
 	var current_index := _get_hex_trigger_order_index(current_tile)
 	if current_index == -1:
 		return false
 
-	# Every earlier rune that will actually fire must have already activated this turn.
+	# Every earlier card that will actually fire must have already activated this turn.
 	for i in range(current_index):
 		var prior_hex := hexes[i]
-		var prior_rune := prior_hex.active_tile_card
-		if prior_rune == null or _is_bypassed_in_trigger_order(prior_hex):
+		var prior_card := prior_hex.active_tile_card
+		if prior_card == null or _is_bypassed_in_trigger_order(prior_hex):
 			continue
-		if not GameManager.has_tile_card_activated_this_turn(prior_rune):
+		if not GameManager.has_tile_card_activated_this_turn(prior_card):
 			return false
 
 	for i in range(current_index + 1, hexes.size()):
 		var next_hex := hexes[i]
-		var next_rune := next_hex.active_tile_card
-		if next_rune == null or _is_bypassed_in_trigger_order(next_hex):
+		var next_card := next_hex.active_tile_card
+		if next_card == null or _is_bypassed_in_trigger_order(next_hex):
 			continue
-		return not GameManager.has_tile_card_activated_this_turn(next_rune)
+		return not GameManager.has_tile_card_activated_this_turn(next_card)
 
 	return false
 
 
 ## Returns the hex tile that currently holds the card, or null when it is not placed.
-func get_hex_for_tile_card(rune: TileCard) -> Hex:
+func get_hex_for_tile_card(card: TileCard) -> Hex:
 	if query == null:
 		return null
-	return query.get_hex_for_card(rune)
+	return query.get_hex_for_card(card)
 
 
 ## Moves two placed cards onto each other's tiles without duplicating their resources.
@@ -1199,18 +1199,18 @@ func swap_placed_tile_cards(hex_a: Hex, hex_b: Hex) -> void:
 	hex_b.restore_placed_tile_card(card_a)
 
 
-## Removes a placed rune from its tile and cancels queued triggers targeting it.
-func destroy_placed_tile_card(rune: TileCard) -> void:
-	turn_resolver.destroy_placed_tile_card(rune)
+## Removes a placed card from its tile and cancels queued triggers targeting it.
+func destroy_placed_tile_card(card: TileCard) -> void:
+	turn_resolver.destroy_placed_tile_card(card)
 
 
-## Queues extra rune activations to resolve before the current tile flow continues.
+## Queues extra card activations to resolve before the current tile flow continues.
 func queue_tile_card_triggers(
-	runes: Array[TileCard],
+	cards: Array[TileCard],
 	activation_scales: Array[float] = [],
 	source_hex: Hex = null,
 ) -> int:
-	return turn_resolver.queue_tile_card_triggers(runes, activation_scales, source_hex)
+	return turn_resolver.queue_tile_card_triggers(cards, activation_scales, source_hex)
 
 
 ## Runs callback after every trigger queued from source_hex resolves.
@@ -1331,7 +1331,7 @@ func is_card_placement_in_progress() -> bool:
 	return card_placement_handler != null and card_placement_handler.is_placement_in_progress()
 
 
-## Resolves every placed rune in trigger order when the player ends the turn.
+## Resolves every placed card in trigger order when the player ends the turn.
 func on_turn_ended() -> void:
 	await turn_resolver.resolve_turn()
 

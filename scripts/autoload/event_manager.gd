@@ -410,7 +410,7 @@ func _on_meal_fired(meal: MealCard, served: bool) -> void:
 
 ## Clears every per-Day pick and visual.
 func _clear_day_state() -> void:
-	_restore_event_disabled_runes()
+	_restore_event_disabled_cards()
 	_pending_blackout_coords.clear()
 	_clear_fading_station_visuals()
 	_clear_sealed_hexes()
@@ -430,7 +430,7 @@ func _upcoming_turn_number() -> int:
 
 
 func _apply_blackout() -> void:
-	_restore_event_disabled_runes()
+	_restore_event_disabled_cards()
 
 	var tile_map := _get_tile_map()
 	if tile_map == null:
@@ -450,9 +450,9 @@ func _apply_blackout() -> void:
 
 	for i in mini(BLACKOUT_COUNT, candidates.size()):
 		var hex := candidates[i]
-		var rune := hex.active_tile_card
-		_disabled_prior_states[rune] = rune.is_active
-		rune.is_active = false
+		var card := hex.active_tile_card
+		_disabled_prior_states[card] = card.is_active
+		card.is_active = false
 		hex.refresh_own_visuals()
 	tile_map.refresh_board_output_chips()
 
@@ -465,13 +465,13 @@ func get_saved_is_active(card: TileCard) -> bool:
 	return card.is_active
 
 
-func _restore_event_disabled_runes() -> void:
+func _restore_event_disabled_cards() -> void:
 	var tile_map := _get_tile_map()
-	for rune: TileCard in _disabled_prior_states:
-		if is_instance_valid(rune):
-			rune.is_active = _disabled_prior_states[rune]
+	for card: TileCard in _disabled_prior_states:
+		if is_instance_valid(card):
+			card.is_active = _disabled_prior_states[card]
 			if tile_map != null:
-				var hex := tile_map.get_hex_for_tile_card(rune)
+				var hex := tile_map.get_hex_for_tile_card(card)
 				if hex != null:
 					hex.refresh_own_visuals()
 	_disabled_prior_states.clear()
@@ -491,11 +491,11 @@ func _reapply_saved_blackout() -> void:
 			if not tile_map.map_data.has(coords):
 				continue
 			var hex: Hex = tile_map.map_data[coords]
-			var rune := hex.active_tile_card
-			if rune == null:
+			var card := hex.active_tile_card
+			if card == null:
 				continue
-			_disabled_prior_states[rune] = rune.is_active
-			rune.is_active = false
+			_disabled_prior_states[card] = card.is_active
+			card.is_active = false
 			hex.refresh_own_visuals()
 		tile_map.refresh_board_output_chips()
 	_pending_blackout_coords.clear()
@@ -531,7 +531,7 @@ func _apply_fading_station_visuals() -> void:
 			continue
 		if not TileCard.is_producer_type(hex.active_tile_card.type):
 			continue
-		hex.set_tile_card_event_modulate(Hex.RUNE_FADED_SECTOR_MODULATE)
+		hex.set_tile_card_event_modulate(Hex.CARD_FADED_SECTOR_MODULATE)
 
 
 func _clear_fading_station_visuals() -> void:
@@ -541,7 +541,7 @@ func _clear_fading_station_visuals() -> void:
 		return
 
 	tile_map.clear_event_segment_highlight()
-	for hex: Hex in tile_map.get_all_hexes_with_runes():
+	for hex: Hex in tile_map.get_all_hexes_with_cards():
 		hex.clear_tile_card_event_modulate()
 
 #endregion
@@ -694,7 +694,7 @@ func _pick_eighty_sixed() -> void:
 	if tile_map == null:
 		return
 	var ids: Array[String] = []
-	for hex: Hex in tile_map.get_all_hexes_with_runes():
+	for hex: Hex in tile_map.get_all_hexes_with_cards():
 		var card := hex.active_tile_card
 		if card != null and card.type == TileCard.TileCardType.MEAL and not ids.has(card.id):
 			ids.append(card.id)
@@ -743,7 +743,7 @@ func _pick_bad_review_card() -> void:
 		return
 	var best: Array[Hex] = []
 	var best_stars := 1
-	for hex: Hex in tile_map.get_all_hexes_with_runes():
+	for hex: Hex in tile_map.get_all_hexes_with_cards():
 		var stars := hex.active_tile_card.star_level
 		if stars > best_stars:
 			best_stars = stars
@@ -786,9 +786,9 @@ func _refresh_event_card_visuals() -> void:
 		return
 	match active_event:
 		Type.EIGHTY_SIXED, Type.NO_REPEATS, Type.SEALED_PLATES:
-			for hex: Hex in tile_map.get_all_hexes_with_runes():
+			for hex: Hex in tile_map.get_all_hexes_with_cards():
 				if is_card_blocked(hex):
-					hex.set_tile_card_event_modulate(Hex.RUNE_INACTIVE_MODULATE)
+					hex.set_tile_card_event_modulate(Hex.CARD_INACTIVE_MODULATE)
 				else:
 					hex.clear_tile_card_event_modulate()
 			tile_map.refresh_board_output_chips()
@@ -803,7 +803,7 @@ func _clear_event_card_modulates() -> void:
 	var tile_map := _get_tile_map()
 	if tile_map == null:
 		return
-	for hex: Hex in tile_map.get_all_hexes_with_runes():
+	for hex: Hex in tile_map.get_all_hexes_with_cards():
 		hex.clear_tile_card_event_modulate()
 
 #endregion
@@ -838,7 +838,7 @@ func _active_detail() -> String:
 func _meal_name(meal_id: String) -> String:
 	var tile_map := _get_tile_map()
 	if tile_map != null:
-		for hex: Hex in tile_map.get_all_hexes_with_runes():
+		for hex: Hex in tile_map.get_all_hexes_with_cards():
 			if hex.active_tile_card.id == meal_id:
 				return hex.active_tile_card.name
 	return meal_id
@@ -949,8 +949,8 @@ func capture_run_state() -> Dictionary:
 	var bad_review: Array = []
 	var tile_map := _get_tile_map()
 	if tile_map != null:
-		for rune: TileCard in _disabled_prior_states:
-			var hex := tile_map.get_hex_for_tile_card(rune) if is_instance_valid(rune) else null
+		for card: TileCard in _disabled_prior_states:
+			var hex := tile_map.get_hex_for_tile_card(card) if is_instance_valid(card) else null
 			if hex != null:
 				blackout.append([hex.coordinates.x, hex.coordinates.y])
 		if _bad_review_card != null and is_instance_valid(_bad_review_card):

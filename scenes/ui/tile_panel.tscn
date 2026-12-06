@@ -44,14 +44,14 @@ size_flags_vertical = 0
 mouse_filter = 2
 theme_override_constants/separation = 0
 
-[node name="RunePanelContainer" type="HBoxContainer" parent="VBoxContainer" unique_id=337661510]
+[node name="CardPanelContainer" type="HBoxContainer" parent="VBoxContainer" unique_id=337661510]
 layout_mode = 2
 size_flags_horizontal = 0
 size_flags_vertical = 0
 mouse_filter = 2
 theme_override_constants/separation = 53
 
-[node name="RuneIconPanel" type="PanelContainer" parent="VBoxContainer/RunePanelContainer" unique_id=750760654]
+[node name="CardIconPanel" type="PanelContainer" parent="VBoxContainer/CardPanelContainer" unique_id=750760654]
 custom_minimum_size = Vector2(124, 124)
 layout_mode = 2
 size_flags_horizontal = 0
@@ -59,14 +59,14 @@ size_flags_vertical = 4
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxTexture_iconbox")
 
-[node name="RuneIcon" parent="VBoxContainer/RunePanelContainer/RuneIconPanel" unique_id=108305046 instance=ExtResource("3_cardicon")]
+[node name="CardIcon" parent="VBoxContainer/CardPanelContainer/CardIconPanel" unique_id=108305046 instance=ExtResource("3_cardicon")]
 custom_minimum_size = Vector2(80, 80)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
 show_hex = false
 
-[node name="RuneVBox" type="VBoxContainer" parent="VBoxContainer/RunePanelContainer" unique_id=2029008049]
+[node name="CardVBox" type="VBoxContainer" parent="VBoxContainer/CardPanelContainer" unique_id=2029008049]
 custom_minimum_size = Vector2(486, 0)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -74,24 +74,24 @@ size_flags_vertical = 0
 mouse_filter = 2
 theme_override_constants/separation = 11
 
-[node name="NameRow" type="HBoxContainer" parent="VBoxContainer/RunePanelContainer/RuneVBox" unique_id=1988771201]
+[node name="NameRow" type="HBoxContainer" parent="VBoxContainer/CardPanelContainer/CardVBox" unique_id=1988771201]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
 
-[node name="RuneName" type="Label" parent="VBoxContainer/RunePanelContainer/RuneVBox/NameRow" unique_id=2066887061]
+[node name="CardName" type="Label" parent="VBoxContainer/CardPanelContainer/CardVBox/NameRow" unique_id=2066887061]
 layout_mode = 2
 size_flags_vertical = 0
 theme_override_colors/font_color = Color(0.44313726, 0.02745098, 0.03529412, 1)
 theme_override_font_sizes/font_size = 32
 text = "Name"
 
-[node name="RarityBadge" type="PanelContainer" parent="VBoxContainer/RunePanelContainer/RuneVBox/NameRow" unique_id=1452203392]
+[node name="RarityBadge" type="PanelContainer" parent="VBoxContainer/CardPanelContainer/CardVBox/NameRow" unique_id=1452203392]
 visible = false
 layout_mode = 2
 size_flags_vertical = 4
 
-[node name="RarityLabel" type="Label" parent="VBoxContainer/RunePanelContainer/RuneVBox/NameRow/RarityBadge" unique_id=1452203393]
+[node name="RarityLabel" type="Label" parent="VBoxContainer/CardPanelContainer/CardVBox/NameRow/RarityBadge" unique_id=1452203393]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.18039216, 0.25490198, 0.17254902, 1)
 theme_override_font_sizes/font_size = 18
@@ -99,7 +99,7 @@ text = "Common"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="RuneSubtitle" type="RichTextLabel" parent="VBoxContainer/RunePanelContainer/RuneVBox" unique_id=1042300476]
+[node name="CardSubtitle" type="RichTextLabel" parent="VBoxContainer/CardPanelContainer/CardVBox" unique_id=1042300476]
 layout_mode = 2
 size_flags_vertical = 0
 mouse_filter = 2
@@ -110,14 +110,14 @@ fit_content = true
 scroll_active = false
 autowrap_mode = 0
 
-[node name="FooterRule" type="ColorRect" parent="VBoxContainer/RunePanelContainer/RuneVBox" unique_id=1466097033]
+[node name="FooterRule" type="ColorRect" parent="VBoxContainer/CardPanelContainer/CardVBox" unique_id=1466097033]
 custom_minimum_size = Vector2(0, 2)
 layout_mode = 2
 size_flags_vertical = 0
 mouse_filter = 2
 color = Color(0.89411765, 0.7607843, 0.6039216, 1)
 
-[node name="RuneChipLine" type="Label" parent="VBoxContainer/RunePanelContainer/RuneVBox" unique_id=1745057158]
+[node name="CardChipLine" type="Label" parent="VBoxContainer/CardPanelContainer/CardVBox" unique_id=1745057158]
 visible = false
 layout_mode = 2
 size_flags_vertical = 0
@@ -125,7 +125,7 @@ theme_override_colors/font_color = Color(0.32, 0.28, 0.2, 1)
 theme_override_font_sizes/font_size = 22
 text = "15"
 
-[node name="RuneRecipe" type="HFlowContainer" parent="VBoxContainer/RunePanelContainer/RuneVBox" unique_id=1745057159]
+[node name="CardRecipe" type="HFlowContainer" parent="VBoxContainer/CardPanelContainer/CardVBox" unique_id=1745057159]
 visible = false
 custom_minimum_size = Vector2(486, 0)
 layout_mode = 2
@@ -136,14 +136,14 @@ theme_override_constants/v_separation = 4
 script = ExtResource("5_recipe")
 chip_scene = ExtResource("6_chip")
 
-[node name="Title" type="Label" parent="VBoxContainer/RunePanelContainer/RuneVBox/RuneRecipe" unique_id=1745057160]
+[node name="Title" type="Label" parent="VBoxContainer/CardPanelContainer/CardVBox/CardRecipe" unique_id=1745057160]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.38, 0.3, 0.18, 1)
 theme_override_font_sizes/font_size = 22
 text = "Recipe:"
 
-[node name="Optional" type="Label" parent="VBoxContainer/RunePanelContainer/RuneVBox/RuneRecipe" unique_id=1745057161]
+[node name="Optional" type="Label" parent="VBoxContainer/CardPanelContainer/CardVBox/CardRecipe" unique_id=1745057161]
 visible = false
 layout_mode = 2
 mouse_filter = 2
@@ -151,7 +151,7 @@ theme_override_colors/font_color = Color(0.38, 0.3, 0.18, 1)
 theme_override_font_sizes/font_size = 22
 text = "(any 1 Ingredient optional)"
 
-[node name="RuneDescription" type="RichTextLabel" parent="VBoxContainer/RunePanelContainer/RuneVBox" unique_id=1551846723]
+[node name="CardDescription" type="RichTextLabel" parent="VBoxContainer/CardPanelContainer/CardVBox" unique_id=1551846723]
 custom_minimum_size = Vector2(486, 0)
 layout_mode = 2
 size_flags_vertical = 0
@@ -164,14 +164,14 @@ text = "Description"
 fit_content = true
 scroll_active = false
 
-[node name="RuneBonusLine" type="Label" parent="VBoxContainer/RunePanelContainer/RuneVBox" unique_id=1687614203]
+[node name="CardBonusLine" type="Label" parent="VBoxContainer/CardPanelContainer/CardVBox" unique_id=1687614203]
 layout_mode = 2
 size_flags_vertical = 0
 theme_override_colors/font_color = Color(0.18, 0.52, 0.36, 1)
 theme_override_font_sizes/font_size = 22
 text = "+10 Flavour"
 
-[node name="CondimentFuseLine" type="Label" parent="VBoxContainer/RunePanelContainer/RuneVBox" unique_id=425417592]
+[node name="CondimentFuseLine" type="Label" parent="VBoxContainer/CardPanelContainer/CardVBox" unique_id=425417592]
 visible = false
 custom_minimum_size = Vector2(486, 0)
 layout_mode = 2

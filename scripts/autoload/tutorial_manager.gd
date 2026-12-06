@@ -313,7 +313,7 @@ func _check_state_hints() -> void:
 	if _belt_has_condiment():
 		request(&"condiments")
 	# Bin It: once a board card could be binned, from the first Day the run has one.
-	if CondimentManager.bin_it_count > 0 and board != null and not board.get_all_hexes_with_runes().is_empty():
+	if CondimentManager.bin_it_count > 0 and board != null and not board.get_all_hexes_with_cards().is_empty():
 		request(&"bin_it")
 	if board != null:
 		for segment in board.get_segment_count():

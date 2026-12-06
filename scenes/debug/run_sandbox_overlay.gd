@@ -23,7 +23,7 @@ const MAX_BODY_HEIGHT := 350.0
 @onready var _jump_round_button: Button = $OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/RoundJumpRow/JumpRoundButton
 @onready var _pass_turn_button: Button = $OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/PassTurnButton
 @onready var _open_merchant_button: Button = $OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/OpenMerchantButton
-@onready var _open_rune_selection_button: Button = $OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/OpenRuneSelectionButton
+@onready var _open_card_selection_button: Button = $OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/OpenCardSelectionButton
 @onready var _chef_option: OptionButton = $OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/ChefRow/ChefOption
 @onready var _event_option: OptionButton = $OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/EventRow/EventOption
 @onready var _activate_event_button: Button = $OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/EventRow/ActivateEventButton
@@ -79,7 +79,7 @@ func _refresh_action_buttons() -> void:
 	_activate_event_button.disabled = busy
 	_add_condiment_button.disabled = busy or not CondimentManager.can_add()
 	_open_merchant_button.disabled = busy
-	_open_rune_selection_button.disabled = busy
+	_open_card_selection_button.disabled = busy
 
 
 func _refresh_seed_label() -> void:
@@ -240,7 +240,7 @@ func _on_open_merchant_pressed() -> void:
 	UiManager.show_merchant_panel.emit()
 
 
-func _on_open_rune_selection_pressed() -> void:
+func _on_open_card_selection_pressed() -> void:
 	_dismiss_blocking_panels()
 	AudioManager.play_sfx(UISounds.CLICK)
 	UiManager.show_cards_choice_panel.emit()
@@ -379,8 +379,8 @@ func _dismiss_blocking_panels() -> void:
 
 func _pick_random_card() -> Card:
 	var pool: Array[Card] = []
-	for rune in GameManager.tile_cards_pool:
-		pool.append(rune)
+	for card in GameManager.tile_cards_pool:
+		pool.append(card)
 	if pool.is_empty():
 		return null
 	return pool.pick_random() as Card
@@ -434,8 +434,8 @@ func _clear_card_grid() -> void:
 
 func _all_cards_sorted() -> Array[Card]:
 	var cards: Array[Card] = []
-	for rune in GameManager.tile_cards_pool:
-		cards.append(rune)
+	for card in GameManager.tile_cards_pool:
+		cards.append(card)
 	cards.sort_custom(func(a: Card, b: Card) -> bool:
 		return a.name.naturalnocasecmp_to(b.name) < 0
 	)

@@ -271,7 +271,7 @@ func multiply_segment_multiplicative_mult(segment_index: int, factor: float) -> 
 	# xMult immediately folds into the shared Additive pile used for hour Rating.
 	_hour_additive_mult *= factor
 
-## Adds gold produced by a rune on the given segment index.
+## Adds gold produced by a card on the given segment index.
 func add_segment_turn_gold(segment_index: int, amount: int) -> void:
 	if segment_index < 0 or segment_index >= _segment_turn_gold.size():
 		return

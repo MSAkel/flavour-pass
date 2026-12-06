@@ -6,7 +6,7 @@ extends Node
 ## GameManager.current_round, so it resets itself when the Day changes.
 ## Gold Day spend lives on EconomyManager. Day rating lives on GameManager round score.
 
-## Total card fires this run. Game-over UI reads this through GameManager.total_rune_activations.
+## Total card fires this run. Game-over UI reads this through GameManager.total_card_activations.
 var total_fires: int = 0
 var fires_by_kind: Dictionary = {}
 var fires_by_type: Dictionary = {}

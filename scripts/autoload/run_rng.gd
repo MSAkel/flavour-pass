@@ -125,7 +125,7 @@ func pick_random_with(rng: RandomNumberGenerator, array: Array) -> Variant:
 	return array[rng.randi_range(0, array.size() - 1)]
 
 
-## Sort placed runes by map coordinates so pool order cannot change a pick.
+## Sort placed cards by map coordinates so pool order cannot change a pick.
 func sort_placed_tile_cards(candidates: Array[TileCard], tile_map: HexTileMap) -> Array[TileCard]:
 	var sorted := candidates.duplicate()
 	# Snapshot coords once. The comparator would otherwise look up each card on every compare.

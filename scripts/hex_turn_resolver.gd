@@ -19,7 +19,7 @@ const SKIP_PRESENTATION_STORM_LIMIT := 400
 var map: HexTileMap
 ## True when skip-presentation aborted a retrigger drain at SKIP_PRESENTATION_STORM_LIMIT.
 var aborted_retrigger_storm := false
-# Extra rune activations queued by support runes. Resolved before tile flow continues.
+# Extra card activations queued by support cards. Resolved before tile flow continues.
 var pending_trigger_queue: Array[Dictionary] = []
 # Remaining chained triggers keyed by the source hex that queued them.
 var _trigger_link_pending: Dictionary = {}
@@ -42,7 +42,7 @@ func setup(tile_map: HexTileMap) -> void:
 	EventBus.tile_card_garnish_cleared.connect(_on_tile_card_garnish_cleared)
 
 
-## Resolves the cooking Station's runes in trigger order when the player ends the turn.
+## Resolves the cooking Station's cards in trigger order when the player ends the turn.
 ## One Station cooks per Hour, top to bottom (HexTileMap.get_cooking_segment). The other Stations'
 ## cards do not fire, are not retriggered and do not score this Hour.
 func resolve_turn() -> void:
@@ -86,7 +86,7 @@ func _resolve_cooking_station() -> void:
 				await _finish_station_staff(segment_index)
 			continue
 
-		await _resolve_rune_activation(tile)
+		await _resolve_card_activation(tile)
 		await _wait_for_station_choices()
 		await _wait_between_tile_activations()
 		if _mark_segment_resolved_if_natural_pass_done(tile):
@@ -126,14 +126,14 @@ func _finish_station_staff(segment_index: int) -> void:
 
 
 # Resolve one tile: primary activation, then any queued secondary triggers.
-func _resolve_rune_activation(tile: Hex) -> void:
+func _resolve_card_activation(tile: Hex) -> void:
 	_reset_storm_tracking()
 	await _activate_tile_card_on_tile(tile, 1.0, false)
 
 	while not pending_trigger_queue.is_empty():
 		var entry: Dictionary = pending_trigger_queue.pop_front()
 		var source_hex: Hex = entry.get("source_hex") as Hex
-		var target_hex := map.get_hex_for_tile_card(entry["rune"])
+		var target_hex := map.get_hex_for_tile_card(entry["card"])
 		if target_hex == null or target_hex.active_tile_card == null:
 			_resolve_trigger_link_entry(entry)
 			continue
@@ -373,9 +373,9 @@ func _should_linger_on_product() -> bool:
 	return false
 
 
-## Removes a placed rune from its tile and cancels queued triggers targeting it.
-func destroy_placed_tile_card(rune: TileCard) -> void:
-	var hex := map.get_hex_for_tile_card(rune)
+## Removes a placed card from its tile and cancels queued triggers targeting it.
+func destroy_placed_tile_card(card: TileCard) -> void:
+	var hex := map.get_hex_for_tile_card(card)
 	if hex == null:
 		return
 
@@ -385,7 +385,7 @@ func destroy_placed_tile_card(rune: TileCard) -> void:
 		_after_trigger_link.erase(hex)
 
 	for i in range(pending_trigger_queue.size() - 1, -1, -1):
-		if pending_trigger_queue[i]["rune"] == rune:
+		if pending_trigger_queue[i]["card"] == card:
 			_resolve_trigger_link_entry(pending_trigger_queue[i])
 			pending_trigger_queue.remove_at(i)
 
@@ -393,30 +393,30 @@ func destroy_placed_tile_card(rune: TileCard) -> void:
 		_clear_trigger_link_session(hex)
 
 
-## Queues extra rune activations to resolve before the current tile flow continues.
+## Queues extra card activations to resolve before the current tile flow continues.
 ## staff_slot is set when a staff member, not a seated card, asked for the fire.
 ## Returns how many activations were actually queued.
 func queue_tile_card_triggers(
-	runes: Array[TileCard],
+	cards: Array[TileCard],
 	activation_scales: Array[float] = [],
 	source_hex: Hex = null,
 	staff_slot: int = -1,
 ) -> int:
 	var queued := 0
-	for i in range(runes.size()):
-		var target_hex := map.get_hex_for_tile_card(runes[i])
+	for i in range(cards.size()):
+		var target_hex := map.get_hex_for_tile_card(cards[i])
 		if target_hex == null or not map.is_tile_card_triggerable(target_hex):
 			continue
 		# Finished segments stay closed. Do not retrigger cards on them.
 		if map.is_segment_resolved(map.get_segment_index(target_hex.coordinates)):
 			continue
 
-		var scale_rune := 1.0
+		var card_scale := 1.0
 		if i < activation_scales.size():
-			scale_rune = activation_scales[i]
+			card_scale = activation_scales[i]
 		var entry := {
-			"rune": runes[i],
-			"activation_scale": scale_rune,
+			"card": cards[i],
+			"activation_scale": card_scale,
 			"source_hex": source_hex,
 			"staff_slot": staff_slot,
 		}
@@ -428,8 +428,8 @@ func queue_tile_card_triggers(
 
 
 ## Extra fires requested by the staff member in staff_slot. The bolt starts at that staff member's hex.
-func queue_staff_triggers(runes: Array[TileCard], staff_slot: int) -> int:
-	return queue_tile_card_triggers(runes, [], null, staff_slot)
+func queue_staff_triggers(cards: Array[TileCard], staff_slot: int) -> int:
+	return queue_tile_card_triggers(cards, [], null, staff_slot)
 
 
 ## Runs callback after every trigger queued from source_hex resolves.
@@ -601,16 +601,16 @@ func _get_floating_text_layer() -> Node:
 	return map
 
 
-func _on_tile_card_garnished(rune: TileCard) -> void:
-	var hex := map.get_hex_for_tile_card(rune)
+func _on_tile_card_garnished(card: TileCard) -> void:
+	var hex := map.get_hex_for_tile_card(card)
 	if hex == null:
 		AudioManager.play_sfx(UISounds.GARNISH)
 		return
 
-	if not hex.is_on_map() or hex.active_tile_card != rune or not rune.is_garnished:
+	if not hex.is_on_map() or hex.active_tile_card != card or not card.is_garnished:
 		return
 	if GameManager.skip_presentation:
-		hex.start_garnish_badge(rune.garnish_stacks)
+		hex.start_garnish_badge(card.garnish_stacks)
 		return
 	# A card or Technique giving the Garnish flies its icon in right after this, in the same frame.
 	# Wait for the frame's end: if a flight is on its way the badge shows when it lands.
@@ -634,7 +634,7 @@ func _show_garnish_badge(hex: Hex) -> void:
 ## Hour and is used up when none are left; one that has not boosted anything yet waits for its
 ## card's next trigger or the end of the Day.
 func _clear_hour_garnish() -> void:
-	for tile: Hex in map.get_all_hexes_with_runes():
+	for tile: Hex in map.get_all_hexes_with_cards():
 		var card := tile.active_tile_card
 		if card == null:
 			continue
@@ -643,7 +643,7 @@ func _clear_hour_garnish() -> void:
 			tile.start_garnish_badge(card.garnish_stacks)
 
 
-func _on_tile_card_garnish_cleared(rune: TileCard) -> void:
-	var hex := map.get_hex_for_tile_card(rune)
+func _on_tile_card_garnish_cleared(card: TileCard) -> void:
+	var hex := map.get_hex_for_tile_card(card)
 	if hex != null:
 		hex.stop_garnish_badge()

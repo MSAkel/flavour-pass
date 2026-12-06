@@ -14,15 +14,15 @@ var card_icon_ui: CardIconUI = null
 var map: HexTileMap
 var items_grid: Control
 # Optional event tint layered on top of the normal active/inactive state.
-var _event_rune_modulate: Color = Color.WHITE
+var _event_card_modulate: Color = Color.WHITE
 
 # Match the dashed hex art size so overlays sit on the tile texture.
 const HEX_TILE_SIZE := Vector2(HexTileMap.HEX_TEXTURE_SIZE)
 const HEX_TILE_HALF := HEX_TILE_SIZE / 2
-# Square rune controls. Centered on the hex because the icons still have side padding.
-const HEX_RUNE_SIZE := HexTileMap.HEX_RUNE_SIZE
-const RUNE_INACTIVE_MODULATE := Color(0.35, 0.35, 0.42, 0.78)
-const RUNE_FADED_SECTOR_MODULATE := Color(0.58, 0.46, 0.34, 0.9)
+# Square card controls. Centered on the hex because the icons still have side padding.
+const HEX_CARD_SIZE := HexTileMap.HEX_CARD_SIZE
+const CARD_INACTIVE_MODULATE := Color(0.35, 0.35, 0.42, 0.78)
+const CARD_FADED_SECTOR_MODULATE := Color(0.58, 0.46, 0.34, 0.9)
 
 var coordinates: Vector2i:
 	get:
@@ -59,10 +59,10 @@ func is_on_map() -> bool:
 	return map != null and items_grid != null and is_instance_valid(items_grid)
 
 
-func _fit_rune_ui(rune_ui_node: CardIconUI) -> void:
-	rune_ui_node.custom_minimum_size = HEX_RUNE_SIZE
-	rune_ui_node.size = HEX_RUNE_SIZE
-	rune_ui_node.position = (HEX_TILE_SIZE - HEX_RUNE_SIZE) * 0.5
+func _fit_card_ui(card_ui_node: CardIconUI) -> void:
+	card_ui_node.custom_minimum_size = HEX_CARD_SIZE
+	card_ui_node.size = HEX_CARD_SIZE
+	card_ui_node.position = (HEX_TILE_SIZE - HEX_CARD_SIZE) * 0.5
 
 
 ## True when this hex cannot receive a new card. Sealed Hexes and a station's second Meal slot
@@ -73,56 +73,56 @@ func is_placement_blocked() -> bool:
 	return EventManager.is_hex_sealed(coordinates)
 
 
-func place_tile_card(rune: TileCard, animate: bool = true) -> void:
-	# Prevent placing a rune if one already exists or the tile is locked for placement.
+func place_tile_card(card: TileCard, animate: bool = true) -> void:
+	# Prevent placing a card if one already exists or the tile is locked for placement.
 	if active_tile_card != null or is_placement_blocked():
 		return
 	
-	# Each tile needs its own rune instance. hand/pool cards often share one .tres reference.
-	active_tile_card = rune.duplicate(true)
+	# Each tile needs its own card instance. hand/pool cards often share one .tres reference.
+	active_tile_card = card.duplicate(true)
 	# Stars are not a stored property, so duplicate() drops them. A deck card with stars keeps them.
-	active_tile_card.star_level = maxi(1, rune.star_level)
+	active_tile_card.star_level = maxi(1, card.star_level)
 	# Index this occupant before chip refresh walks the board.
 	_notify_occupancy_changed(null, active_tile_card)
-	var new_rune_instance: CardIconUI = CARD_ICON_UI.instantiate()
-	card_icon_ui = new_rune_instance
-	new_rune_instance.map = map
-	new_rune_instance.tile = self
-	new_rune_instance.center_coordinates = coordinates
-	_fit_rune_ui(new_rune_instance)
+	var new_card_ui: CardIconUI = CARD_ICON_UI.instantiate()
+	card_icon_ui = new_card_ui
+	new_card_ui.map = map
+	new_card_ui.tile = self
+	new_card_ui.center_coordinates = coordinates
+	_fit_card_ui(new_card_ui)
 	# Add first so setup is not deferred. Deferred setup can run after the hex is disposed.
-	items_grid.add_child(new_rune_instance)
-	new_rune_instance.setup(active_tile_card)
+	items_grid.add_child(new_card_ui)
+	new_card_ui.setup(active_tile_card)
 	if animate and not GameManager.skip_presentation:
-		new_rune_instance.play_placement_animation()
+		new_card_ui.play_placement_animation()
 	_apply_display_mode()
 	refresh_tile_card_visual_state()
 
 
-# Restore a placed rune from a save file without duplicating the resource again.
-func restore_placed_tile_card(rune: TileCard) -> void:
+# Restore a placed card from a save file without duplicating the resource again.
+func restore_placed_tile_card(card: TileCard) -> void:
 	if active_tile_card != null:
 		return
 
-	active_tile_card = rune
+	active_tile_card = card
 	# Index this occupant before chip refresh walks the board.
 	_notify_occupancy_changed(null, active_tile_card)
-	var new_rune_instance: CardIconUI = CARD_ICON_UI.instantiate()
-	card_icon_ui = new_rune_instance
-	new_rune_instance.map = map
-	new_rune_instance.tile = self
-	new_rune_instance.center_coordinates = coordinates
-	new_rune_instance.setup(rune)
-	_fit_rune_ui(new_rune_instance)
-	items_grid.add_child(new_rune_instance)
+	var new_card_ui: CardIconUI = CARD_ICON_UI.instantiate()
+	card_icon_ui = new_card_ui
+	new_card_ui.map = map
+	new_card_ui.tile = self
+	new_card_ui.center_coordinates = coordinates
+	new_card_ui.setup(card)
+	_fit_card_ui(new_card_ui)
+	items_grid.add_child(new_card_ui)
 	_apply_display_mode()
 	refresh_tile_card_visual_state()
 
 
 func _apply_display_mode() -> void:
-	var has_rune := card_icon_ui != null and active_tile_card != null
+	var has_card := card_icon_ui != null and active_tile_card != null
 	if card_icon_ui != null:
-		card_icon_ui.visible = has_rune
+		card_icon_ui.visible = has_card
 
 
 ## Resting modulate, this seat's chip, condiment badges, and garnish sparks.
@@ -132,9 +132,9 @@ func refresh_own_visuals() -> void:
 
 	var target_modulate := Color.WHITE
 	if not active_tile_card.is_active or StationManager.is_meal_slot_locked(coordinates):
-		target_modulate = RUNE_INACTIVE_MODULATE
-	elif _event_rune_modulate != Color.WHITE:
-		target_modulate = _event_rune_modulate
+		target_modulate = CARD_INACTIVE_MODULATE
+	elif _event_card_modulate != Color.WHITE:
+		target_modulate = _event_card_modulate
 
 	card_icon_ui.apply_resting_modulate(target_modulate)
 	card_icon_ui.refresh_output_chip(active_tile_card)
@@ -156,16 +156,16 @@ func refresh_tile_card_visual_state() -> void:
 
 
 func set_tile_card_event_modulate(modulate: Color) -> void:
-	_event_rune_modulate = modulate
+	_event_card_modulate = modulate
 	refresh_own_visuals()
 
 
 func clear_tile_card_event_modulate() -> void:
-	_event_rune_modulate = Color.WHITE
+	_event_card_modulate = Color.WHITE
 	refresh_own_visuals()
 
 
-# Clear the placed rune from this tile and remove its map UI.
+# Clear the placed card from this tile and remove its map UI.
 func remove_tile_card() -> void:
 	if active_tile_card == null:
 		return
@@ -174,7 +174,7 @@ func remove_tile_card() -> void:
 	active_tile_card = null
 	# Drop the occupant from the board query before other chips refresh.
 	_notify_occupancy_changed(removed, null)
-	_event_rune_modulate = Color.WHITE
+	_event_card_modulate = Color.WHITE
 	if card_icon_ui != null:
 		card_icon_ui.queue_free()
 		card_icon_ui = null
@@ -183,17 +183,17 @@ func remove_tile_card() -> void:
 		map.refresh_dish_output_chips()
 
 
-# Play the rune trigger animation without applying the effect.
+# Play the card trigger animation without applying the effect.
 func play_tile_card_activation_animation() -> void:
 	if active_tile_card == null or card_icon_ui == null:
 		return
 	
-	# Only animate active runes so inactive runes do not look triggered.
+	# Only animate active cards so inactive cards do not look triggered.
 	if active_tile_card.is_active:
 		card_icon_ui.play_activation_animation()
 
 
-# Chained activation from another rune's trigger ability.
+# Chained activation from another card's trigger ability.
 func play_chained_tile_card_activation_animation() -> void:
 	if active_tile_card == null or card_icon_ui == null:
 		return
