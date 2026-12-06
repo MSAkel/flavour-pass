@@ -10,7 +10,7 @@ extends StationPerk
 @export var requires_type_id: String = ""
 
 
-func on_meal_served(seg: int, meal_seg: int, tile: Hex, meal: MealCard) -> void:
+func on_meal_served(seg: int, meal_seg: int, tile: BoardCell, meal: MealCard) -> void:
 	if meal_seg != seg or not _meal_matches(tile, meal):
 		return
 	if not requires_type_id.is_empty() and not StationManager.is_type_present(requires_type_id):
@@ -22,10 +22,10 @@ func on_meal_served(seg: int, meal_seg: int, tile: Hex, meal: MealCard) -> void:
 		meal.add_additive_mult(tile, mult)
 
 
-func _meal_matches(tile: Hex, meal: MealCard) -> bool:
+func _meal_matches(tile: BoardCell, meal: MealCard) -> bool:
 	return matches_meal(meal, tile)
 
 
 ## Bonuses pay on serve, so they are not an output scale on the station.
-func output_scale_on_station(_seg: int, _tile: Hex, _card: TileCard) -> float:
+func output_scale_on_station(_seg: int, _tile: BoardCell, _card: TileCard) -> float:
 	return 1.0

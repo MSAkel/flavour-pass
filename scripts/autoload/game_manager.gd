@@ -286,7 +286,7 @@ func _apply_round_state() -> void:
 
 #region TileCard activation
 ## Register a tile card activation from tile_card.gd activate_tile_card()
-## for it to be read by hex_tile_map.gd can_consume_next_tile_card_in_trigger_order()
+## for it to be read by board.gd can_consume_next_tile_card_in_trigger_order()
 func register_tile_card_activation(card: TileCard) -> void:
 	var hour_count := int(_activation_counts_this_turn.get(card, 0)) + 1
 	_activation_counts_this_turn[card] = hour_count
@@ -298,7 +298,7 @@ func register_tile_card_activation(card: TileCard) -> void:
 	RunLedger.record_card_fired(card, is_retrigger)
 
 ## Read card activation to check if it has already fired this turn.
-## Used by hex_tile_map.gd can_consume_next_tile_card_in_trigger_order()
+## Used by board.gd can_consume_next_tile_card_in_trigger_order()
 func has_tile_card_activated_this_turn(card: TileCard) -> bool:
 	return int(_activation_counts_this_turn.get(card, 0)) > 0
 

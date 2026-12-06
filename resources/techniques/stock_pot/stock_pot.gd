@@ -8,7 +8,7 @@ func on_station_finished(ctx: StaffContext) -> void:
 	ctx.add_flavour(roundi(run_total("flavour")))
 
 
-func on_meal_served(ctx: StaffContext, _tile: Hex, meal: TileCard) -> void:
+func on_meal_served(ctx: StaffContext, _tile: BoardCell, meal: TileCard) -> void:
 	DayMealLog.record(run_state, meal)
 
 

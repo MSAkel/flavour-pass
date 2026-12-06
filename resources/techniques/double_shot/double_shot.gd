@@ -4,7 +4,7 @@ extends StaffCard
 const REPEAT_ODDS := 3
 
 
-func on_card_activated(ctx: StaffContext, tile: Hex, card: TileCard) -> void:
+func on_card_activated(ctx: StaffContext, tile: BoardCell, card: TileCard) -> void:
 	# A repeat this staff member caused does not roll again.
 	if ctx.is_staff_caused_activation() or not ctx.is_on_station(tile):
 		return

@@ -5,7 +5,7 @@ extends StaffCard
 const ONE_IN := 10
 
 
-func on_card_activated(ctx: StaffContext, tile: Hex, _card: TileCard) -> void:
+func on_card_activated(ctx: StaffContext, tile: BoardCell, _card: TileCard) -> void:
 	if not ctx.is_on_station(tile):
 		return
 	if ctx.rng("flambe").randi_range(1, ONE_IN) != 1:

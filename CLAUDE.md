@@ -72,7 +72,7 @@ it stood at a Day's end, most `rows` at once) and `details.meals_served` the Mea
 `compare_playtest_reports.py` shows Stations per run, different Meals served per run and each Station's
 share of runs, average best level and first Day.
 One Station cooks per Hour, so the bots value a play by resolving a what-if Hour for the Station the card
-sits on (`PlaytestSim.evaluate(change, segment)`, via `HexTileMap.playtest_cooking_override`) and count it once for
+sits on (`PlaytestSim.evaluate(change, segment)`, via `Board.playtest_cooking_override`) and count it once for
 every time that Station still cooks (today if it hasn't yet, then once a Day); today's shortfall weighs
 `URGENCY_WEIGHT` (4) times. They also value a new Meal's Day-end Gold and build **Meal plans**: a Meal on a Station
 (placed, or in hand with a free slot there) plus the cards its recipe still lacks. A plan is worth what that
@@ -171,9 +171,9 @@ and played pile. Design: the project doc `claude/deck-and-draw-design.md`. All n
   using no play, `HAND_DISCARDS_PER_DAY` (4) times a Day. The bots send `{"discard": true}`. When the draw pile runs out mid-draw the discard pile
   is shuffled in. Each new Day (`RoundFlow._finish_transition` → `DeckManager.start_day`) shuffles
   every pile, including the played pile, back into the draw pile.
-- One Station cooks per Hour, top to bottom (`HexTileMap.get_cooking_segment`, Hour N cooks
+- One Station cooks per Hour, top to bottom (`Board.get_cooking_segment`, Hour N cooks
   Station N; a Day has 4 Hours and the board 4 Stations). While an Hour resolves,
-  `HexTileMap.cooking_segment` makes every other Station's cards inactive: they don't fire, can't be
+  `Board.cooking_segment` makes every other Station's cards inactive: they don't fire, can't be
   retriggered and don't score, and their Meals aren't served. Ending the Day early leaves the later
   Stations uncooked. Reverse Service (an event) cooks bottom to top.
 - Techniques sit in a row at the top center (`StaffRail`), in seat order, not tied to Stations.
@@ -209,7 +209,7 @@ and played pile. Design: the project doc `claude/deck-and-draw-design.md`. All n
   brightens the star and the bar; 30%+ also throws star particles. Thresholds untuned. The bar's frame
   and flag are stand-in art (`target_rating_panel.png`, `target_flag_placeholder.png`).
 - A played card is placed on the board and its deck card goes to the played pile. The board copies
-  the card (`Hex.place_tile_card`), so board card and deck card are separate once played. A redraw on a
+  the card (`BoardCell.place_tile_card`), so board card and deck card are separate once played. A redraw on a
   later Day can merge onto its own board copy or go on an empty spot. Playing a different card onto a
   placed one (replacing it) is off (`TileCard.REPLACE_ENABLED` false), so the bots never replace.
 - A Station never holds two copies of one card (`TileCard.is_repeat_on_station`, message "This Station
@@ -407,7 +407,7 @@ and how they use courses). All numbers untuned.
   Meals +2 Mult per Turn before the Station cooks; Bar, on Turn 1 or 2 Fruit Ingredients trigger again;
   Fry, each retrigger on the Station gives the Station +1 Mult. Meal Flavour and +Mult from perks go
   through `StationPerk.meal_flavour` / `meal_additive_mult` (via `StationManager.meal_flavour_for`),
-  retriggers through `StationPerk.on_card_retriggered` (from `HexTurnResolver`).
+  retriggers through `StationPerk.on_card_retriggered` (from `BoardTurnResolver`).
 - Forming and switching (`StationManager`): a base Station takes the one type it meets; when it meets
   two or more at once the player chooses (a type choice, queued with the level picks in
   `_pending_choices`, shown by `StationUpgradeChoice`; `resolve_type_choice`). A type is kept for good.
@@ -446,7 +446,7 @@ Numbers untuned unless the doc says the user set them.
   locks it); a card on it doesn't trigger or serve.
 - Full Service (9): a Turn under 20% of the Day's target scores nothing
   (`GameManager.compute_hour_turn_contribution`).
-- Reverse Service (3): Stations cook bottom up (`HexTileMap.get_cooking_segment_for_hour`).
+- Reverse Service (3): Stations cook bottom up (`Board.get_cooking_segment_for_hour`).
 - Out of Stock (3, 6, 9): 2 Ingredient kinds the deck holds, never both from one Station's setup,
   aren't drawn that Day (`DeckManager._draw_one` skips them).
 - 86'd (6, 9): the 2 most-served Meals on the board (this run's serves) can't be served.
@@ -454,8 +454,8 @@ Numbers untuned unless the doc says the user set them.
 - Bad Review (3, 6): unless the goal is met by the end of Turn 3, the highest-starred board card
   (picked at Day start) loses all its stars when the Day ends.
 
-Sealed Plates, 86'd and No Repeats go through `EventManager.is_card_blocked(hex)`, read by
-`HexTileMap.is_tile_card_active` and `MealCard.is_serving`. Day-start picks that read the board run
+Sealed Plates, 86'd and No Repeats go through `EventManager.is_card_blocked(cell)`, read by
+`Board.is_tile_card_active` and `MealCard.is_serving`. Day-start picks that read the board run
 in `EventManager.on_day_started` (from `RoundFlow._finish_transition`); Day-end effects in
 `on_day_ended` (from `GameManager._complete_current_round`). Removed: Rush Hour (Nov 2026). A save
 that scheduled it, or an event no longer legal on its Day, gets the first legal unused event instead.

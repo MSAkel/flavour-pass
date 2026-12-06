@@ -20,7 +20,7 @@ enum Area {
 const AREA_ORDER: Array[Area] = [Area.HAND, Area.BOARD, Area.CONDIMENTS, Area.STAFF]
 
 @onready var hand: Hand = $"../MainUI/CardsHand/Hand"
-@onready var tile_map: HexTileMap = $"../HexTileMap"
+@onready var tile_map: Board = $"../Board"
 @onready var condiment_belt: CondimentBelt = $"../MainUI/CondimentBelt"
 @onready var staff_rail: StaffRail = $"../MainUI/StaffRail"
 @onready var sell_panel: CardSellPanel = $"../MainUI/CardSellPanel"
@@ -265,7 +265,7 @@ func _move_board_focus(step: Vector2i) -> void:
 
 func _handle_confirm() -> void:
 	if CondimentManager.is_targeting():
-		CondimentManager.try_apply_to_gamepad_focus_hex()
+		CondimentManager.try_apply_to_gamepad_focus_cell()
 		return
 	if _is_card_selected():
 		_placement_handler.try_place_from_gamepad()

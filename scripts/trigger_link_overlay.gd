@@ -5,18 +5,18 @@ extends Node2D
 
 const TriggerLinkBurstScript := preload("res://scenes/animations/trigger_link_burst.gd")
 
-var _map: HexTileMap
+var _map: Board
 
 
-func setup(map: HexTileMap) -> void:
+func setup(map: Board) -> void:
 	_map = map
 
 
-func play_bolt(from_hex: Hex, to_hex: Hex) -> void:
-	if _map == null or from_hex == null or to_hex == null or from_hex == to_hex:
+func play_bolt(from_cell: BoardCell, to_cell: BoardCell) -> void:
+	if _map == null or from_cell == null or to_cell == null or from_cell == to_cell:
 		return
 
-	play_bolt_between(_hex_center_local(from_hex), _hex_center_local(to_hex))
+	play_bolt_between(_cell_center_local(from_cell), _cell_center_local(to_cell))
 
 
 ## Bolt between two map-local points. Staff slots sit off the grid and use this directly.
@@ -26,5 +26,5 @@ func play_bolt_between(from_pos: Vector2, to_pos: Vector2) -> void:
 	TriggerLinkBurstScript.spawn(self, from_pos, to_pos)
 
 
-func _hex_center_local(hex: Hex) -> Vector2:
-	return _map.base_layer.map_to_local(hex.coordinates)
+func _cell_center_local(cell: BoardCell) -> Vector2:
+	return _map.base_layer.map_to_local(cell.coordinates)

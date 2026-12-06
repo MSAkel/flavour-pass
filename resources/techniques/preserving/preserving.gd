@@ -4,7 +4,7 @@ extends StaffCard
 const EXTRA_HOURS := 1
 
 
-func extra_garnish_hours(ctx: StaffContext, tile: Hex, _card: TileCard) -> int:
+func extra_garnish_hours(ctx: StaffContext, tile: BoardCell, _card: TileCard) -> int:
 	if not ctx.is_on_station(tile):
 		return 0
 	ctx.pulse(tile)

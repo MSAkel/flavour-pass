@@ -6,7 +6,7 @@ extends RefCounted
 
 const FRAME_EVERY_SIMULATIONS := 4
 
-var _map: HexTileMap
+var _map: Board
 ## Hand cards that arrive while simulating (Duplicate Order and the like) are dropped.
 var is_simulating := false
 ## Debug: compare a full state capture before and after every what-if Hour.
@@ -21,7 +21,7 @@ var evaluate_msec := 0.0
 var trace: Callable
 
 
-func _init(map: HexTileMap) -> void:
+func _init(map: Board) -> void:
 	_map = map
 
 
@@ -77,7 +77,7 @@ func restore(state: Dictionary) -> void:
 
 ## Calls change (which may place cards, seat staff, or drink condiments), resolves one Hour,
 ## and returns {score, gold, flavour, mult}. The run is rolled back before returning.
-## One Station cooks per Hour (HexTileMap.get_cooking_segment). segment picks the Station this
+## One Station cooks per Hour (Board.get_cooking_segment). segment picks the Station this
 ## what-if Hour cooks; -1 cooks the Hour's own Station, as the real Hour would. after (optional)
 ## runs once the Hour has resolved, before the rollback, so a caller can read what each card made.
 func evaluate(change: Callable, segment := -1, after := Callable()) -> Dictionary:

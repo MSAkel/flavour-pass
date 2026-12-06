@@ -5,7 +5,7 @@ extends RefCounted
 
 ## Bot id written to the report.
 var id := "base"
-## PlaytestRunner driving the run. Exposes map, sim, hand, legal_hexes(), and the action helpers.
+## PlaytestRunner driving the run. Exposes map, sim, hand, legal_cells(), and the action helpers.
 var runner: Node
 
 
@@ -38,13 +38,13 @@ func choose_offer(_offer: Array[TileCard], _is_reward: bool) -> int:
 	return 0
 
 
-## {"card": TileCard, "hex": Hex} to play, {"discard": true} to throw the hand away and draw a new
+## {"card": TileCard, "cell": BoardCell} to play, {"discard": true} to throw the hand away and draw a new
 ## one (DeckManager.discard_hand, no play used), or {"end": true} to end the Hour with plays left.
 func choose_hand_action(hand: Array[TileCard]) -> Dictionary:
 	for card: TileCard in hand:
-		var hexes: Array[Hex] = runner.legal_hexes(card)
-		if not hexes.is_empty():
-			return {"card": card, "hex": hexes[0]}
+		var cells: Array[BoardCell] = runner.legal_cells(card)
+		if not cells.is_empty():
+			return {"card": card, "cell": cells[0]}
 	return {"end": true}
 
 

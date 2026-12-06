@@ -4,7 +4,7 @@ extends StaffCard
 const XMULT_PER_TRIGGER := 0.05
 
 
-func on_card_activated(ctx: StaffContext, _tile: Hex, card: TileCard) -> void:
+func on_card_activated(ctx: StaffContext, _tile: BoardCell, card: TileCard) -> void:
 	if card.type == TileCard.TileCardType.KITCHENWARE:
 		ctx.hour_state["kitchenware"] = int(ctx.hour_state.get("kitchenware", 0)) + 1
 

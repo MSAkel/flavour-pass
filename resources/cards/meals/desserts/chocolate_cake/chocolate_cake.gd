@@ -4,7 +4,7 @@ extends MealCard
 const MULT_PER_SWEET := 2.0
 
 
-func _meal_outputs(tile: Hex, _preview: bool) -> Dictionary:
+func _meal_outputs(tile: BoardCell, _preview: bool) -> Dictionary:
 	var ids := {}
 	if tile != null:
 		for card: TileCard in _filter_tile_cards_by_kind(_station_cards(tile), TAG_SWEET):

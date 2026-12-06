@@ -4,7 +4,7 @@ extends StaffCard
 ## holding a card gains a star. One star per play, merges included.
 
 
-func on_card_played(ctx: StaffContext, tile: Hex, _merged: bool, _completed_meals: Array[Hex]) -> void:
+func on_card_played(ctx: StaffContext, tile: BoardCell, _merged: bool, _completed_meals: Array[BoardCell]) -> void:
 	if ctx.map == null or not _cooks_later_today(ctx, ctx.map.get_segment_index(tile.coordinates)):
 		return
 	var noted: Array = run_state.get_or_add("noted", [])
@@ -18,7 +18,7 @@ func on_day_ended(ctx: StaffContext) -> void:
 	if ctx.map == null:
 		return
 	for at: Array in noted:
-		var tile: Hex = ctx.map.map_data.get(Vector2i(int(at[0]), int(at[1])))
+		var tile: BoardCell = ctx.map.map_data.get(Vector2i(int(at[0]), int(at[1])))
 		if tile != null and tile.active_tile_card != null:
 			CondimentBoardEffects.star_up_placed_at(tile)
 			ctx.pulse(tile)

@@ -6,20 +6,20 @@ extends ChefPerk
 @export var target_tag: StringName = TileCard.TAG_SWEET
 
 
-func on_meal_served(_state: Dictionary, tile: Hex, meal: MealCard) -> void:
+func on_meal_served(_state: Dictionary, tile: BoardCell, meal: MealCard) -> void:
 	if meal == null or not StationManager.meal_is_course(meal, tile, meal_course):
 		return
 	var seg := StationManager.segment_of_tile(tile)
 	if seg < 0:
 		return
-	var candidates: Array[Hex] = []
-	for hex: Hex in StationManager.ingredient_hexes(seg):
-		var card := hex.active_tile_card
+	var candidates: Array[BoardCell] = []
+	for cell: BoardCell in StationManager.ingredient_cells(seg):
+		var card := cell.active_tile_card
 		if card == null or not card.has_ingredient_tag(target_tag):
 			continue
 		if card.garnish_stacks >= StaffManager.max_garnish_stacks_for(card):
 			continue
-		candidates.append(hex)
+		candidates.append(cell)
 	if candidates.is_empty():
 		return
 	var pick := candidates[meal._effect_rng(tile, "pastry_chef").randi_range(0, candidates.size() - 1)]

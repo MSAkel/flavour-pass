@@ -4,7 +4,7 @@ extends RefCounted
 ## Kitchenware statuses: how a Kitchenware prepares the Ingredients near it so Meals can use them.
 ##
 ## Retriggered and Garnished happen when the Kitchenware triggers (Chef's Knife, Skillet, Deep Fryer;
-## Whisk, Kitchen Torch). The three below depend only on where cards sit, so HexBoardQuery rebuilds
+## Whisk, Kitchen Torch). The three below depend only on where cards sit, so BoardQuery rebuilds
 ## them whenever a seat changes and recipes see them before the Hour starts:
 ## - Seasoned (Mortar & Pestle): the next Ingredient on its Station also counts as a Seasoning.
 ## - Blended (Blender): the next 2 Ingredients on its Station each also count as the other's kinds.

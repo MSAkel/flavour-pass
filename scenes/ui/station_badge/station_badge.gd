@@ -20,7 +20,7 @@ const LEVEL_FLASH_SCENE := preload("res://scenes/ui/station_badge/station_level_
 
 var segment_index := -1
 var _level_flash: StationLevelFlash
-var _map: HexTileMap
+var _map: Board
 var _progress_tween: Tween
 
 @onready var _frame: NinePatchRect = %Frame
@@ -39,7 +39,7 @@ var _progress_tween: Tween
 
 
 ## Call after the badge is in the tree.
-func setup(map: HexTileMap, index: int) -> void:
+func setup(map: Board, index: int) -> void:
 	_map = map
 	segment_index = index
 	_chip.setup(map, index)

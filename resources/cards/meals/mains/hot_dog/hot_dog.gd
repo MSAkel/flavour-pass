@@ -5,7 +5,7 @@ const BONUS_MULT := 3.0
 const LAST_TURN := 2
 
 
-func _meal_outputs(tile: Hex, _preview: bool) -> Dictionary:
+func _meal_outputs(tile: BoardCell, _preview: bool) -> Dictionary:
 	var mult := _get_production_amount()
 	var turn := _cook_turn(tile)
 	if turn >= 1 and turn <= LAST_TURN:

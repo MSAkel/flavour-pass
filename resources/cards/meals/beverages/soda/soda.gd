@@ -5,7 +5,7 @@ extends MealCard
 const MEAL_MULT := 2.0
 
 
-func _meal_outputs(_tile: Hex, _preview: bool) -> Dictionary:
+func _meal_outputs(_tile: BoardCell, _preview: bool) -> Dictionary:
 	return {"additive_mult": _get_production_amount()}
 
 
@@ -13,7 +13,7 @@ func gives_to_next_station() -> bool:
 	return true
 
 
-func _leave_next_station_gift(_tile: Hex, target: int) -> void:
+func _leave_next_station_gift(_tile: BoardCell, target: int) -> void:
 	RunLedger.add_next_station_gift(target, id, "meal")
 
 

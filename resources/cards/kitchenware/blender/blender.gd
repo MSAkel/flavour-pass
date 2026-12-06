@@ -7,7 +7,7 @@ extends TileCard
 const TARGET_COUNT := 2
 
 
-func _on_activate_tile_card(tile: Hex) -> void:
+func _on_activate_tile_card(tile: BoardCell) -> void:
 	var targets := _effect_preview_cards(tile)
 	if targets.size() < TARGET_COUNT:
 		failed_tile_card_text(tile)
@@ -18,7 +18,7 @@ func _on_activate_tile_card(tile: Hex) -> void:
 	_pay_kitchenware_output(tile, targets.size())
 
 
-func apply_board_prep(tile: Hex, board: HexBoardQuery) -> void:
+func apply_board_prep(tile: BoardCell, board: BoardQuery) -> void:
 	var targets := board.next_ingredients_on_station(tile, TARGET_COUNT)
 	if targets.size() < TARGET_COUNT:
 		return
@@ -30,12 +30,12 @@ func apply_board_prep(tile: Hex, board: HexBoardQuery) -> void:
 	board.mark_prepped(targets[1])
 
 
-func get_planned_preparations(tile: Hex) -> int:
+func get_planned_preparations(tile: BoardCell) -> int:
 	var targets := _effect_preview_cards(tile)
 	return targets.size() if targets.size() >= TARGET_COUNT else 0
 
 
-func _effect_preview_cards(tile: Hex) -> Array[TileCard]:
+func _effect_preview_cards(tile: BoardCell) -> Array[TileCard]:
 	var board := _board(tile)
 	if board == null:
 		return []

@@ -204,12 +204,12 @@ func _check_no_hand_at_merchant(hand: Hand, when: String) -> void:
 
 
 func _play_one(hand: Hand) -> bool:
-	var map := get_tree().get_first_node_in_group("hex_map_group") as HexTileMap
+	var map := get_tree().get_first_node_in_group("board_group") as Board
 	for card_ui: CardUI in _hand_cards(hand):
 		var card := card_ui.card as TileCard
-		for hex: Hex in map.get_hexes_in_trigger_order():
-			if card.can_play_on(hex):
-				card.play_on(hex, false)
+		for cell: BoardCell in map.get_cells_in_trigger_order():
+			if card.can_play_on(cell):
+				card.play_on(cell, false)
 				EventBus.card_played.emit(card_ui)
 				card_ui.queue_free()
 				await get_tree().create_timer(0.3).timeout

@@ -1,15 +1,15 @@
-class_name HexMapLookahead
+class_name BoardLookahead
 extends RefCounted
 
-## In-place board snapshots for the playtest bot's what-if Hours. HexTileMap keeps the public
+## In-place board snapshots for the playtest bot's what-if Hours. Board keeps the public
 ## capture_playtest_snapshot / restore_playtest_snapshot and forwards here.
 
-var _map: HexTileMap
-var _layout: HexMapLayout
-var _save_data: HexMapSaveData
+var _map: Board
+var _layout: BoardLayout
+var _save_data: BoardSaveData
 
 
-func setup(map: HexTileMap, layout: HexMapLayout, save_data: HexMapSaveData) -> void:
+func setup(map: Board, layout: BoardLayout, save_data: BoardSaveData) -> void:
 	_map = map
 	_layout = layout
 	_save_data = save_data
@@ -40,13 +40,13 @@ func capture_playtest_snapshot() -> Dictionary:
 func restore_playtest_snapshot(snapshot: Dictionary) -> void:
 	var cards: Dictionary = snapshot.get("cards", {})
 	for coords: Vector2i in _map.map_data:
-		var hex: Hex = _map.map_data[coords]
+		var cell: BoardCell = _map.map_data[coords]
 		var entry: Dictionary = cards.get(coords, {})
 		var wanted: TileCard = entry.get("card")
-		if hex.active_tile_card != wanted:
-			hex.remove_tile_card()
+		if cell.active_tile_card != wanted:
+			cell.remove_tile_card()
 			if wanted != null:
-				hex.restore_placed_tile_card(wanted)
+				cell.restore_placed_tile_card(wanted)
 		if wanted == null:
 			continue
 		_save_data.apply_placed_tile_card_state(wanted, entry["state"])

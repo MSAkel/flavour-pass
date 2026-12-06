@@ -14,7 +14,7 @@ const BELT_SIZE := 3
 const SHOP_STOCK := 2
 const PACK_GRANT_COUNT := 3
 const TWO_TURN_FUSE := 2
-const HEX_MAP_GROUP := "hex_map_group"
+const BOARD_GROUP := "board_group"
 ## Slot index Bin It uses in targeting and the belt UI (one past the belt).
 const BIN_IT_SLOT := BELT_SIZE
 const BIN_IT_PATH := "res://resources/bin_it/bin_it.tres"
@@ -30,8 +30,8 @@ var belt: Array[Condiment] = []
 var targeting_slot: int = -1
 var _pack_use_count := 0
 var _consuming := false
-## First hex chosen for a two-tile condiment such as Swap Spots.
-var _pending_target_hex: Hex = null
+## First cell chosen for a two-tile condiment such as Swap Spots.
+var _pending_target_cell: BoardCell = null
 ## Bin Its held. No limit.
 var bin_it_count := 0
 var bin_it: Condiment = null
@@ -50,7 +50,7 @@ func reset_for_new_run() -> void:
 		belt[i] = null
 	_pack_use_count = 0
 	_consuming = false
-	_pending_target_hex = null
+	_pending_target_cell = null
 	bin_it_count = BIN_IT_START_COUNT
 	EventBus.condiment_belt_changed.emit()
 	EventBus.condiment_fuses_changed.emit()
@@ -174,26 +174,26 @@ func request_use_slot(index: int) -> void:
 
 
 ## Headless playtests apply belt drinks immediately with no animation await.
-func headless_use_slot(index: int, hex: Hex = null, hex_b: Hex = null) -> bool:
+func headless_use_slot(index: int, cell: BoardCell = null, cell_b: BoardCell = null) -> bool:
 	var condiment := get_slot(index)
 	if condiment == null or not can_use(condiment):
 		return false
 	if condiment.needs_two_tile_target():
-		if hex == null or hex_b == null:
+		if cell == null or cell_b == null:
 			return false
-		if hex.active_tile_card == null or hex_b.active_tile_card == null:
+		if cell.active_tile_card == null or cell_b.active_tile_card == null:
 			return false
-		if not _is_valid_tile_target(hex, condiment) or not _is_valid_tile_target(hex_b, condiment):
+		if not _is_valid_tile_target(cell, condiment) or not _is_valid_tile_target(cell_b, condiment):
 			return false
 		_take_slot(index)
 		cancel_targeting()
-		_apply_board_effect(condiment, hex, hex_b)
+		_apply_board_effect(condiment, cell, cell_b)
 	elif condiment.needs_tile_target():
-		if hex == null or hex.active_tile_card == null or not _is_valid_tile_target(hex, condiment):
+		if cell == null or cell.active_tile_card == null or not _is_valid_tile_target(cell, condiment):
 			return false
 		_take_slot(index)
 		cancel_targeting()
-		_apply_board_effect(condiment, hex)
+		_apply_board_effect(condiment, cell)
 	else:
 		_take_slot(index)
 		_apply_instant(condiment)
@@ -204,25 +204,25 @@ func headless_use_slot(index: int, hex: Hex = null, hex_b: Hex = null) -> bool:
 	return true
 
 
-func apply_to_hex(hex: Hex) -> void:
+func apply_to_cell(cell: BoardCell) -> void:
 	var condiment := get_targeting_condiment()
 	var slot := targeting_slot
-	if condiment == null or hex == null:
+	if condiment == null or cell == null:
 		return
 	if condiment.needs_two_tile_target():
-		if hex.active_tile_card == null or not _is_valid_tile_target(hex):
+		if cell.active_tile_card == null or not _is_valid_tile_target(cell):
 			return
-		if _pending_target_hex == null:
-			_pending_target_hex = hex
+		if _pending_target_cell == null:
+			_pending_target_cell = cell
 			_stamp_map_target_highlights()
 			return
-		if hex == _pending_target_hex:
+		if cell == _pending_target_cell:
 			return
-		await _consume_two_tile(slot, condiment, _pending_target_hex, hex)
+		await _consume_two_tile(slot, condiment, _pending_target_cell, cell)
 		return
-	if hex.active_tile_card == null or not _is_valid_tile_target(hex):
+	if cell.active_tile_card == null or not _is_valid_tile_target(cell):
 		return
-	await _consume_targeted(slot, condiment, hex)
+	await _consume_targeted(slot, condiment, cell)
 
 
 ## Start map aiming after the player lifts a tile condiment off the belt.
@@ -230,47 +230,47 @@ func begin_targeting(index: int) -> void:
 	_begin_targeting(index)
 
 
-## True when a dragged tile condiment is released over a valid occupied hex.
-func try_apply_to_hex_under_mouse() -> bool:
-	return _try_apply_to_hex(_hex_under_mouse(), true)
+## True when a dragged tile condiment is released over a valid occupied cell.
+func try_apply_to_cell_under_mouse() -> bool:
+	return _try_apply_to_cell(_cell_under_mouse(), true)
 
 
-## Applies a tile condiment to the controller-focused hex instead of the mouse cursor.
-func try_apply_to_gamepad_focus_hex() -> bool:
+## Applies a tile condiment to the controller-focused cell instead of the mouse cursor.
+func try_apply_to_gamepad_focus_cell() -> bool:
 	var tile_map := _tile_map()
 	if tile_map == null:
 		return false
 	var coords := tile_map.get_gamepad_focus_cell()
-	var hex: Hex = tile_map.map_data.get(coords) if tile_map.is_in_map(coords) else null
-	return _try_apply_to_hex(hex, false, tile_map, coords)
+	var cell: BoardCell = tile_map.map_data.get(coords) if tile_map.is_in_map(coords) else null
+	return _try_apply_to_cell(cell, false, tile_map, coords)
 
 
-func _try_apply_to_hex(
-	hex: Hex,
+func _try_apply_to_cell(
+	cell: BoardCell,
 	silent_on_miss: bool,
-	tile_map: HexTileMap = null,
+	tile_map: Board = null,
 	coords: Vector2i = Vector2i(-1, -1)
 ) -> bool:
 	if targeting_slot < 0 or _consuming:
 		return false
 	var condiment := get_targeting_condiment()
 	if condiment != null and condiment.needs_two_tile_target():
-		if hex == null or hex.active_tile_card == null or not _is_valid_tile_target(hex):
+		if cell == null or cell.active_tile_card == null or not _is_valid_tile_target(cell):
 			if silent_on_miss:
 				return false
 			if tile_map != null:
 				_show_tile_drop_failure_at_coords(tile_map, coords)
 			return false
-		if _pending_target_hex != null and hex == _pending_target_hex:
+		if _pending_target_cell != null and cell == _pending_target_cell:
 			if silent_on_miss:
 				return false
 			if tile_map != null:
 				_show_tile_drop_failure_at_coords(tile_map, coords)
 			return false
-		apply_to_hex(hex)
+		apply_to_cell(cell)
 		return true
-	if hex != null and _is_valid_tile_target(hex):
-		apply_to_hex(hex)
+	if cell != null and _is_valid_tile_target(cell):
+		apply_to_cell(cell)
 		return true
 	if silent_on_miss:
 		return false
@@ -279,7 +279,7 @@ func _try_apply_to_hex(
 	return false
 
 
-## Short map feedback when a tile condiment is dropped on an invalid hex.
+## Short map feedback when a tile condiment is dropped on an invalid cell.
 func show_tile_drop_failure_feedback() -> void:
 	var tile_map := _tile_map()
 	if tile_map == null:
@@ -290,41 +290,41 @@ func show_tile_drop_failure_feedback() -> void:
 	_show_tile_drop_failure_at_coords(tile_map, coords)
 
 
-func _show_tile_drop_failure_at_coords(tile_map: HexTileMap, coords: Vector2i) -> void:
+func _show_tile_drop_failure_at_coords(tile_map: Board, coords: Vector2i) -> void:
 	var message := _tile_drop_failure_message_at_coords(tile_map, coords)
 	if message.is_empty():
 		return
-	var world_pos := tile_map.floating_text_position_for_hex(coords) \
+	var world_pos := tile_map.floating_text_position_for_cell(coords) \
 		if tile_map.is_in_map(coords) \
 		else tile_map.get_global_mouse_position()
 	tile_map.create_floating_text(world_pos, message, Color(1.0, 0.45, 0.45, 1.0))
 
 
-func _tile_drop_failure_message_at_coords(tile_map: HexTileMap, coords: Vector2i) -> String:
+func _tile_drop_failure_message_at_coords(tile_map: Board, coords: Vector2i) -> String:
 	if not tile_map.is_in_map(coords):
 		return ""
 	if not tile_map.is_tile_interactable(coords):
 		return "Can't use on this tile"
-	var hex: Hex = tile_map.map_data.get(coords)
-	if hex == null or hex.active_tile_card == null:
+	var cell: BoardCell = tile_map.map_data.get(coords)
+	if cell == null or cell.active_tile_card == null:
 		return "Needs an occupied spot"
-	if _pending_target_hex != null and hex == _pending_target_hex:
+	if _pending_target_cell != null and cell == _pending_target_cell:
 		return "Pick a different spot"
 	return "Can't use here"
 
 
 func cancel_targeting() -> void:
-	if targeting_slot < 0 and _pending_target_hex == null:
+	if targeting_slot < 0 and _pending_target_cell == null:
 		return
 	targeting_slot = -1
-	_pending_target_hex = null
+	_pending_target_cell = null
 	_clear_map_target_highlights()
 	EventBus.condiment_targeting_changed.emit(-1)
 	EventBus.tooltip_hover_refresh_requested.emit()
 
 
 func is_targeting() -> bool:
-	return targeting_slot >= 0 or _pending_target_hex != null
+	return targeting_slot >= 0 or _pending_target_cell != null
 
 
 ## True while aiming or playing a drink animation. Belt and fuses are not settled yet.
@@ -352,12 +352,12 @@ func try_prevent_destroy(card: TileCard) -> bool:
 	return true
 
 
-func after_card_activated(tile: Hex, card: TileCard) -> void:
+func after_card_activated(tile: BoardCell, card: TileCard) -> void:
 	if tile == null or card == null:
 		return
 	if _card_has_fuse(card, Condiment.EffectType.MINT_SIP):
 		tile.map.add_turn_gold_for_tile(tile, 1)
-		var pos := tile.map.floating_text_position_for_hex(tile.coordinates)
+		var pos := tile.map.floating_text_position_for_cell(tile.coordinates)
 		tile.map.create_floating_text(pos, "+1", Color(1.0, 0.85, 0.2, 1.0))
 	if _take_activation_fuse(card, Condiment.EffectType.GARNISH):
 		pass
@@ -446,7 +446,7 @@ func _consume_instant(index: int) -> void:
 	_restore_board_hover_after_drink()
 
 
-func _consume_targeted(index: int, condiment: Condiment, hex: Hex) -> void:
+func _consume_targeted(index: int, condiment: Condiment, cell: BoardCell) -> void:
 	_consuming = true
 	cancel_targeting()
 	EventBus.condiment_consume_started.emit(index, condiment)
@@ -457,11 +457,11 @@ func _consume_targeted(index: int, condiment: Condiment, hex: Hex) -> void:
 		_restore_board_hover_after_drink()
 		return
 	_take_slot(index)
-	_apply_board_effect(condiment, hex)
+	_apply_board_effect(condiment, cell)
 	if not is_bin_it(condiment):
 		StaffManager.after_condiment_used(condiment)
-	if hex.card_icon_ui != null and condiment.effect_type in _fuse_effect_types():
-		hex.card_icon_ui.play_condiment_splash(condiment.liquid_color)
+	if cell.card_icon_ui != null and condiment.effect_type in _fuse_effect_types():
+		cell.card_icon_ui.play_condiment_splash(condiment.liquid_color)
 	EventBus.condiment_belt_changed.emit()
 	EventBus.condiment_fuses_changed.emit()
 	_consuming = false
@@ -469,7 +469,7 @@ func _consume_targeted(index: int, condiment: Condiment, hex: Hex) -> void:
 	_restore_board_hover_after_drink()
 
 
-func _consume_two_tile(index: int, condiment: Condiment, hex_a: Hex, hex_b: Hex) -> void:
+func _consume_two_tile(index: int, condiment: Condiment, cell_a: BoardCell, cell_b: BoardCell) -> void:
 	_consuming = true
 	cancel_targeting()
 	EventBus.condiment_consume_started.emit(index, condiment)
@@ -480,7 +480,7 @@ func _consume_two_tile(index: int, condiment: Condiment, hex_a: Hex, hex_b: Hex)
 		_restore_board_hover_after_drink()
 		return
 	_take_slot(index)
-	_apply_board_effect(condiment, hex_a, hex_b)
+	_apply_board_effect(condiment, cell_a, cell_b)
 	StaffManager.after_condiment_used(condiment)
 	EventBus.condiment_belt_changed.emit()
 	EventBus.condiment_fuses_changed.emit()
@@ -506,8 +506,8 @@ func _apply_instant(condiment: Condiment) -> void:
 			pass
 
 
-func _apply_to_card(condiment: Condiment, hex: Hex) -> void:
-	var card := hex.active_tile_card
+func _apply_to_card(condiment: Condiment, cell: BoardCell) -> void:
+	var card := cell.active_tile_card
 	if card == null:
 		return
 	match condiment.effect_type:
@@ -522,12 +522,12 @@ func _apply_to_card(condiment: Condiment, hex: Hex) -> void:
 			_add_fuse(card, condiment, TWO_TURN_FUSE, 0)
 		_:
 			pass
-	hex.refresh_tile_card_visual_state()
+	cell.refresh_tile_card_visual_state()
 
 
-func _apply_board_effect(condiment: Condiment, hex: Hex, hex_b: Hex = null) -> void:
+func _apply_board_effect(condiment: Condiment, cell: BoardCell, cell_b: BoardCell = null) -> void:
 	if is_bin_it(condiment):
-		CondimentBoardEffects.bin_it(hex)
+		CondimentBoardEffects.bin_it(cell)
 		var tile_map := _tile_map()
 		if tile_map != null:
 			tile_map.refresh_board_output_chips()
@@ -535,14 +535,14 @@ func _apply_board_effect(condiment: Condiment, hex: Hex, hex_b: Hex = null) -> v
 	_record_condiment_used()
 	match condiment.effect_type:
 		Condiment.EffectType.STAR_UP:
-			CondimentBoardEffects.star_up_placed_at(hex, maxi(1, int(condiment.effect_value)))
+			CondimentBoardEffects.star_up_placed_at(cell, maxi(1, int(condiment.effect_value)))
 		Condiment.EffectType.DUPLICATE_ORDER:
-			CondimentBoardEffects.duplicate_order(hex)
+			CondimentBoardEffects.duplicate_order(cell)
 		Condiment.EffectType.SWAP_SPOTS:
-			if hex_b != null:
-				CondimentBoardEffects.swap_spots(hex, hex_b)
+			if cell_b != null:
+				CondimentBoardEffects.swap_spots(cell, cell_b)
 		_:
-			_apply_to_card(condiment, hex)
+			_apply_to_card(condiment, cell)
 
 
 func _record_condiment_used() -> void:
@@ -572,7 +572,7 @@ func _grant_pack() -> void:
 			break
 
 
-func _apply_next_trigger_energy_fuse(tile: Hex, card: TileCard) -> void:
+func _apply_next_trigger_energy_fuse(tile: BoardCell, card: TileCard) -> void:
 	var fuse := _take_activation_fuse(card, Condiment.EffectType.NEXT_TRIGGER_ENERGY)
 	if fuse.is_empty():
 		return
@@ -583,7 +583,7 @@ func _apply_next_trigger_energy_fuse(tile: Hex, card: TileCard) -> void:
 	_grant_next_trigger_energy(tile, amount)
 
 
-func _apply_next_trigger_mult_fuse(tile: Hex, card: TileCard) -> void:
+func _apply_next_trigger_mult_fuse(tile: BoardCell, card: TileCard) -> void:
 	var fuse := _take_activation_fuse(card, Condiment.EffectType.NEXT_TRIGGER_MULT)
 	if fuse.is_empty():
 		return
@@ -594,19 +594,19 @@ func _apply_next_trigger_mult_fuse(tile: Hex, card: TileCard) -> void:
 	_grant_next_trigger_mult(tile, amount)
 
 
-func _grant_next_trigger_energy(tile: Hex, amount: int) -> void:
+func _grant_next_trigger_energy(tile: BoardCell, amount: int) -> void:
 	if tile == null or tile.map == null:
 		return
 	tile.map.add_turn_flavour_for_tile(tile, amount)
-	var pos := tile.map.floating_text_position_for_hex(tile.coordinates)
+	var pos := tile.map.floating_text_position_for_cell(tile.coordinates)
 	tile.map.create_floating_text(pos, "+%d" % amount, Color.AQUA, TileCard.ICON_FLAVOUR)
 
 
-func _grant_next_trigger_mult(tile: Hex, amount: float) -> void:
+func _grant_next_trigger_mult(tile: BoardCell, amount: float) -> void:
 	if tile == null or tile.map == null:
 		return
 	tile.map.add_turn_additive_mult_for_tile(tile, amount)
-	var pos := tile.map.floating_text_position_for_hex(tile.coordinates)
+	var pos := tile.map.floating_text_position_for_cell(tile.coordinates)
 	tile.map.create_floating_text(
 		pos,
 		CountingNumber.format_additive_mult(amount),
@@ -647,8 +647,8 @@ func _tick_two_turn_fuses() -> void:
 	var tile_map := _tile_map()
 	if tile_map == null:
 		return
-	for hex in tile_map.get_all_hexes_with_cards():
-		var card := hex.active_tile_card
+	for cell in tile_map.get_all_cells_with_cards():
+		var card := cell.active_tile_card
 		if card == null:
 			continue
 		var kept: Array[Dictionary] = []
@@ -663,22 +663,22 @@ func _tick_two_turn_fuses() -> void:
 			fuse["remaining_turns"] = turns
 			kept.append(fuse)
 		card.condiment_fuses = kept
-		hex.refresh_own_visuals()
+		cell.refresh_own_visuals()
 	if tile_map != null:
 		tile_map.refresh_board_output_chips()
 
 
 ## condiment defaults to the one being aimed.
-func _is_valid_tile_target(hex: Hex, _condiment: Condiment = null) -> bool:
-	if hex == null or hex.active_tile_card == null:
+func _is_valid_tile_target(cell: BoardCell, _condiment: Condiment = null) -> bool:
+	if cell == null or cell.active_tile_card == null:
 		return false
-	var tile_map := hex.map
+	var tile_map := cell.map
 	if tile_map == null:
 		return false
 	# A Meal idling in a locked second slot can still be removed, moved, or changed.
-	if StationManager.is_meal_slot_locked(hex.coordinates) and not EventManager.is_hex_sealed(hex.coordinates):
+	if StationManager.is_meal_slot_locked(cell.coordinates) and not EventManager.is_cell_sealed(cell.coordinates):
 		return true
-	return tile_map.is_tile_interactable(hex.coordinates)
+	return tile_map.is_tile_interactable(cell.coordinates)
 
 
 func _stamp_map_target_highlights() -> void:
@@ -686,9 +686,9 @@ func _stamp_map_target_highlights() -> void:
 	if tile_map == null:
 		return
 	var coords: Array[Vector2i] = []
-	for hex in tile_map.get_all_hexes_with_cards():
-		if _is_valid_tile_target(hex):
-			coords.append(hex.coordinates)
+	for cell in tile_map.get_all_cells_with_cards():
+		if _is_valid_tile_target(cell):
+			coords.append(cell.coordinates)
 	tile_map.set_condiment_target_highlights(coords)
 
 
@@ -706,11 +706,11 @@ func _fuse_inspect_text(condiment: Condiment, fuse: Dictionary) -> String:
 	return condiment.get_fuse_summary()
 
 
-func _tile_map() -> HexTileMap:
+func _tile_map() -> Board:
 	var tree := get_tree()
 	if tree == null:
 		return null
-	return tree.get_first_node_in_group(HEX_MAP_GROUP) as HexTileMap
+	return tree.get_first_node_in_group(BOARD_GROUP) as Board
 
 
 func _await_consume_animation() -> void:
@@ -733,8 +733,8 @@ func _restore_board_hover_after_drink() -> void:
 	EventBus.tooltip_hover_refresh_requested.emit()
 
 
-func _hex_under_mouse() -> Hex:
-	# Resolve the hex under the cursor so a belt drop can land on a tile.
+func _cell_under_mouse() -> BoardCell:
+	# Resolve the cell under the cursor so a belt drop can land on a tile.
 	var tile_map := _tile_map()
 	if tile_map == null:
 		return null
@@ -743,7 +743,7 @@ func _hex_under_mouse() -> Hex:
 	)
 	if not tile_map.is_in_map(coords):
 		return null
-	return tile_map.map_data.get(coords) as Hex
+	return tile_map.map_data.get(coords) as BoardCell
 
 
 func _unhandled_input(event: InputEvent) -> void:

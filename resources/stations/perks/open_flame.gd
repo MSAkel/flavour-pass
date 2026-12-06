@@ -4,7 +4,7 @@ extends StationPerk
 @export var chance: float = 0.25
 
 
-func before_card_triggers(_seg: int, tile: Hex, card: TileCard) -> void:
+func before_card_triggers(_seg: int, tile: BoardCell, card: TileCard) -> void:
 	if card.type != TileCard.TileCardType.INGREDIENT or not matches(card):
 		return
 	if card.garnish_stacks > 0:

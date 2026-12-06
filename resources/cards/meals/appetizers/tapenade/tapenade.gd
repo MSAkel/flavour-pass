@@ -5,7 +5,7 @@ extends MealCard
 const MULT_PER_KIND := 1.0
 
 
-func _meal_outputs(_tile: Hex, _preview: bool) -> Dictionary:
+func _meal_outputs(_tile: BoardCell, _preview: bool) -> Dictionary:
 	return {"additive_mult": _get_production_amount()}
 
 
@@ -13,11 +13,11 @@ func gives_to_next_station() -> bool:
 	return true
 
 
-func _leave_next_station_gift(_tile: Hex, target: int) -> void:
+func _leave_next_station_gift(_tile: BoardCell, target: int) -> void:
 	RunLedger.add_next_station_gift(target, id, "station", _activation_output_scale)
 
 
-func next_station_mult(map: HexTileMap, segment: int) -> float:
+func next_station_mult(map: Board, segment: int) -> float:
 	var kinds := {}
 	for card: TileCard in map.get_regular_tile_cards(segment):
 		if card.type != TileCardType.INGREDIENT:

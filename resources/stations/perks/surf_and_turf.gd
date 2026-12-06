@@ -5,13 +5,13 @@ extends StationPerk
 const GRILL_TYPE_ID := "grilling_station"
 
 
-func output_scale_on_station(_seg: int, tile: Hex, card: TileCard) -> float:
+func output_scale_on_station(_seg: int, tile: BoardCell, card: TileCard) -> float:
 	var meal := card as MealCard
 	if meal == null or not StationManager.meal_in_family(meal, MealCard.Family.SEAFOOD):
 		return 1.0
 	for grill: int in StationManager.segments_of_type(GRILL_TYPE_ID):
-		for hex: Hex in StationManager.meal_hexes(grill):
-			var other := hex.active_tile_card as MealCard
-			if other.is_serving(hex) and StationManager.meal_in_family(other, MealCard.Family.MEAT):
+		for cell: BoardCell in StationManager.meal_cells(grill):
+			var other := cell.active_tile_card as MealCard
+			if other.is_serving(cell) and StationManager.meal_in_family(other, MealCard.Family.MEAT):
 				return output_scale
 	return 1.0

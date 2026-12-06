@@ -8,7 +8,7 @@ extends TileCard
 const TARGET_COUNT := 1
 
 
-func _on_activate_tile_card(tile: Hex) -> void:
+func _on_activate_tile_card(tile: BoardCell) -> void:
 	var passed := _passed_cards(tile)
 	if passed.is_empty():
 		failed_tile_card_text(tile)
@@ -17,21 +17,21 @@ func _on_activate_tile_card(tile: Hex) -> void:
 	_pay_kitchenware_output(tile, passed.size())
 
 
-func apply_board_prep(tile: Hex, board: HexBoardQuery) -> void:
+func apply_board_prep(tile: BoardCell, board: BoardQuery) -> void:
 	for target: TileCard in board.next_ingredients_on_station(tile, TARGET_COUNT):
 		board.pass_card_down(tile, target)
 
 
-func get_planned_preparations(tile: Hex) -> int:
+func get_planned_preparations(tile: BoardCell) -> int:
 	return _passed_cards(tile).size()
 
 
-func get_trigger_preview_coords(hover_tile: Hex) -> Array[Vector2i]:
+func get_trigger_preview_coords(hover_tile: BoardCell) -> Array[Vector2i]:
 	return _coords_for_placed_tile_cards(hover_tile, _passed_cards(hover_tile))
 
 
 ## The Ingredient it passes, or nothing on the bottom Station.
-func _passed_cards(tile: Hex) -> Array[TileCard]:
+func _passed_cards(tile: BoardCell) -> Array[TileCard]:
 	var board := _board(tile)
 	if board == null or _get_next_segment_index(tile) < 0:
 		return []

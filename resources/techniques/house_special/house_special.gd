@@ -5,7 +5,7 @@ extends StaffCard
 const SCALE := 1.5
 
 
-func output_scale_for(_ctx: StaffContext, _tile: Hex, card: TileCard) -> float:
+func output_scale_for(_ctx: StaffContext, _tile: BoardCell, card: TileCard) -> float:
 	if card.type != TileCard.TileCardType.MEAL or RunLedger.top_meal_id.is_empty():
 		return 1.0
 	return SCALE if card.id == RunLedger.top_meal_id else 1.0

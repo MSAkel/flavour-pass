@@ -71,7 +71,7 @@ var _dust: CPUParticles2D
 
 func _ready() -> void:
 	# Square board tiles, so the rims use the same generated squares as the spots.
-	var rim_texture := SquareTileTexture.get_texture(SquareTileTexture.HOVER, HexTileMap.HEX_TEXTURE_SIZE)
+	var rim_texture := SquareTileTexture.get_texture(SquareTileTexture.HOVER, Board.CELL_TEXTURE_SIZE)
 	_drop_glow.texture = rim_texture
 	_rim.texture = rim_texture
 	mouse_entered.connect(_on_mouse_entered)
@@ -235,7 +235,7 @@ func play_reject() -> void:
 	_motion_tween.tween_callback(_finish_motion)
 
 
-## Ghost only. Shrinks into target_global_center (the sell panel, or its own hex), then calls done.
+## Ghost only. Shrinks into target_global_center (the sell panel, or its own cell), then calls done.
 func play_sell_into(target_global_center: Vector2, done: Callable) -> void:
 	if GameManager.skip_presentation:
 		done.call()
@@ -374,7 +374,7 @@ func _refresh() -> void:
 	_token.visible = shown
 	if _is_ghost:
 		_well.hide()
-	# Empty hexes pass the pointer through. Drops are resolved by rect, not by hover.
+	# Empty cells pass the pointer through. Drops are resolved by rect, not by hover.
 	var takes_input := _interactive and staff != null and not _is_ghost
 	mouse_filter = Control.MOUSE_FILTER_STOP if takes_input else Control.MOUSE_FILTER_IGNORE
 	if staff == null:

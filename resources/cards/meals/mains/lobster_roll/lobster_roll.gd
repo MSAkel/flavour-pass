@@ -4,7 +4,7 @@ extends MealCard
 const FLAVOUR_PER_STACK := 25.0
 
 
-func _meal_outputs(tile: Hex, _preview: bool) -> Dictionary:
+func _meal_outputs(tile: BoardCell, _preview: bool) -> Dictionary:
 	var stacks := 0
 	if tile != null:
 		for card: TileCard in _own_station_cards(tile):

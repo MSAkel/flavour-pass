@@ -55,10 +55,10 @@ func choose_hand_action(hand: Array[TileCard]) -> Dictionary:
 	if DeckManager.can_discard_hand() and _rng().randf() < 0.1:
 		return {"discard": true}
 	var card: TileCard = hand[_weighted_index(hand)]
-	var hexes: Array[Hex] = runner.legal_hexes(card)
-	if hexes.is_empty() or _rng().randf() < 0.1:
+	var cells: Array[BoardCell] = runner.legal_cells(card)
+	if cells.is_empty() or _rng().randf() < 0.1:
 		return {"end": true}
-	return {"card": card, "hex": hexes[_rng().randi_range(0, hexes.size() - 1)]}
+	return {"card": card, "cell": cells[_rng().randi_range(0, cells.size() - 1)]}
 
 
 func before_resolve() -> void:
@@ -68,14 +68,14 @@ func before_resolve() -> void:
 		var condiment: Condiment = CondimentManager.get_slot(slot)
 		if condiment == null or _rng().randf() > 0.4:
 			continue
-		var occupied: Array[Hex] = []
-		for hex: Hex in runner.map.get_hexes_in_trigger_order():
-			if hex.active_tile_card != null:
-				occupied.append(hex)
+		var occupied: Array[BoardCell] = []
+		for cell: BoardCell in runner.map.get_cells_in_trigger_order():
+			if cell.active_tile_card != null:
+				occupied.append(cell)
 		if condiment.needs_tile_target() and occupied.is_empty():
 			continue
-		var a: Hex = null
-		var b: Hex = null
+		var a: BoardCell = null
+		var b: BoardCell = null
 		if condiment.needs_tile_target():
 			a = occupied[_rng().randi_range(0, occupied.size() - 1)]
 			b = occupied[_rng().randi_range(0, occupied.size() - 1)]

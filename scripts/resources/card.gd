@@ -29,17 +29,17 @@ func get_tooltip_description_text() -> String:
 
 
 # Full placement validity, including tile occupancy and restrictions.
-func can_play_on(_hex: Hex) -> bool:
+func can_play_on(_cell: BoardCell) -> bool:
 	return false
 
 
 # Occupancy check used for restriction overlays before can_place_on_tile.
-func is_placement_candidate(_hex: Hex) -> bool:
+func is_placement_candidate(_cell: BoardCell) -> bool:
 	return false
 
 
-# Apply this card to hex. TileCard places or modifies the board.
-func play_on(_hex: Hex, _animate: bool = true) -> void:
+# Apply this card to cell. TileCard places or modifies the board.
+func play_on(_cell: BoardCell, _animate: bool = true) -> void:
 	pass
 
 

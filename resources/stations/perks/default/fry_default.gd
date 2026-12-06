@@ -4,5 +4,5 @@ extends StationPerk
 @export var mult_per_retrigger: float = 1.0
 
 
-func on_card_retriggered(seg: int, tile: Hex, _card: TileCard) -> void:
+func on_card_retriggered(seg: int, tile: BoardCell, _card: TileCard) -> void:
 	give_station_mult(seg, tile, mult_per_retrigger)

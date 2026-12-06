@@ -5,17 +5,17 @@ extends StationPerk
 @export var stacks: int = 1
 
 
-func on_meal_served(seg: int, meal_seg: int, tile: Hex, meal: MealCard) -> void:
+func on_meal_served(seg: int, meal_seg: int, tile: BoardCell, meal: MealCard) -> void:
 	if meal_seg != seg or not StationManager.meal_gives_to_next_station(meal):
 		return
-	var candidates: Array[Hex] = []
+	var candidates: Array[BoardCell] = []
 	for other_seg in StationManager.get_station_count():
-		for hex: Hex in StationManager.meal_hexes(other_seg):
-			var target := hex.active_tile_card as MealCard
+		for cell: BoardCell in StationManager.meal_cells(other_seg):
+			var target := cell.active_tile_card as MealCard
 			if target == meal or target.garnish_stacks >= StaffManager.max_garnish_stacks_for(target):
 				continue
-			if matches_meal(target, hex):
-				candidates.append(hex)
+			if matches_meal(target, cell):
+				candidates.append(cell)
 	if candidates.is_empty():
 		return
 	var pick := candidates[meal._effect_rng(tile, "sauce_garnish").randi_range(0, candidates.size() - 1)]

@@ -14,7 +14,7 @@ func _ready() -> void:
 	hide()
 
 
-func _on_meal_rules_hovered(meal: MealCard, _tile: Hex, source: Object) -> void:
+func _on_meal_rules_hovered(meal: MealCard, _tile: BoardCell, source: Object) -> void:
 	if meal == null:
 		# A hover ending elsewhere does not close what another source is showing.
 		if source != null and _source != null and source != _source:

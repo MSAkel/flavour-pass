@@ -5,10 +5,10 @@ const HOT_CHOCOLATE_ID := "hot_chocolate"
 const BONUS_GOLD := 1
 
 
-func _meal_outputs(_tile: Hex, _preview: bool) -> Dictionary:
+func _meal_outputs(_tile: BoardCell, _preview: bool) -> Dictionary:
 	return {"additive_mult": _get_production_amount()}
 
 
-func _on_served(tile: Hex) -> void:
+func _on_served(tile: BoardCell) -> void:
 	if _served_earlier_today_by_id(HOT_CHOCOLATE_ID) > 0:
 		_add_quiet_gold(tile, BONUS_GOLD)

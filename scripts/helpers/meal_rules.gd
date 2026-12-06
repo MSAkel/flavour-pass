@@ -102,7 +102,7 @@ static func side_bonus_text() -> String:
 #region --- Board reads ---
 ## The Turn (1-based) on which the Station at segment cooks today: cook order, so Reverse Service
 ## counts too. -1 when it does not cook today.
-static func cook_turn_for_segment(map: HexTileMap, segment: int) -> int:
+static func cook_turn_for_segment(map: Board, segment: int) -> int:
 	if map == null or segment < 0:
 		return -1
 	for hour in range(1, GameManager.get_max_turns_per_round() + 1):
@@ -112,43 +112,43 @@ static func cook_turn_for_segment(map: HexTileMap, segment: int) -> int:
 
 
 ## Turns this Day before the Station at segment cooks (0 on Turn 1).
-static func turns_before_cook(map: HexTileMap, segment: int) -> int:
+static func turns_before_cook(map: Board, segment: int) -> int:
 	return maxi(cook_turn_for_segment(map, segment) - 1, 0)
 
 
 ## The next Station down by board position, also during Reverse Service. -1 for the last one.
-static func next_station(map: HexTileMap, segment: int) -> int:
+static func next_station(map: Board, segment: int) -> int:
 	if map == null or segment < 0 or segment + 1 >= map.get_segment_count():
 		return -1
 	return segment + 1
 
 
 ## Placed Meals on a Station (both Meal slots).
-static func meals_on_segment(map: HexTileMap, segment: int) -> Array[Hex]:
-	var hexes: Array[Hex] = []
+static func meals_on_segment(map: Board, segment: int) -> Array[BoardCell]:
+	var cells: Array[BoardCell] = []
 	if map == null or segment < 0:
-		return hexes
-	for hex: Hex in map.get_hexes_in_segment(segment):
-		if hex.active_tile_card is MealCard:
-			hexes.append(hex)
-	return hexes
+		return cells
+	for cell: BoardCell in map.get_cells_in_segment(segment):
+		if cell.active_tile_card is MealCard:
+			cells.append(cell)
+	return cells
 
 
 ## A card triggered: the Meals on its Station hear about it (Ceviche's Lemon, Honey-Glazed Salmon).
-static func after_station_card_triggered(tile: Hex, card: TileCard) -> void:
+static func after_station_card_triggered(tile: BoardCell, card: TileCard) -> void:
 	if tile == null or tile.map == null or card == null:
 		return
-	for hex: Hex in meals_on_segment(tile.map, tile.map.get_segment_index(tile.coordinates)):
-		var meal := hex.active_tile_card as MealCard
+	for cell: BoardCell in meals_on_segment(tile.map, tile.map.get_segment_index(tile.coordinates)):
+		var meal := cell.active_tile_card as MealCard
 		if meal != null and meal != card:
-			meal.on_station_card_triggered(hex, tile, card)
+			meal.on_station_card_triggered(cell, tile, card)
 #endregion --- Board reads ---
 
 
 #region --- Next Station gifts ---
 ## +Mult waiting for the Station at segment from Meals served on the Station above it (Guacamole,
 ## Tapenade). Read for the rating panel and the Station chip before it cooks. Not yet applied only.
-static func waiting_station_mult(map: HexTileMap, segment: int) -> float:
+static func waiting_station_mult(map: Board, segment: int) -> float:
 	var total := 0.0
 	for gift: Dictionary in RunLedger.get_next_station_gifts(segment, "station"):
 		if bool(gift.get("applied", false)):
@@ -159,7 +159,7 @@ static func waiting_station_mult(map: HexTileMap, segment: int) -> float:
 
 ## The Station at segment starts cooking: gifts waiting for it land now. Station +Mult goes on the
 ## Station (no Garnish); Garnish gifts go on its matching Meals.
-static func apply_next_station_gifts(map: HexTileMap, segment: int) -> void:
+static func apply_next_station_gifts(map: Board, segment: int) -> void:
 	if map == null or segment < 0:
 		return
 	for gift: Dictionary in RunLedger.get_next_station_gifts(segment):
@@ -176,14 +176,14 @@ static func apply_next_station_gifts(map: HexTileMap, segment: int) -> void:
 				var giver := _giver(gift)
 				if giver == null:
 					continue
-				for hex: Hex in meals_on_segment(map, segment):
-					var meal := hex.active_tile_card as MealCard
+				for cell: BoardCell in meals_on_segment(map, segment):
+					var meal := cell.active_tile_card as MealCard
 					if meal != null and giver.next_station_garnishes(meal):
 						meal.add_garnish()
 	EventBus.next_station_gifts_changed.emit()
 
 
-static func _station_gift_amount(map: HexTileMap, segment: int, gift: Dictionary) -> float:
+static func _station_gift_amount(map: Board, segment: int, gift: Dictionary) -> float:
 	var giver := _giver(gift)
 	if giver == null:
 		return 0.0

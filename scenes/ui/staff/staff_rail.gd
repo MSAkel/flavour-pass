@@ -20,7 +20,7 @@ const LOCKED_MESSAGE := GameTerms.TECHNIQUES + " are locked"
 @onready var _rest_z_index := z_index
 
 var _slots: Array[StaffSlot] = []
-var _tile_map: HexTileMap
+var _tile_map: Board
 # False while a full-screen overlay such as the Day summary covers the run.
 var _shown := true
 var _fade_tween: Tween
@@ -269,7 +269,7 @@ func _finish_drop() -> void:
 			_slots[source].play_travel_from(_drop_origin)
 		return
 
-	# Released over its own hex or over nothing. Glide back home.
+	# Released over its own cell or over nothing. Glide back home.
 	_end_drag()
 	_slots[source].play_travel_from(_drop_origin)
 
@@ -283,7 +283,7 @@ func _cancel_drag() -> void:
 	_slots[source].play_travel_from(from)
 
 
-## Clears drag state. The roster is unchanged, so the source hex shows its staff member again.
+## Clears drag state. The roster is unchanged, so the source cell shows its staff member again.
 func _end_drag() -> void:
 	if _drag_slot >= 0 and _drag_slot < _slots.size():
 		_slots[_drag_slot].clear_press()
@@ -331,7 +331,7 @@ func _on_sell_requested(index: int) -> void:
 		return
 	AudioManager.play_sfx(UISounds.GOLD_GAINED)
 	_hide_inspect()
-	# The hex is empty now. A ghost of the sold staff member shrinks away where it sat.
+	# The cell is empty now. A ghost of the sold staff member shrinks away where it sat.
 	_ghost.set_staff(staff)
 	_ghost.modulate = Color.WHITE
 	_ghost.global_position = _slots[index].global_position
@@ -362,12 +362,12 @@ func _on_staff_added(slot: int) -> void:
 	_slots[slot].play_travel_from(_slots[slot].get_global_center())
 
 
-## Both hexes already hold their new staff. Each one travels in from where it used to be.
+## Both cells already hold their new staff. Each one travels in from where it used to be.
 func _on_staff_moved(from_slot: int, to_slot: int) -> void:
 	_refresh()
 	var from_center := _slots[from_slot].get_global_center()
 	var to_center := _slots[to_slot].get_global_center()
-	# The moved staff lands from the cursor after a drag, or from its old hex otherwise.
+	# The moved staff lands from the cursor after a drag, or from its old cell otherwise.
 	var moved_origin := _drop_origin if _has_drop_origin else from_center
 	var moved_bulge := 0.0 if _has_drop_origin else StaffSlot.TRAVEL_BULGE
 	_has_drop_origin = false
@@ -572,10 +572,10 @@ func _find_sell_panel() -> CardSellPanel:
 	return get_tree().get_first_node_in_group("card_sell_panel") as CardSellPanel
 
 
-func _find_tile_map() -> HexTileMap:
-	# hex_map_group is also on a child TileMapLayer. Skip anything that is not the map.
-	for node in get_tree().get_nodes_in_group("hex_map_group"):
-		var tile_map := node as HexTileMap
+func _find_tile_map() -> Board:
+	# board_group is also on a child TileMapLayer. Skip anything that is not the map.
+	for node in get_tree().get_nodes_in_group("board_group"):
+		var tile_map := node as Board
 		if tile_map != null:
 			return tile_map
 	return null

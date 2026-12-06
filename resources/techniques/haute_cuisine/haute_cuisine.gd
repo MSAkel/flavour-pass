@@ -19,7 +19,7 @@ func on_day_ended(ctx: StaffContext) -> void:
 	if cards.is_empty():
 		return
 	var picked := RunRng.pick_random_placed_tile_card(cards, ctx.rng("haute_cuisine"), ctx.map)
-	var tile := ctx.map.get_hex_for_tile_card(picked)
+	var tile := ctx.map.get_cell_for_tile_card(picked)
 	if tile == null:
 		return
 	CondimentBoardEffects.star_up_placed_at(tile)

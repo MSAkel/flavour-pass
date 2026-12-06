@@ -9,8 +9,8 @@ func on_day_started(_state: Dictionary) -> void:
 	var board := StationManager.get_board()
 	if board == null:
 		return
-	for hex: Hex in board.get_hexes_in_trigger_order():
-		var card := hex.active_tile_card
+	for cell: BoardCell in board.get_cells_in_trigger_order():
+		var card := cell.active_tile_card
 		if card == null or card.type != TileCard.TileCardType.INGREDIENT:
 			continue
 		if card.has_ingredient_tag(target_tag):

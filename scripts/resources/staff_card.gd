@@ -91,7 +91,7 @@ func on_station_finished(_ctx: StaffContext) -> void:
 
 
 ## After any spot card fires. card is the occupant of tile.
-func on_card_activated(_ctx: StaffContext, _tile: Hex, _card: TileCard) -> void:
+func on_card_activated(_ctx: StaffContext, _tile: BoardCell, _card: TileCard) -> void:
 	pass
 
 
@@ -102,19 +102,19 @@ func on_turn_ended(_ctx: StaffContext) -> void:
 
 
 ## After a seated card gains a Garnish stack.
-func on_card_garnished(_ctx: StaffContext, _tile: Hex, _card: TileCard) -> void:
+func on_card_garnished(_ctx: StaffContext, _tile: BoardCell, _card: TileCard) -> void:
 	pass
 
 
 ## Extra Garnish stacks this card may hold on top of TileCard.MAX_GARNISH_STACKS.
-func bonus_max_garnish_stacks(_ctx: StaffContext, _tile: Hex, _card: TileCard) -> int:
+func bonus_max_garnish_stacks(_ctx: StaffContext, _tile: BoardCell, _card: TileCard) -> int:
 	return 0
 
 
 ## Extra Garnish stacks applied when a Kitchenware garnishes target.
 func extra_garnish_applications(
 	_ctx: StaffContext,
-	_source_tile: Hex,
+	_source_tile: BoardCell,
 	_source_card: TileCard,
 	_target: TileCard
 ) -> int:
@@ -122,17 +122,17 @@ func extra_garnish_applications(
 
 
 ## Extra Hours a Garnish on this card keeps boosting before it is used up.
-func extra_garnish_hours(_ctx: StaffContext, _tile: Hex, _card: TileCard) -> int:
+func extra_garnish_hours(_ctx: StaffContext, _tile: BoardCell, _card: TileCard) -> int:
 	return 0
 
 
 ## A seated card is about to be destroyed. tile is still its spot.
-func on_card_destroyed(_ctx: StaffContext, _tile: Hex, _card: TileCard) -> void:
+func on_card_destroyed(_ctx: StaffContext, _tile: BoardCell, _card: TileCard) -> void:
 	pass
 
 
 ## Output scale this Technique gives card on tile (House Special). 1.0 = none. Read for chips too.
-func output_scale_for(_ctx: StaffContext, _tile: Hex, _card: TileCard) -> float:
+func output_scale_for(_ctx: StaffContext, _tile: BoardCell, _card: TileCard) -> float:
 	return 1.0
 
 
@@ -152,19 +152,19 @@ func leftmost_mult_factor() -> float:
 
 
 ## A Meal fired without its recipe (Failed). tile is its spot.
-func on_meal_failed(_ctx: StaffContext, _tile: Hex, _meal: TileCard) -> void:
+func on_meal_failed(_ctx: StaffContext, _tile: BoardCell, _meal: TileCard) -> void:
 	pass
 
 
 ## A hand card was just played onto tile (placed or merged; merged is true for a star merge).
 ## completed_meals are the Meal spots on that Station whose recipe this play completed.
 ## RunLedger.turn_plays already holds this play.
-func on_card_played(_ctx: StaffContext, _tile: Hex, _merged: bool, _completed_meals: Array[Hex]) -> void:
+func on_card_played(_ctx: StaffContext, _tile: BoardCell, _merged: bool, _completed_meals: Array[BoardCell]) -> void:
 	pass
 
 
 ## A Meal was just served. tile is its spot.
-func on_meal_served(_ctx: StaffContext, _tile: Hex, _meal: TileCard) -> void:
+func on_meal_served(_ctx: StaffContext, _tile: BoardCell, _meal: TileCard) -> void:
 	pass
 
 

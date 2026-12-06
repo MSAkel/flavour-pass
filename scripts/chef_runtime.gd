@@ -55,25 +55,25 @@ func filter_pool(pool: Array[TileCard]) -> Array[TileCard]:
 
 #region --- Triggers ---
 
-func output_scale_for(tile: Hex, card: TileCard) -> float:
+func output_scale_for(tile: BoardCell, card: TileCard) -> float:
 	var perk := _perk()
 	return perk.output_scale_for(_state, tile, card) if perk != null else 1.0
 
 
-func after_card_triggered(tile: Hex, card: TileCard) -> void:
+func after_card_triggered(tile: BoardCell, card: TileCard) -> void:
 	var perk := _perk()
 	if perk != null:
 		perk.after_card_triggered(_state, tile, card)
 
 
-func meal_extra_mult(tile: Hex, meal: MealCard) -> float:
+func meal_extra_mult(tile: BoardCell, meal: MealCard) -> float:
 	var perk := _perk()
 	if perk == null or tile == null or tile.map == null:
 		return 0.0
 	return perk.meal_extra_mult(_state, tile, meal)
 
 
-func on_meal_served(tile: Hex, meal: MealCard) -> void:
+func on_meal_served(tile: BoardCell, meal: MealCard) -> void:
 	var perk := _perk()
 	if perk != null:
 		perk.on_meal_served(_state, tile, meal)

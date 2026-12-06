@@ -423,7 +423,7 @@ func _show_idle_keeping_star() -> void:
 
 ## Mult the Station that cooks next starts its Turn with: 1 plus +Mult other Stations left for it.
 func _waiting_mult() -> int:
-	var map := get_tree().get_first_node_in_group("hex_map_group") as HexTileMap if is_inside_tree() else null
+	var map := get_tree().get_first_node_in_group("board_group") as Board if is_inside_tree() else null
 	if map == null or not map.is_node_ready():
 		return 1
 	return CountingNumber.combined_display_mult(

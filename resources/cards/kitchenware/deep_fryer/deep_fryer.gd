@@ -9,7 +9,7 @@ extends TileCard
 const RETRIGGERS := 1
 
 
-func _on_activate_tile_card(tile: Hex) -> void:
+func _on_activate_tile_card(tile: BoardCell) -> void:
 	var targets := _effect_preview_cards(tile)
 	if targets.is_empty():
 		failed_tile_card_text(tile)
@@ -26,20 +26,20 @@ func _on_activate_tile_card(tile: Hex) -> void:
 	_pay_kitchenware_output(tile, given)
 
 
-func get_planned_preparations(tile: Hex) -> int:
+func get_planned_preparations(tile: BoardCell) -> int:
 	var total := 0
 	for target: TileCard in _effect_preview_cards(tile):
 		total += _retriggers_for(tile, target)
 	return total
 
 
-func _retriggers_for(tile: Hex, target: TileCard) -> int:
-	var extra := 1 if StationManager.gets_extra_fryer_trigger(_hex_for(tile, target), target) else 0
+func _retriggers_for(tile: BoardCell, target: TileCard) -> int:
+	var extra := 1 if StationManager.gets_extra_fryer_trigger(_cell_for(tile, target), target) else 0
 	return RETRIGGERS + extra
 
 
 ## The nearest Ingredient before it and the nearest after it, both on its own Station.
-func _effect_preview_cards(tile: Hex) -> Array[TileCard]:
+func _effect_preview_cards(tile: BoardCell) -> Array[TileCard]:
 	var board := _board(tile)
 	if board == null:
 		return []

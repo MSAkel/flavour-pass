@@ -13,7 +13,7 @@ extends Control
 @onready var station_upgrade_choice: Control = $"../StationUpgradeChoice"
 @onready var merchant: Control = $"../Merchant"
 @onready var round_complete_screen: Control = $"../RoundCompleteScreen"
-@onready var tile_map: HexTileMap = $"../../HexTileMap"
+@onready var tile_map: Board = $"../../Board"
 
 
 func _ready() -> void:

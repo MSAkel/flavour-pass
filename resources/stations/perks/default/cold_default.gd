@@ -5,5 +5,5 @@ extends StationPerk
 @export var flavour_per_kind: float = 10.0
 
 
-func meal_flavour(_seg: int, tile: Hex, meal: MealCard, _preview: bool) -> float:
+func meal_flavour(_seg: int, tile: BoardCell, meal: MealCard, _preview: bool) -> float:
 	return flavour_per_kind * float(meal._station_ingredient_kinds(tile).size())

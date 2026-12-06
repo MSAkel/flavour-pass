@@ -9,7 +9,7 @@ const PENDING_KEY := "hour_bar_default_pending"
 const ACTIVE_KEY := "hour_bar_default_active"
 
 
-func before_card_triggers(seg: int, tile: Hex, card: TileCard) -> void:
+func before_card_triggers(seg: int, tile: BoardCell, card: TileCard) -> void:
 	if not _is_fruit(card):
 		return
 	var state := StationManager.get_state(seg)
@@ -23,7 +23,7 @@ func before_card_triggers(seg: int, tile: Hex, card: TileCard) -> void:
 	state[ACTIVE_KEY] = active
 
 
-func after_card_triggered(seg: int, tile: Hex, card: TileCard) -> void:
+func after_card_triggered(seg: int, tile: BoardCell, card: TileCard) -> void:
 	if not _is_fruit(card) or tile == null or tile.map == null:
 		return
 	var state := StationManager.get_state(seg)
@@ -48,5 +48,5 @@ func _is_fruit(card: TileCard) -> bool:
 		and TileCard.matches_kind_filter(card, TileCard.TAG_FRUIT, false)
 
 
-func _key(tile: Hex) -> String:
+func _key(tile: BoardCell) -> String:
 	return "%d,%d" % [tile.coordinates.x, tile.coordinates.y]

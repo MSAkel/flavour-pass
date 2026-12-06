@@ -8,7 +8,7 @@ func on_station_finished(ctx: StaffContext) -> void:
 	ctx.add_mult(run_total("mult"))
 
 
-func on_card_destroyed(ctx: StaffContext, tile: Hex, _card: TileCard) -> void:
+func on_card_destroyed(ctx: StaffContext, tile: BoardCell, _card: TileCard) -> void:
 	ctx.grow("mult", MULT_PER_DESTROY, tile)
 
 

@@ -1,14 +1,14 @@
-class_name HexMapSaveData
+class_name BoardSaveData
 extends RefCounted
 
-## Run save and load for the board's placed cards. HexTileMap keeps the public
+## Run save and load for the board's placed cards. Board keeps the public
 ## capture_map_state / restore_map_state and forwards here.
 
-var _map: HexTileMap
-var _layout: HexMapLayout
+var _map: Board
+var _layout: BoardLayout
 
 
-func setup(map: HexTileMap, layout: HexMapLayout) -> void:
+func setup(map: Board, layout: BoardLayout) -> void:
 	_map = map
 	_layout = layout
 
@@ -16,10 +16,10 @@ func setup(map: HexTileMap, layout: HexMapLayout) -> void:
 func capture_map_state() -> Dictionary:
 	var placed_cards: Array = []
 	for coords: Vector2i in _map.map_data:
-		var hex: Hex = _map.map_data[coords]
-		if hex.active_tile_card == null:
+		var cell: BoardCell = _map.map_data[coords]
+		if cell.active_tile_card == null:
 			continue
-		var entry := serialize_placed_tile_card(hex.active_tile_card)
+		var entry := serialize_placed_tile_card(cell.active_tile_card)
 		entry["coords"] = [coords.x, coords.y]
 		placed_cards.append(entry)
 

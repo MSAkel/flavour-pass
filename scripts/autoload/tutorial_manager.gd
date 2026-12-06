@@ -313,7 +313,7 @@ func _check_state_hints() -> void:
 	if _belt_has_condiment():
 		request(&"condiments")
 	# Bin It: once a board card could be binned, from the first Day the run has one.
-	if CondimentManager.bin_it_count > 0 and board != null and not board.get_all_hexes_with_cards().is_empty():
+	if CondimentManager.bin_it_count > 0 and board != null and not board.get_all_cells_with_cards().is_empty():
 		request(&"bin_it")
 	if board != null:
 		for segment in board.get_segment_count():
@@ -329,11 +329,11 @@ func _check_state_hints() -> void:
 
 #region State checks
 
-func _board() -> HexTileMap:
-	# hex_map_group is also on a child TileMapLayer. Skip anything that is not the map.
-	for node in get_tree().get_nodes_in_group(CondimentManager.HEX_MAP_GROUP):
-		if node is HexTileMap and node.is_node_ready():
-			return node as HexTileMap
+func _board() -> Board:
+	# board_group is also on a child TileMapLayer. Skip anything that is not the map.
+	for node in get_tree().get_nodes_in_group(CondimentManager.BOARD_GROUP):
+		if node is Board and node.is_node_ready():
+			return node as Board
 	return null
 
 
@@ -348,7 +348,7 @@ func _hand_cards() -> Array[TileCard]:
 	return cards
 
 
-func _hand_matches_board(board: HexTileMap) -> bool:
+func _hand_matches_board(board: Board) -> bool:
 	if board == null:
 		return false
 	var seated_ids := {}

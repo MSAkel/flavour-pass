@@ -1,7 +1,7 @@
 class_name SquareTileTexture
 extends RefCounted
 
-## Rounded-square board overlays drawn in code. Stands in for the old hex PNGs so the board needs no square art.
+## Rounded-square board overlays drawn in code. Stands in for the old cell PNGs so the board needs no square art.
 
 const HOVER := {
 	"fill": Color8(171, 195, 96, 128),

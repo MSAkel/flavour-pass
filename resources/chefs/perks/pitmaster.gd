@@ -14,7 +14,7 @@ func level_thresholds(station_type: StationType, default_thresholds: Array[int])
 	return default_thresholds
 
 
-func meal_extra_mult(_state: Dictionary, tile: Hex, meal: MealCard) -> float:
+func meal_extra_mult(_state: Dictionary, tile: BoardCell, meal: MealCard) -> float:
 	if meal == null:
 		return 0.0
 	var counts := false

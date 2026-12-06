@@ -4,7 +4,7 @@ extends StaffCard
 ## growth) goes to a random Ingredient or Kitchenware on the board for the run (add_run_flavour).
 
 
-func on_card_destroyed(ctx: StaffContext, _tile: Hex, card: TileCard) -> void:
+func on_card_destroyed(ctx: StaffContext, _tile: BoardCell, card: TileCard) -> void:
 	if ctx.map == null:
 		return
 	var amount := _flavour_of(card)
@@ -20,7 +20,7 @@ func on_card_destroyed(ctx: StaffContext, _tile: Hex, card: TileCard) -> void:
 		return
 	var picked := RunRng.pick_random_placed_tile_card(targets, ctx.rng("rendering"), ctx.map)
 	picked.add_run_flavour(amount)
-	var target_tile := ctx.map.get_hex_for_tile_card(picked)
+	var target_tile := ctx.map.get_cell_for_tile_card(picked)
 	if target_tile != null:
 		target_tile.refresh_tile_card_visual_state()
 	ctx.pulse(target_tile)

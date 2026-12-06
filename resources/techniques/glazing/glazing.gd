@@ -12,4 +12,4 @@ func on_turn_ended(ctx: StaffContext) -> void:
 		if card.garnish_stacks <= 0 or card.hour_was_garnished:
 			continue
 		if card.add_garnish():
-			ctx.garnish_landed(ctx.map.get_hex_for_tile_card(card))
+			ctx.garnish_landed(ctx.map.get_cell_for_tile_card(card))

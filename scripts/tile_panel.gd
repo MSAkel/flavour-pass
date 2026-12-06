@@ -36,7 +36,7 @@ var _subtitle_dot: Texture2D = null
 # Gap between the hovered spot and the panel edge.
 const OFFSET := Vector2(12, 12)
 
-var hex: Hex = null
+var cell: BoardCell = null
 # Card shown through show_card. Null while the panel inspects a spot.
 var _shown_card: Card = null
 # Screen-space rect of the hovered spot (viewport / CanvasLayer coords).
@@ -59,8 +59,8 @@ func _ready() -> void:
 	reset_size()
 
 
-func set_hex(h: Hex, spot_rect: Rect2 = Rect2()) -> void:
-	hex = h
+func set_cell(h: BoardCell, spot_rect: Rect2 = Rect2()) -> void:
+	cell = h
 	_shown_card = null
 	target_rect = spot_rect
 	_refresh_spot_card()
@@ -73,7 +73,7 @@ func set_hex(h: Hex, spot_rect: Rect2 = Rect2()) -> void:
 func show_card(card: Card, anchor_rect: Rect2) -> void:
 	if card == null:
 		return
-	hex = null
+	cell = null
 	_shown_card = card
 	target_rect = anchor_rect
 	card_icon.setup(card)
@@ -104,8 +104,8 @@ func update_anchor(spot_rect: Rect2) -> void:
 
 
 func _refresh_spot_card() -> void:
-	if hex.active_tile_card != null:
-		var card := hex.active_tile_card
+	if cell.active_tile_card != null:
+		var card := cell.active_tile_card
 		card_icon.setup(card)
 		card_name_label.text = card.name
 		# Spot cards have no rarity. Only staff show the badge.
@@ -117,7 +117,7 @@ func _refresh_spot_card() -> void:
 		card_description.text = description_bbcode
 		_set_bonus_line(card)
 		_set_condiment_fuse_line(card)
-		EventBus.meal_rules_hovered.emit(card as MealCard, hex, self)
+		EventBus.meal_rules_hovered.emit(card as MealCard, cell, self)
 	else:
 		card_icon.show_empty(EMPTY_SPOT_TEXTURE)
 		card_name_label.text = "Empty %s" % GameTerms.SPOT
@@ -197,7 +197,7 @@ static func _pixel_scaled_texture(texture: Texture2D, factor: int) -> Texture2D:
 
 
 func _set_chip_line(card: TileCard) -> void:
-	var chip: Dictionary = card.get_board_chip(hex)
+	var chip: Dictionary = card.get_board_chip(cell)
 	var mode: TileCard.BoardChipMode = chip.get("mode", TileCard.BoardChipMode.HIDDEN)
 	# Amount chips are a bare total. The bonus line under the description covers that.
 	if mode == TileCard.BoardChipMode.HIDDEN or mode == TileCard.BoardChipMode.AMOUNT:
@@ -220,7 +220,7 @@ func _set_recipe_line(card: TileCard) -> void:
 	if meal == null:
 		card_recipe_line.hide()
 		return
-	card_recipe_line.show_meal(meal, hex)
+	card_recipe_line.show_meal(meal, cell)
 
 
 func _set_rarity_badge(card: Card) -> void:
@@ -269,7 +269,7 @@ func _get_rarity_display_name(rarity: int) -> String:
 func _set_bonus_line(card: TileCard) -> void:
 	var lines: Array[String] = []
 	if card.star_level > 1:
-		var bonus := card.get_star_bonus(hex)
+		var bonus := card.get_star_bonus(cell)
 		var parts: Array[String] = []
 		if int(bonus["flavour"]) > 0:
 			parts.append("+%d Flavour" % int(bonus["flavour"]))
@@ -287,10 +287,10 @@ func _set_bonus_line(card: TileCard) -> void:
 
 
 func _set_condiment_fuse_line(card: TileCard) -> void:
-	if hex == null:
+	if cell == null:
 		condiment_fuse_line.hide()
 		return
-	var lines := CondimentManager.get_inspect_lines(card, hex.coordinates)
+	var lines := CondimentManager.get_inspect_lines(card, cell.coordinates)
 	if lines.is_empty():
 		condiment_fuse_line.hide()
 		return
@@ -369,6 +369,6 @@ func _on_turn_ended() -> void:
 
 
 func _on_condiment_fuses_changed() -> void:
-	if visible and hex != null:
+	if visible and cell != null:
 		_refresh_spot_card()
 		call_deferred("_fit_and_position")

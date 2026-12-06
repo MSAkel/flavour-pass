@@ -15,7 +15,7 @@ func on_day_ended(ctx: StaffContext) -> void:
 	var target := _target(ctx)
 	if target == null:
 		return
-	var tile := ctx.map.get_hex_for_tile_card(target)
+	var tile := ctx.map.get_cell_for_tile_card(target)
 	if CondimentBoardEffects.destroy_placed_at(tile, target):
 		ctx.grow("mult", MULT_PER_DESTROY, tile)
 

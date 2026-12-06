@@ -4,5 +4,5 @@ extends MealCard
 const MULT_PER_STAR := 1.0
 
 
-func _meal_outputs(_tile: Hex, _preview: bool) -> Dictionary:
+func _meal_outputs(_tile: BoardCell, _preview: bool) -> Dictionary:
 	return {"additive_mult": _get_production_amount() + MULT_PER_STAR * float(RunLedger.get_stars_added_today())}

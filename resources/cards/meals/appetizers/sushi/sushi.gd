@@ -5,7 +5,7 @@ extends MealCard
 const BONUS_MULT := 3.0
 
 
-func _before_trigger(tile: Hex) -> void:
+func _before_trigger(tile: BoardCell) -> void:
 	if not is_recipe_ready(tile):
 		return
 	for _i in _different_seafood(tile):
@@ -13,11 +13,11 @@ func _before_trigger(tile: Hex) -> void:
 			break
 
 
-func _meal_outputs(_tile: Hex, _preview: bool) -> Dictionary:
+func _meal_outputs(_tile: BoardCell, _preview: bool) -> Dictionary:
 	return {"additive_mult": _get_production_amount() + BONUS_MULT}
 
 
-func _different_seafood(tile: Hex) -> int:
+func _different_seafood(tile: BoardCell) -> int:
 	var ids := {}
 	for card: TileCard in _filter_tile_cards_by_kind(_station_cards(tile), TAG_SEAFOOD):
 		ids[card.id] = true

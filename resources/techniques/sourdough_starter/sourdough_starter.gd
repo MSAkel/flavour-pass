@@ -8,7 +8,7 @@ func on_station_finished(ctx: StaffContext) -> void:
 	ctx.add_mult(run_total("mult"))
 
 
-func on_meal_served(ctx: StaffContext, tile: Hex, meal: TileCard) -> void:
+func on_meal_served(ctx: StaffContext, tile: BoardCell, meal: TileCard) -> void:
 	# A copy pays the total out but keeps no list of its own.
 	if not ctx.is_on_station(tile):
 		return

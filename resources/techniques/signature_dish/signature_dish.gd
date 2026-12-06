@@ -5,6 +5,6 @@ extends StaffCard
 const MULT_ON_REPEAT := 4.0
 
 
-func on_meal_served(ctx: StaffContext, _tile: Hex, meal: TileCard) -> void:
+func on_meal_served(ctx: StaffContext, _tile: BoardCell, meal: TileCard) -> void:
 	if RunLedger.meal_serves_today_of(meal.id) >= 2:
 		ctx.add_mult(MULT_ON_REPEAT)

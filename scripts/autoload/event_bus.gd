@@ -91,7 +91,7 @@ signal show_station_menu(segment_index: int, cards: Array[TileCard], element_rec
 signal toggle_keyword_tooltips(visible: bool, entries: Array, element_rect: Rect2, source: Object)
 ## A Meal is hovered (meal null: hover ended). tile is its spot when it sits on the board, else null.
 ## MealRulePanel shows its family and course rules.
-signal meal_rules_hovered(meal: MealCard, tile: Hex, source: Object)
+signal meal_rules_hovered(meal: MealCard, tile: BoardCell, source: Object)
 ## RunLedger.next_station_gifts changed: a gift was left or landed (Station chips refresh).
 signal next_station_gifts_changed
 ## Re-evaluate the control beneath a stationary cursor after a covering UI closes.

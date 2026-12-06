@@ -10,7 +10,7 @@ func on_day_ended(ctx: StaffContext) -> void:
 		return
 	for card: TileCard in ctx.map.get_all_placed_tile_cards(TileCard.TileCardType.KITCHENWARE):
 		card.add_run_flavour(FLAVOUR_PER_DAY)
-		var tile := ctx.map.get_hex_for_tile_card(card)
+		var tile := ctx.map.get_cell_for_tile_card(card)
 		if tile != null:
 			tile.refresh_tile_card_visual_state()
 		ctx.pulse(tile)

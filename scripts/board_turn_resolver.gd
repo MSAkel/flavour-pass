@@ -1,7 +1,7 @@
-class_name HexTurnResolver
+class_name BoardTurnResolver
 extends Node
 
-## Turn resolve, queued retriggers, floating text, and garnish FX for HexTileMap.
+## Turn resolve, queued retriggers, floating text, and garnish FX for Board.
 
 const FLOATING_TEXT_SCENE: PackedScene = preload("res://scenes/animations/floating_text.tscn")
 # Pause between tile card activations during turn resolution.
@@ -16,14 +16,14 @@ const SKIP_PRESENTATION_YIELD_EVERY := 64
 ## Abort a single tile's retrigger drain after this many activations and dump the board.
 const SKIP_PRESENTATION_STORM_LIMIT := 400
 
-var map: HexTileMap
+var map: Board
 ## True when skip-presentation aborted a retrigger drain at SKIP_PRESENTATION_STORM_LIMIT.
 var aborted_retrigger_storm := false
 # Extra card activations queued by support cards. Resolved before tile flow continues.
 var pending_trigger_queue: Array[Dictionary] = []
-# Remaining chained triggers keyed by the source hex that queued them.
+# Remaining chained triggers keyed by the source cell that queued them.
 var _trigger_link_pending: Dictionary = {}
-# Callbacks to run once the trigger link session from their source hex finishes.
+# Callbacks to run once the trigger link session from their source cell finishes.
 var _after_trigger_link: Dictionary = {}
 # First scoring row in a tutorial run holds longer.
 var _did_tutorial_product_linger: bool = false
@@ -35,7 +35,7 @@ var _storm_edges: Dictionary = {}
 var _resolving_staff_trigger := false
 
 
-func setup(tile_map: HexTileMap) -> void:
+func setup(tile_map: Board) -> void:
 	map = tile_map
 	# Named methods so EventBus drops these when the resolver leaves the tree.
 	EventBus.tile_card_garnished.connect(_on_tile_card_garnished)
@@ -43,7 +43,7 @@ func setup(tile_map: HexTileMap) -> void:
 
 
 ## Resolves the cooking Station's cards in trigger order when the player ends the turn.
-## One Station cooks per Hour, top to bottom (HexTileMap.get_cooking_segment). The other Stations'
+## One Station cooks per Hour, top to bottom (Board.get_cooking_segment). The other Stations'
 ## cards do not fire, are not retriggered and do not score this Hour.
 func resolve_turn() -> void:
 	map.cooking_segment = map.get_cooking_segment()
@@ -62,8 +62,8 @@ func _resolve_cooking_station() -> void:
 	_clear_trigger_link_sessions()
 	_skip_presentation_steps = 0
 
-	var hexes := map.get_hexes_in_trigger_order()
-	for tile: Hex in hexes:
+	var cells := map.get_cells_in_trigger_order()
+	for tile: BoardCell in cells:
 		if tile.active_tile_card != null:
 			tile.active_tile_card.reset_hour_product_snapshot()
 	StationManager.on_hour_started()
@@ -73,7 +73,7 @@ func _resolve_cooking_station() -> void:
 	map.refresh_dish_output_chips()
 
 	var active_segment := -1
-	for tile: Hex in hexes:
+	for tile: BoardCell in cells:
 		var segment_index := map.get_segment_index(tile.coordinates)
 		if segment_index != map.cooking_segment:
 			continue
@@ -126,32 +126,32 @@ func _finish_station_staff(segment_index: int) -> void:
 
 
 # Resolve one tile: primary activation, then any queued secondary triggers.
-func _resolve_card_activation(tile: Hex) -> void:
+func _resolve_card_activation(tile: BoardCell) -> void:
 	_reset_storm_tracking()
 	await _activate_tile_card_on_tile(tile, 1.0, false)
 
 	while not pending_trigger_queue.is_empty():
 		var entry: Dictionary = pending_trigger_queue.pop_front()
-		var source_hex: Hex = entry.get("source_hex") as Hex
-		var target_hex := map.get_hex_for_tile_card(entry["card"])
-		if target_hex == null or target_hex.active_tile_card == null:
+		var source_cell: BoardCell = entry.get("source_cell") as BoardCell
+		var target_cell := map.get_cell_for_tile_card(entry["card"])
+		if target_cell == null or target_cell.active_tile_card == null:
 			_resolve_trigger_link_entry(entry)
 			continue
-		if not _would_activate_tile_card_on_tile(target_hex):
+		if not _would_activate_tile_card_on_tile(target_cell):
 			_resolve_trigger_link_entry(entry)
 			continue
 		await _wait_between_tile_activations()
 		await _activate_tile_card_on_tile(
-			target_hex,
+			target_cell,
 			entry["activation_scale"],
 			true,
-			source_hex,
+			source_cell,
 			int(entry.get("staff_slot", -1)),
 		)
 		_resolve_trigger_link_entry(entry)
-		if _note_storm_activation(source_hex, target_hex):
+		if _note_storm_activation(source_cell, target_cell):
 			aborted_retrigger_storm = true
-			push_warning("HexTurnResolver: retrigger storm aborted after %d activations." % SKIP_PRESENTATION_STORM_LIMIT)
+			push_warning("BoardTurnResolver: retrigger storm aborted after %d activations." % SKIP_PRESENTATION_STORM_LIMIT)
 			pending_trigger_queue.clear()
 			break
 		await _yield_if_skip_presentation()
@@ -164,17 +164,17 @@ func _reset_storm_tracking() -> void:
 
 
 ## Counts one queued activation. True when the skip-presentation safety cap tripped.
-func _note_storm_activation(source_hex: Hex, target_hex: Hex) -> bool:
+func _note_storm_activation(source_cell: BoardCell, target_cell: BoardCell) -> bool:
 	if not GameManager.skip_presentation:
 		return false
 	_storm_resolved += 1
 	var target_id := "?"
-	if target_hex != null and target_hex.active_tile_card != null:
-		target_id = target_hex.active_tile_card.id
+	if target_cell != null and target_cell.active_tile_card != null:
+		target_id = target_cell.active_tile_card.id
 	_storm_counts[target_id] = int(_storm_counts.get(target_id, 0)) + 1
 	var source_id := "?"
-	if source_hex != null and source_hex.active_tile_card != null:
-		source_id = source_hex.active_tile_card.id
+	if source_cell != null and source_cell.active_tile_card != null:
+		source_id = source_cell.active_tile_card.id
 	var edge := "%s -> %s" % [source_id, target_id]
 	_storm_edges[edge] = int(_storm_edges.get(edge, 0)) + 1
 	if _storm_resolved != SKIP_PRESENTATION_STORM_LIMIT:
@@ -216,16 +216,16 @@ func _dump_retrigger_storm() -> void:
 	if map == null:
 		return
 	print("[playtest]   board:")
-	for hex: Hex in map.get_hexes_in_trigger_order():
-		if hex.active_tile_card == null:
+	for cell: BoardCell in map.get_cells_in_trigger_order():
+		if cell.active_tile_card == null:
 			continue
 		print(
 			"[playtest]     seg=%d %s %s %s"
 			% [
-				map.get_segment_index(hex.coordinates),
-				str(hex.coordinates),
-				hex.active_tile_card.id,
-				_card_type_label(hex.active_tile_card),
+				map.get_segment_index(cell.coordinates),
+				str(cell.coordinates),
+				cell.active_tile_card.id,
+				_card_type_label(cell.active_tile_card),
 			]
 		)
 
@@ -253,10 +253,10 @@ func _yield_if_skip_presentation() -> void:
 
 
 func _activate_tile_card_on_tile(
-	tile: Hex,
+	tile: BoardCell,
 	activation_scale: float = 1.0,
 	from_trigger: bool = false,
-	trigger_source_hex: Hex = null,
+	trigger_source_cell: BoardCell = null,
 	staff_slot: int = -1,
 ) -> void:
 	if not _would_activate_tile_card_on_tile(tile):
@@ -268,9 +268,9 @@ func _activate_tile_card_on_tile(
 		if not GameManager.skip_presentation:
 			map.play_staff_bolt(staff_slot, tile)
 			tile.play_chained_tile_card_activation_animation()
-	elif from_trigger and trigger_source_hex != null:
+	elif from_trigger and trigger_source_cell != null:
 		if not GameManager.skip_presentation:
-			map.trigger_link_overlay.play_bolt(trigger_source_hex, tile)
+			map.trigger_link_overlay.play_bolt(trigger_source_cell, tile)
 			tile.play_chained_tile_card_activation_animation()
 	elif not GameManager.skip_presentation:
 		tile.play_tile_card_activation_animation()
@@ -288,30 +288,30 @@ func is_resolving_staff_trigger() -> bool:
 	return _resolving_staff_trigger
 
 
-func _should_bypass_primary_trigger_order_activation(tile: Hex) -> bool:
+func _should_bypass_primary_trigger_order_activation(tile: BoardCell) -> bool:
 	return not map.is_tile_card_active(tile)
 
 
 ## Close the segment once no later tile in that line still has a primary activation waiting.
 ## Returns true when this call closed it.
-func _mark_segment_resolved_if_natural_pass_done(current: Hex) -> bool:
+func _mark_segment_resolved_if_natural_pass_done(current: BoardCell) -> bool:
 	var segment_index := map.get_segment_index(current.coordinates)
 	if segment_index < 0:
 		return false
 	var seen_current := false
-	for hex: Hex in map.get_hexes_in_segment(segment_index):
-		if hex == current:
+	for cell: BoardCell in map.get_cells_in_segment(segment_index):
+		if cell == current:
 			seen_current = true
 			continue
 		if not seen_current:
 			continue
-		if map.is_tile_card_active(hex):
+		if map.is_tile_card_active(cell):
 			return false
 	return map.mark_segment_resolved(segment_index)
 
 
 ## Every active card can fire, from fire order or from a trigger: a retrigger is a trigger.
-func _would_activate_tile_card_on_tile(tile: Hex) -> bool:
+func _would_activate_tile_card_on_tile(tile: BoardCell) -> bool:
 	return map.is_tile_card_active(tile)
 
 
@@ -375,22 +375,22 @@ func _should_linger_on_product() -> bool:
 
 ## Removes a placed card from its tile and cancels queued triggers targeting it.
 func destroy_placed_tile_card(card: TileCard) -> void:
-	var hex := map.get_hex_for_tile_card(card)
-	if hex == null:
+	var cell := map.get_cell_for_tile_card(card)
+	if cell == null:
 		return
 
-	hex.remove_tile_card()
+	cell.remove_tile_card()
 
-	if _after_trigger_link.has(hex):
-		_after_trigger_link.erase(hex)
+	if _after_trigger_link.has(cell):
+		_after_trigger_link.erase(cell)
 
 	for i in range(pending_trigger_queue.size() - 1, -1, -1):
 		if pending_trigger_queue[i]["card"] == card:
 			_resolve_trigger_link_entry(pending_trigger_queue[i])
 			pending_trigger_queue.remove_at(i)
 
-	if _trigger_link_pending.has(hex):
-		_clear_trigger_link_session(hex)
+	if _trigger_link_pending.has(cell):
+		_clear_trigger_link_session(cell)
 
 
 ## Queues extra card activations to resolve before the current tile flow continues.
@@ -399,16 +399,16 @@ func destroy_placed_tile_card(card: TileCard) -> void:
 func queue_tile_card_triggers(
 	cards: Array[TileCard],
 	activation_scales: Array[float] = [],
-	source_hex: Hex = null,
+	source_cell: BoardCell = null,
 	staff_slot: int = -1,
 ) -> int:
 	var queued := 0
 	for i in range(cards.size()):
-		var target_hex := map.get_hex_for_tile_card(cards[i])
-		if target_hex == null or not map.is_tile_card_triggerable(target_hex):
+		var target_cell := map.get_cell_for_tile_card(cards[i])
+		if target_cell == null or not map.is_tile_card_triggerable(target_cell):
 			continue
 		# Finished segments stay closed. Do not retrigger cards on them.
-		if map.is_segment_resolved(map.get_segment_index(target_hex.coordinates)):
+		if map.is_segment_resolved(map.get_segment_index(target_cell.coordinates)):
 			continue
 
 		var card_scale := 1.0
@@ -417,76 +417,76 @@ func queue_tile_card_triggers(
 		var entry := {
 			"card": cards[i],
 			"activation_scale": card_scale,
-			"source_hex": source_hex,
+			"source_cell": source_cell,
 			"staff_slot": staff_slot,
 		}
 		pending_trigger_queue.append(entry)
 		queued += 1
-		if source_hex != null:
-			_register_trigger_link_pending(source_hex)
+		if source_cell != null:
+			_register_trigger_link_pending(source_cell)
 	return queued
 
 
-## Extra fires requested by the staff member in staff_slot. The bolt starts at that staff member's hex.
+## Extra fires requested by the staff member in staff_slot. The bolt starts at that staff member's cell.
 func queue_staff_triggers(cards: Array[TileCard], staff_slot: int) -> int:
 	return queue_tile_card_triggers(cards, [], null, staff_slot)
 
 
-## Runs callback after every trigger queued from source_hex resolves.
-## Dropped if the card on source_hex is destroyed first.
-func run_after_trigger_link(source_hex: Hex, callback: Callable) -> void:
-	if source_hex == null or not callback.is_valid():
+## Runs callback after every trigger queued from source_cell resolves.
+## Dropped if the card on source_cell is destroyed first.
+func run_after_trigger_link(source_cell: BoardCell, callback: Callable) -> void:
+	if source_cell == null or not callback.is_valid():
 		return
-	_after_trigger_link[source_hex] = callback
+	_after_trigger_link[source_cell] = callback
 
 
-func _register_trigger_link_pending(source_hex: Hex) -> void:
-	if source_hex == null:
+func _register_trigger_link_pending(source_cell: BoardCell) -> void:
+	if source_cell == null:
 		return
 
-	var pending_count: int = int(_trigger_link_pending.get(source_hex, 0))
+	var pending_count: int = int(_trigger_link_pending.get(source_cell, 0))
 	if pending_count == 0:
-		source_hex.start_trigger_link_flash()
-	_trigger_link_pending[source_hex] = pending_count + 1
+		source_cell.start_trigger_link_flash()
+	_trigger_link_pending[source_cell] = pending_count + 1
 
 
 func _resolve_trigger_link_entry(entry: Dictionary) -> void:
-	var source_hex: Variant = entry.get("source_hex")
-	if source_hex == null or not (source_hex is Hex):
+	var source_cell: Variant = entry.get("source_cell")
+	if source_cell == null or not (source_cell is BoardCell):
 		return
-	if not _trigger_link_pending.has(source_hex):
+	if not _trigger_link_pending.has(source_cell):
 		return
 
-	var pending_count: int = int(_trigger_link_pending[source_hex]) - 1
+	var pending_count: int = int(_trigger_link_pending[source_cell]) - 1
 	if pending_count <= 0:
-		_clear_trigger_link_session(source_hex)
+		_clear_trigger_link_session(source_cell)
 	else:
-		_trigger_link_pending[source_hex] = pending_count
+		_trigger_link_pending[source_cell] = pending_count
 
 
-func _clear_trigger_link_session(source_hex: Hex) -> void:
-	if source_hex == null:
+func _clear_trigger_link_session(source_cell: BoardCell) -> void:
+	if source_cell == null:
 		return
-	_trigger_link_pending.erase(source_hex)
-	if source_hex.is_on_map():
-		source_hex.stop_trigger_link_flash()
-	_run_after_trigger_link(source_hex)
+	_trigger_link_pending.erase(source_cell)
+	if source_cell.is_on_map():
+		source_cell.stop_trigger_link_flash()
+	_run_after_trigger_link(source_cell)
 
 
-func _run_after_trigger_link(source_hex: Hex) -> void:
-	if not _after_trigger_link.has(source_hex):
+func _run_after_trigger_link(source_cell: BoardCell) -> void:
+	if not _after_trigger_link.has(source_cell):
 		return
 
-	var callback: Callable = _after_trigger_link[source_hex]
-	_after_trigger_link.erase(source_hex)
+	var callback: Callable = _after_trigger_link[source_cell]
+	_after_trigger_link.erase(source_cell)
 	if callback.is_valid():
 		callback.call()
 
 
 func _clear_trigger_link_sessions() -> void:
-	for source_hex: Hex in _trigger_link_pending.keys():
-		if source_hex != null and source_hex.is_on_map():
-			source_hex.stop_trigger_link_flash()
+	for source_cell: BoardCell in _trigger_link_pending.keys():
+		if source_cell != null and source_cell.is_on_map():
+			source_cell.stop_trigger_link_flash()
 	_trigger_link_pending.clear()
 	_after_trigger_link.clear()
 
@@ -520,18 +520,18 @@ const EFFECT_FLY_DURATION := 0.35
 const EFFECT_FLY_END_SCALE := 0.8
 const EFFECT_FLY_FADE := 0.12
 const EFFECT_FLY_ICON_SIZE := 44.0
-# Garnish flights still on their way, per target Hex.
+# Garnish flights still on their way, per target BoardCell.
 var _garnish_flights_in_air: Dictionary = {}
 
 
-## Flies icon from from_world to to_world. A Garnish icon aimed at target_hex holds back that card's
+## Flies icon from from_world to to_world. A Garnish icon aimed at target_cell holds back that card's
 ## Garnish badge until it lands (see _on_tile_card_garnished).
-func create_effect_flight(from_world: Vector2, to_world: Vector2, icon: Texture2D, target_hex: Hex = null) -> void:
+func create_effect_flight(from_world: Vector2, to_world: Vector2, icon: Texture2D, target_cell: BoardCell = null) -> void:
 	if GameManager.skip_presentation or icon == null:
 		return
-	var holds_badge := target_hex != null and icon == TileCard.ICON_GARNISH
+	var holds_badge := target_cell != null and icon == TileCard.ICON_GARNISH
 	if holds_badge:
-		_garnish_flights_in_air[target_hex] = int(_garnish_flights_in_air.get(target_hex, 0)) + 1
+		_garnish_flights_in_air[target_cell] = int(_garnish_flights_in_air.get(target_cell, 0)) + 1
 	var sprite := Sprite2D.new()
 	sprite.texture = icon
 	var base_scale := EFFECT_FLY_ICON_SIZE / maxf(1.0, float(maxi(icon.get_width(), icon.get_height())))
@@ -546,25 +546,25 @@ func create_effect_flight(from_world: Vector2, to_world: Vector2, icon: Texture2
 	tween.tween_property(sprite, "scale", Vector2.ONE * base_scale * EFFECT_FLY_END_SCALE, EFFECT_FLY_DURATION / speed)\
 		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	if holds_badge:
-		tween.chain().tween_callback(_on_garnish_flight_landed.bind(target_hex))
+		tween.chain().tween_callback(_on_garnish_flight_landed.bind(target_cell))
 	tween.chain().tween_property(sprite, "modulate:a", 0.0, EFFECT_FLY_FADE / speed)
 	tween.chain().tween_callback(sprite.queue_free)
 
 
-## True while a Garnish icon is flying to hex (its badge waits for it).
-func is_garnish_flight_incoming(hex: Hex) -> bool:
-	return int(_garnish_flights_in_air.get(hex, 0)) > 0
+## True while a Garnish icon is flying to cell (its badge waits for it).
+func is_garnish_flight_incoming(cell: BoardCell) -> bool:
+	return int(_garnish_flights_in_air.get(cell, 0)) > 0
 
 
-func _on_garnish_flight_landed(hex: Hex) -> void:
-	var left := int(_garnish_flights_in_air.get(hex, 0)) - 1
+func _on_garnish_flight_landed(cell: BoardCell) -> void:
+	var left := int(_garnish_flights_in_air.get(cell, 0)) - 1
 	if left > 0:
-		_garnish_flights_in_air[hex] = left
+		_garnish_flights_in_air[cell] = left
 	else:
-		_garnish_flights_in_air.erase(hex)
-	if is_instance_valid(hex):
+		_garnish_flights_in_air.erase(cell)
+	if is_instance_valid(cell):
 		AudioManager.play_sfx(UISounds.GARNISH)
-		_show_garnish_badge(hex)
+		_show_garnish_badge(cell)
 
 
 func _spawn_floating_text(
@@ -583,7 +583,7 @@ func _spawn_floating_text(
 	return floating_text
 
 
-## Convert a world-space hex center into CanvasLayer viewport pixels.
+## Convert a world-space cell center into CanvasLayer viewport pixels.
 func _world_to_floating_text_screen(world_pos: Vector2) -> Vector2:
 	var viewport := get_viewport()
 	if viewport == null:
@@ -602,39 +602,39 @@ func _get_floating_text_layer() -> Node:
 
 
 func _on_tile_card_garnished(card: TileCard) -> void:
-	var hex := map.get_hex_for_tile_card(card)
-	if hex == null:
+	var cell := map.get_cell_for_tile_card(card)
+	if cell == null:
 		AudioManager.play_sfx(UISounds.GARNISH)
 		return
 
-	if not hex.is_on_map() or hex.active_tile_card != card or not card.is_garnished:
+	if not cell.is_on_map() or cell.active_tile_card != card or not card.is_garnished:
 		return
 	if GameManager.skip_presentation:
-		hex.start_garnish_badge(card.garnish_stacks)
+		cell.start_garnish_badge(card.garnish_stacks)
 		return
 	# A card or Technique giving the Garnish flies its icon in right after this, in the same frame.
 	# Wait for the frame's end: if a flight is on its way the badge shows when it lands.
-	_reveal_garnish_badge.call_deferred(hex)
+	_reveal_garnish_badge.call_deferred(cell)
 
 
-func _reveal_garnish_badge(hex: Hex) -> void:
-	if not is_instance_valid(hex) or is_garnish_flight_incoming(hex):
+func _reveal_garnish_badge(cell: BoardCell) -> void:
+	if not is_instance_valid(cell) or is_garnish_flight_incoming(cell):
 		return
 	AudioManager.play_sfx(UISounds.GARNISH)
-	_show_garnish_badge(hex)
+	_show_garnish_badge(cell)
 
 
-func _show_garnish_badge(hex: Hex) -> void:
-	var card := hex.active_tile_card
+func _show_garnish_badge(cell: BoardCell) -> void:
+	var card := cell.active_tile_card
 	if card != null and card.is_garnished:
-		hex.start_garnish_badge(card.garnish_stacks)
+		cell.start_garnish_badge(card.garnish_stacks)
 
 
 ## Unspent one-shot scale ends with the Hour. A Garnish that boosted its card this Hour spends an
 ## Hour and is used up when none are left; one that has not boosted anything yet waits for its
 ## card's next trigger or the end of the Day.
 func _clear_hour_garnish() -> void:
-	for tile: Hex in map.get_all_hexes_with_cards():
+	for tile: BoardCell in map.get_all_cells_with_cards():
 		var card := tile.active_tile_card
 		if card == null:
 			continue
@@ -644,6 +644,6 @@ func _clear_hour_garnish() -> void:
 
 
 func _on_tile_card_garnish_cleared(card: TileCard) -> void:
-	var hex := map.get_hex_for_tile_card(card)
-	if hex != null:
-		hex.stop_garnish_badge()
+	var cell := map.get_cell_for_tile_card(card)
+	if cell != null:
+		cell.stop_garnish_badge()

@@ -4,7 +4,7 @@ extends StaffCard
 const XMULT := 1.5
 
 
-func on_meal_served(ctx: StaffContext, _tile: Hex, meal: TileCard) -> void:
+func on_meal_served(ctx: StaffContext, _tile: BoardCell, meal: TileCard) -> void:
 	var served: Dictionary = ctx.hour_state.get_or_add("served", {})
 	served[meal.id] = true
 

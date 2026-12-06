@@ -7,11 +7,11 @@ extends Control
 
 @onready var _label: Label = $Chip/Amount
 
-var _map: HexTileMap
+var _map: Board
 var _segment := -1
 
 
-func setup(map: HexTileMap, segment: int) -> void:
+func setup(map: Board, segment: int) -> void:
 	_map = map
 	_segment = segment
 	EventBus.next_station_gifts_changed.connect(refresh)

@@ -14,8 +14,8 @@ const SLOT_COUNT := 4
 var slots: Array[StaffCard] = []
 ## Per-slot scratch space for the current Hour.
 var _hour_state: Array[Dictionary] = []
-## Live board. HexTileMap registers itself, so headless boards work without the main scene.
-var _board: HexTileMap = null
+## Live board. Board registers itself, so headless boards work without the main scene.
+var _board: Board = null
 
 
 func _ready() -> void:
@@ -25,13 +25,13 @@ func _ready() -> void:
 	EventBus.gold_spent.connect(_on_gold_spent)
 
 
-## Called by HexTileMap when it enters the tree.
-func bind_board(board: HexTileMap) -> void:
+## Called by Board when it enters the tree.
+func bind_board(board: Board) -> void:
 	_board = board
 
 
-## Called by HexTileMap when it leaves the tree. A newer board keeps its binding.
-func unbind_board(board: HexTileMap) -> void:
+## Called by Board when it leaves the tree. A newer board keeps its binding.
+func unbind_board(board: Board) -> void:
 	if _board == board:
 		_board = null
 
@@ -156,7 +156,7 @@ func resolve_effect_at(slot: int, depth: int = 0) -> StaffCard:
 	return staff.resolve_effect(self, slot, depth)
 
 
-func _context_for(slot: int, map: HexTileMap = null) -> StaffContext:
+func _context_for(slot: int, map: Board = null) -> StaffContext:
 	var effect := resolve_effect_at(slot)
 	if effect == null:
 		return null
@@ -172,7 +172,7 @@ func _context_for(slot: int, map: HexTileMap = null) -> StaffContext:
 
 
 ## Every slot with a live effect, top to bottom.
-func _contexts(map: HexTileMap = null) -> Array[StaffContext]:
+func _contexts(map: Board = null) -> Array[StaffContext]:
 	var resolved_map := map if map != null else _tile_map()
 	var contexts: Array[StaffContext] = []
 	for slot in SLOT_COUNT:
@@ -194,7 +194,7 @@ func _contexts(map: HexTileMap = null) -> Array[StaffContext]:
 ##    and every "this Turn" counter. xMult folds into the running Mult at once, so seat order matters.
 
 ## Fire order reached a new station. Phase 1, seat order. Returns true when one of them did something visible.
-func station_started(map: HexTileMap, segment_index: int) -> bool:
+func station_started(map: Board, segment_index: int) -> bool:
 	var acted := false
 	for ctx: StaffContext in _contexts(map):
 		if ctx.station != segment_index:
@@ -207,7 +207,7 @@ func station_started(map: HexTileMap, segment_index: int) -> bool:
 
 ## Fire order left a station, retriggers included. Phase 3 for one seat: the resolver calls the
 ## seats left to right and paces them one after another. Returns true when it did something visible.
-func station_finished_at(map: HexTileMap, segment_index: int, slot: int) -> bool:
+func station_finished_at(map: Board, segment_index: int, slot: int) -> bool:
 	var ctx := _context_for(slot, map)
 	if ctx == null or ctx.station != segment_index:
 		return false
@@ -216,7 +216,7 @@ func station_finished_at(map: HexTileMap, segment_index: int, slot: int) -> bool
 	return bool(ctx.hour_state.get("_acted", false))
 
 
-func after_card_activated(tile: Hex, card: TileCard) -> void:
+func after_card_activated(tile: BoardCell, card: TileCard) -> void:
 	if tile == null or card == null:
 		return
 	for ctx: StaffContext in _contexts(tile.map):
@@ -224,7 +224,7 @@ func after_card_activated(tile: Hex, card: TileCard) -> void:
 
 
 ## Product of every seated Technique's output scale for card on tile (House Special).
-func output_scale_for(tile: Hex, card: TileCard) -> float:
+func output_scale_for(tile: BoardCell, card: TileCard) -> float:
 	if tile == null or card == null:
 		return 1.0
 	var scale := 1.0
@@ -277,7 +277,7 @@ func max_garnish_stacks_for(card: TileCard) -> int:
 	var map := _tile_map()
 	if map == null or card == null:
 		return cap
-	var tile := map.get_hex_for_tile_card(card)
+	var tile := map.get_cell_for_tile_card(card)
 	if tile == null:
 		return cap
 	for ctx: StaffContext in _contexts(map):
@@ -289,14 +289,14 @@ func after_card_garnished(card: TileCard) -> void:
 	var map := _tile_map()
 	if map == null or card == null:
 		return
-	var tile := map.get_hex_for_tile_card(card)
+	var tile := map.get_cell_for_tile_card(card)
 	if tile == null:
 		return
 	for ctx: StaffContext in _contexts(map):
 		ctx.effect.on_card_garnished(ctx, tile, card)
 
 
-func extra_garnish_applications(source_tile: Hex, source_card: TileCard, target: TileCard) -> int:
+func extra_garnish_applications(source_tile: BoardCell, source_card: TileCard, target: TileCard) -> int:
 	if source_tile == null:
 		return 0
 	var extra := 0
@@ -310,7 +310,7 @@ func extra_garnish_hours(card: TileCard) -> int:
 	var map := _tile_map()
 	if map == null or card == null:
 		return 0
-	var tile := map.get_hex_for_tile_card(card)
+	var tile := map.get_cell_for_tile_card(card)
 	if tile == null:
 		return 0
 	var kept := 0
@@ -320,28 +320,28 @@ func extra_garnish_hours(card: TileCard) -> int:
 
 
 ## Called while the card is still seated, so station checks still see it.
-func before_card_destroyed(tile: Hex, card: TileCard) -> void:
+func before_card_destroyed(tile: BoardCell, card: TileCard) -> void:
 	if tile == null or card == null:
 		return
 	for ctx: StaffContext in _contexts(tile.map):
 		ctx.effect.on_card_destroyed(ctx, tile, card)
 
 
-func after_meal_served(tile: Hex, meal: TileCard) -> void:
+func after_meal_served(tile: BoardCell, meal: TileCard) -> void:
 	if tile == null or meal == null:
 		return
 	for ctx: StaffContext in _contexts(tile.map):
 		ctx.effect.on_meal_served(ctx, tile, meal)
 
 
-func after_meal_failed(tile: Hex, meal: TileCard) -> void:
+func after_meal_failed(tile: BoardCell, meal: TileCard) -> void:
 	if tile == null or meal == null:
 		return
 	for ctx: StaffContext in _contexts(tile.map):
 		ctx.effect.on_meal_failed(ctx, tile, meal)
 
 
-func after_card_played(tile: Hex, merged: bool, completed_meals: Array[Hex]) -> void:
+func after_card_played(tile: BoardCell, merged: bool, completed_meals: Array[BoardCell]) -> void:
 	if tile == null or tile.map == null:
 		return
 	for ctx: StaffContext in _contexts(tile.map):
@@ -378,7 +378,7 @@ func dish_ingredient_discount() -> int:
 
 
 ## A Dish just plated with fewer ingredients than its recipe. Lights the staff responsible.
-func notify_dish_discount_used(dish_tile: Hex) -> void:
+func notify_dish_discount_used(dish_tile: BoardCell) -> void:
 	for ctx: StaffContext in _contexts(dish_tile.map if dish_tile != null else null):
 		if ctx.effect.dish_ingredient_discount(ctx) > 0:
 			ctx.pulse(dish_tile)
@@ -395,7 +395,7 @@ func on_day_ended() -> void:
 
 
 ## The Turn's cards and Techniques are done; Garnish has not been spent yet. Seat order.
-func turn_ended(map: HexTileMap) -> void:
+func turn_ended(map: Board) -> void:
 	for ctx: StaffContext in _contexts(map):
 		ctx.effect.on_turn_ended(ctx)
 
@@ -439,5 +439,5 @@ func apply_run_state(state: Dictionary) -> void:
 	EventBus.staff_roster_changed.emit()
 
 
-func _tile_map() -> HexTileMap:
+func _tile_map() -> Board:
 	return _board if is_instance_valid(_board) else null

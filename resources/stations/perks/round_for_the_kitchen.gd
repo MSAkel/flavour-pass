@@ -4,7 +4,7 @@ extends StationPerk
 ## station on either side.
 
 
-func on_meal_served(seg: int, meal_seg: int, tile: Hex, meal: MealCard) -> void:
+func on_meal_served(seg: int, meal_seg: int, tile: BoardCell, meal: MealCard) -> void:
 	if meal_seg != seg or not StationManager.meal_is_course(meal, tile, MealCard.Course.BEVERAGE):
 		return
 	var state := StationManager.get_state(seg)
@@ -12,6 +12,6 @@ func on_meal_served(seg: int, meal_seg: int, tile: Hex, meal: MealCard) -> void:
 		return
 	state["hour_round"] = true
 	for side: int in StationManager.adjacent_segments(seg):
-		for hex: Hex in StationManager.ingredient_hexes(side):
-			if StationManager.garnish_from(tile, meal, hex.active_tile_card):
+		for cell: BoardCell in StationManager.ingredient_cells(side):
+			if StationManager.garnish_from(tile, meal, cell.active_tile_card):
 				break

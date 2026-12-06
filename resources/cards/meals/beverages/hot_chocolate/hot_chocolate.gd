@@ -7,7 +7,7 @@ const GOLD_EVERY := 4
 const BONUS_GOLD := 1
 
 
-func _meal_outputs(_tile: Hex, _preview: bool) -> Dictionary:
+func _meal_outputs(_tile: BoardCell, _preview: bool) -> Dictionary:
 	return {"additive_mult": _get_production_amount()}
 
 
@@ -15,7 +15,7 @@ func reach_mult_for(receiver: MealCard) -> float:
 	return DESSERT_MULT if receiver != null and receiver.course == Course.DESSERT else 0.0
 
 
-func _on_served(tile: Hex) -> void:
+func _on_served(tile: BoardCell) -> void:
 	var serves := int(RunLedger.meal_serves.get(id, 0))
 	if serves > 0 and serves % GOLD_EVERY == 0:
 		_add_quiet_gold(tile, BONUS_GOLD)

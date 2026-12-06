@@ -3,7 +3,7 @@ extends StationPerk
 ## Hot Oil: the first Ingredient to trigger on this station each Hour triggers again.
 
 
-func after_card_triggered(seg: int, tile: Hex, card: TileCard) -> void:
+func after_card_triggered(seg: int, tile: BoardCell, card: TileCard) -> void:
 	if card.type != TileCard.TileCardType.INGREDIENT:
 		return
 	var state := StationManager.get_state(seg)

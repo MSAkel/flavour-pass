@@ -75,7 +75,7 @@ static func rule_text(kind: StringName) -> String:
 
 ## Extra Flavour on this trigger: the card's kind rule (0 for Sweet, which pays through Meals), the
 ## Seasonings next to it and the Mains whose recipe it completes.
-static func flavour_bonus(card: TileCard, tile: Hex) -> float:
+static func flavour_bonus(card: TileCard, tile: BoardCell) -> float:
 	var kind := rule_kind(card)
 	if kind == &"" or tile == null:
 		return 0.0
@@ -84,7 +84,7 @@ static func flavour_bonus(card: TileCard, tile: Hex) -> float:
 	return _kind_flavour(card, tile, kind) + aura + main_bonus
 
 
-static func _kind_flavour(card: TileCard, tile: Hex, kind: StringName) -> float:
+static func _kind_flavour(card: TileCard, tile: BoardCell, kind: StringName) -> float:
 	match kind:
 		TileCard.TAG_MEAT:
 			return MEAT_PER_SEASONING * float(preview_cards(card, tile).size())
@@ -102,7 +102,7 @@ static func _kind_flavour(card: TileCard, tile: Hex, kind: StringName) -> float:
 
 
 ## Placed cards the kind rule is reading, for hover previews.
-static func preview_cards(card: TileCard, tile: Hex) -> Array[TileCard]:
+static func preview_cards(card: TileCard, tile: BoardCell) -> Array[TileCard]:
 	var cards: Array[TileCard] = []
 	if tile == null:
 		return cards
@@ -123,39 +123,39 @@ static func preview_cards(card: TileCard, tile: Hex) -> Array[TileCard]:
 
 
 ## Seasonings next to card: each adds SEASONING_AURA to it (Seasonings included).
-static func adjacent_seasonings(card: TileCard, tile: Hex) -> Array[TileCard]:
+static func adjacent_seasonings(card: TileCard, tile: BoardCell) -> Array[TileCard]:
 	if tile == null or tile.map == null:
 		return []
 	return card._cards_by_kind(tile, TileCard.TAG_SEASONING, TileCard.QueryScope.ADJACENT)
 
 
 ## Meals placed on card's Station (Grain kind rule).
-static func meals_on_station(card: TileCard, tile: Hex) -> Array[TileCard]:
+static func meals_on_station(card: TileCard, tile: BoardCell) -> Array[TileCard]:
 	var meals: Array[TileCard] = []
 	if card == null or tile == null or tile.map == null:
 		return meals
-	for hex: Hex in MealRules.meals_on_segment(tile.map, tile.map.get_segment_index(tile.coordinates)):
-		meals.append(hex.active_tile_card)
+	for cell: BoardCell in MealRules.meals_on_segment(tile.map, tile.map.get_segment_index(tile.coordinates)):
+		meals.append(cell.active_tile_card)
 	return meals
 
 
 ## Mains on card's Station, served if they fired now, whose recipe card fills (Main course rule).
 ## A card two Mains share counts once for each.
-static func mains_completed_by(card: TileCard, tile: Hex) -> Array[MealCard]:
+static func mains_completed_by(card: TileCard, tile: BoardCell) -> Array[MealCard]:
 	var mains: Array[MealCard] = []
 	if card == null or card.type != TileCard.TileCardType.INGREDIENT or tile == null or tile.map == null:
 		return mains
-	for hex: Hex in MealRules.meals_on_segment(tile.map, tile.map.get_segment_index(tile.coordinates)):
-		var meal := hex.active_tile_card as MealCard
-		if meal == null or meal.course != MealCard.Course.MAIN or not meal.is_serving(hex):
+	for cell: BoardCell in MealRules.meals_on_segment(tile.map, tile.map.get_segment_index(tile.coordinates)):
+		var meal := cell.active_tile_card as MealCard
+		if meal == null or meal.course != MealCard.Course.MAIN or not meal.is_serving(cell):
 			continue
-		if card in meal.claimed_recipe_cards(hex):
+		if card in meal.claimed_recipe_cards(cell):
 			mains.append(meal)
 	return mains
 
 
 ## +Mult a Dessert or Beverage gets from the Sweets on its own station.
-static func sweet_meal_mult(meal: MealCard, tile: Hex) -> float:
+static func sweet_meal_mult(meal: MealCard, tile: BoardCell) -> float:
 	if meal == null or tile == null or tile.map == null:
 		return 0.0
 	var is_target := meal.course == MealCard.Course.DESSERT or meal.course == MealCard.Course.BEVERAGE
@@ -165,7 +165,7 @@ static func sweet_meal_mult(meal: MealCard, tile: Hex) -> float:
 
 
 ## Sweets seated on the Meal's station regular spots.
-static func sweets_on_station(meal: MealCard, tile: Hex) -> Array[TileCard]:
+static func sweets_on_station(meal: MealCard, tile: BoardCell) -> Array[TileCard]:
 	var sweets: Array[TileCard] = []
 	for card: TileCard in meal._own_station_cards(tile):
 		if card.is_active and rule_kind(card) == TileCard.TAG_SWEET:
@@ -174,7 +174,7 @@ static func sweets_on_station(meal: MealCard, tile: Hex) -> Array[TileCard]:
 
 
 ## Different recipe kinds among the adjacent Ingredients, counting kinds lent by statuses.
-static func _adjacent_kinds(card: TileCard, tile: Hex) -> Dictionary:
+static func _adjacent_kinds(card: TileCard, tile: BoardCell) -> Dictionary:
 	var kinds := {}
 	for neighbour: TileCard in preview_cards(card, tile):
 		for tag: StringName in neighbour.get_kind_tags():

@@ -5,7 +5,7 @@ const MULT_PER_MEAL := 1.0
 const FULL_PASS_SCALE := 2.0
 
 
-func on_meal_served(ctx: StaffContext, tile: Hex, meal: TileCard) -> void:
+func on_meal_served(ctx: StaffContext, tile: BoardCell, meal: TileCard) -> void:
 	if ctx.is_on_station(tile):
 		var served: Dictionary = ctx.hour_state.get_or_add("served", {})
 		served[meal] = true

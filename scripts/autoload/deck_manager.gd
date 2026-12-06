@@ -11,7 +11,7 @@ extends Node
 ## discard pile is shuffled in.
 ##
 ## Deck cards are their own TileCard instances. The board copies a card when it is placed
-## (Hex.place_tile_card), so the board card and the deck card are separate once played.
+## (BoardCell.place_tile_card), so the board card and the deck card are separate once played.
 ##
 ## The Hand scene shows this hand and the playtest bot plays from it. All numbers are untuned.
 

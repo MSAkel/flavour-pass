@@ -17,12 +17,12 @@ var owner: StaffCard = null
 ## Staff whose hook is running.
 var effect: StaffCard = null
 ## Null outside a run scene, for example in a headless Day hook.
-var map: HexTileMap = null
+var map: Board = null
 ## Scratch space for this slot, cleared when the Hour ends.
 var hour_state: Dictionary = {}
 
 
-func is_on_station(tile: Hex) -> bool:
+func is_on_station(tile: BoardCell) -> bool:
 	if tile == null or map == null:
 		return false
 	return map.get_segment_index(tile.coordinates) == station
@@ -32,8 +32,8 @@ func is_on_station(tile: Hex) -> bool:
 func station_cards(filter_type: Variant = null) -> Array[TileCard]:
 	if map == null or map.query == null:
 		return []
-	return map.query.cards_from_hexes(
-		map.query.hexes_in_segment(station), filter_type, HexBoardQuery.SeatFilter.SEATED
+	return map.query.cards_from_cells(
+		map.query.cells_in_segment(station), filter_type, BoardQuery.SeatFilter.SEATED
 	)
 
 
@@ -72,14 +72,14 @@ func retriggers_this_turn() -> int:
 
 
 ## The spot a play landed on, or null when it holds nothing now.
-func hex_of_play(play: Dictionary) -> Hex:
+func cell_of_play(play: Dictionary) -> BoardCell:
 	if map == null:
 		return null
 	var at: Array = play.get("coords", [])
 	if at.size() < 2:
 		return null
-	var hex: Hex = map.map_data.get(Vector2i(int(at[0]), int(at[1])))
-	return hex
+	var cell: BoardCell = map.map_data.get(Vector2i(int(at[0]), int(at[1])))
+	return cell
 
 #endregion
 
@@ -143,7 +143,7 @@ func add_gold(amount: int) -> void:
 
 ## Adds to a run-long counter on the effect. A Copycat Recipe runs its own shadow copy, so it grows
 ## its own counter.
-func grow(key: String, amount: float, target: Hex = null) -> void:
+func grow(key: String, amount: float, target: BoardCell = null) -> void:
 	if effect == null:
 		return
 	effect.run_state[key] = float(effect.run_state.get(key, 0.0)) + amount
@@ -158,26 +158,26 @@ func queue_triggers(cards: Array[TileCard]) -> int:
 	if queued > 0:
 		pulse()
 		for card: TileCard in cards:
-			_fly_effect(TileCard.ICON_FIRE, map.get_hex_for_tile_card(card))
+			_fly_effect(TileCard.ICON_FIRE, map.get_cell_for_tile_card(card))
 	return queued
 
 
 ## A Garnish this Technique just gave: the activation beat plus the Garnish icon flying from the
 ## Technique's slot to the card.
-func garnish_landed(target: Hex) -> void:
+func garnish_landed(target: BoardCell) -> void:
 	pulse(target)
 	_fly_effect(TileCard.ICON_GARNISH, target)
 
 
 ## Flies an effect icon from this slot to target (Garnish and Retrigger feedback).
-func _fly_effect(icon: Texture2D, target: Hex) -> void:
+func _fly_effect(icon: Texture2D, target: BoardCell) -> void:
 	if map == null or target == null or GameManager.skip_presentation:
 		return
-	map.create_effect_flight(map.get_staff_anchor_global(slot), map.floating_text_position_for_hex(target.coordinates), icon, target)
+	map.create_effect_flight(map.get_staff_anchor_global(slot), map.floating_text_position_for_cell(target.coordinates), icon, target)
 
 
 ## Plays this slot's activation beat. Pass the affected spot to draw a bolt to it.
-func pulse(target: Hex = null) -> void:
+func pulse(target: BoardCell = null) -> void:
 	hour_state["_acted"] = true
 	if GameManager.skip_presentation:
 		return

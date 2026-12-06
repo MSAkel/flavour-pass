@@ -147,7 +147,7 @@ var _endless_cache: Dictionary = {}
 var _disabled_prior_states: Dictionary = {}
 ## Blackout spots read from a save. Re-applied once the map has restored its cards.
 var _pending_blackout_coords: Array[Vector2i] = []
-var _tile_map: HexTileMap = null
+var _tile_map: Board = null
 
 
 func _ready() -> void:
@@ -323,7 +323,7 @@ func get_cards_pack_size(_is_round_reward: Variant = null) -> int:
 	return GameManager.CARDS_PACK_SIZE
 
 
-func get_producer_output_multiplier(tile: Hex) -> float:
+func get_producer_output_multiplier(tile: BoardCell) -> float:
 	if active_event != Type.FADING_STATION or _halved_segment_index < 0:
 		return 1.0
 	if tile.active_tile_card == null or not TileCard.is_producer_type(tile.active_tile_card.type):
@@ -348,7 +348,7 @@ func get_full_service_threshold() -> int:
 	return int(ceil(float(GameManager.required_score) * FULL_SERVICE_SHARE))
 
 
-## Reverse Service. Stations cook bottom to top (HexTileMap.get_cooking_segment_for_hour).
+## Reverse Service. Stations cook bottom to top (Board.get_cooking_segment_for_hour).
 func is_cooking_reversed() -> bool:
 	return active_event == Type.REVERSE_SERVICE
 
@@ -371,23 +371,23 @@ func is_card_out_of_stock(card: TileCard) -> bool:
 
 
 ## Sealed Plates. Sealed spots take no new card.
-func is_hex_sealed(coords: Vector2i) -> bool:
+func is_cell_sealed(coords: Vector2i) -> bool:
 	return _sealed_coords.has(coords)
 
 
-## True when today's event stops the card on hex from triggering, scoring or being served:
+## True when today's event stops the card on cell from triggering, scoring or being served:
 ## a sealed spot (Sealed Plates), an 86'd Meal, or a Meal on more than one Station (No Repeats).
-func is_card_blocked(hex: Hex) -> bool:
-	if active_event == -1 or hex == null or hex.active_tile_card == null:
+func is_card_blocked(cell: BoardCell) -> bool:
+	if active_event == -1 or cell == null or cell.active_tile_card == null:
 		return false
 	match active_event:
 		Type.SEALED_PLATES:
-			return _sealed_coords.has(hex.coordinates)
+			return _sealed_coords.has(cell.coordinates)
 		Type.EIGHTY_SIXED:
-			var card := hex.active_tile_card
+			var card := cell.active_tile_card
 			return card.type == TileCard.TileCardType.MEAL and _eighty_sixed_ids.has(card.id)
 		Type.NO_REPEATS:
-			return _is_repeated_meal(hex)
+			return _is_repeated_meal(cell)
 	return false
 
 
@@ -413,7 +413,7 @@ func _clear_day_state() -> void:
 	_restore_event_disabled_cards()
 	_pending_blackout_coords.clear()
 	_clear_fading_station_visuals()
-	_clear_sealed_hexes()
+	_clear_sealed_cells()
 	_undo_shift_swap()
 	_out_of_stock_kinds.clear()
 	_eighty_sixed_ids.clear()
@@ -437,11 +437,11 @@ func _apply_blackout() -> void:
 		return
 
 	var segment := tile_map.get_cooking_segment_for_hour(_upcoming_turn_number())
-	var candidates: Array[Hex] = []
-	for hex: Hex in tile_map.get_hexes_in_segment(segment):
-		if hex.active_tile_card != null:
-			candidates.append(hex)
-	candidates.sort_custom(_hex_before)
+	var candidates: Array[BoardCell] = []
+	for cell: BoardCell in tile_map.get_cells_in_segment(segment):
+		if cell.active_tile_card != null:
+			candidates.append(cell)
+	candidates.sort_custom(_cell_before)
 	var rng := RunRng.create_rng("event:blackout:r%d:s%d" % [
 		GameManager.current_round,
 		GameManager.turn_stamp,
@@ -449,11 +449,11 @@ func _apply_blackout() -> void:
 	RunRng.shuffle_with(rng, candidates)
 
 	for i in mini(BLACKOUT_COUNT, candidates.size()):
-		var hex := candidates[i]
-		var card := hex.active_tile_card
+		var cell := candidates[i]
+		var card := cell.active_tile_card
 		_disabled_prior_states[card] = card.is_active
 		card.is_active = false
-		hex.refresh_own_visuals()
+		cell.refresh_own_visuals()
 	tile_map.refresh_board_output_chips()
 
 
@@ -471,9 +471,9 @@ func _restore_event_disabled_cards() -> void:
 		if is_instance_valid(card):
 			card.is_active = _disabled_prior_states[card]
 			if tile_map != null:
-				var hex := tile_map.get_hex_for_tile_card(card)
-				if hex != null:
-					hex.refresh_own_visuals()
+				var cell := tile_map.get_cell_for_tile_card(card)
+				if cell != null:
+					cell.refresh_own_visuals()
 	_disabled_prior_states.clear()
 	if tile_map != null:
 		tile_map.refresh_board_output_chips()
@@ -490,13 +490,13 @@ func _reapply_saved_blackout() -> void:
 		for coords: Vector2i in _pending_blackout_coords:
 			if not tile_map.map_data.has(coords):
 				continue
-			var hex: Hex = tile_map.map_data[coords]
-			var card := hex.active_tile_card
+			var cell: BoardCell = tile_map.map_data[coords]
+			var card := cell.active_tile_card
 			if card == null:
 				continue
 			_disabled_prior_states[card] = card.is_active
 			card.is_active = false
-			hex.refresh_own_visuals()
+			cell.refresh_own_visuals()
 		tile_map.refresh_board_output_chips()
 	_pending_blackout_coords.clear()
 
@@ -526,12 +526,12 @@ func _apply_fading_station_visuals() -> void:
 		return
 
 	tile_map.highlight_event_segment(_halved_segment_index)
-	for hex: Hex in tile_map.get_hexes_in_segment(_halved_segment_index):
-		if hex.active_tile_card == null:
+	for cell: BoardCell in tile_map.get_cells_in_segment(_halved_segment_index):
+		if cell.active_tile_card == null:
 			continue
-		if not TileCard.is_producer_type(hex.active_tile_card.type):
+		if not TileCard.is_producer_type(cell.active_tile_card.type):
 			continue
-		hex.set_tile_card_event_modulate(Hex.CARD_FADED_SECTOR_MODULATE)
+		cell.set_tile_card_event_modulate(BoardCell.CARD_FADED_SECTOR_MODULATE)
 
 
 func _clear_fading_station_visuals() -> void:
@@ -541,8 +541,8 @@ func _clear_fading_station_visuals() -> void:
 		return
 
 	tile_map.clear_event_segment_highlight()
-	for hex: Hex in tile_map.get_all_hexes_with_cards():
-		hex.clear_tile_card_event_modulate()
+	for cell: BoardCell in tile_map.get_all_cells_with_cards():
+		cell.clear_tile_card_event_modulate()
 
 #endregion
 
@@ -577,7 +577,7 @@ func _charge_wages() -> void:
 
 ## Each Station's second Meal slot. Where difficulty already locks it, a random regular spot instead.
 func _pick_sealed_plates() -> void:
-	_clear_sealed_hexes()
+	_clear_sealed_cells()
 
 	var tile_map := _get_tile_map()
 	if tile_map == null:
@@ -590,9 +590,9 @@ func _pick_sealed_plates() -> void:
 			_sealed_coords.append(meal_slots[1])
 			continue
 		var regular: Array[Vector2i] = []
-		for hex: Hex in tile_map.get_hexes_in_segment(segment):
-			if not tile_map.is_meal_slot(hex.coordinates):
-				regular.append(hex.coordinates)
+		for cell: BoardCell in tile_map.get_cells_in_segment(segment):
+			if not tile_map.is_meal_slot(cell.coordinates):
+				regular.append(cell.coordinates)
 		if regular.is_empty():
 			continue
 		regular.sort_custom(_coords_before)
@@ -600,7 +600,7 @@ func _pick_sealed_plates() -> void:
 	_apply_sealed_overlay()
 
 
-func _clear_sealed_hexes() -> void:
+func _clear_sealed_cells() -> void:
 	_sealed_coords.clear()
 	var tile_map := _get_tile_map()
 	if tile_map != null:
@@ -694,8 +694,8 @@ func _pick_eighty_sixed() -> void:
 	if tile_map == null:
 		return
 	var ids: Array[String] = []
-	for hex: Hex in tile_map.get_all_hexes_with_cards():
-		var card := hex.active_tile_card
+	for cell: BoardCell in tile_map.get_all_cells_with_cards():
+		var card := cell.active_tile_card
 		if card != null and card.type == TileCard.TileCardType.MEAL and not ids.has(card.id):
 			ids.append(card.id)
 	ids.sort()
@@ -714,19 +714,19 @@ func _pick_eighty_sixed() -> void:
 
 #region No Repeats
 
-func _is_repeated_meal(hex: Hex) -> bool:
-	var card := hex.active_tile_card
-	if card == null or card.type != TileCard.TileCardType.MEAL or hex.map == null:
+func _is_repeated_meal(cell: BoardCell) -> bool:
+	var card := cell.active_tile_card
+	if card == null or card.type != TileCard.TileCardType.MEAL or cell.map == null:
 		return false
-	var map := hex.map
-	var own_segment := map.get_segment_index(hex.coordinates)
+	var map := cell.map
+	var own_segment := map.get_segment_index(cell.coordinates)
 	for segment in map.get_segment_count():
 		if segment == own_segment:
 			continue
 		for coords: Vector2i in map.get_meal_slot_coords(segment):
 			if not map.map_data.has(coords):
 				continue
-			var other: Hex = map.map_data[coords]
+			var other: BoardCell = map.map_data[coords]
 			if other.active_tile_card != null and other.active_tile_card.id == card.id:
 				return true
 	return false
@@ -741,18 +741,18 @@ func _pick_bad_review_card() -> void:
 	var tile_map := _get_tile_map()
 	if tile_map == null:
 		return
-	var best: Array[Hex] = []
+	var best: Array[BoardCell] = []
 	var best_stars := 1
-	for hex: Hex in tile_map.get_all_hexes_with_cards():
-		var stars := hex.active_tile_card.star_level
+	for cell: BoardCell in tile_map.get_all_cells_with_cards():
+		var stars := cell.active_tile_card.star_level
 		if stars > best_stars:
 			best_stars = stars
 			best.clear()
 		if stars == best_stars and stars > 1:
-			best.append(hex)
+			best.append(cell)
 	if best.is_empty():
 		return
-	best.sort_custom(_hex_before)
+	best.sort_custom(_cell_before)
 	var rng := RunRng.create_rng("event:bad_review:r%d" % GameManager.current_round)
 	_bad_review_card = best[rng.randi() % best.size()].active_tile_card
 	_refresh_event_card_visuals()
@@ -767,12 +767,12 @@ func _resolve_bad_review() -> void:
 		_clear_event_card_modulates()
 		return
 	var tile_map := _get_tile_map()
-	var hex := tile_map.get_hex_for_tile_card(card) if tile_map != null else null
-	if hex == null:
+	var cell := tile_map.get_cell_for_tile_card(card) if tile_map != null else null
+	if cell == null:
 		return
 	card.star_level = 1
-	hex.clear_tile_card_event_modulate()
-	hex.refresh_tile_card_visual_state()
+	cell.clear_tile_card_event_modulate()
+	cell.refresh_tile_card_visual_state()
 
 #endregion
 
@@ -786,25 +786,25 @@ func _refresh_event_card_visuals() -> void:
 		return
 	match active_event:
 		Type.EIGHTY_SIXED, Type.NO_REPEATS, Type.SEALED_PLATES:
-			for hex: Hex in tile_map.get_all_hexes_with_cards():
-				if is_card_blocked(hex):
-					hex.set_tile_card_event_modulate(Hex.CARD_INACTIVE_MODULATE)
+			for cell: BoardCell in tile_map.get_all_cells_with_cards():
+				if is_card_blocked(cell):
+					cell.set_tile_card_event_modulate(BoardCell.CARD_INACTIVE_MODULATE)
 				else:
-					hex.clear_tile_card_event_modulate()
+					cell.clear_tile_card_event_modulate()
 			tile_map.refresh_board_output_chips()
 		Type.BAD_REVIEW:
 			if _bad_review_card != null and is_instance_valid(_bad_review_card):
-				var hex := tile_map.get_hex_for_tile_card(_bad_review_card)
-				if hex != null:
-					hex.set_tile_card_event_modulate(BAD_REVIEW_MODULATE)
+				var cell := tile_map.get_cell_for_tile_card(_bad_review_card)
+				if cell != null:
+					cell.set_tile_card_event_modulate(BAD_REVIEW_MODULATE)
 
 
 func _clear_event_card_modulates() -> void:
 	var tile_map := _get_tile_map()
 	if tile_map == null:
 		return
-	for hex: Hex in tile_map.get_all_hexes_with_cards():
-		hex.clear_tile_card_event_modulate()
+	for cell: BoardCell in tile_map.get_all_cells_with_cards():
+		cell.clear_tile_card_event_modulate()
 
 #endregion
 
@@ -838,9 +838,9 @@ func _active_detail() -> String:
 func _meal_name(meal_id: String) -> String:
 	var tile_map := _get_tile_map()
 	if tile_map != null:
-		for hex: Hex in tile_map.get_all_hexes_with_cards():
-			if hex.active_tile_card.id == meal_id:
-				return hex.active_tile_card.name
+		for cell: BoardCell in tile_map.get_all_cells_with_cards():
+			if cell.active_tile_card.id == meal_id:
+				return cell.active_tile_card.name
 	return meal_id
 
 
@@ -874,7 +874,7 @@ func _unused_legal_types(event_round: int, used: Array) -> Array:
 	return available
 
 
-static func _hex_before(a: Hex, b: Hex) -> bool:
+static func _cell_before(a: BoardCell, b: BoardCell) -> bool:
 	return _coords_before(a.coordinates, b.coordinates)
 
 
@@ -884,17 +884,17 @@ static func _coords_before(a: Vector2i, b: Vector2i) -> bool:
 	return a.y < b.y
 
 
-func _get_tile_map() -> HexTileMap:
+func _get_tile_map() -> Board:
 	if _tile_map != null and is_instance_valid(_tile_map):
 		return _tile_map
 
-	# The board StationManager is bound to. The playtest board isn't in hex_map_group.
+	# The board StationManager is bound to. The playtest board isn't in board_group.
 	var bound := StationManager.get_board()
 	if bound != null and is_instance_valid(bound):
 		_tile_map = bound
 		return _tile_map
-	for node in get_tree().get_nodes_in_group("hex_map_group"):
-		_tile_map = node as HexTileMap
+	for node in get_tree().get_nodes_in_group("board_group"):
+		_tile_map = node as Board
 		if _tile_map != null:
 			return _tile_map
 	return null
@@ -950,11 +950,11 @@ func capture_run_state() -> Dictionary:
 	var tile_map := _get_tile_map()
 	if tile_map != null:
 		for card: TileCard in _disabled_prior_states:
-			var hex := tile_map.get_hex_for_tile_card(card) if is_instance_valid(card) else null
-			if hex != null:
-				blackout.append([hex.coordinates.x, hex.coordinates.y])
+			var cell := tile_map.get_cell_for_tile_card(card) if is_instance_valid(card) else null
+			if cell != null:
+				blackout.append([cell.coordinates.x, cell.coordinates.y])
 		if _bad_review_card != null and is_instance_valid(_bad_review_card):
-			var target := tile_map.get_hex_for_tile_card(_bad_review_card)
+			var target := tile_map.get_cell_for_tile_card(_bad_review_card)
 			if target != null:
 				bad_review = [target.coordinates.x, target.coordinates.y]
 	var kinds: Array = []
@@ -1044,8 +1044,8 @@ func refresh_event_visuals() -> void:
 	var tile_map := _get_tile_map()
 	if _pending_bad_review_coords.x >= 0 and tile_map != null:
 		if tile_map.map_data.has(_pending_bad_review_coords):
-			var hex: Hex = tile_map.map_data[_pending_bad_review_coords]
-			_bad_review_card = hex.active_tile_card
+			var cell: BoardCell = tile_map.map_data[_pending_bad_review_coords]
+			_bad_review_card = cell.active_tile_card
 	_pending_bad_review_coords = Vector2i(-1, -1)
 
 	if active_event == Type.FADING_STATION and _halved_segment_index >= 0:

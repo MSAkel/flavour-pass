@@ -26,22 +26,22 @@ func allows_card(_card: TileCard) -> bool:
 #region --- Triggers ---
 
 ## Multiplies a card's whole output for one trigger, like a station perk (Sommelier: Beverages x1.5).
-func output_scale_for(_state: Dictionary, _tile: Hex, _card: TileCard) -> float:
+func output_scale_for(_state: Dictionary, _tile: BoardCell, _card: TileCard) -> float:
 	return 1.0
 
 
 ## Right after a card on the board has triggered.
-func after_card_triggered(_state: Dictionary, _tile: Hex, _card: TileCard) -> void:
+func after_card_triggered(_state: Dictionary, _tile: BoardCell, _card: TileCard) -> void:
 	pass
 
 
 ## Extra +Mult a served Meal pays, before Garnish and other multipliers (Pitmaster).
-func meal_extra_mult(_state: Dictionary, _tile: Hex, _meal: MealCard) -> float:
+func meal_extra_mult(_state: Dictionary, _tile: BoardCell, _meal: MealCard) -> float:
 	return 0.0
 
 
 ## A Meal was served. Called while it resolves, after the station counted the serving.
-func on_meal_served(_state: Dictionary, _tile: Hex, _meal: MealCard) -> void:
+func on_meal_served(_state: Dictionary, _tile: BoardCell, _meal: MealCard) -> void:
 	pass
 
 

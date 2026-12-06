@@ -5,5 +5,5 @@ extends StationPerk
 @export var mult_per_garnish: float = 1.0
 
 
-func meal_additive_mult(_seg: int, tile: Hex, meal: MealCard, _preview: bool) -> float:
+func meal_additive_mult(_seg: int, tile: BoardCell, meal: MealCard, _preview: bool) -> float:
 	return mult_per_garnish * float(meal._station_garnish_stacks(tile))

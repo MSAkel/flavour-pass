@@ -4,6 +4,6 @@ extends StaffCard
 const FLAVOUR_PER_BEVERAGE := 2
 
 
-func on_meal_served(ctx: StaffContext, _tile: Hex, meal: TileCard) -> void:
+func on_meal_served(ctx: StaffContext, _tile: BoardCell, meal: TileCard) -> void:
 	if meal.has_ingredient_tag(TileCard.TAG_BEVERAGE):
 		ctx.add_flavour(FLAVOUR_PER_BEVERAGE)

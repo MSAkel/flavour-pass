@@ -4,7 +4,7 @@ extends StaffCard
 const EXTRA_FIRES := 2
 
 
-func on_card_activated(ctx: StaffContext, tile: Hex, card: TileCard) -> void:
+func on_card_activated(ctx: StaffContext, tile: BoardCell, card: TileCard) -> void:
 	if ctx.hour_state.get("expedited", false) or not ctx.is_on_station(tile):
 		return
 	if card.type != TileCard.TileCardType.KITCHENWARE:

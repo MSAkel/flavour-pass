@@ -1,4 +1,4 @@
-class_name HexStroke
+class_name CellStroke
 extends Line2D
 
 ## Draws the token's rounded-square outline from the top, clockwise, as progress goes from 0 to 1.
@@ -10,7 +10,7 @@ extends Line2D
 
 const DRAW_DURATION := 0.38
 const FADE_DURATION := 0.22
-# Inset from the token control so the stroke sits on the hex edge.
+# Inset from the token control so the stroke sits on the cell edge.
 const RADIUS_INSET := 1.0
 ## Half side of the token's container art (68px) as a fraction of the 56px control radius.
 const TOKEN_HALF_RATIO := 34.0 / 56.0
@@ -52,7 +52,7 @@ func play_clockwise_draw() -> void:
 	_draw_tween.tween_callback(_on_glow_finished)
 
 
-## Full hex ring that pulses while this card is the tile currently activating.
+## Full cell ring that pulses while this card is the tile currently activating.
 func play_activation_glow(duration: float) -> void:
 	_play_pulse_glow(
 		ACTIVATION_GLOW_COLOR,
@@ -189,4 +189,4 @@ func _outline_vertices() -> PackedVector2Array:
 	if parent_control != null and parent_control.size != Vector2.ZERO:
 		center = parent_control.size * 0.5
 	var radius := minf(center.x, center.y)
-	return HexShape.rounded_square(center, radius * TOKEN_HALF_RATIO - RADIUS_INSET)
+	return CellShape.rounded_square(center, radius * TOKEN_HALF_RATIO - RADIUS_INSET)

@@ -4,9 +4,9 @@ extends MealCard
 const MULT_PER_TURN := 1.0
 
 
-func _meal_outputs(_tile: Hex, _preview: bool) -> Dictionary:
+func _meal_outputs(_tile: BoardCell, _preview: bool) -> Dictionary:
 	return {"additive_mult": _get_production_amount()}
 
 
-func side_bonus_amount(receiver: MealCard, tile: Hex) -> float:
+func side_bonus_amount(receiver: MealCard, tile: BoardCell) -> float:
 	return super.side_bonus_amount(receiver, tile) + MULT_PER_TURN * float(_turns_before_cook(tile))

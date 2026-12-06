@@ -6,11 +6,11 @@ const LEMON_ID := "lemon"
 const SEAFOOD_TARGETS := 2
 
 
-func _meal_outputs(_tile: Hex, _preview: bool) -> Dictionary:
+func _meal_outputs(_tile: BoardCell, _preview: bool) -> Dictionary:
 	return {"additive_mult": _get_production_amount()}
 
 
-func on_station_card_triggered(meal_tile: Hex, card_tile: Hex, card: TileCard) -> void:
+func on_station_card_triggered(meal_tile: BoardCell, card_tile: BoardCell, card: TileCard) -> void:
 	if card.id != LEMON_ID or not is_serving(meal_tile):
 		return
 	var garnished := 0
@@ -26,7 +26,7 @@ func on_station_card_triggered(meal_tile: Hex, card_tile: Hex, card: TileCard) -
 			garnished += 1
 
 
-func get_trigger_preview_coords(hover_tile: Hex) -> Array[Vector2i]:
+func get_trigger_preview_coords(hover_tile: BoardCell) -> Array[Vector2i]:
 	var coords := super.get_trigger_preview_coords(hover_tile)
 	coords.append_array(_coords_for_cards_by_kind(hover_tile, TAG_SEAFOOD, QueryScope.SAME_SEGMENT))
 	return coords
