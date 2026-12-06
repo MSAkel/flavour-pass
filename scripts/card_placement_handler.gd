@@ -25,11 +25,11 @@ var is_card_selected: bool:
 # True from a drop on a legal hex until play_on commits. Cancel input is ignored meanwhile.
 var _is_placing := false
 # Ghost of the picked card. It follows the cursor, or the focused hex on a controller.
-var _rune_preview: CardIconUI
+var _card_preview: CardIconUI
 # Holds the dragged ghost above the HUD (staff column included). Mirrors the map's transform,
 # so the ghost keeps working in map-canvas coordinates.
 var _drag_ghost_root: Node2D
-# Faded copy snapped to the hex the dragged rune would land on.
+# Faded copy snapped to the hex the dragged card would land on.
 var _tile_landing_preview: CardIconUI
 # Tiles temporarily marked invalid while a card is held.
 var _restricted_invalid_coords: Array[Vector2i] = []
@@ -89,7 +89,7 @@ const GHOST_EXIT_SCALE := 0.35
 # Vertical lift while dragging. Negative Y floats the ghost above the board.
 const GHOST_LIFT_OFFSET := -7.0
 # Above trigger-order numbers (25) and path traces (22) on the map.
-const DRAGGED_RUNE_Z_INDEX := 40
+const DRAGGED_CARD_Z_INDEX := 40
 ## Canvas layer of the dragged ghost. Above MainUI (layer 1) so the card stays over the HUD.
 const DRAG_GHOST_CANVAS_LAYER := 2
 const TILE_LANDING_PREVIEW_Z_INDEX := 6
@@ -106,8 +106,8 @@ func _ready() -> void:
 	EventBus.turn_ended.connect(_on_turn_ended)
 	var card_icon_scene := load(CARD_ICON_UI_PATH) as PackedScene
 	_drag_ghost_root = _make_drag_ghost_root()
-	_rune_preview = _make_ghost_rune(card_icon_scene, DRAGGED_RUNE_Z_INDEX, _drag_ghost_root)
-	_tile_landing_preview = _make_ghost_rune(card_icon_scene, TILE_LANDING_PREVIEW_Z_INDEX, tile_map)
+	_card_preview = _make_ghost_card(card_icon_scene, DRAGGED_CARD_Z_INDEX, _drag_ghost_root)
+	_tile_landing_preview = _make_ghost_card(card_icon_scene, TILE_LANDING_PREVIEW_Z_INDEX, tile_map)
 
 
 ## A camera-following canvas layer above the HUD, with a root that copies the map's transform.
@@ -135,20 +135,20 @@ func _ignore_mouse_recursive(node: Node) -> void:
 		_ignore_mouse_recursive(child)
 
 
-func _make_ghost_rune(scene: PackedScene, z: int, parent: Node) -> CardIconUI:
+func _make_ghost_card(scene: PackedScene, z: int, parent: Node) -> CardIconUI:
 	var ghost := scene.instantiate() as CardIconUI
 	ghost.visible = false
 	ghost.z_index = z
-	ghost.custom_minimum_size = HexTileMap.HEX_RUNE_SIZE
-	ghost.size = HexTileMap.HEX_RUNE_SIZE
-	ghost.pivot_offset = HexTileMap.HEX_RUNE_SIZE / 2.0
+	ghost.custom_minimum_size = HexTileMap.HEX_CARD_SIZE
+	ghost.size = HexTileMap.HEX_CARD_SIZE
+	ghost.pivot_offset = HexTileMap.HEX_CARD_SIZE / 2.0
 	parent.add_child(ghost)
 	ghost.prepare_placement_ghost()
 	return ghost
 
 
 func _process(delta: float) -> void:
-	if _rune_preview.visible:
+	if _card_preview.visible:
 		_sync_drag_ghost_root(_drag_ghost_root)
 	if selected_card == null or _is_placing:
 		return
@@ -167,7 +167,7 @@ func _input(event: InputEvent) -> void:
 
 	# Tracked here so the preview keeps up while the cursor crosses HUD controls.
 	if event is InputEventMouseMotion:
-		_update_rune_preview()
+		_update_card_preview()
 		return
 
 	if not _awaiting_pointer_release:
@@ -205,7 +205,7 @@ func begin_gamepad_placement(card: CardUI) -> void:
 		return
 	if selected_card == card:
 		_configure_gamepad_placement()
-		_update_rune_preview()
+		_update_card_preview()
 		return
 	_begin_selection(card, true)
 
@@ -228,7 +228,7 @@ func _begin_selection(card: CardUI, use_gamepad: bool) -> void:
 		# The card was picked up on mouse-down. The matching mouse-up drops it.
 		_awaiting_pointer_release = true
 	_show_ghost_for_pickup()
-	_update_rune_preview()
+	_update_card_preview()
 
 
 func _configure_gamepad_placement() -> void:
@@ -261,7 +261,7 @@ func _cancel_selection(fly_back: bool = true) -> void:
 	if card == null:
 		return
 	_end_selection(DragOutcome.CANCELLED)
-	if fly_back and _rune_preview.visible and not GameManager.skip_presentation:
+	if fly_back and _card_preview.visible and not GameManager.skip_presentation:
 		_fly_ghost_to(_control_center_in_world(card), GHOST_RETURN_DURATION)
 	else:
 		_hide_ghost()
@@ -283,12 +283,12 @@ func switch_to_mouse_preview() -> void:
 		return
 	_use_gamepad_preview = false
 	_awaiting_pointer_release = false
-	_update_rune_preview()
+	_update_card_preview()
 
 
 func refresh_gamepad_preview() -> void:
 	if _use_gamepad_preview and selected_card != null:
-		_update_rune_preview()
+		_update_card_preview()
 
 
 func try_place_from_gamepad() -> void:
@@ -350,7 +350,7 @@ func _place_card_on_hex(hex: Hex) -> void:
 		return
 	_hide_ghost()
 	card.card.play_on(hex, false)
-	# Ghost hide would kill in-flight particles. Burst on the seated rune instead.
+	# Ghost hide would kill in-flight particles. Burst on the seated card instead.
 	if hex.card_icon_ui != null and not GameManager.skip_presentation:
 		hex.card_icon_ui.play_placement_land_particles()
 	EventBus.card_played.emit(card)
@@ -361,13 +361,13 @@ func _place_card_on_hex(hex: Hex) -> void:
 
 func _animate_ghost_snap_into_hex(hex: Hex) -> void:
 	_kill_ghost_tweens()
-	_rune_preview.visible = true
-	_rune_preview.set_ghost_float_scale(1.0)
+	_card_preview.visible = true
+	_card_preview.set_ghost_float_scale(1.0)
 	var snap_duration := 0.0 if GameManager.skip_presentation else GHOST_SNAP_DURATION
-	await _rune_preview.animate_ghost_snap_to(_hex_ghost_target_position(hex), snap_duration)
+	await _card_preview.animate_ghost_snap_to(_hex_ghost_target_position(hex), snap_duration)
 	if GameManager.skip_presentation:
 		return
-	await _rune_preview.play_drag_seat_animation()
+	await _card_preview.play_drag_seat_animation()
 
 
 func _placement_failure_message(hex: Hex) -> String:
@@ -413,18 +413,18 @@ func _update_preview_texture() -> void:
 	var tile_card := _get_selected_tile_card()
 	if tile_card == null:
 		return
-	_rune_preview.prepare_placement_ghost()
-	_rune_preview.setup(tile_card)
-	_rune_preview.hide_output_chip()
+	_card_preview.prepare_placement_ghost()
+	_card_preview.setup(tile_card)
+	_card_preview.hide_output_chip()
 	# The ghost draws above the HUD, so it must not catch the hover meant for what is under it.
-	_ignore_mouse_recursive(_rune_preview)
+	_ignore_mouse_recursive(_card_preview)
 	_tile_landing_preview.prepare_placement_ghost()
 	_tile_landing_preview.setup(tile_card)
 	_tile_landing_preview.hide_output_chip()
 
 
 ## Re-aims the preview at the hex under the cursor or controller focus.
-func _update_rune_preview() -> void:
+func _update_card_preview() -> void:
 	if selected_card == null or _is_placing:
 		return
 
@@ -455,16 +455,16 @@ func _update_rune_preview() -> void:
 		_show_tile_landing_preview(hex)
 		var tile_card := _get_selected_tile_card()
 		if tile_card != null:
-			_rune_preview.tile = hex
+			_card_preview.tile = hex
 			if overplay == TileCard.Overplay.MERGE:
-				_rune_preview.refresh_output_chip(_merge_preview_card(tile_card, hex.active_tile_card))
+				_card_preview.refresh_output_chip(_merge_preview_card(tile_card, hex.active_tile_card))
 			else:
-				_rune_preview.refresh_output_chip(tile_card)
+				_card_preview.refresh_output_chip(tile_card)
 		_update_hover_highlights(hex)
 	else:
 		_hide_tile_landing_preview()
-		_rune_preview.tile = null
-		_rune_preview.hide_output_chip()
+		_card_preview.tile = null
+		_card_preview.hide_output_chip()
 		tile_map.clear_placement_preview()
 		_clear_hover_highlights()
 
@@ -548,8 +548,8 @@ func _show_ghost_for_pickup() -> void:
 	_ghost_tilt = 0.0
 	_ghost_tint_target = Color.WHITE
 	_ghost_position = _ghost_target_position()
-	_rune_preview.reset_ghost_visuals()
-	_rune_preview.visible = true
+	_card_preview.reset_ghost_visuals()
+	_card_preview.visible = true
 
 	_ghost_pickup_scale = 1.0
 	if not GameManager.skip_presentation:
@@ -575,14 +575,14 @@ func _update_ghost_motion(delta: float) -> void:
 		_ghost_tilt = lerpf(_ghost_tilt, target_tilt, 1.0 - exp(-GHOST_TILT_SPEED * delta))
 
 	var wave := sin(_ghost_float_time * TAU * GHOST_FLOAT_HZ)
-	_rune_preview.global_position = (
+	_card_preview.global_position = (
 		_ghost_position + Vector2(0.0, GHOST_LIFT_OFFSET + wave * GHOST_FLOAT_AMPLITUDE)
 	)
-	_rune_preview.rotation = _ghost_tilt
-	_rune_preview.set_ghost_float_scale(
+	_card_preview.rotation = _ghost_tilt
+	_card_preview.set_ghost_float_scale(
 		(1.0 + wave * GHOST_FLOAT_SCALE_PULSE) * _ghost_pickup_scale
 	)
-	_rune_preview.modulate = _rune_preview.modulate.lerp(
+	_card_preview.modulate = _card_preview.modulate.lerp(
 		_ghost_tint_target, 1.0 - exp(-GHOST_TINT_SPEED * delta)
 	)
 
@@ -593,32 +593,32 @@ func _ghost_target_position() -> Vector2:
 		var coords := _get_active_map_coords()
 		if tile_map.is_in_map(coords):
 			return _hex_ghost_target_position(tile_map.map_data[coords])
-	return tile_map.get_global_mouse_position() - HexTileMap.HEX_RUNE_SIZE / 2.0
+	return tile_map.get_global_mouse_position() - HexTileMap.HEX_CARD_SIZE / 2.0
 
 
 func _hex_ghost_target_position(hex: Hex) -> Vector2:
-	# Match Hex._fit_rune_ui so the ghost lands where the placed rune will sit.
+	# Match Hex._fit_card_ui so the ghost lands where the placed card will sit.
 	if hex.is_on_map():
-		return hex.items_grid.global_position + (Hex.HEX_TILE_SIZE - Hex.HEX_RUNE_SIZE) * 0.5
+		return hex.items_grid.global_position + (Hex.HEX_TILE_SIZE - Hex.HEX_CARD_SIZE) * 0.5
 	var tile_center: Vector2 = tile_map.base_layer.map_to_local(hex.coordinates)
-	return tile_map.to_global(tile_center - Hex.HEX_RUNE_SIZE * 0.5)
+	return tile_map.to_global(tile_center - Hex.HEX_CARD_SIZE * 0.5)
 
 
 ## Shrinks the ghost into a point on the map canvas, then hides it. Used once the pick-up has ended.
 func _fly_ghost_to(world_center: Vector2, duration: float, on_arrived: Callable = Callable()) -> void:
 	_kill_ghost_tweens()
-	_rune_preview.tile = null
-	_rune_preview.hide_output_chip()
+	_card_preview.tile = null
+	_card_preview.hide_output_chip()
 	_ghost_exit_tween = create_tween().set_parallel(true)
 	_ghost_exit_tween.tween_property(
-		_rune_preview, "global_position", world_center - HexTileMap.HEX_RUNE_SIZE / 2.0, duration
+		_card_preview, "global_position", world_center - HexTileMap.HEX_CARD_SIZE / 2.0, duration
 	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	_ghost_exit_tween.tween_property(
-		_rune_preview, "scale", Vector2.ONE * GHOST_EXIT_SCALE, duration
+		_card_preview, "scale", Vector2.ONE * GHOST_EXIT_SCALE, duration
 	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	_ghost_exit_tween.tween_property(_rune_preview, "rotation", 0.0, duration)
+	_ghost_exit_tween.tween_property(_card_preview, "rotation", 0.0, duration)
 	_ghost_exit_tween.tween_property(
-		_rune_preview, "modulate:a", 0.0, duration
+		_card_preview, "modulate:a", 0.0, duration
 	).set_ease(Tween.EASE_IN)
 	_ghost_exit_tween.chain().tween_callback(func() -> void:
 		_hide_ghost()
@@ -634,9 +634,9 @@ func _control_center_in_world(control: Control) -> Vector2:
 
 
 func _hide_ghost() -> void:
-	_rune_preview.visible = false
-	_rune_preview.tile = null
-	_rune_preview.reset_ghost_visuals()
+	_card_preview.visible = false
+	_card_preview.tile = null
+	_card_preview.reset_ghost_visuals()
 
 
 func _kill_ghost_tweens() -> void:
@@ -674,18 +674,18 @@ func _clear_valid_restriction_highlights() -> void:
 
 func _clear_hover_highlights() -> void:
 	var gold := _effect_preview_gold_coords.duplicate()
-	_clear_rune_highlights_at(_effect_preview_coords)
+	_clear_card_highlights_at(_effect_preview_coords)
 	_effect_preview_coords.clear()
 	_effect_preview_gold_coords.clear()
 	tile_map.clear_dish_recipe_gold_highlights_at(gold)
 
 
-func _clear_rune_highlights_at(coords_list: Array[Vector2i]) -> void:
+func _clear_card_highlights_at(coords_list: Array[Vector2i]) -> void:
 	for coords: Vector2i in coords_list:
-		_clear_rune_highlight_at(coords)
+		_clear_card_highlight_at(coords)
 
 
-func _clear_rune_highlight_at(coords: Vector2i) -> void:
+func _clear_card_highlight_at(coords: Vector2i) -> void:
 	# Credit flash, inspect, and condiment aim share this layer. Do not erase their tiles.
 	if tile_map.has_hovered_segment_highlight_at(coords):
 		return

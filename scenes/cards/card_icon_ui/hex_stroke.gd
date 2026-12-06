@@ -52,7 +52,7 @@ func play_clockwise_draw() -> void:
 	_draw_tween.tween_callback(_on_glow_finished)
 
 
-## Full hex ring that pulses while this rune is the tile currently activating.
+## Full hex ring that pulses while this card is the tile currently activating.
 func play_activation_glow(duration: float) -> void:
 	_play_pulse_glow(
 		ACTIVATION_GLOW_COLOR,
@@ -63,7 +63,7 @@ func play_activation_glow(duration: float) -> void:
 	)
 
 
-## Sustained ring on the source rune while its queued triggers resolve.
+## Sustained ring on the source card while its queued triggers resolve.
 func start_trigger_link_ring() -> void:
 	if _draw_tween != null and _draw_tween.is_valid():
 		_draw_tween.kill()

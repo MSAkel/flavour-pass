@@ -152,7 +152,7 @@ func count_unique_board_meals() -> int:
 	if map == null:
 		return 0
 	var ids: Dictionary = {}
-	for hex: Hex in map.get_all_hexes_with_runes():
+	for hex: Hex in map.get_all_hexes_with_cards():
 		var card := hex.active_tile_card
 		if card != null and card.type == TileCard.TileCardType.MEAL:
 			ids[card.id] = true

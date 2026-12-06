@@ -30,7 +30,7 @@ var _step: Step = Step.IDLE
 var _event_reveal_armed := false
 ## The victory branch advances the round after the merchant instead of at the summary.
 var _advance_round_after_merchant := false
-## Event that governed the round being left. The reward rune pick still belongs to that
+## Event that governed the round being left. The reward card pick still belongs to that
 ## round, so an event starting on the next round must not change it.
 var _outgoing_event := -1
 ## Round that owns a transition card pick. Set when entering CARD_PICK.
@@ -81,7 +81,7 @@ func begin_round_transition() -> void:
 
 
 ## Starts the transition for the run's final event round.
-## The rune pick and merchant run before the next round begins.
+## The card pick and merchant run before the next round begins.
 func begin_victory_transition() -> void:
 	_advance_round_after_merchant = true
 	_outgoing_event = EventManager.active_event

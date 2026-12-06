@@ -59,7 +59,7 @@ const REST_PIVOT := Vector2(0.5, 1.0)
 
 ## Debug-only cards added to the opening hand.
 @export_group("Debug Starting Hand")
-@export var debug_starting_runes: Array[TileCard] = []
+@export var debug_starting_cards: Array[TileCard] = []
 
 @onready var _generated_reveal: GeneratedCardReveal = $"../GeneratedCardReveal"
 
@@ -163,14 +163,14 @@ func _notification(what: int) -> void:
 		call_deferred("_refresh_hand_layout")
 
 
-## Extra inspector cards for testing a specific rune without merchant luck.
+## Extra inspector cards for testing a specific card without merchant luck.
 func _add_debug_starting_cards() -> void:
 	if not OS.is_debug_build():
 		return
 
-	for rune in debug_starting_runes:
-		if rune != null:
-			DeckManager.gain_card(rune, DeckManager.Source.DEBUG)
+	for card in debug_starting_cards:
+		if card != null:
+			DeckManager.gain_card(card, DeckManager.Source.DEBUG)
 
 
 func _on_cards_drawn(cards: Array[TileCard]) -> void:

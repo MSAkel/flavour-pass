@@ -647,7 +647,7 @@ func _tick_two_turn_fuses() -> void:
 	var tile_map := _tile_map()
 	if tile_map == null:
 		return
-	for hex in tile_map.get_all_hexes_with_runes():
+	for hex in tile_map.get_all_hexes_with_cards():
 		var card := hex.active_tile_card
 		if card == null:
 			continue
@@ -686,7 +686,7 @@ func _stamp_map_target_highlights() -> void:
 	if tile_map == null:
 		return
 	var coords: Array[Vector2i] = []
-	for hex in tile_map.get_all_hexes_with_runes():
+	for hex in tile_map.get_all_hexes_with_cards():
 		if _is_valid_tile_target(hex):
 			coords.append(hex.coordinates)
 	tile_map.set_condiment_target_highlights(coords)

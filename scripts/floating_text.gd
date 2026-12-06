@@ -241,7 +241,7 @@ func _play_character_pop() -> bool:
 		return false
 
 	# This row is not inside another Container, so explicitly size it before using its
-	# dimensions as the center offset. Otherwise its origin can remain at the rune center.
+	# dimensions as the center offset. Otherwise its origin can remain at the card center.
 	row.size = row.get_combined_minimum_size()
 	row.position = -row.size * 0.5
 	_text_root.scale = label.scale

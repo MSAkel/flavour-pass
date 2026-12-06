@@ -14,12 +14,12 @@ extends Control
 
 #region Scene references
 
-@onready var rune_button: TextureButton = $Container/RuneButton
-@onready var card_icon: CardIcon = $Container/RuneButton/Frame/CardIcon
+@onready var card_button: TextureButton = $Container/CardButton
+@onready var card_icon: CardIcon = $Container/CardButton/Frame/CardIcon
 # Container art per card type. The scene holds the textures; setup only picks which one shows.
-@onready var _ingredient_frame: TextureRect = $Container/RuneButton/Frame/IngredientFrame
-@onready var _kitchenware_frame: TextureRect = $Container/RuneButton/Frame/KitchenwareFrame
-@onready var _meal_frame: TextureRect = $Container/RuneButton/Frame/MealFrame
+@onready var _ingredient_frame: TextureRect = $Container/CardButton/Frame/IngredientFrame
+@onready var _kitchenware_frame: TextureRect = $Container/CardButton/Frame/KitchenwareFrame
+@onready var _meal_frame: TextureRect = $Container/CardButton/Frame/MealFrame
 @onready var _anim_target: Control = $Container
 @onready var placement_smoke: GPUParticles2D = $PlacementSmoke
 @onready var placement_dust: GPUParticles2D = $PlacementDust
@@ -120,24 +120,24 @@ func _ready() -> void:
 			emitter.position = center
 
 
-## Binds [param rune] to the embedded icon and builds its board-specific overlays.
+## Binds [param card] to the embedded icon and builds its board-specific overlays.
 ##
 ## If the node has not entered the scene tree yet, setup is deferred until its
 ## [code]@onready[/code] references exist. Assign [member tile] and
 ## [member center_coordinates] first when this represents a placed card.
-func setup(rune: TileCard) -> void:
+func setup(card: TileCard) -> void:
 	if not is_node_ready():
-		call_deferred("setup", rune)
+		call_deferred("setup", card)
 		return
 	
-	_show_type_frame(rune)
-	card_icon.setup(rune)
-	refresh_output_chip(rune)
-	refresh_condiment_badges(rune, center_coordinates)
+	_show_type_frame(card)
+	card_icon.setup(card)
+	refresh_output_chip(card)
+	refresh_condiment_badges(card, center_coordinates)
 
 
-func _show_type_frame(rune: TileCard) -> void:
-	var card_type := rune.type if rune != null else TileCard.TileCardType.INGREDIENT
+func _show_type_frame(card: TileCard) -> void:
+	var card_type := card.type if card != null else TileCard.TileCardType.INGREDIENT
 	_ingredient_frame.visible = card_type == TileCard.TileCardType.INGREDIENT
 	_kitchenware_frame.visible = card_type == TileCard.TileCardType.KITCHENWARE
 	_meal_frame.visible = card_type == TileCard.TileCardType.MEAL
@@ -148,9 +148,9 @@ func _show_type_frame(rune: TileCard) -> void:
 ## consume mouse input and does not draw the board's persistent hex stroke.
 func prepare_placement_ghost() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
-	if rune_button != null:
-		rune_button.mouse_filter = MOUSE_FILTER_IGNORE
-		rune_button.disabled = true
+	if card_button != null:
+		card_button.mouse_filter = MOUSE_FILTER_IGNORE
+		card_button.disabled = true
 	if hex_stroke != null:
 		hex_stroke.visible = false
 	if output_chip != null:
@@ -208,24 +208,24 @@ func hide_output_chip() -> void:
 ## Rebuilds the output chip after the card's bonuses, chance, or progress changes.
 ## [member tile] is passed through to [method TileCard.get_board_chip] so a card may
 ## derive its display from neighboring board state. A hidden chip mode hides the panel.
-func refresh_output_chip(rune: TileCard) -> void:
-	if not is_node_ready() or rune == null:
+func refresh_output_chip(card: TileCard) -> void:
+	if not is_node_ready() or card == null:
 		return
-	_show_output_chip(rune)
-	_refresh_star_label(rune.star_level)
-	_refresh_main_badge(rune)
+	_show_output_chip(card)
+	_refresh_star_label(card.star_level)
+	_refresh_main_badge(card)
 
 
-func _refresh_main_badge(rune: TileCard) -> void:
+func _refresh_main_badge(card: TileCard) -> void:
 	if main_badge == null:
 		return
-	main_badge.visible = tile != null and not IngredientKindRules.mains_completed_by(rune, tile).is_empty()
+	main_badge.visible = tile != null and not IngredientKindRules.mains_completed_by(card, tile).is_empty()
 
 
-func _show_output_chip(rune: TileCard) -> void:
+func _show_output_chip(card: TileCard) -> void:
 	if output_chip == null:
 		return
-	var chip: Dictionary = rune.get_board_chip(tile)
+	var chip: Dictionary = card.get_board_chip(tile)
 	# TileCard owns the chip data contract; this class only turns that data into UI.
 	var mode: Variant = chip.get("mode", TileCard.BoardChipMode.HIDDEN)
 	if mode == TileCard.BoardChipMode.HIDDEN:
@@ -235,7 +235,7 @@ func _show_output_chip(rune: TileCard) -> void:
 
 	output_chip.show()
 	# Dark fill only. White numbers stay readable on top.
-	output_chip.self_modulate = chip.get("panel_color", rune.get_chip_panel_color())
+	output_chip.self_modulate = chip.get("panel_color", card.get_chip_panel_color())
 	output_chip_extra.self_modulate = output_chip.self_modulate
 	var chip_text := str(chip.get("text", ""))
 	if chip_text.is_empty():

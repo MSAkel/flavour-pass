@@ -16,7 +16,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0, 0, 0, 1)
 
-[node name="Rune" type="TextureRect" parent="."]
+[node name="Icon" type="TextureRect" parent="."]
 custom_minimum_size = Vector2(224, 224)
 anchors_preset = 8
 anchor_left = 0.5

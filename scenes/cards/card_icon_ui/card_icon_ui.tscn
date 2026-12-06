@@ -167,7 +167,7 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxEmpty_qvrl4")
 
-[node name="RuneButton" type="TextureButton" parent="Container" unique_id=106333951]
+[node name="CardButton" type="TextureButton" parent="Container" unique_id=106333951]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -179,7 +179,7 @@ disabled = true
 ignore_texture_size = true
 stretch_mode = 0
 
-[node name="Frame" type="Control" parent="Container/RuneButton" unique_id=1620934871]
+[node name="Frame" type="Control" parent="Container/CardButton" unique_id=1620934871]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -194,7 +194,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="IngredientFrame" type="TextureRect" parent="Container/RuneButton/Frame" unique_id=1620934872]
+[node name="IngredientFrame" type="TextureRect" parent="Container/CardButton/Frame" unique_id=1620934872]
 texture_filter = 1
 layout_mode = 1
 anchors_preset = 15
@@ -207,7 +207,7 @@ texture = ExtResource("9_ingframe")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="KitchenwareFrame" type="TextureRect" parent="Container/RuneButton/Frame" unique_id=1620934873]
+[node name="KitchenwareFrame" type="TextureRect" parent="Container/CardButton/Frame" unique_id=1620934873]
 visible = false
 texture_filter = 1
 layout_mode = 1
@@ -221,7 +221,7 @@ texture = ExtResource("10_kitframe")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="MealFrame" type="TextureRect" parent="Container/RuneButton/Frame" unique_id=1620934874]
+[node name="MealFrame" type="TextureRect" parent="Container/CardButton/Frame" unique_id=1620934874]
 visible = false
 texture_filter = 1
 layout_mode = 1
@@ -235,7 +235,7 @@ texture = ExtResource("11_mealframe")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="CardIcon" parent="Container/RuneButton/Frame" unique_id=1287840582 instance=ExtResource("2_2geio")]
+[node name="CardIcon" parent="Container/CardButton/Frame" unique_id=1287840582 instance=ExtResource("2_2geio")]
 custom_minimum_size = Vector2(0, 0)
 layout_mode = 1
 offset_left = 11.0
@@ -464,4 +464,3 @@ end_cap_mode = 2
 antialiased = true
 script = ExtResource("8_qx4s6")
 
-[connection signal="pressed" from="Container/RuneButton" to="." method="_on_ruins_button_pressed"]
