@@ -1,13 +1,9 @@
 class_name PackShopItem
-extends Control
+extends MerchantShelfItem
 
 ## Merchant shelf pack: its art and a price. The name and contents are in the tooltip. Opening it
 ## happens in PackOpening.
 ## Mirrors CondimentShopItem (select, lock, buy tray) and is built in code, so it has no scene.
-
-signal selected(item: PackShopItem)
-signal gold_purchase_requested(item: PackShopItem)
-signal lock_toggle_requested(item: PackShopItem, locked: bool)
 
 const SIZE := Vector2(150, 140)
 const ART_SIZE := Vector2(140, 112)
@@ -21,27 +17,20 @@ const ART: Array[Texture2D] = [
 	preload("res://assets/icons/packs/recipe_box.png"),
 	preload("res://assets/icons/packs/chef's_notebook.png"),
 ]
-const MERCHANT_TRAY_HEIGHT := 44.0
-const MERCHANT_TRAY_GAP := 10.0
 const TRAY_SCENE := preload("res://scenes/ui/merchant/merchant_purchase_tray.tscn")
 const LOCK_TEXTURE := preload("res://assets/icons/others/lock.svg")
 
 var kind: MerchantPacks.Kind = MerchantPacks.Kind.INGREDIENTS
 var price: int = 0
 
-var _sold := false
-var _locked := false
-var _chosen := false
 var _price_label: Label
-var _lock_icon: TextureRect
 var _art: TextureRect
 var _hovered := false
 var _hover_tween: Tween
-var _tray_gap: Control
-var _tray: MerchantPurchaseTray
 
 
 func _ready() -> void:
+	_shelf_size = SIZE
 	custom_minimum_size = SIZE
 	size = SIZE
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -61,25 +50,14 @@ func configure(new_kind: MerchantPacks.Kind) -> void:
 	_refresh()
 
 
-func is_sold() -> bool:
-	return _sold
-
-
-## Locked packs survive rerolls and stay stocked into the next day.
-func set_merchant_locked(locked: bool) -> void:
-	_locked = locked
-	_lock_icon.visible = locked
-	_tray.set_locked(locked)
-
-
 func mark_sold() -> void:
 	_sold = true
 	set_merchant_locked(false)
 	_chosen = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	modulate = Color(1, 1, 1, 0.0)
-	_tray.visible = false
-	_tray.set_focusable(false)
+	_purchase_tray.visible = false
+	_purchase_tray.set_focusable(false)
 	_tray_gap.visible = false
 	focus_mode = Control.FOCUS_NONE
 	if has_focus():
@@ -93,32 +71,20 @@ func set_merchant_selected(active: bool) -> void:
 	_chosen = active
 	var show_tray := active and not _sold
 	_tray_gap.visible = show_tray
-	_tray.visible = show_tray
+	_purchase_tray.visible = show_tray
 	if active:
 		refresh_purchase_tray()
 	# Buy buttons only enter the focus chain while their tray is on screen.
-	_tray.set_focusable(show_tray)
+	_purchase_tray.set_focusable(show_tray)
 	_update_layout_height()
 	_apply_art_scale(true)
 	_refresh()
 
 
-## Move focus onto the buy row after this pack is selected. False when the tray is hidden.
-func focus_purchase_tray() -> bool:
-	if not _tray.visible:
-		return false
-	return _tray.focus_first_enabled()
-
-
 func refresh_purchase_tray() -> void:
 	var reason := MerchantPacks.get_purchase_block_reason(kind)
-	_tray.set_block_reason(reason)
-	_tray.set_gold_enabled(not _sold and reason.is_empty() and EconomyManager.can_afford(price))
-
-
-func refresh_affordability() -> void:
-	_refresh()
-	refresh_purchase_tray()
+	_purchase_tray.set_block_reason(reason)
+	_purchase_tray.set_gold_enabled(not _sold and reason.is_empty() and EconomyManager.can_afford(price))
 
 
 func _build() -> void:
@@ -173,29 +139,13 @@ func _build() -> void:
 	_tray_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tray_gap.visible = false
 	column.add_child(_tray_gap)
-	_tray = TRAY_SCENE.instantiate() as MerchantPurchaseTray
-	_tray.custom_minimum_size = Vector2(0, MERCHANT_TRAY_HEIGHT)
-	_tray.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tray.visible = false
-	column.add_child(_tray)
-	_tray.gold_purchase_pressed.connect(_on_gold_purchase_pressed)
-	_tray.lock_toggled.connect(_on_lock_toggled)
-
-
-func _update_layout_height() -> void:
-	var height := SIZE.y
-	if _tray.visible:
-		height += MERCHANT_TRAY_GAP + MERCHANT_TRAY_HEIGHT
-	custom_minimum_size = Vector2(SIZE.x, height)
-	size.y = height
-
-
-func _on_gold_purchase_pressed() -> void:
-	gold_purchase_requested.emit(self)
-
-
-func _on_lock_toggled(locked: bool) -> void:
-	lock_toggle_requested.emit(self, locked)
+	_purchase_tray = TRAY_SCENE.instantiate() as MerchantPurchaseTray
+	_purchase_tray.custom_minimum_size = Vector2(0, MERCHANT_TRAY_HEIGHT)
+	_purchase_tray.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_purchase_tray.visible = false
+	column.add_child(_purchase_tray)
+	_purchase_tray.gold_purchase_pressed.connect(_on_gold_purchase_pressed)
+	_purchase_tray.lock_toggled.connect(_on_lock_toggled)
 
 
 func _refresh() -> void:
@@ -224,18 +174,6 @@ func _apply_art_scale(animate: bool) -> void:
 
 func _tooltip_text() -> String:
 	return MerchantPacks.tooltip_text(kind)
-
-
-func _on_gui_input(event: InputEvent) -> void:
-	if _sold:
-		return
-	if event.is_action_pressed("ui_accept"):
-		selected.emit(self)
-		accept_event()
-		return
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		selected.emit(self)
-		accept_event()
 
 
 func _on_mouse_entered() -> void:

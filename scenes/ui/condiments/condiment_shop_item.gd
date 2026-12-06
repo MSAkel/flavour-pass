@@ -1,16 +1,10 @@
 class_name CondimentShopItem
-extends Control
+extends MerchantShelfItem
 
 ## Merchant shelf bottle. Icon and price only. Name and text live on the hover tooltip.
 ## Layout lives in condiment_shop_item.tscn.
 
-signal selected(item: CondimentShopItem)
-signal gold_purchase_requested(item: CondimentShopItem)
-signal lock_toggle_requested(item: CondimentShopItem, locked: bool)
-
 const SIZE := Vector2(108, 136)
-const MERCHANT_TRAY_HEIGHT := 44.0
-const MERCHANT_TRAY_GAP := 10.0
 const HOVER_SCALE := Vector2(1.05, 1.05)
 const HOVER_DURATION := 0.1
 
@@ -19,25 +13,23 @@ const HOVER_DURATION := 0.1
 @export var well_selected_style: StyleBox
 
 @onready var _price_label: Label = %PriceLabel
-@onready var _lock_icon: TextureRect = %LockIcon
 @onready var _well: PanelContainer = %Well
 @onready var _icon: TextureRect = %Icon
-@onready var _tray_gap: Control = %TrayGap
-@onready var _purchase_tray: MerchantPurchaseTray = %PurchaseTray
 
 var condiment: Condiment
 var price: int = 0
 ## Bin It (CondimentManager): never sells out or locks, and is not limited by the belt.
 var is_bin_it := false
-var _sold := false
-var _locked := false
-var _chosen := false
 var _hover_tween: Tween
 ## Icon texture -> share of its height left empty below the drawing.
 static var _bottom_pad_cache: Dictionary = {}
 
 
 func _ready() -> void:
+	_lock_icon = %LockIcon
+	_tray_gap = %TrayGap
+	_purchase_tray = %PurchaseTray
+	_shelf_size = SIZE
 	custom_minimum_size = SIZE
 	size = SIZE
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -75,17 +67,6 @@ func set_price(new_price: int) -> void:
 	refresh_purchase_tray()
 
 
-func is_sold() -> bool:
-	return _sold
-
-
-## Locked bottles survive rerolls and stay stocked into the next day.
-func set_merchant_locked(locked: bool) -> void:
-	_locked = locked
-	_lock_icon.visible = locked
-	_purchase_tray.set_locked(locked)
-
-
 func mark_sold() -> void:
 	_sold = true
 	set_merchant_locked(false)
@@ -116,39 +97,10 @@ func set_merchant_selected(active: bool) -> void:
 	_refresh()
 
 
-## Move focus onto the buy row after this bottle is selected.
-## False when the tray is hidden.
-func focus_purchase_tray() -> bool:
-	if not _purchase_tray.visible:
-		return false
-	return _purchase_tray.focus_first_enabled()
-
-
-func _update_layout_height() -> void:
-	var height := SIZE.y
-	if _purchase_tray.visible:
-		height += MERCHANT_TRAY_GAP + MERCHANT_TRAY_HEIGHT
-	custom_minimum_size = Vector2(SIZE.x, height)
-	size.y = height
-
-
 func refresh_purchase_tray() -> void:
 	var belt_full := not is_bin_it and not CondimentManager.can_add()
 	var gold_enabled := not _sold and not belt_full and EconomyManager.can_afford(price)
 	_purchase_tray.set_gold_enabled(gold_enabled)
-
-
-func refresh_affordability() -> void:
-	_refresh()
-	refresh_purchase_tray()
-
-
-func _on_gold_purchase_pressed() -> void:
-	gold_purchase_requested.emit(self)
-
-
-func _on_lock_toggled(locked: bool) -> void:
-	lock_toggle_requested.emit(self, locked)
 
 
 func _refresh() -> void:
@@ -216,18 +168,6 @@ func _tooltip_text() -> String:
 	if condiment == null:
 		return ""
 	return condiment.get_tooltip_text()
-
-
-func _on_gui_input(event: InputEvent) -> void:
-	if _sold:
-		return
-	if event.is_action_pressed("ui_accept"):
-		selected.emit(self)
-		accept_event()
-		return
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		selected.emit(self)
-		accept_event()
 
 
 func _on_mouse_entered() -> void:
