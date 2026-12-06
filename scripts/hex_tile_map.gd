@@ -59,6 +59,8 @@ var map_data: Dictionary = {}
 var _layout: HexMapLayout
 # Indexed seated-card lookups. Rebuilt with the board, occupancy updated on place/remove.
 var query: HexBoardQuery
+var _save_data: HexMapSaveData
+var _lookahead: HexMapLookahead
 # Nested visual refreshes must not restart a board-chip walk already in progress.
 var _refreshing_board_chips: bool = false
 # Scene Transform position, kept after generate_terrain recenters the board.
@@ -115,6 +117,10 @@ func _ready() -> void:
 	_layout.setup(self)
 	query = HexBoardQuery.new()
 	query.setup(self)
+	_save_data = HexMapSaveData.new()
+	_save_data.setup(self, _layout)
+	_lookahead = HexMapLookahead.new()
+	_lookahead.setup(self, _layout, _save_data)
 	# Hex fills stay under card icons.
 	card_highlight_overlay_layer.z_index = TILE_OVERLAY_LAYER_Z_INDEX
 	placement_valid_overlay_layer.z_index = TILE_OVERLAY_LAYER_Z_INDEX
@@ -1336,142 +1342,33 @@ func on_turn_ended() -> void:
 	await turn_resolver.resolve_turn()
 
 
-#region Run save / load
+#region Run save / load and playtest lookahead
+# The work lives in HexMapSaveData and HexMapLookahead. These stay as the public entry points.
 
 func capture_map_state() -> Dictionary:
-	var placed_cards: Array = []
-	for coords: Vector2i in map_data:
-		var hex: Hex = map_data[coords]
-		if hex.active_tile_card == null:
-			continue
-		var entry := _serialize_placed_tile_card(hex.active_tile_card)
-		entry["coords"] = [coords.x, coords.y]
-		placed_cards.append(entry)
-
-	return {
-		"placed_cards": placed_cards,
-		"segment_turn_results": _layout.capture_turn_results(),
-	}
+	return _save_data.capture_map_state()
 
 
 func restore_map_state(state: Dictionary) -> void:
-	_clear_event_sealed_state()
-
-	for entry: Dictionary in state.get("placed_cards", []):
-		var coords_data: Array = entry.get("coords", [])
-		if coords_data.size() < 2:
-			continue
-		var coords := Vector2i(int(coords_data[0]), int(coords_data[1]))
-		if not map_data.has(coords):
-			continue
-
-		var tile_card := _deserialize_placed_tile_card(entry)
-		if tile_card == null:
-			continue
-		map_data[coords].restore_placed_tile_card(tile_card)
-
-	_layout.apply_turn_results(state.get("segment_turn_results", {}))
+	_save_data.restore_map_state(state)
 
 
 func refresh_hour_results_ui() -> void:
 	_emit_hour_results_changed(0)
 
 
-## The event re-seals its spots after load, so start from a clear overlay.
-func _clear_event_sealed_state() -> void:
+## The event re-seals its spots after load, so a restore starts from a clear overlay.
+func clear_event_sealed_state() -> void:
 	_event_sealed_coords.clear()
 	disabled_tile_overlay_layer.clear()
 
 
-func _serialize_placed_tile_card(tile_card: TileCard) -> Dictionary:
-	var data := {
-		"card_id": tile_card.id,
-		"activation_count": tile_card.activation_count,
-		"is_active": EventManager.get_saved_is_active(tile_card),
-		"star_level": tile_card.star_level,
-		"run_trigger_count": tile_card.run_trigger_count,
-		"garnish_stacks": tile_card.garnish_stacks,
-		"garnish_hours_left": tile_card.garnish_hours_left,
-		"perk_growth": tile_card.perk_growth.duplicate(true),
-		"condiment_fuses": tile_card.condiment_fuses.duplicate(true),
-	}
-	var card_state := tile_card.capture_placed_save_state()
-	if not card_state.is_empty():
-		data["card_state"] = card_state
-	return data
-
-
-func _deserialize_placed_tile_card(data: Dictionary) -> TileCard:
-	var template := GameManager.get_tile_card_by_id(data.get("card_id", ""))
-	if template == null:
-		return null
-
-	var tile_card := template.duplicate(true)
-	_apply_placed_tile_card_state(tile_card, data)
-	return tile_card
-
-
-func _apply_placed_tile_card_state(tile_card: TileCard, data: Dictionary) -> void:
-	tile_card.activation_count = int(data.get("activation_count", 0))
-	tile_card.is_active = bool(data.get("is_active", true))
-	tile_card.star_level = int(data.get("star_level", 1))
-	tile_card.run_trigger_count = int(data.get("run_trigger_count", 0))
-	tile_card.garnish_stacks = int(data.get("garnish_stacks", 0))
-	# Older saves stored garnish_triggers_left (one trigger each); it carries over as Hours.
-	var garnish_default: int = 1 if tile_card.garnish_stacks > 0 else 0
-	tile_card.garnish_hours_left = int(data.get("garnish_hours_left", data.get("garnish_triggers_left", garnish_default)))
-	var growth: Variant = data.get("perk_growth", {})
-	tile_card.perk_growth = (growth as Dictionary).duplicate(true) if growth is Dictionary else {}
-	tile_card.condiment_fuses.clear()
-	for fuse in data.get("condiment_fuses", []):
-		if fuse is Dictionary:
-			tile_card.condiment_fuses.append(fuse.duplicate(true))
-	var card_state: Variant = data.get("card_state", {})
-	if card_state is Dictionary and not card_state.is_empty():
-		tile_card.apply_placed_save_state(card_state)
-
-#endregion
-
-#region Playtest lookahead
-
 ## In-place board snapshot for the playtest bot's what-if Hours.
-## Keeps the placed instances so rolling back does not rebuild their card UI.
 func capture_playtest_snapshot() -> Dictionary:
-	var cards: Dictionary = {}
-	for coords: Vector2i in map_data:
-		var tile_card: TileCard = map_data[coords].active_tile_card
-		if tile_card == null:
-			continue
-		var state := _serialize_placed_tile_card(tile_card)
-		# Saves store the pre-event flag. A rollback needs the live one.
-		state["is_active"] = tile_card.is_active
-		cards[coords] = {
-			"card": tile_card,
-			"state": state,
-			"hour_flavour": tile_card.hour_flavour_produced,
-			"hour_additive_mult": tile_card.hour_additive_mult_produced,
-		}
-	return {
-		"cards": cards,
-		"segment_turn_results": _layout.capture_turn_results(),
-	}
+	return _lookahead.capture_playtest_snapshot()
 
 
 func restore_playtest_snapshot(snapshot: Dictionary) -> void:
-	var cards: Dictionary = snapshot.get("cards", {})
-	for coords: Vector2i in map_data:
-		var hex: Hex = map_data[coords]
-		var entry: Dictionary = cards.get(coords, {})
-		var wanted: TileCard = entry.get("card")
-		if hex.active_tile_card != wanted:
-			hex.remove_tile_card()
-			if wanted != null:
-				hex.restore_placed_tile_card(wanted)
-		if wanted == null:
-			continue
-		_apply_placed_tile_card_state(wanted, entry["state"])
-		wanted.hour_flavour_produced = int(entry["hour_flavour"])
-		wanted.hour_additive_mult_produced = float(entry["hour_additive_mult"])
-	_layout.apply_turn_results(snapshot.get("segment_turn_results", {}))
+	_lookahead.restore_playtest_snapshot(snapshot)
 
 #endregion
