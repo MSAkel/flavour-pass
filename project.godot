@@ -15,7 +15,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="Flavour Pass"
-config/version="0.0.40"
+config/version="0.0.50"
 run/main_scene="uid://gd4rito42dyr"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="FlavourPass"
@@ -62,6 +62,7 @@ window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/vsync/vsync_mode=0
 mouse_cursor/custom_image="uid://clodnhtimakrp"
+mouse_cursor/custom_image_hotspot=Vector2(21, 17)
 
 [file_customization]
 
