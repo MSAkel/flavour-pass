@@ -346,6 +346,19 @@ reads as defaults. Saves from before profiles are not migrated.
 - Headless runs never write `profile.cfg` or `profiles.cfg`. Play time counts while the game is open and
   is written only for a slot that already has a folder.
 
+## Steam
+
+`SteamService` (`scripts/autoload/steam_service.gd`, right after `ProfileManager`) starts the
+GodotSteam GDExtension (`addons/godotsteam/`) at launch with `steamInitEx(app_id, true)`. App ID:
+`DEV_APP_ID` (480, Valve's Spacewar test app) in debug and editor builds, `RELEASE_APP_ID` in
+release builds, which is 0 (don't start Steam) until the Steam Direct app exists. It does nothing
+in headless runs (CI, bot, fuzz) or when the `Steam` singleton is missing, and with no Steam client
+it prints one line and stays off; `is_active()` says whether it started. It reaches `Steam` through
+`Engine.get_singleton`, so builds without the extension still compile.
+`show_text_keyboard(field)` opens Steam's floating keyboard beside a field (Big Picture and the
+Deck only); the seed field calls it on focus while a pad is in use. Achievements, Steam Cloud saves
+and rich presence wait for a real app ID.
+
 ## Conventions
 
 - Autoloads live in `scripts/autoload/` (registered in `project.godot`).

@@ -29,6 +29,7 @@ buses/default_bus_layout="uid://dvt12q5rvq0mh"
 [autoload]
 
 ProfileManager="*res://scripts/autoload/profile_manager.gd"
+SteamService="*res://scripts/autoload/steam_service.gd"
 UiManager="*res://scripts/autoload/ui_manager.gd"
 GameManager="*res://scripts/autoload/game_manager.gd"
 AudioManager="*res://scripts/autoload/audio_manager.gd"
