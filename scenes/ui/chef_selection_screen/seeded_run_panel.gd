@@ -11,6 +11,7 @@ extends PanelContainer
 
 func _ready() -> void:
 	seeded_run_toggle.toggled.connect(_on_seeded_run_toggled)
+	seed_input.focus_entered.connect(_on_seed_input_focus_entered)
 	seed_input.focus_exited.connect(_on_seed_input_focus_exited)
 	# Label is separate from the checkbox so hover cannot restyle or clip the text.
 	seeded_run_label.gui_input.connect(_on_seeded_run_label_gui_input)
@@ -31,6 +32,12 @@ func get_effective_seed_text() -> String:
 	if not is_seeded_mode_enabled():
 		return ""
 	return RunRng.normalize_seed_text(seed_input.text)
+
+
+# On a pad (Steam Deck, Big Picture) the seed is typed on Steam's on-screen keyboard.
+func _on_seed_input_focus_entered() -> void:
+	if InputManager.is_using_gamepad():
+		SteamService.show_text_keyboard(seed_input)
 
 
 func _on_seed_input_focus_exited() -> void:
