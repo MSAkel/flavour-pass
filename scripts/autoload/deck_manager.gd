@@ -76,6 +76,18 @@ var _day_reshuffle_pending := false
 var _run_active := false
 ## Removal service uses this visit. The price climbs within a visit and resets on the next.
 var removals_this_visit := 0
+## Meal pity ramp: the chance that a hand with no Meal gets one swapped in, by how many hands in a row
+## before it held no Meal (0, 1, 2, 3 or more). Untuned. Tests may override it.
+var meal_pity_chances: Array[float] = [0.0, 0.3, 0.5, 0.75]
+## Hands in a row with no Meal (_finish_hand_draw). Hand Discard redraws count as hands, and the count
+## carries over into the next Day's first hand.
+var _meal_dry_hands := 0
+## Pity rolls made this run. Each roll has its own keyed RNG, so the deck's shuffles keep their seeds.
+var _meal_pity_rolls := 0
+## The Meal the pity rule swapped into the last hand, or null. Debug checks and UI read it.
+var last_pity_meal: TileCard = null
+## Off only for the playtest runner's --no-meal-pity, to measure the rule against no rule.
+var meal_pity_enabled := true
 
 const REMOVAL_BASE_PRICE := 3
 const REMOVAL_PRICE_STEP := 1
@@ -102,6 +114,9 @@ func reset_for_new_run() -> void:
 	_day_reshuffle_pending = false
 	_run_active = false
 	removals_this_visit = 0
+	_meal_dry_hands = 0
+	_meal_pity_rolls = 0
+	last_pity_meal = null
 	piles_changed.emit()
 
 
@@ -144,6 +159,7 @@ func begin_hour() -> void:
 			break
 		hand.append(card)
 		drawn.append(card)
+	_finish_hand_draw(drawn)
 	piles_changed.emit()
 	if not drawn.is_empty():
 		cards_drawn.emit(drawn)
@@ -216,6 +232,7 @@ func discard_hand() -> bool:
 			break
 		hand.append(card)
 		drawn.append(card)
+	_finish_hand_draw(drawn)
 	piles_changed.emit()
 	if not drawn.is_empty():
 		cards_drawn.emit(drawn)
@@ -376,6 +393,82 @@ func _first_drawable(pile: Array[TileCard]) -> int:
 	return -1
 
 
+## Meal pity ramp, run after every hand draw (begin_hour and discard_hand), before cards_drawn. A hand
+## with a Meal resets the dry count. A hand with no Meal rolls meal_pity_chances[dry count]: on a hit its
+## last drawn card swaps places with the first drawable Meal in the draw pile (the card swapped out takes
+## the Meal's spot, so the pile order is otherwise unchanged) and the count resets; otherwise the count
+## goes up. No smart pick. The roll uses its own keyed RNG stream, so the deck's shuffles replay as
+## before. No drawable Meal in the draw pile, or one with nowhere on the board to go, counts as a miss.
+func _finish_hand_draw(drawn: Array[TileCard]) -> void:
+	last_pity_meal = null
+	if drawn.is_empty() or not meal_pity_enabled:
+		return
+	if _holds_meal(hand):
+		_meal_dry_hands = 0
+		return
+	var chance := meal_pity_chance()
+	if chance <= 0.0 or not _roll_meal_pity(chance):
+		_meal_dry_hands += 1
+		return
+	var index := _first_drawable_meal(draw_pile)
+	if index < 0 or not _meal_has_a_spot(draw_pile[index]):
+		_meal_dry_hands += 1
+		return
+	var meal := draw_pile[index]
+	var swapped_out: TileCard = drawn[drawn.size() - 1]
+	draw_pile[index] = swapped_out
+	hand[hand.find(swapped_out)] = meal
+	drawn[drawn.size() - 1] = meal
+	last_pity_meal = meal
+	_meal_dry_hands = 0
+
+
+## The chance the next hand with no Meal gets one, from the dry hands in a row so far.
+func meal_pity_chance() -> float:
+	if meal_pity_chances.is_empty():
+		return 0.0
+	return meal_pity_chances[mini(_meal_dry_hands, meal_pity_chances.size() - 1)]
+
+
+func _roll_meal_pity(chance: float) -> bool:
+	if chance >= 1.0:
+		return true
+	_meal_pity_rolls += 1
+	return RunRng.create_rng("meal_pity:%d" % _meal_pity_rolls).randf() < chance
+
+
+static func _holds_meal(cards: Array[TileCard]) -> bool:
+	for card: TileCard in cards:
+		if card is MealCard:
+			return true
+	return false
+
+
+func _first_drawable_meal(pile: Array[TileCard]) -> int:
+	for i in pile.size():
+		if pile[i] is MealCard and not EventManager.is_card_out_of_stock(pile[i]):
+			return i
+	return -1
+
+
+## True when meal could be played on some Meal slot now (an empty open slot, or a merge onto its own
+## copy), so the guaranteed Meal is not a dead card. True with no board (headless checks before one).
+func _meal_has_a_spot(meal: TileCard) -> bool:
+	var board := StationManager.get_board()
+	if board == null:
+		return true
+	for segment_index in board.get_segment_count():
+		for cell: BoardCell in board.get_cells_in_segment(segment_index):
+			if board.is_meal_slot(cell.coordinates) and meal.can_play_on(cell):
+				return true
+	return false
+
+
+## Hands in a row with no Meal so far (Hour draws and Discard redraws, across Days).
+func meal_dry_hands() -> int:
+	return _meal_dry_hands
+
+
 func _reshuffle_for_day() -> void:
 	_day_reshuffle_pending = false
 	draw_pile.append_array(hand)
@@ -429,6 +522,8 @@ func capture_run_state() -> Dictionary:
 		"kitchen": kitchen_station_ids.duplicate(),
 		"removals_this_visit": removals_this_visit,
 		"run_active": _run_active,
+		"meal_dry_hands": _meal_dry_hands,
+		"meal_pity_rolls": _meal_pity_rolls,
 	}
 
 
@@ -448,6 +543,9 @@ func apply_run_state(state: Dictionary) -> void:
 		begin_hour.call_deferred()
 	removals_this_visit = int(state.get("removals_this_visit", 0))
 	_run_active = bool(state.get("run_active", not state.is_empty()))
+	_meal_dry_hands = int(state.get("meal_dry_hands", 0))
+	_meal_pity_rolls = int(state.get("meal_pity_rolls", 0))
+	last_pity_meal = null
 	# RoundFlow restores first. A save taken between Days (summary, Merchant) that still holds a
 	# hand would let those cards be played there: they go to the discard pile, which the next Day
 	# reshuffles anyway.
@@ -469,6 +567,9 @@ func capture_snapshot() -> Dictionary:
 		"rng_ops": _rng_ops,
 		"day_reshuffle_pending": _day_reshuffle_pending,
 		"removals_this_visit": removals_this_visit,
+		"meal_dry_hands": _meal_dry_hands,
+		"meal_pity_rolls": _meal_pity_rolls,
+		"last_pity_meal": last_pity_meal,
 	}
 
 
@@ -482,6 +583,9 @@ func restore_snapshot(state: Dictionary) -> void:
 	_rng_ops = int(state["rng_ops"])
 	_day_reshuffle_pending = bool(state["day_reshuffle_pending"])
 	removals_this_visit = int(state["removals_this_visit"])
+	_meal_dry_hands = int(state["meal_dry_hands"])
+	_meal_pity_rolls = int(state["meal_pity_rolls"])
+	last_pity_meal = state["last_pity_meal"] as TileCard
 	piles_changed.emit()
 
 
