@@ -174,14 +174,15 @@ and played pile. Design: the project doc `claude/deck-and-draw-design.md`. All n
   using no play, `HAND_DISCARDS_PER_DAY` (4) times a Day. The bots send `{"discard": true}`. When the draw pile runs out mid-draw the discard pile
   is shuffled in. Each new Day (`RoundFlow._finish_transition` → `DeckManager.start_day`) shuffles
   every pile, including the played pile, back into the draw pile.
-- Meal pity (Dec 2026, user): a hand with no Meal arms `DeckManager._meal_pity_armed`; the next hand
-  is guaranteed one. Hour draws and Discard redraws both count as hands (`_finish_hand_draw`, called by
-  `begin_hour` and `discard_hand`), and the flag carries into the next Day's first hand. When armed and
-  the hand holds no Meal, its last drawn card swaps places with the first drawable (not Out of Stock)
-  Meal in the draw pile; the rest of the pile keeps its order and no random call is used, so seeds
-  replay. No smart pick. With no drawable Meal in the draw pile, or when that Meal can't be played on
-  any Meal slot (`can_play_on`), the flag stays armed for the next hand. Saved (`meal_pity_armed`) and
-  in the what-if snapshot. `last_pity_meal` is the Meal last swapped in.
+- Meal pity ramp (Dec 2026, user): `DeckManager._meal_dry_hands` counts hands in a row with no Meal.
+  Hour draws and Discard redraws both count (`_finish_hand_draw`, called by `begin_hour` and
+  `discard_hand`), and the count carries into the next Day. A hand with no Meal rolls
+  `meal_pity_chances[dry count]` (0%, 30%, 50%, then 75%; untuned): on a hit its last drawn card swaps
+  places with the first drawable (not Out of Stock) Meal in the draw pile, the rest of the pile keeps its
+  order, and the count resets. No smart pick. Rolls use their own `meal_pity:<n>` RNG stream, so the
+  deck's shuffles keep their seeds. No drawable Meal in the draw pile, or one that can't be played on any
+  Meal slot (`can_play_on`), counts as a miss. Saved (`meal_dry_hands`, `meal_pity_rolls`) and in the
+  what-if snapshot. `last_pity_meal` is the Meal last swapped in.
 - One Station cooks per Hour, top to bottom (`Board.get_cooking_segment`, Hour N cooks
   Station N; a Day has 4 Hours and the board 4 Stations). While an Hour resolves,
   `Board.cooking_segment` makes every other Station's cards inactive: they don't fire, can't be

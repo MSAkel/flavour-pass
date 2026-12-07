@@ -135,7 +135,7 @@ func _run() -> void:
 	# Save, leave, and Continue: the deck and hand must come back as they were.
 	RunSaveManager.save_current_run()
 	var hand_before := _hand_ids()
-	var pity_before := DeckManager.is_meal_pity_armed()
+	var pity_before := DeckManager.meal_dry_hands()
 	var deck_before := DeckManager.deck_size()
 	_main.queue_free()
 	await get_tree().process_frame
@@ -149,7 +149,7 @@ func _run() -> void:
 	await _wait_until(func() -> bool: return hand != null and not hand.is_hand_hidden(), "the continued run's hand to show")
 	_check(DeckManager.deck_size() == deck_before, "Continue restored %d of %d deck cards" % [DeckManager.deck_size(), deck_before])
 	_check(_hand_ids() == hand_before, "Continue restored the hand")
-	_check(DeckManager.is_meal_pity_armed() == pity_before, "Continue restored the Meal pity flag")
+	_check(DeckManager.meal_dry_hands() == pity_before, "Continue restored the Meal pity dry count")
 	_check(_hand_ui_count(hand) == hand_before.size(), "the continued hand shows %d cards" % _hand_ui_count(hand))
 
 	# End Day 2: the summary leads straight to the Merchant again.
@@ -213,13 +213,17 @@ func _check_meal_pity() -> void:
 		return
 	var snapshot := DeckManager.capture_snapshot()
 	var discards_before := DeckManager.discards_left
+	var chances_before := DeckManager.meal_pity_chances.duplicate()
+	var rolls_before := DeckManager._meal_pity_rolls
 	DeckManager.set_block_signals(true)
+	# A sure swap after one dry hand, so the cases below don't depend on a roll.
+	DeckManager.meal_pity_chances.assign([0.0, 1.0])
 
 	# A hand with no Meal arms the flag and gets no Meal.
 	_set_piles(_join(others.slice(0, 6), [meals[0]]), others.slice(6), meals.slice(1), false)
 	DeckManager.begin_hour()
 	_check(not _holds_meal(DeckManager.hand), "pity: an unarmed hand of non-Meals gets no Meal")
-	_check(DeckManager.is_meal_pity_armed(), "pity: a hand with no Meal arms the flag")
+	_check(DeckManager.meal_dry_hands() == 1, "pity: a hand with no Meal counts as dry")
 	_check(DeckManager.last_pity_meal == null, "pity: no Meal was swapped in unarmed")
 
 	# Armed: the last card drawn swaps places with the first Meal in the draw pile.
@@ -232,45 +236,61 @@ func _check_meal_pity() -> void:
 	_check(DeckManager.draw_pile == _join([others[5], others[4], others[6], meals[2]], []),
 		"pity: the swapped-out card took the Meal's spot, the rest of the pile kept its order")
 	_check(DeckManager.last_pity_meal == meals[1], "pity: the swapped-in Meal is reported")
-	_check(not DeckManager.is_meal_pity_armed(), "pity: the guarantee clears the flag")
+	_check(DeckManager.meal_dry_hands() == 0, "pity: the swap resets the dry count")
 
 	# A hand holding a Meal leaves the flag clear.
 	_set_piles(_join([meals[0]], others.slice(0, 8)), others.slice(8), meals.slice(1), false)
 	DeckManager.begin_hour()
-	_check(not DeckManager.is_meal_pity_armed(), "pity: a hand with a Meal leaves the flag clear")
+	_check(DeckManager.meal_dry_hands() == 0, "pity: a hand with a Meal resets the dry count")
 
 	# Discard redraws count as hands: a dry redraw arms it, the next redraw gets a Meal.
 	_set_piles(_join(others.slice(0, 17), [meals[0]]), others.slice(17), meals.slice(1), false)
 	DeckManager.discards_left = 2
 	DeckManager.begin_hour()
-	DeckManager._meal_pity_armed = false
+	DeckManager._meal_dry_hands = 0
 	_check(DeckManager.discard_hand(), "pity: Discard runs")
-	_check(DeckManager.is_meal_pity_armed() and not _holds_meal(DeckManager.hand), "pity: a Discard redraw with no Meal arms the flag")
+	_check(DeckManager.meal_dry_hands() == 1 and not _holds_meal(DeckManager.hand), "pity: a Discard redraw with no Meal counts as dry")
 	_check(DeckManager.discard_hand(), "pity: a second Discard runs")
 	_check(DeckManager.hand.back() == meals[0], "pity: the next Discard redraw gets the Meal")
-	_check(not DeckManager.is_meal_pity_armed(), "pity: the Discard guarantee clears the flag")
+	_check(DeckManager.meal_dry_hands() == 0, "pity: the Discard swap resets the dry count")
 
 	# The flag survives the new Day's reshuffle and guarantees that Day's first hand.
 	_set_piles(others.slice(0, 10), others.slice(10), meals, true)
 	DeckManager.start_day()
 	DeckManager.begin_hour()
 	_check(_holds_meal(DeckManager.hand), "pity: the next Day's first hand holds a Meal")
-	_check(not DeckManager.is_meal_pity_armed(), "pity: the next Day's guarantee clears the flag")
+	_check(DeckManager.meal_dry_hands() == 0, "pity: the next Day's swap resets the dry count")
 
 	# No Meal in the draw pile: nothing happens and the flag waits.
 	_set_piles(others.slice(0, 10), others.slice(10), meals, true)
 	DeckManager.begin_hour()
 	_check(not _holds_meal(DeckManager.hand), "pity: no Meal in the draw pile, no Meal in hand")
-	_check(DeckManager.is_meal_pity_armed(), "pity: no Meal in the draw pile keeps the flag armed")
+	_check(DeckManager.meal_dry_hands() == 2, "pity: no Meal in the draw pile counts as dry")
 
 	# The save keeps the flag.
 	var state := DeckManager.capture_run_state()
-	_check(bool(state.get("meal_pity_armed", false)), "pity: the save holds the armed flag")
-	DeckManager._meal_pity_armed = false
+	_check(int(state.get("meal_dry_hands", 0)) == 2, "pity: the save holds the dry count")
+	DeckManager._meal_dry_hands = 0
 	DeckManager.apply_run_state(state)
-	_check(DeckManager.is_meal_pity_armed(), "pity: loading the save restores the armed flag")
+	_check(DeckManager.meal_dry_hands() == 2, "pity: loading the save restores the dry count")
+
+	# The ramp: no help until the chance for this many dry hands comes up.
+	DeckManager.meal_pity_chances.assign([0.0, 0.0, 0.0, 1.0])
+	_set_piles(others.slice(0, 20), others.slice(20), meals, false)
+	DeckManager.draw_pile.append(meals[0])
+	DeckManager.played_pile.erase(meals[0])
+	for hand_index in 3:
+		DeckManager.hand.clear()
+		DeckManager.begin_hour()
+		_check(not _holds_meal(DeckManager.hand), "pity ramp: dry hand %d gets no Meal at 0%%" % (hand_index + 1))
+	_check(DeckManager.meal_dry_hands() == 3, "pity ramp: three dry hands in a row counted")
+	DeckManager.hand.clear()
+	DeckManager.begin_hour()
+	_check(DeckManager.last_pity_meal == meals[0], "pity ramp: the fourth hand rolls the 100%% step and gets the Meal")
 
 	DeckManager.restore_snapshot(snapshot)
+	DeckManager.meal_pity_chances.assign(chances_before)
+	DeckManager._meal_pity_rolls = rolls_before
 	DeckManager.discards_left = discards_before
 	DeckManager.set_block_signals(false)
 
@@ -297,7 +317,7 @@ func _set_piles(draw: Array[TileCard], discard: Array[TileCard], played: Array[T
 	DeckManager.played_pile.assign(played)
 	DeckManager.hand.clear()
 	DeckManager._day_reshuffle_pending = false
-	DeckManager._meal_pity_armed = armed
+	DeckManager._meal_dry_hands = 1 if armed else 0
 
 
 ## Between Days the hand is empty and down, so no card can be hovered, dragged or played.
