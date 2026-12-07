@@ -50,6 +50,9 @@ godot --headless --path . res://scenes/debug/playtest_runner.tscn -- [flags]
   Each Day records `event` and `event_text` (the event's text with today's picks).
 - `--technique=<id,id,...>` seats those Techniques (ids in `resources/techniques/`) from the left at the
   start of every run, up to 4. A test hook: the bot may still sell or replace them.
+- `--no-meal-pity` turns the Meal pity rule off (A/B baseline). Each run's `details.meal_hands` has
+  `hands` (Hour draws and Discard redraws), `dry` (hands with no Meal), `longest_dry` (most dry hands in
+  a row, across Days) and `pity` (pity swaps).
 - `--no-condiments`, `--no-overplay`, `--check-sim`, `--verbose`
 - `--out=<path>` report path (default `user://playtest_report.json`)
 
@@ -171,6 +174,14 @@ and played pile. Design: the project doc `claude/deck-and-draw-design.md`. All n
   using no play, `HAND_DISCARDS_PER_DAY` (4) times a Day. The bots send `{"discard": true}`. When the draw pile runs out mid-draw the discard pile
   is shuffled in. Each new Day (`RoundFlow._finish_transition` → `DeckManager.start_day`) shuffles
   every pile, including the played pile, back into the draw pile.
+- Meal pity (Dec 2026, user): a hand with no Meal arms `DeckManager._meal_pity_armed`; the next hand
+  is guaranteed one. Hour draws and Discard redraws both count as hands (`_finish_hand_draw`, called by
+  `begin_hour` and `discard_hand`), and the flag carries into the next Day's first hand. When armed and
+  the hand holds no Meal, its last drawn card swaps places with the first drawable (not Out of Stock)
+  Meal in the draw pile; the rest of the pile keeps its order and no random call is used, so seeds
+  replay. No smart pick. With no drawable Meal in the draw pile, or when that Meal can't be played on
+  any Meal slot (`can_play_on`), the flag stays armed for the next hand. Saved (`meal_pity_armed`) and
+  in the what-if snapshot. `last_pity_meal` is the Meal last swapped in.
 - One Station cooks per Hour, top to bottom (`Board.get_cooking_segment`, Hour N cooks
   Station N; a Day has 4 Hours and the board 4 Stations). While an Hour resolves,
   `Board.cooking_segment` makes every other Station's cards inactive: they don't fire, can't be
