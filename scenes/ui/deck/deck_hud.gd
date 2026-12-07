@@ -21,6 +21,8 @@ func _ready() -> void:
 	_pile_button.mouse_entered.connect(_on_pile_mouse_entered)
 	_pile_button.mouse_exited.connect(_on_pile_mouse_exited)
 	_pile_button.resized.connect(_update_pivot)
+	# On a pad, View opens the deck viewer (GamepadGameplayController).
+	PadPrompt.attach(_pile_button, InputManager.ACTION_VIEW, PadPrompt.Side.TOP)
 	_update_pivot()
 	DeckManager.piles_changed.connect(_refresh)
 	EventBus.run_state_loaded.connect(_refresh)

@@ -5,6 +5,8 @@ extends Node
 ## the condiment belt or the technique column.
 ## - LB and RB switch areas. The D-pad also steps out of an area's edge into its neighbor.
 ## - A acts on the focus, B backs out, X sells (press twice), Y shows the focused station's info.
+##   In the hand X ends the Turn (press twice) and Y discards the hand (one press).
+## - View opens the deck viewer from any area while nothing is being aimed.
 ## - Menus in InputManager.MENU_GROUP and click hints switch this off while they are up.
 ##   A board view opened from the shop or a pick hands the board, belt and technique back to it.
 ## A hint bar at the top of the screen lists what each button does right now.
@@ -76,8 +78,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(InputManager.ACTION_BACK):
 		_handle_back()
 	elif event.is_action_pressed(InputManager.ACTION_ALT):
+		var discard := _can_discard_from_pad()
 		_disarm_sell()
-		_toggle_station_info()
+		if discard:
+			hand.discard_hand()
+		else:
+			_toggle_station_info()
+	elif event.is_action_pressed(InputManager.ACTION_VIEW):
+		if not _can_open_deck_viewer():
+			return
+		_open_deck_viewer()
 	elif event.is_action_pressed(InputManager.ACTION_PAGE_PREV):
 		_cycle_area(-1)
 	elif event.is_action_pressed(InputManager.ACTION_PAGE_NEXT):
@@ -317,6 +327,32 @@ func _begin_placement(card: CardUI) -> void:
 	_placement_handler.begin_gamepad_placement(card)
 
 
+## Y in the hand with nothing picked up or armed: the Discard button's press (no confirm).
+func _can_discard_from_pad() -> bool:
+	if _area != Area.HAND or _is_aiming() or not _sell_armed.is_empty() or _end_hour_armed:
+		return false
+	return hand.can_discard_hand()
+
+
+## The deck viewer opens over the run screen, not over a shop or pick's board view.
+func _can_open_deck_viewer() -> bool:
+	if _is_aiming() or technique_rail.is_controller_holding() or _board_view_overlay() != null:
+		return false
+	return _deck_viewer() != null
+
+
+func _open_deck_viewer() -> void:
+	_disarm_sell()
+	_hide_station_info()
+	AudioManager.play_sfx(UISounds.CLICK)
+	EventBus.toggle_tooltip.emit(false, "", Rect2())
+	_deck_viewer().open_view()
+
+
+func _deck_viewer() -> DeckViewer:
+	return get_tree().get_first_node_in_group("deck_viewer") as DeckViewer
+
+
 func _toggle_station_info() -> void:
 	if _station_info_shown:
 		_hide_station_info()
@@ -457,6 +493,8 @@ func _refresh_hints() -> void:
 			Area.HAND:
 				_add_hint(hints, InputManager.ACTION_CONFIRM, "Pick up")
 				_add_hint(hints, InputManager.ACTION_SELL, "End Turn")
+				if hand.can_discard_hand():
+					_add_hint(hints, InputManager.ACTION_ALT, "Discard (%d)" % DeckManager.discards_left)
 			Area.BOARD:
 				if not board_view:
 					_add_hint(hints, InputManager.ACTION_ALT, "Station info")
@@ -475,11 +513,13 @@ func _refresh_hints() -> void:
 				InputManager.get_button_name(InputManager.ACTION_PAGE_PREV),
 				InputManager.get_button_name(InputManager.ACTION_PAGE_NEXT),
 			])
+		if _can_open_deck_viewer():
+			_add_hint(hints, InputManager.ACTION_VIEW, "Deck")
 		if board_view:
 			_add_hint(hints, InputManager.ACTION_ALT, "Return")
 		else:
-			_add_hint(hints, InputManager.ACTION_PAUSE, "Menu")
-	_hint_bar.show_hints(area_name, hints, board_view)
+			_add_hint(hints, InputManager.ACTION_PAUSE, "Pause")
+	_hint_bar.show_hints(area_name, hints)
 
 
 func _add_hint(hints: PackedStringArray, action: StringName, label: String) -> void:

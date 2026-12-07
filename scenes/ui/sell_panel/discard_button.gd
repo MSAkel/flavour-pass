@@ -3,12 +3,15 @@ extends Button
 ## Discard, under End Hour. Throws the whole hand away and draws as many new cards, using one of the
 ## Day's discards (DeckManager.HAND_DISCARDS_PER_DAY) and no play. The label counts what is left.
 ## Disabled while the hand can't discard (mid-play, between Hours, in menus, none left).
+## A pad presses it with Y in the hand area.
 
 const LABEL_FORMAT := "Discard (%d)"
 
 
 func _ready() -> void:
 	pressed.connect(_on_pressed)
+	# On a pad, Y in the hand area discards (GamepadGameplayController).
+	PadPrompt.attach(self, InputManager.ACTION_ALT, PadPrompt.Side.LEFT)
 
 
 func _process(_delta: float) -> void:

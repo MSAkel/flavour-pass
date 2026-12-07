@@ -1,12 +1,12 @@
 class_name ControllerHintBar
 extends CanvasLayer
 
-## Button hints for the in-run controller, pinned top center between the status bar and Day Rating.
-## GamepadGameplayController fills it. Built in code so it has no scene of its own.
+## Button hints for the in-run controller, pinned top center just under the Technique row
+## (technique_rail.tscn, y 24 to 128), which draws above this layer, and clear of the board views'
+## top-center "Show ..." buttons (y 32 to 72). GamepadGameplayController fills it.
+## Built in code so it has no scene of its own.
 
-const TOP_MARGIN := 30.0
-## Lower position used while a board view's "Show ..." button sits at the top center.
-const TOP_MARGIN_BELOW_BUTTON := 86.0
+const TOP_MARGIN := 138.0
 const FONT_SIZE := 17
 const PANEL_FILL := Color(0.07, 0.11, 0.09, 0.86)
 const BORDER_COLOR := Color("#6fdc9c")
@@ -50,8 +50,8 @@ func _ready() -> void:
 
 
 ## Shows area as a heading followed by hints. An empty hints list hides the bar.
-func show_hints(area: String, hints: PackedStringArray, below_top_button: bool) -> void:
-	_panel.offset_top = TOP_MARGIN_BELOW_BUTTON if below_top_button else TOP_MARGIN
+func show_hints(area: String, hints: PackedStringArray) -> void:
+	_panel.offset_top = TOP_MARGIN
 	if hints.is_empty():
 		hide_hints()
 		return

@@ -5,7 +5,6 @@ extends Node
 ## - Tracks whether the player is on a gamepad or keyboard and mouse, and hides the cursor on a pad.
 ## - Menus join MENU_GROUP. A pad press with no focused control re-seats focus on the topmost menu,
 ##   and gameplay input stays off while any menu is active.
-## - Draws a focus ring on focused controls that have no focus style of their own.
 ## - Scrolls the focused or topmost menu's ScrollContainer with the right stick.
 ## - Names buttons for prompts in the layout of the connected pad (Xbox, PlayStation, Nintendo).
 
@@ -33,6 +32,7 @@ const ACTION_CONFIRM := &"pad_confirm"
 const ACTION_BACK := &"pad_back"
 const ACTION_SELL := &"pad_sell"
 const ACTION_ALT := &"pad_alt"
+const ACTION_VIEW := &"pad_view"
 const ACTION_PAGE_PREV := &"pad_page_prev"
 const ACTION_PAGE_NEXT := &"pad_page_next"
 const ACTION_LEFT := &"pad_left"
@@ -65,6 +65,7 @@ const BINDINGS := {
 	ACTION_BACK: [JOY_BUTTON_B],
 	ACTION_SELL: [JOY_BUTTON_X],
 	ACTION_ALT: [JOY_BUTTON_Y],
+	ACTION_VIEW: [JOY_BUTTON_BACK],
 	ACTION_PAGE_PREV: [JOY_BUTTON_LEFT_SHOULDER, KEY_PAGEUP],
 	ACTION_PAGE_NEXT: [JOY_BUTTON_RIGHT_SHOULDER, KEY_PAGEDOWN],
 	ACTION_LEFT: [JOY_BUTTON_DPAD_LEFT, [JOY_AXIS_LEFT_X, -1.0]],

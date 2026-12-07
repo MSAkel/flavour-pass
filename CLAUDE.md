@@ -346,6 +346,21 @@ reads as defaults. Saves from before profiles are not migrated.
 - Headless runs never write `profile.cfg` or `profiles.cfg`. Play time counts while the game is open and
   is written only for a slot that already has a folder.
 
+## Controller
+
+`InputManager` (`scripts/autoload/input_manager.gd`) registers the pad bindings (`BINDINGS`: A
+`pad_confirm`, B `pad_back`, X `pad_sell`, Y `pad_alt`, View `pad_view`, LB/RB `pad_page_prev/next`,
+D-pad and left stick, right stick scrolls, Start pauses), tracks pad vs mouse and names buttons for
+Xbox, PlayStation and Nintendo pads (`BUTTON_NAMES`). Menus join `InputManager.MENU_GROUP` and take
+the pad while open. `GamepadGameplayController` (`scripts/gamepad_gameplay_controller.gd`) plays a
+run: LB/RB switch area (hand, board, condiments, Technique row), A acts, B backs out, X sells (press
+twice; in the hand it ends the Turn, press twice), Y shows Station info on the board and discards the
+hand in the hand area (one press), View opens the deck viewer from any area (View or B closes it).
+`ControllerHintBar` lists the buttons for the current area, top center just under the Technique row.
+`PadPrompt.attach` pins a button badge beside a control (End Turn X, Discard Y, the deck pile View).
+Themed buttons take their focus look from `main_theme.tres` (the project theme); custom items
+(cards, board cells, slots, shop items, Station picks, Collection tiles) draw their own.
+
 ## Steam
 
 `SteamService` (`scripts/autoload/steam_service.gd`, right after `ProfileManager`) starts the
