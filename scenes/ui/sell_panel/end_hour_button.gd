@@ -6,6 +6,8 @@ extends Button
 
 func _ready() -> void:
 	pressed.connect(_on_pressed)
+	# On a pad, X in the hand area asks to end the Turn (GamepadGameplayController).
+	PadPrompt.attach(self, InputManager.ACTION_SELL, PadPrompt.Side.LEFT)
 
 
 func _process(_delta: float) -> void:

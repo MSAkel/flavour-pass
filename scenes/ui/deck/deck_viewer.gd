@@ -50,7 +50,10 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed("ui_cancel"):
+	if not visible:
+		return
+	# View opened it from the run screen, so it closes it too (not the removal service's pick).
+	if event.is_action_pressed("ui_cancel") 			or (_mode == Mode.VIEW and event.is_action_pressed(InputManager.ACTION_VIEW)):
 		close()
 		get_viewport().set_input_as_handled()
 

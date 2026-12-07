@@ -90,7 +90,7 @@ theme_override_styles/normal = SubResource("StyleBoxEmpty_347px")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_xgg5q")
 theme_override_styles/hover = SubResource("StyleBoxFlat_rv5mv")
 theme_override_styles/disabled = SubResource("StyleBoxFlat_2mh1u")
-theme_override_styles/focus = SubResource("StyleBoxEmpty_347px")
+theme_override_styles/focus = SubResource("StyleBoxFlat_rv5mv")
 text = "Resume"
 
 [node name="Settings" type="Button" parent="Panel/MenuItemsContainer" unique_id=1838627620]
@@ -100,7 +100,7 @@ theme_override_styles/normal = SubResource("StyleBoxEmpty_347px")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_xgg5q")
 theme_override_styles/hover = SubResource("StyleBoxFlat_rv5mv")
 theme_override_styles/disabled = SubResource("StyleBoxFlat_2mh1u")
-theme_override_styles/focus = SubResource("StyleBoxEmpty_347px")
+theme_override_styles/focus = SubResource("StyleBoxFlat_rv5mv")
 text = "Settings"
 
 [node name="Collection" type="Button" parent="Panel/MenuItemsContainer" unique_id=730216108]
@@ -110,7 +110,7 @@ theme_override_styles/normal = SubResource("StyleBoxEmpty_347px")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_xgg5q")
 theme_override_styles/hover = SubResource("StyleBoxFlat_rv5mv")
 theme_override_styles/disabled = SubResource("StyleBoxFlat_2mh1u")
-theme_override_styles/focus = SubResource("StyleBoxEmpty_347px")
+theme_override_styles/focus = SubResource("StyleBoxFlat_rv5mv")
 text = "Collection"
 
 [node name="Tips" type="Button" parent="Panel/MenuItemsContainer" unique_id=730216109]
@@ -120,7 +120,7 @@ theme_override_styles/normal = SubResource("StyleBoxEmpty_347px")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_xgg5q")
 theme_override_styles/hover = SubResource("StyleBoxFlat_rv5mv")
 theme_override_styles/disabled = SubResource("StyleBoxFlat_2mh1u")
-theme_override_styles/focus = SubResource("StyleBoxEmpty_347px")
+theme_override_styles/focus = SubResource("StyleBoxFlat_rv5mv")
 text = "Tips"
 
 [node name="MainMenu" type="Button" parent="Panel/MenuItemsContainer" unique_id=847775209]
@@ -130,7 +130,7 @@ theme_override_styles/normal = SubResource("StyleBoxEmpty_347px")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_xgg5q")
 theme_override_styles/hover = SubResource("StyleBoxFlat_rv5mv")
 theme_override_styles/disabled = SubResource("StyleBoxFlat_2mh1u")
-theme_override_styles/focus = SubResource("StyleBoxEmpty_347px")
+theme_override_styles/focus = SubResource("StyleBoxFlat_rv5mv")
 text = "Main Menu"
 
 [node name="NewRun" type="Button" parent="Panel/MenuItemsContainer" unique_id=1982479467]
@@ -141,7 +141,7 @@ theme_override_styles/normal = SubResource("StyleBoxEmpty_347px")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_xgg5q")
 theme_override_styles/hover = SubResource("StyleBoxFlat_rv5mv")
 theme_override_styles/disabled = SubResource("StyleBoxFlat_2mh1u")
-theme_override_styles/focus = SubResource("StyleBoxEmpty_347px")
+theme_override_styles/focus = SubResource("StyleBoxFlat_rv5mv")
 text = "New Run"
 
 [connection signal="pressed" from="Panel/MenuItemsContainer/Continue" to="." method="_on_continue_pressed"]
