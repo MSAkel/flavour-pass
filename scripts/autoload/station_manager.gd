@@ -43,10 +43,10 @@ const MEAL_SLOT_UNLOCK_LEVEL := 3
 const BASE_STATION_NAME := "Station"
 ## Station levelling. Off: Stations stay at level 1 (served Meals are still counted), there are no
 ## level 3 and 6 picks, and a difficulty-locked second Meal slot is open.
-const LEVELING_ENABLED := true
+const LEVELING_ENABLED := true  # Kept on purpose (user, Dec 8); revisit in a future cleanup.
 ## Station badges, type tints and Station info (Board, StationBoardOverlay). Off hides them;
 ## Meal slot fills stay and Station types still form.
-const SHOW_STATION_UI := true
+const SHOW_STATION_UI := true  # Kept on purpose (user, Dec 8); revisit in a future cleanup.
 
 ## Fired when a pending pick (perk or type choice) is made or dropped.
 ## BoardTurnResolver waits on this mid-Hour.

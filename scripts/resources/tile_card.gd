@@ -118,7 +118,7 @@ static var overplay_enabled := true
 ## Playing a different card onto a placed one used to destroy it and take the spot. Off (user, Nov 25):
 ## a placed card can only be starred up by its own copy. REPLACE stays in Overplay so the code that
 ## reads it keeps compiling; nothing returns it while this is false.
-const REPLACE_ENABLED := false
+const REPLACE_ENABLED := false  # Kept on purpose (user, Dec 8); revisit in a future cleanup.
 
 var activation_count: int = 0
 var is_active: bool = true
