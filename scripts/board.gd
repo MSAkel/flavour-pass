@@ -51,8 +51,8 @@ const CELL_CARD_SIZE := Vector2(112, 112)
 const BASE_TILE_ATLAS_COORDS := Vector2i(0, 0)
 
 var hovered_cell: Vector2i = Vector2i(-1, -1)
-# Controller navigation focus, separate from mouse hover.
-var _gamepad_focus_cell: Vector2i = Vector2i(-1, -1)
+# Controller navigation focus, separate from mouse hover. See BoardGamepadFocus.
+var _gamepad_focus := BoardGamepadFocus.new()
 # Dictionary<Vector2i, BoardCell>
 var map_data: Dictionary = {}
 # Ring distances, trigger order, and segment grouping.
@@ -82,10 +82,8 @@ var _flashed_segment_coords: Array[Vector2i] = []
 var _flash_segment_generation: int = 0
 ## Occupied tiles lit while aiming a tile-target condiment.
 var _condiment_target_coords: Array[Vector2i] = []
-## Screen-space centers of the technique cells, one per station. See set_technique_screen_centers().
-var _technique_screen_centers: Array[Vector2] = []
-## Screen-space points just under each technique slot, where its payout text floats.
-var _technique_screen_float_points: Array[Vector2] = []
+## Technique cell screen positions and the anchors built from them. See BoardTechniqueAnchors.
+var _technique_anchors := BoardTechniqueAnchors.new()
 
 ## Gold wash on a dedicated layer so dish recipe seats do not recolor other card highlights.
 const DISH_RECIPE_GOLD_MODULATE := Color(1.35, 1.05, 0.25, 1.0)
@@ -121,6 +119,8 @@ func _ready() -> void:
 	_save_data.setup(self, _layout)
 	_lookahead = BoardLookahead.new()
 	_lookahead.setup(self, _layout, _save_data)
+	_gamepad_focus.setup(self, _layout)
+	_technique_anchors.setup(self, _layout)
 	# BoardCell fills stay under card icons.
 	card_highlight_overlay_layer.z_index = TILE_OVERLAY_LAYER_Z_INDEX
 	placement_valid_overlay_layer.z_index = TILE_OVERLAY_LAYER_Z_INDEX
@@ -442,143 +442,44 @@ func _refresh_card_highlight_modulate() -> void:
 func _get_map_focus_cell() -> Vector2i:
 	if _placement_preview_cell != Vector2i(-1, -1):
 		return _placement_preview_cell
-	if InputManager.is_using_gamepad() and _gamepad_focus_cell != Vector2i(-1, -1):
-		return _gamepad_focus_cell
+	if InputManager.is_using_gamepad() and _gamepad_focus.focus_cell != Vector2i(-1, -1):
+		return _gamepad_focus.focus_cell
 	return hovered_cell
 
 
+#region Gamepad focus
+# The work lives in BoardGamepadFocus. These stay as the public entry points.
+
 func get_gamepad_focus_cell() -> Vector2i:
-	return _gamepad_focus_cell
+	return _gamepad_focus.focus_cell
 
 
 func get_default_gamepad_focus_cell() -> Vector2i:
-	if _layout != null:
-		return _layout.get_cell_center()
-	return Vector2i.ZERO
+	return _gamepad_focus.get_default_focus_cell()
 
 
 func ensure_gamepad_focus() -> void:
-	if _gamepad_focus_cell != Vector2i(-1, -1) and is_tile_interactable(_gamepad_focus_cell):
-		_refresh_map_focus_overlays()
-		return
-	set_gamepad_focus_cell(get_default_gamepad_focus_cell())
+	_gamepad_focus.ensure_focus()
 
 
 func set_gamepad_focus_cell(coords: Vector2i) -> void:
-	if not is_tile_interactable(coords):
-		return
-	if _gamepad_focus_cell == coords:
-		return
-	_gamepad_focus_cell = coords
-	_refresh_map_focus_overlays()
-	if hover_ui != null and InputManager.is_using_gamepad():
-		inspect_gamepad_focus_tile()
+	_gamepad_focus.set_focus_cell(coords)
 
 
 func clear_gamepad_focus() -> void:
-	if _gamepad_focus_cell == Vector2i(-1, -1):
-		return
-	_gamepad_focus_cell = Vector2i(-1, -1)
-	_refresh_map_focus_overlays()
-	if hover_ui != null:
-		hover_ui.hide_tile_panel()
+	_gamepad_focus.clear_focus()
 
 
 ## Moves controller focus. Horizontal input wraps across row ends onto the next row.
 ## Vertical input keeps the same board column lane across rows.
 func move_gamepad_focus(direction: Vector2) -> void:
-	if direction == Vector2.ZERO:
-		return
-	ensure_gamepad_focus()
-	var rows: Array = _layout.get_spatial_rows()
-	if rows.is_empty():
-		return
-	if absf(direction.x) > absf(direction.y):
-		_move_gamepad_focus_horizontal(int(signf(direction.x)), rows)
-		return
-	_move_gamepad_focus_vertical(int(signf(direction.y)), rows)
+	_gamepad_focus.move_focus(direction)
 
 
 func inspect_gamepad_focus_tile() -> void:
-	if hover_ui == null:
-		return
-	var coords := _gamepad_focus_cell
-	if not is_tile_interactable(coords):
-		hover_ui.hide_tile_panel()
-		return
-	var cell: BoardCell = map_data.get(coords)
-	if cell == null or cell.active_tile_card == null:
-		hover_ui.hide_tile_panel()
-		return
-	hover_ui.update_tile_panel_hover(coords, true)
+	_gamepad_focus.inspect_focus_tile()
 
-
-func _find_gamepad_row_col(rows: Array) -> Vector2i:
-	for r in rows.size():
-		var col: int = rows[r].find(_gamepad_focus_cell)
-		if col >= 0:
-			return Vector2i(r, col)
-	return Vector2i(-1, -1)
-
-
-## Negative lanes are counted from the right (-1 rightmost, -2 second from right).
-## Non-negative lanes are left-based indices (0 leftmost, 1 second from left).
-func _get_gamepad_vertical_lane(col_index: int, row_size: int) -> int:
-	if col_index <= 0:
-		return 0
-	if row_size > 2 and col_index == 1:
-		return 1
-	if col_index >= row_size - 1:
-		return -1
-	if row_size > 2 and col_index == row_size - 2:
-		return -2
-	return col_index
-
-
-func _gamepad_lane_to_col_index(lane: int, row_size: int) -> int:
-	if row_size <= 0:
-		return -1
-	if lane < 0:
-		return clampi(row_size + lane, 0, row_size - 1)
-	return clampi(lane, 0, row_size - 1)
-
-
-func _try_set_gamepad_focus_from_row(row: Array, col_index: int) -> void:
-	if col_index < 0 or col_index >= row.size():
-		return
-	var coords: Vector2i = row[col_index]
-	if is_tile_interactable(coords):
-		set_gamepad_focus_cell(coords)
-
-
-func _move_gamepad_focus_horizontal(step: int, rows: Array) -> void:
-	var row_col := _find_gamepad_row_col(rows)
-	if row_col.x < 0:
-		return
-	var new_row := row_col.x
-	var new_col := row_col.y + step
-	if new_col >= rows[row_col.x].size():
-		new_row += 1
-		new_col = 0
-	elif new_col < 0:
-		new_row -= 1
-		if new_row < 0:
-			return
-		new_col = rows[new_row].size() - 1
-	if new_row < 0 or new_row >= rows.size():
-		return
-	_try_set_gamepad_focus_from_row(rows[new_row], clampi(new_col, 0, rows[new_row].size() - 1))
-
-
-func _move_gamepad_focus_vertical(step: int, rows: Array) -> void:
-	var row_col := _find_gamepad_row_col(rows)
-	if row_col.x < 0:
-		return
-	var new_row := row_col.x + step
-	if new_row < 0 or new_row >= rows.size():
-		return
-	var lane := _get_gamepad_vertical_lane(row_col.y, rows[row_col.x].size())
-	_try_set_gamepad_focus_from_row(rows[new_row], _gamepad_lane_to_col_index(lane, rows[new_row].size()))
+#endregion
 
 
 func _refresh_segment_role_highlights() -> void:
@@ -731,7 +632,7 @@ func generate_terrain() -> void:
 	placement_valid_overlay_layer.clear()
 	hovered_cell = Vector2i(-1, -1)
 	_placement_preview_cell = Vector2i(-1, -1)
-	_gamepad_focus_cell = Vector2i(-1, -1)
+	_gamepad_focus.focus_cell = Vector2i(-1, -1)
 	card_highlight_overlay_layer.clear()
 	if dish_recipe_gold_layer != null:
 		dish_recipe_gold_layer.clear()
@@ -1225,33 +1126,21 @@ func run_after_trigger_link(source_cell: BoardCell, callback: Callable) -> void:
 
 
 #region Technique seat anchors
+# The work lives in BoardTechniqueAnchors. These stay as the public entry points.
 
 ## Screen positions of the technique cells, pushed by the technique column UI. Empty on headless boards.
 func set_technique_screen_centers(centers: Array[Vector2], float_points: Array[Vector2] = []) -> void:
-	_technique_screen_centers = centers
-	_technique_screen_float_points = float_points
+	_technique_anchors.set_screen_centers(centers, float_points)
 
 
 ## Scene-global point under a technique slot where its Flavour, Mult, xMult and Gold payouts float.
-## Without the technique UI (headless boards) it falls back to the cooking Station's badge.
 func get_technique_float_anchor_global(slot_index: int, station_index: int) -> Vector2:
-	if slot_index >= 0 and slot_index < _technique_screen_float_points.size() and is_inside_tree():
-		var canvas_xform: Transform2D = base_layer.get_global_transform_with_canvas()
-		return to_global(canvas_xform.affine_inverse() * _technique_screen_float_points[slot_index])
-	return get_segment_float_anchor_global(station_index)
+	return _technique_anchors.get_float_anchor_global(slot_index, station_index)
 
 
-## Map-local center of the technique cell linked to a station. The column is fixed on screen,
-## so its position is converted back through the camera. Headless boards have no column
-## and fall back to the row's first spot.
+## Map-local center of the technique cell linked to a station.
 func get_technique_anchor_local(segment_index: int) -> Vector2:
-	if segment_index >= 0 and segment_index < _technique_screen_centers.size() and is_inside_tree():
-		var canvas_xform: Transform2D = base_layer.get_global_transform_with_canvas()
-		return canvas_xform.affine_inverse() * _technique_screen_centers[segment_index]
-	var rows: Array = _layout.get_spatial_rows()
-	if segment_index < 0 or segment_index >= rows.size() or rows[segment_index].is_empty():
-		return Vector2.ZERO
-	return base_layer.map_to_local(rows[segment_index][0])
+	return _technique_anchors.get_anchor_local(segment_index)
 
 
 ## Scene-global center of a technique cell, for floating text.
@@ -1261,12 +1150,7 @@ func get_technique_anchor_global(segment_index: int) -> Vector2:
 
 ## Bolt from a technique cell to the spot its effect just reached.
 func play_technique_bolt(segment_index: int, target: BoardCell) -> void:
-	if target == null or GameManager.skip_presentation:
-		return
-	trigger_link_overlay.play_bolt_between(
-		get_technique_anchor_local(segment_index),
-		base_layer.map_to_local(target.coordinates)
-	)
+	_technique_anchors.play_bolt(segment_index, target)
 
 #endregion
 
