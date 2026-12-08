@@ -53,7 +53,7 @@ func before_resolve() -> void:
 	pass
 
 
-## One merchant visit. visit is a PlaytestRunner.MerchantVisit.
+## One merchant visit. visit is a playtest_merchant_visit.gd (PlaytestRunner.MERCHANT_VISIT).
 func shop(_visit: RefCounted) -> void:
 	pass
 

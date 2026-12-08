@@ -40,6 +40,8 @@ const PLAYTEST_SIM := preload("res://scripts/debug/playtest/playtest_sim.gd")
 const HUMAN_POLICY := preload("res://scripts/debug/playtest/human_policy.gd")
 const CHAOS_POLICY := preload("res://scripts/debug/playtest/chaos_policy.gd")
 const NOVICE_POLICY := preload("res://scripts/debug/playtest/novice_policy.gd")
+## One Merchant visit for the policies (playtest_merchant_visit.gd).
+const MERCHANT_VISIT := preload("res://scripts/debug/playtest_merchant_visit.gd")
 const BOTS: Array[String] = ["human", "novice", "casual", "slip"]
 const REPORT_PATH := "user://playtest_report.json"
 const STARTER_SEED_COUNT := 16
@@ -58,176 +60,6 @@ const MAX_HOURS_PER_RUN := 120
 const MAX_ACTIONS_PER_HOUR := 30
 ## choose_offer result that skips the pick (-1 asks for a reroll).
 const SKIP_PICK := -2
-
-
-## One merchant visit with the same shelves, prices and reroll costs as the Merchant panel.
-class MerchantVisit:
-	extends RefCounted
-
-	var cards: Array[TileCard] = []
-	var technique: Array[TechniqueCard] = []
-	var condiments: Array[Condiment] = []
-	## MerchantPacks.Kind per shelf slot, -1 once bought.
-	var packs: Array[int] = []
-	var reroll_cost := Merchant.BASE_REROLL_COST
-	## Rerolls this visit that cost nothing (Restaurateur), as on the Merchant panel.
-	var free_rerolls := 0
-	## Bin Its bought this visit (each raises the next price, as on the Merchant panel).
-	var bin_its_bought := 0
-	var _runner: Node
-	var _reroll_count := 0
-
-	func _init(runner: Node) -> void:
-		_runner = runner
-		free_rerolls = GameManager.chef.free_merchant_rerolls()
-		_roll_stock()
-		for kind in MerchantPacks.draw_kinds(_reroll_count):
-			packs.append(kind)
-
-	## Rerolls change cards and condiments only. Packs stay for the whole visit.
-	func _roll_stock() -> void:
-		# One shelf of weighted slots, split the way the policies read it.
-		cards.clear()
-		technique.clear()
-		for item in Merchant.draw_shelf_stock(_reroll_count, [] as Array[String], TechniqueManager.owned_ids()):
-			if item is TechniqueCard:
-				technique.append(item as TechniqueCard)
-			elif item is TileCard:
-				cards.append(item as TileCard)
-		condiments = Merchant.draw_condiment_stock(_reroll_count)
-
-	func price_of(item: Resource) -> int:
-		return item.get_shop_price()
-
-	## Gold a shelf pack costs. 0 for a slot already bought.
-	func pack_price(index: int) -> int:
-		if packs[index] < 0:
-			return 0
-		return MerchantPacks.price(packs[index] as MerchantPacks.Kind)
-
-	## Whether the pack can be bought now (not sold, a free seat for a Technique pack).
-	func can_open_pack(index: int) -> bool:
-		if packs[index] < 0:
-			return false
-		var kind := packs[index] as MerchantPacks.Kind
-		return (
-			MerchantPacks.get_purchase_block_reason(kind).is_empty()
-			and EconomyManager.can_afford(pack_price(index))
-		)
-
-	## A look at what a pack of this kind tends to hold, from a draw that is not the real one.
-	## The bot judges packs with this, so it never knows the contents before it pays.
-	func preview_pack(index: int) -> Array[Card]:
-		return MerchantPacks.draw_contents(
-			packs[index] as MerchantPacks.Kind,
-			0,
-			index,
-			MerchantPacks.PREVIEW_STREAM_TAG
-		)
-
-	## Pays for the pack and returns its real cards, as the shop opens them. Empty when it can't be bought.
-	func open_pack(index: int) -> Array[Card]:
-		if not can_open_pack(index):
-			return []
-		var kind := packs[index] as MerchantPacks.Kind
-		var contents := MerchantPacks.draw_contents(kind, 0, index)
-		if contents.is_empty():
-			return []
-		var price := pack_price(index)
-		EconomyManager.remove(price)
-		packs[index] = -1
-		_runner.note_buy("pack:", MerchantPacks.id_of(kind), price)
-		return contents
-
-	## Keeps one card of an opened pack. The pack's gold was paid in open_pack.
-	func keep_from_pack(card: Card, technique_slot: int) -> void:
-		if card is TileCard:
-			_runner.note_buy("", card.id, 0)
-			DeckManager.gain_card(card as TileCard, DeckManager.Source.PACK)
-		elif card is TechniqueCard:
-			var seated := TechniqueManager.add_technique(card as TechniqueCard)
-			if technique_slot >= 0 and seated >= 0 and technique_slot != seated:
-				TechniqueManager.move_technique(seated, technique_slot)
-			_runner.note_buy("technique:", card.id, 0)
-
-	func buy_card(index: int) -> bool:
-		var card := cards[index]
-		if card == null or not EconomyManager.can_afford(price_of(card)):
-			return false
-		var price := price_of(card)
-		EconomyManager.remove(price)
-		cards[index] = null
-		_runner.note_buy("", card.id, price)
-		DeckManager.gain_card(card, DeckManager.Source.MERCHANT)
-		return true
-
-	## Removal service: pays and takes a deck card out of the run, as on the Merchant panel.
-	func remove_deck_card(card: TileCard) -> bool:
-		var price := DeckManager.removal_price()
-		if not DeckManager.buy_removal(card):
-			return false
-		_runner.note_removal(card.id, price)
-		return true
-
-	## Seats the new technique member in the first free slot, as the shop does, then moves it.
-	func buy_technique(index: int, slot: int) -> bool:
-		var member := technique[index]
-		if member == null or not member.get_purchase_block_reason().is_empty():
-			return false
-		var price := price_of(member)
-		if not EconomyManager.can_afford(price):
-			return false
-		EconomyManager.remove(price)
-		technique[index] = null
-		var seated := TechniqueManager.add_technique(member)
-		if slot >= 0 and slot != seated:
-			TechniqueManager.move_technique(seated, slot)
-		_runner.note_buy("technique:", member.id, price)
-		return true
-
-	func buy_condiment(index: int) -> bool:
-		var condiment := condiments[index]
-		if condiment == null or not CondimentManager.can_add():
-			return false
-		var price := price_of(condiment)
-		if not EconomyManager.can_afford(price):
-			return false
-		EconomyManager.remove(price)
-		condiments[index] = null
-		CondimentManager.add_condiment(condiment)
-		_runner.note_buy("condiment:", condiment.id, price)
-		return true
-
-	func bin_it_price() -> int:
-		return CondimentManager.bin_it_price(bin_its_bought)
-
-	## Bin It is always on the shelf and never sells out.
-	func buy_bin_it() -> bool:
-		var price := bin_it_price()
-		if not EconomyManager.can_afford(price):
-			return false
-		EconomyManager.remove(price)
-		bin_its_bought += 1
-		CondimentManager.add_bin_it(1)
-		_runner.note_buy("bin_it:", "bin_it", price)
-		return true
-
-	## Gold the next reroll costs. 0 while a free reroll is left.
-	func next_reroll_cost() -> int:
-		return 0 if free_rerolls > 0 else reroll_cost
-
-	func reroll() -> bool:
-		if free_rerolls > 0:
-			free_rerolls -= 1
-		else:
-			if not EconomyManager.can_afford(reroll_cost):
-				return false
-			EconomyManager.remove(reroll_cost)
-			reroll_cost += Difficulty.get_merchant_reroll_cost_step(GameManager.selected_difficulty)
-		_reroll_count += 1
-		_roll_stock()
-		_runner.note_merchant_reroll()
-		return true
 
 
 var map: Board
@@ -362,16 +194,7 @@ func _parse_args() -> void:
 		elif arg == "--ledger":
 			_ledger = true
 		elif arg.begins_with("--after-goal="):
-			# stop | continue | continue:<last Day to keep playing on>
-			var rule := value.to_lower()
-			if rule == "stop":
-				_after_goal_days = 0
-			elif rule == "continue":
-				_after_goal_days = ScoreProgression.RUN_LENGTH_ROUNDS
-			elif rule.begins_with("continue:"):
-				_after_goal_days = maxi(0, int(rule.get_slice(":", 1)))
-			else:
-				push_error("PlaytestRunner: --after-goal is stop, continue or continue:<Day>")
+			_parse_after_goal(value)
 		elif arg.begins_with("--bot="):
 			_bot = value.to_lower()
 			if not BOTS.has(_bot):
@@ -382,21 +205,9 @@ func _parse_args() -> void:
 		elif arg.begins_with("--learning="):
 			_learning = maxf(0.0, float(value))
 		elif arg.begins_with("--events="):
-			_forced_events.clear()
-			for entry: String in value.split(",", false):
-				var key := entry.strip_edges().to_upper()
-				if EventManager.Type.has(key):
-					_forced_events.append(int(EventManager.Type[key]))
-				else:
-					push_error("PlaytestRunner: unknown event %s (%s)" % [entry, ", ".join(EventManager.Type.keys())])
+			_parse_events(value)
 		elif arg.begins_with("--technique="):
-			_forced_technique.clear()
-			for entry: String in value.split(",", false):
-				var technique_id := entry.strip_edges().to_lower()
-				if TechniqueCatalog.get_by_id(technique_id) == null:
-					push_error("PlaytestRunner: unknown Technique %s" % technique_id)
-				else:
-					_forced_technique.append(technique_id)
+			_parse_technique(value)
 		elif arg == "--verbose":
 			_verbose = true
 		elif arg == "--trace":
@@ -404,6 +215,52 @@ func _parse_args() -> void:
 			_verbose = true
 		else:
 			push_error("PlaytestRunner: unknown argument %s" % arg)
+	_select_chefs(requested_chef)
+	# Fuzz keeps playing through all nine days, so it never stops on a missed goal.
+	if _fuzz:
+		power_mode = true
+	# Power days already play every Hour.
+	if power_mode:
+		extra_hours = false
+
+
+## --after-goal: stop | continue | continue:<last Day to keep playing on>
+func _parse_after_goal(value: String) -> void:
+	var rule := value.to_lower()
+	if rule == "stop":
+		_after_goal_days = 0
+	elif rule == "continue":
+		_after_goal_days = ScoreProgression.RUN_LENGTH_ROUNDS
+	elif rule.begins_with("continue:"):
+		_after_goal_days = maxi(0, int(rule.get_slice(":", 1)))
+	else:
+		push_error("PlaytestRunner: --after-goal is stop, continue or continue:<Day>")
+
+
+## --events=<name,name,name>, by EventManager.Type name.
+func _parse_events(value: String) -> void:
+	_forced_events.clear()
+	for entry: String in value.split(",", false):
+		var key := entry.strip_edges().to_upper()
+		if EventManager.Type.has(key):
+			_forced_events.append(int(EventManager.Type[key]))
+		else:
+			push_error("PlaytestRunner: unknown event %s (%s)" % [entry, ", ".join(EventManager.Type.keys())])
+
+
+## --technique=<id,id,...>
+func _parse_technique(value: String) -> void:
+	_forced_technique.clear()
+	for entry: String in value.split(",", false):
+		var technique_id := entry.strip_edges().to_lower()
+		if TechniqueCatalog.get_by_id(technique_id) == null:
+			push_error("PlaytestRunner: unknown Technique %s" % technique_id)
+		else:
+			_forced_technique.append(technique_id)
+
+
+## --chef: one chef by id, or every chef when it is empty or unknown.
+func _select_chefs(requested_chef: String) -> void:
 	for chef: ChefDefinition in ChefRegistry.get_all_chefs():
 		if requested_chef.is_empty() or chef.id == requested_chef:
 			_chef_ids.append(chef.id)
@@ -411,12 +268,6 @@ func _parse_args() -> void:
 		push_error("PlaytestRunner: unknown chef %s" % requested_chef)
 		for chef: ChefDefinition in ChefRegistry.get_all_chefs():
 			_chef_ids.append(chef.id)
-	# Fuzz keeps playing through all nine days, so it never stops on a missed goal.
-	if _fuzz:
-		power_mode = true
-	# Power days already play every Hour.
-	if power_mode:
-		extra_hours = false
 
 
 func _run_all() -> void:
@@ -536,17 +387,26 @@ func _run_one(suite: String, chef_id: String, seed_text: String, repeat_index: i
 	sim.resolve_msec = 0.0
 	sim.evaluate_msec = 0.0
 	sim.slowest_resolve_msec = 0.0
-	if _fuzz:
-		policy = CHAOS_POLICY.new()
-	elif _bot == "human":
-		policy = HUMAN_POLICY.new()
-	else:
-		policy = NOVICE_POLICY.new()
-		policy.configure(_bot, _skill, _learning)
+	policy = _make_policy()
 	policy.runner = self
 	_begin_run(chef_id, seed_text)
 	policy.on_run_started()
+	await _drive_run()
+	_record(suite, chef_id, seed_text, _run_reasons(), _run_details(repeat_index, sims_before, started_msec))
 
+
+func _make_policy() -> RefCounted:
+	if _fuzz:
+		return CHAOS_POLICY.new()
+	if _bot == "human":
+		return HUMAN_POLICY.new()
+	var novice: RefCounted = NOVICE_POLICY.new()
+	novice.configure(_bot, _skill, _learning)
+	return novice
+
+
+## Steps the real day flow until the run ends or MAX_HOURS_PER_RUN Hours have been played.
+func _drive_run() -> void:
 	var hours := 0
 	var day_round := -1
 	while not _run_over and hours < MAX_HOURS_PER_RUN:
@@ -577,7 +437,7 @@ func _run_one(suite: String, chef_id: String, seed_text: String, repeat_index: i
 				await _draft(true, RoundFlow.get_transition_card_pick_round(), GameManager.remaining_turns)
 				RoundFlow.notify_card_picked()
 			RoundFlow.Step.MERCHANT:
-				await policy.shop(MerchantVisit.new(self))
+				await policy.shop(MERCHANT_VISIT.new(self))
 				EventBus.merchant_closed.emit()
 			RoundFlow.Step.EVENT_REVEAL:
 				EventBus.event_reveal_finished.emit()
@@ -586,6 +446,9 @@ func _run_one(suite: String, chef_id: String, seed_text: String, repeat_index: i
 				_won = true
 				_run_over = true
 
+
+## Why the run failed: invariants, a run that never finished, and --check-sim purity failures.
+func _run_reasons() -> Array[String]:
 	var reasons: Array[String] = []
 	reasons.append_array(_log["invariants"])
 	if not _run_over:
@@ -593,6 +456,11 @@ func _run_one(suite: String, chef_id: String, seed_text: String, repeat_index: i
 	if _check_sim:
 		reasons.append_array(sim.purity_failures)
 		sim.purity_failures.clear()
+	return reasons
+
+
+## The report's details for the run that just ended.
+func _run_details(repeat_index: int, sims_before: int, started_msec: int) -> Dictionary:
 	var details := _log.duplicate()
 	details.erase("invariants")
 	details["bot"] = policy.id
@@ -615,7 +483,7 @@ func _run_one(suite: String, chef_id: String, seed_text: String, repeat_index: i
 	details["sim_resolve_seconds"] = snappedf(sim.resolve_msec / 1000.0, 0.1)
 	details["slowest_sim_ms"] = roundi(sim.slowest_resolve_msec)
 	details["seconds"] = snappedf((Time.get_ticks_msec() - started_msec) / 1000.0, 0.1)
-	_record(suite, chef_id, seed_text, reasons, details)
+	return details
 
 
 func _begin_run(chef_id: String, seed_text: String) -> void:
