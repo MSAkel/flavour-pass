@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://dgghwt6uw18en"]
 
 [ext_resource type="Script" uid="uid://c3n25jpiivpx" path="res://scenes/cards/card_icon/card_icon.gd" id="1_script"]
-[ext_resource type="Texture2D" uid="uid://cy0xj16nwvnn3" path="res://assets/icons/food/ingredients/vegetables/image 86.png" id="6_bmvhl"]
+[ext_resource type="Texture2D" uid="uid://cejtjoqwpd6jf" path="res://assets/icons/food/ingredients/dairy/cheese.png" id="2_u278j"]
 
 [node name="CardIcon" type="Control" unique_id=328610136]
 custom_minimum_size = Vector2(256, 256)
@@ -39,6 +39,6 @@ anchor_bottom = 0.857143
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("6_bmvhl")
+texture = ExtResource("2_u278j")
 expand_mode = 2
 stretch_mode = 5

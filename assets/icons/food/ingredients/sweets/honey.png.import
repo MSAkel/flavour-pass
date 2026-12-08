@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cy0xj16nwvnn3"
-path="res://.godot/imported/image 86.png-c0e85d3a5e015a734657ff3538d2d59d.ctex"
+uid="uid://pkxxp1shdnwc"
+path="res://.godot/imported/honey.png-20c276545ed9fc1c04476fce61074093.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/icons/food/ingredients/vegetables/image 86.png"
-dest_files=["res://.godot/imported/image 86.png-c0e85d3a5e015a734657ff3538d2d59d.ctex"]
+source_file="res://assets/icons/food/ingredients/sweets/honey.png"
+dest_files=["res://.godot/imported/honey.png-20c276545ed9fc1c04476fce61074093.ctex"]
 
 [params]
 
@@ -37,4 +37,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1
