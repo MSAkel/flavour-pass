@@ -12,6 +12,9 @@ extends Node
 const RELEASE_APP_ID := 0
 ## Valve's test app (Spacewar), used by debug and editor builds.
 const DEV_APP_ID := 480
+## Off for now: with the test app on, Steam shows the player as playing Spacewar.
+## Turn on to test the Steam keyboard or other Steam features in debug builds.
+const DEV_STEAM_ENABLED := false
 
 const STEAM_SINGLETON := "Steam"
 const INIT_RESULT_OK := 0
@@ -75,7 +78,9 @@ func _start() -> void:
 
 
 func _app_id() -> int:
-	return DEV_APP_ID if OS.is_debug_build() else RELEASE_APP_ID
+	if OS.is_debug_build():
+		return DEV_APP_ID if DEV_STEAM_ENABLED else 0
+	return RELEASE_APP_ID
 
 
 ## Steam wants the field in game window pixels; the UI is laid out at 1920x1080 and stretched.

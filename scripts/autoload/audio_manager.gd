@@ -17,6 +17,12 @@ var sfx_volume: float = 0.35
 const CROSSFADE_DURATION = 1.0
 const END_TURN_BELL_VOLUME_SCALE := 0.65
 const CARD_TRIGGER_CHOP_VOLUME_SCALE := 1.5
+## Hovering a card in the hand plays the UI hover clip a little quieter. Untuned.
+const HAND_HOVER_VOLUME_SCALE := 0.7
+## Card draw and discard sounds play at most this many times back to back, however many cards move.
+const CARD_SFX_MAX_PLAYS := 3
+## Playback speed of the card draw and discard sounds (pitch rises with it). Untuned.
+const CARD_SFX_SPEED := 1.5
 var crossfade_tween: Tween
 var _crossfade_generation: int = 0
 # Per-player fade tweens so a reused SFX slot can cancel an in-flight fade.
@@ -28,6 +34,10 @@ var _condiment_hover_use_b := false
 var _ui_hover_player: AudioStreamPlayer
 ## Cycles through chopping clips once per end-turn card trigger.
 var _card_trigger_chop_index := 0
+## One player per queued clip (card draw, card discard). Each plays its clip once per card, one
+## after another and capped, so repeats never overlap. Plays still owed are in _sfx_queue_counts.
+var _sfx_queue_players: Dictionary = {}
+var _sfx_queue_counts: Dictionary = {}
 
 func _ready() -> void:
 	# Initialize audio players
@@ -131,14 +141,15 @@ func play_condiment_hover() -> void:
 	_condiment_hover_player.play()
 
 
-## Plays the shared button hover clip on the SFX bus without stacking.
-func play_ui_hover() -> void:
+## Plays the shared button hover clip on the SFX bus without stacking. volume_scale multiplies
+## the SFX volume (HAND_HOVER_VOLUME_SCALE for cards in the hand).
+func play_ui_hover(volume_scale: float = 1.0) -> void:
 	if _ui_hover_player == null:
 		return
 	_ui_hover_player.stop()
 	_ui_hover_player.bus = "SFX"
 	_ui_hover_player.stream = UISounds.SELECT
-	_ui_hover_player.volume_db = linear_to_db(sfx_volume)
+	_ui_hover_player.volume_db = linear_to_db(sfx_volume * volume_scale)
 	_ui_hover_player.play()
 
 
@@ -163,6 +174,77 @@ func play_card_trigger_chop() -> void:
 		CARD_TRIGGER_CHOP_VOLUME_SCALE
 	)
 	_card_trigger_chop_index = (_card_trigger_chop_index + 1) % UISounds.CHOPPING.size()
+
+
+## Card drawn from the deck pile: once per card, back to back, at most CARD_SFX_MAX_PLAYS times.
+func play_card_draw(count: int) -> void:
+	queue_sfx(UISounds.CARD_DRAW, count, CARD_SFX_MAX_PLAYS, CARD_SFX_SPEED)
+
+
+## Card discarded from the hand: once per card, back to back, at most CARD_SFX_MAX_PLAYS times.
+func play_card_discard(count: int) -> void:
+	queue_sfx(UISounds.CARD_DISCARD, count, CARD_SFX_MAX_PLAYS, CARD_SFX_SPEED)
+
+
+## Plays sfx count times in a row on its own player: each play starts when the last one ends, so
+## they never overlap. Calling again while it plays adds to the plays still owed. max_plays caps the
+## plays in one run, counting the one playing now. speed sets pitch_scale.
+func queue_sfx(sfx: AudioStream, count: int, max_plays: int = 0, speed: float = 1.0) -> void:
+	if GameManager.skip_presentation or sfx == null or count <= 0:
+		return
+	var player := _get_queue_player(sfx)
+	player.pitch_scale = maxf(speed, 0.01)
+	if player.playing:
+		var owed := int(_sfx_queue_counts.get(sfx, 0)) + count
+		if max_plays > 0:
+			owed = mini(owed, max_plays - 1)
+		_sfx_queue_counts[sfx] = owed
+		return
+	if max_plays > 0:
+		count = mini(count, max_plays)
+	_sfx_queue_counts[sfx] = count - 1
+	player.volume_db = linear_to_db(sfx_volume)
+	player.play()
+
+
+## Drops the plays still owed for sfx. The one playing now finishes.
+func clear_sfx_queue(sfx: AudioStream) -> void:
+	_sfx_queue_counts.erase(sfx)
+
+
+## Seconds until sfx's queue goes quiet: the rest of the play now going plus every play still owed.
+func get_sfx_queue_time_left(sfx: AudioStream) -> float:
+	if not _sfx_queue_players.has(sfx):
+		return 0.0
+	var player := _sfx_queue_players[sfx] as AudioStreamPlayer
+	if not player.playing:
+		return 0.0
+	var length := sfx.get_length()
+	var owed := int(_sfx_queue_counts.get(sfx, 0))
+	var left := maxf(length - player.get_playback_position(), 0.0) + owed * length
+	return left / maxf(player.pitch_scale, 0.01)
+
+
+func _get_queue_player(sfx: AudioStream) -> AudioStreamPlayer:
+	if _sfx_queue_players.has(sfx):
+		return _sfx_queue_players[sfx] as AudioStreamPlayer
+	var player := AudioStreamPlayer.new()
+	player.bus = SFX_BUS
+	player.stream = sfx
+	add_child(player)
+	player.finished.connect(_on_queue_player_finished.bind(sfx, player))
+	_sfx_queue_players[sfx] = player
+	return player
+
+
+func _on_queue_player_finished(sfx: AudioStream, player: AudioStreamPlayer) -> void:
+	var owed := int(_sfx_queue_counts.get(sfx, 0))
+	if owed <= 0:
+		_sfx_queue_counts.erase(sfx)
+		return
+	_sfx_queue_counts[sfx] = owed - 1
+	player.volume_db = linear_to_db(sfx_volume)
+	player.play()
 
 
 ## Fades an SFX player to silence, then stops it so the pool slot is free.
@@ -213,6 +295,8 @@ func set_sfx_volume(volume: float) -> void:
 		_condiment_hover_player.volume_db = linear_to_db(sfx_volume)
 	if _ui_hover_player != null:
 		_ui_hover_player.volume_db = linear_to_db(sfx_volume)
+	for queue_player: AudioStreamPlayer in _sfx_queue_players.values():
+		queue_player.volume_db = linear_to_db(sfx_volume)
 	_set_bus_volume(SFX_BUS, sfx_volume)
 	GameSettings.set_sfx_volume(sfx_volume)
 
@@ -238,4 +322,6 @@ func load_volume_settings() -> void:
 		_condiment_hover_player.volume_db = linear_to_db(sfx_volume)
 	if _ui_hover_player != null:
 		_ui_hover_player.volume_db = linear_to_db(sfx_volume)
+	for queue_player: AudioStreamPlayer in _sfx_queue_players.values():
+		queue_player.volume_db = linear_to_db(sfx_volume)
 	_set_bus_volume(SFX_BUS, sfx_volume)

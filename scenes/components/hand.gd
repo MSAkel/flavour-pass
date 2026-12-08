@@ -43,6 +43,8 @@ const PICK_FLIGHT_WAIT_CAP := 1.5
 ## Discarded cards fling into the chef portrait. Short and fast.
 const DISCARD_DURATION := 0.26
 const DISCARD_STAGGER := 0.04
+## Pause after the discard sound ends before the Discard button's new hand is dealt. Untuned.
+const REDRAW_AFTER_DISCARD_GAP := 0.05
 ## Tilt a discarded card takes on over the first DISCARD_TILT_IN of its flight and then holds.
 const DISCARD_TILT_DEG := -18.0
 const DISCARD_TILT_IN := 0.2
@@ -263,7 +265,7 @@ func _set_hovered_card(card: CardUI, force: bool = false) -> void:
 	if card != null:
 		card.set_hand_hovered(true)
 		if card != previous:
-			AudioManager.play_ui_hover()
+			AudioManager.play_ui_hover(AudioManager.HAND_HOVER_VOLUME_SCALE)
 
 
 func _pick_hovered_card(mouse: Vector2) -> CardUI:
@@ -373,7 +375,7 @@ func move_controller_focus(direction: int) -> void:
 	else:
 		_controller_focus_index = clampi(_controller_focus_index + direction, 0, cards.size() - 1)
 	if _controller_focus_index != previous:
-		AudioManager.play_ui_hover()
+		AudioManager.play_ui_hover(AudioManager.HAND_HOVER_VOLUME_SCALE)
 	_apply_controller_focus_visual()
 
 
@@ -847,6 +849,7 @@ func _deal_cards(cards: Array[CardUI]) -> void:
 	var duration := DEAL_DURATION / speed
 	var tween := create_tween().set_parallel(true)
 	_deal_tween = tween
+	AudioManager.play_card_draw(landing.size())
 	for i in landing.size():
 		var card := landing[i]
 		card.reset_hand_pose()
@@ -886,6 +889,8 @@ func _land_dealt_card(card: CardUI, snap: bool) -> void:
 func _cancel_deal() -> void:
 	if _deal_tween != null and _deal_tween.is_valid():
 		_deal_tween.kill()
+		# The cards stop flying, so the draw sounds still owed stop too.
+		AudioManager.clear_sfx_queue(UISounds.CARD_DRAW)
 	_deal_tween = null
 	for card in _deal_queue:
 		if is_instance_valid(card):
@@ -924,6 +929,7 @@ func _fling_discarded_cards() -> void:
 	if _discard_tween != null and _discard_tween.is_valid():
 		_discard_tween.kill()
 	_discard_tween = create_tween().set_parallel(true)
+	AudioManager.play_card_discard(cards.size())
 	for i in cards.size():
 		var card := cards[i]
 		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -947,6 +953,13 @@ func _fling_discarded_cards() -> void:
 
 func _on_discard_flight_finished() -> void:
 	_free_discarded_cards()
+	# The draw sound waits for the discard sound, so the new hand is dealt once that has finished.
+	if not _redraw_pending.is_empty():
+		var wait := AudioManager.get_sfx_queue_time_left(UISounds.CARD_DISCARD)
+		if wait > 0.0:
+			await get_tree().create_timer(wait + REDRAW_AFTER_DISCARD_GAP).timeout
+			if not is_inside_tree():
+				return
 	_deal_redraw_pending()
 
 

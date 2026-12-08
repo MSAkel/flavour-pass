@@ -377,7 +377,8 @@ Themed buttons take their focus look from `main_theme.tres` (the project theme);
 
 `SteamService` (`scripts/autoload/steam_service.gd`, right after `ProfileManager`) starts the
 GodotSteam GDExtension (`addons/godotsteam/`) at launch with `steamInitEx(app_id, true)`. App ID:
-`DEV_APP_ID` (480, Valve's Spacewar test app) in debug and editor builds, `RELEASE_APP_ID` in
+`DEV_APP_ID` (480, Valve's Spacewar test app) in debug and editor builds, but only while
+`DEV_STEAM_ENABLED` is true (off for now, so Steam doesn't show you as playing Spacewar), `RELEASE_APP_ID` in
 release builds, which is 0 (don't start Steam) until the Steam Direct app exists. It does nothing
 in headless runs (CI, bot, fuzz) or when the `Steam` singleton is missing, and with no Steam client
 it prints one line and stays off; `is_active()` says whether it started. It reaches `Steam` through
