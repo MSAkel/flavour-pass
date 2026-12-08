@@ -93,8 +93,7 @@ func is_technique_caused_activation() -> bool:
 func rng(tag: String) -> RandomNumberGenerator:
 	var roll_index := int(hour_state.get("_rolls", 0))
 	hour_state["_rolls"] = roll_index + 1
-	# The stream name keeps its old "staff" spelling: it seeds the roll, so renaming it would change every seeded run.
-	return RunRng.create_rng("staff:r%d:s%d:slot%d:%s:%s:n%d" % [
+	return RunRng.create_rng("technique:r%d:s%d:slot%d:%s:%s:n%d" % [
 		GameManager.current_round,
 		GameManager.turn_stamp,
 		slot,
