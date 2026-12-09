@@ -76,7 +76,7 @@ func apply_placed_tile_card_state(tile_card: TileCard, data: Dictionary) -> void
 	var growth: Variant = data.get("perk_growth", {})
 	tile_card.perk_growth = (growth as Dictionary).duplicate(true) if growth is Dictionary else {}
 	tile_card.condiment_fuses.clear()
-	for fuse in data.get("condiment_fuses", []):
+	for fuse: Variant in data.get("condiment_fuses", []):
 		if fuse is Dictionary:
 			tile_card.condiment_fuses.append(fuse.duplicate(true))
 	var card_state: Variant = data.get("card_state", {})

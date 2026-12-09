@@ -260,7 +260,7 @@ static func matches_kind_filter(card: TileCard, filter_kind: Variant, include_gr
 	if filter_kind == null:
 		return true
 	if filter_kind is Array:
-		for entry in filter_kind:
+		for entry: Variant in filter_kind:
 			if matches_kind_filter(card, entry, include_granted):
 				return true
 		return false

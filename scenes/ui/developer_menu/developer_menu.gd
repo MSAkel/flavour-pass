@@ -19,7 +19,7 @@ func _ready() -> void:
 	PadMenu.register(self)
 	_apply_debug_sandbox_buttons()
 
-	var music = SOUNDTRACK.get_music_for_scene(ScenePaths.MAIN_MENU)
+	var music: AudioStream = SOUNDTRACK.get_music_for_scene(ScenePaths.MAIN_MENU)
 	if music:
 		AudioManager.play_music(music)
 

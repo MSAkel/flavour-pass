@@ -201,11 +201,11 @@ func save_current_run() -> void:
 	for entry: Array in _run_state_owners_before_map() + _run_state_owners_after_map():
 		payload[entry[0]] = entry[1].capture_run_state()
 
-	var merchant = _find_merchant()
+	var merchant := _find_merchant()
 	if merchant != null:
 		payload["merchant"] = merchant.capture_shop_state()
 
-	var card_selection = _find_card_selection()
+	var card_selection := _find_card_selection()
 	if card_selection != null:
 		payload["card_offer"] = card_selection.capture_offer_state()
 
@@ -372,21 +372,21 @@ func _load_save_payload() -> Dictionary:
 
 
 func _apply_offer_ui_state(payload: Dictionary) -> void:
-	var merchant = _find_merchant()
+	var merchant := _find_merchant()
 	if merchant != null:
 		merchant.apply_shop_state(payload.get("merchant", {}))
 
-	var card_selection = _find_card_selection()
+	var card_selection := _find_card_selection()
 	if card_selection != null:
 		card_selection.apply_offer_state(payload.get("card_offer", {}))
 
 
 func _restore_idle_card_pick() -> void:
-	var card_selection = _find_card_selection()
+	var card_selection := _find_card_selection()
 	if card_selection != null:
 		card_selection.restore_open_if_needed()
 
-	var merchant = _find_merchant()
+	var merchant := _find_merchant()
 	if merchant != null:
 		merchant.restore_open_if_needed()
 
@@ -404,12 +404,12 @@ func _find_hand() -> Hand:
 	return get_tree().get_first_node_in_group(HAND_GROUP) as Hand
 
 
-func _find_merchant():
-	return get_tree().get_first_node_in_group(MERCHANT_GROUP)
+func _find_merchant() -> Merchant:
+	return get_tree().get_first_node_in_group(MERCHANT_GROUP) as Merchant
 
 
-func _find_card_selection():
-	return get_tree().get_first_node_in_group(CARD_SELECTION_GROUP)
+func _find_card_selection() -> CardSelectionUI:
+	return get_tree().get_first_node_in_group(CARD_SELECTION_GROUP) as CardSelectionUI
 
 
 func _is_game_over_visible() -> bool:

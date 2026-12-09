@@ -31,7 +31,7 @@ func _ready() -> void:
 	call_deferred("_focus_main_menu")
 
 	# Play main menu music
-	var music = SOUNDTRACK.get_music_for_scene(scene_file_path)
+	var music: AudioStream = SOUNDTRACK.get_music_for_scene(scene_file_path)
 	if music:
 		AudioManager.play_music(music)
 	

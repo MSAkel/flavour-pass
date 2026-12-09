@@ -280,10 +280,10 @@ func _on_joy_connection_changed(device: int, connected: bool) -> void:
 
 func _family_for_device(device: int) -> PadFamily:
 	var pad_name := Input.get_joy_name(device).to_lower()
-	for hint in ["playstation", "dualsense", "dualshock", "ps3", "ps4", "ps5", "sony"]:
+	for hint: String in ["playstation", "dualsense", "dualshock", "ps3", "ps4", "ps5", "sony"]:
 		if pad_name.contains(hint):
 			return PadFamily.PLAYSTATION
-	for hint in ["nintendo", "switch", "joy-con", "pro controller"]:
+	for hint: String in ["nintendo", "switch", "joy-con", "pro controller"]:
 		if pad_name.contains(hint):
 			return PadFamily.NINTENDO
 	return PadFamily.XBOX
@@ -362,7 +362,7 @@ func _register_bindings() -> void:
 			InputMap.add_action(action, STICK_DEADZONE)
 		else:
 			InputMap.action_set_deadzone(action, STICK_DEADZONE)
-		for binding in BINDINGS[action]:
+		for binding: Variant in BINDINGS[action]:
 			_add_unique_event(action, _make_event(binding))
 
 

@@ -1,9 +1,5 @@
 extends Node
 
-# Preload so typed arrays resolve during autoload parse.
-const _StationTypeScript := preload("res://scripts/resources/station_type.gd")
-const _StationPerkScript := preload("res://scripts/resources/station_perk.gd")
-
 ## Run-long station state: type, Meals served, level, the level 3 and level 6 picks, and per-station
 ## perk state. Stations start at level 1. Forming and switching (Stations PR 1, Dec 2026):
 ## - A base station takes a type when its regular spots meet that type's setup. When two or more
@@ -991,7 +987,7 @@ func apply_run_state(state: Dictionary) -> void:
 		station.type_keep = bool(entry.get("type_keep", false))
 	if not has_saved_locks:
 		_roll_meal_slot_locks()
-	for segment_index in state.get("pending_choices", []):
+	for segment_index: Variant in state.get("pending_choices", []):
 		if _station(int(segment_index)) != null:
 			_pending_choices.append(int(segment_index))
 	_emit_all_changed()

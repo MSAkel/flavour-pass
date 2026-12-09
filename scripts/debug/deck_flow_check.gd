@@ -91,7 +91,7 @@ func _run() -> void:
 	var saved_deck: Dictionary = payload.get("deck", {})
 	_check((saved_deck.get("hand", []) as Array).size() == DeckManager.HOUR_DRAW, "the save holds the hand")
 	var saved_total := 0
-	for key in ["top_queue", "draw", "hand", "discard", "played"]:
+	for key: String in ["top_queue", "draw", "hand", "discard", "played"]:
 		saved_total += (saved_deck.get(key, []) as Array).size()
 	_check(saved_total == DeckManager.deck_size(), "the save holds every deck card (%d of %d)" % [saved_total, DeckManager.deck_size()])
 

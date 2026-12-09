@@ -1020,7 +1020,7 @@ func set_condiment_target_highlights(coords: Array[Vector2i]) -> void:
 func clear_condiment_target_highlights() -> void:
 	var previous := _condiment_target_coords.duplicate()
 	_condiment_target_coords.clear()
-	for cell in previous:
+	for cell: Vector2i in previous:
 		if _card_highlight_still_needed(cell, false):
 			continue
 		card_highlight_overlay_layer.set_cell(cell, -1)

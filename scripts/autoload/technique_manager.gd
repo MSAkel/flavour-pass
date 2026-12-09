@@ -1,10 +1,5 @@
 extends Node
 
-# Preload technique scripts so typed arrays resolve during autoload parse.
-const _TechniqueCardScript := preload("res://scripts/resources/technique_card.gd")
-const _TechniqueContextScript := preload("res://scripts/resources/technique_context.gd")
-const _TechniqueCatalogScript := preload("res://scripts/helpers/catalog/technique_catalog.gd")
-
 ## Run-long technique column. Owns the seated technique and fans engine events out to their hooks.
 
 ## One slot per station on the shared board.

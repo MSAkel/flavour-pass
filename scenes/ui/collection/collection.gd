@@ -246,7 +246,7 @@ func _clear_list() -> void:
 ## Meals keep the spots they had, so Ingredients and Kitchenware do not move.
 func _with_meals_grouped_by_category(cards: Array) -> Array:
 	var meals: Array[MealCard] = []
-	for card in cards:
+	for card: Variant in cards:
 		if card is MealCard:
 			meals.append(card as MealCard)
 	meals.sort_custom(func(a: MealCard, b: MealCard) -> bool:
@@ -260,7 +260,7 @@ func _with_meals_grouped_by_category(cards: Array) -> Array:
 	)
 	var result: Array = []
 	var next_meal := 0
-	for card in cards:
+	for card: Variant in cards:
 		if card is MealCard:
 			result.append(meals[next_meal])
 			next_meal += 1

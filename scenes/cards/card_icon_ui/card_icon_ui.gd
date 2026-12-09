@@ -114,7 +114,7 @@ const OUTPUT_CHIP_GAP := 2.0
 
 func _ready() -> void:
 	var center := size * 0.5
-	for emitter in [placement_smoke, placement_dust, placement_slash]:
+	for emitter: GPUParticles2D in [placement_smoke, placement_dust, placement_slash]:
 		if emitter != null:
 			emitter.position = center
 

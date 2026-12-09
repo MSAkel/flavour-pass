@@ -158,7 +158,7 @@ func _update_size() -> void:
 func _update_position() -> void:
 	if target_rect == Rect2():
 		# Fallback to mouse position if no element rect provided
-		var mouse_pos = get_viewport().get_mouse_position()
+		var mouse_pos := get_viewport().get_mouse_position()
 		position = mouse_pos + offset
 		_clamp_to_viewport()
 		return
@@ -171,7 +171,7 @@ func _update_position() -> void:
 		_clamp_to_viewport()
 		return
 
-	var viewport_size = get_viewport().get_visible_rect().size
+	var viewport_size := get_viewport().get_visible_rect().size
 	var tooltip_pos: Vector2
 
 	if _beside:
@@ -208,7 +208,7 @@ func _update_position() -> void:
 
 
 func _clamp_to_viewport() -> void:
-	var viewport_size = get_viewport().get_visible_rect().size
+	var viewport_size := get_viewport().get_visible_rect().size
 	
 	# Clamp to viewport bounds
 	if position.x + size.x > viewport_size.x:

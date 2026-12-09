@@ -866,7 +866,7 @@ func _visual_global_rect_for(pose_offset: Vector2, pose_scale: Vector2) -> Rect2
 	var xform := get_global_transform()
 	var min_p := Vector2(INF, INF)
 	var max_p := Vector2(-INF, -INF)
-	for corner in [Vector2.ZERO, Vector2(size.x, 0.0), Vector2(0.0, size.y), size]:
+	for corner: Vector2 in [Vector2.ZERO, Vector2(size.x, 0.0), Vector2(0.0, size.y), size]:
 		var local : Vector2 = pivot + (corner - pivot) * pose_scale + pose_offset
 		var global : Vector2 = xform * local
 		min_p = min_p.min(global)

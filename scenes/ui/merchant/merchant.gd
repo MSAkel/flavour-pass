@@ -101,16 +101,16 @@ func open() -> void:
 		_free_rerolls_left = int(_restore_state.get("free_rerolls_left", 0))
 		sold_card_indices = _restore_state.get("sold_indices", [])
 		sold_condiment_indices = _restore_state.get("sold_condiment_indices", [])
-		for entry in _restore_state.get("stock_cards", []):
+		for entry: Dictionary in _restore_state.get("stock_cards", []):
 			var card := _card_from_save(entry)
 			if card != null:
 				restored_cards.append(card)
-		for entry in _restore_state.get("stock_condiments", []):
+		for entry: Variant in _restore_state.get("stock_condiments", []):
 			var condiment := CondimentCatalog.get_by_id(str(entry))
 			if condiment != null:
 				restored_condiments.append(condiment)
 		sold_pack_indices = _restore_state.get("sold_pack_indices", [])
-		for entry in _restore_state.get("stock_packs", []):
+		for entry: Variant in _restore_state.get("stock_packs", []):
 			var pack_kind := MerchantPacks.kind_from_id(str(entry))
 			if pack_kind >= 0:
 				restored_packs.append(pack_kind)
@@ -279,7 +279,7 @@ func _roll_card_stock() -> Array[Card]:
 	var owned_technique_ids := TechniqueManager.owned_ids()
 	var locked_tile_ids: Array[String] = []
 	var excluded_technique_ids := owned_technique_ids.duplicate()
-	for slot in _locked_cards.keys():
+	for slot: int in _locked_cards.keys():
 		var locked: Card = _locked_cards[slot]
 		# Technique hired some other way cannot be bought twice.
 		if locked is TechniqueCard and locked.id in owned_technique_ids:
@@ -609,7 +609,7 @@ func _resume_pending_pack(entry: Dictionary) -> void:
 		return
 	var pack_kind := MerchantPacks.kind_from_id(str(entry.get("kind", "")))
 	var contents: Array[Card] = []
-	for card_entry in entry.get("cards", []):
+	for card_entry: Dictionary in entry.get("cards", []):
 		var card := _card_from_save(card_entry)
 		if card != null:
 			contents.append(card)
@@ -841,12 +841,12 @@ func capture_shop_state() -> Dictionary:
 	for item in _displayed_condiments:
 		stock_condiments.append(item.condiment.id)
 	var locked_cards: Array = []
-	for slot in _locked_cards:
+	for slot: int in _locked_cards:
 		var entry := _card_to_save(_locked_cards[slot])
 		entry["slot"] = slot
 		locked_cards.append(entry)
 	var locked_condiments: Array = []
-	for slot in _locked_condiments:
+	for slot: int in _locked_condiments:
 		var condiment: Condiment = _locked_condiments[slot]
 		locked_condiments.append({"slot": slot, "id": condiment.id})
 	var sold_pack_indices: Array = []
@@ -856,7 +856,7 @@ func capture_shop_state() -> Dictionary:
 		if _displayed_packs[index].is_sold():
 			sold_pack_indices.append(index)
 	var locked_packs: Array = []
-	for slot in _locked_packs:
+	for slot: int in _locked_packs:
 		locked_packs.append({"slot": slot, "id": MerchantPacks.id_of(_locked_packs[slot] as MerchantPacks.Kind)})
 	return {
 		"open": _session_open,
@@ -886,15 +886,15 @@ func apply_shop_state(state: Dictionary) -> void:
 	if state.is_empty():
 		_restore_state.clear()
 		return
-	for entry in state.get("locked_packs", []):
+	for entry: Dictionary in state.get("locked_packs", []):
 		var pack_kind := MerchantPacks.kind_from_id(str(entry.get("id", "")))
 		if pack_kind >= 0:
 			_locked_packs[int(entry.get("slot", -1))] = pack_kind
-	for entry in state.get("locked_cards", []):
+	for entry: Dictionary in state.get("locked_cards", []):
 		var card := _card_from_save(entry)
 		if card != null:
 			_locked_cards[int(entry.get("slot", -1))] = card
-	for entry in state.get("locked_condiments", []):
+	for entry: Dictionary in state.get("locked_condiments", []):
 		var condiment := CondimentCatalog.get_by_id(str(entry.get("id", "")))
 		if condiment != null:
 			_locked_condiments[int(entry.get("slot", -1))] = condiment
@@ -936,7 +936,7 @@ func restore_open_if_needed() -> void:
 
 
 func _apply_sold_indices(sold_indices: Array) -> void:
-	for entry in sold_indices:
+	for entry: Variant in sold_indices:
 		var index := int(entry)
 		if index < 0 or index >= _displayed_cards.size():
 			continue
@@ -945,7 +945,7 @@ func _apply_sold_indices(sold_indices: Array) -> void:
 
 
 func _apply_sold_condiment_indices(sold_indices: Array) -> void:
-	for entry in sold_indices:
+	for entry: Variant in sold_indices:
 		var index := int(entry)
 		if index < 0 or index >= _displayed_condiments.size():
 			continue
@@ -953,7 +953,7 @@ func _apply_sold_condiment_indices(sold_indices: Array) -> void:
 
 
 func _apply_sold_pack_indices(sold_indices: Array) -> void:
-	for entry in sold_indices:
+	for entry: Variant in sold_indices:
 		var index := int(entry)
 		if index < 0 or index >= _displayed_packs.size():
 			continue

@@ -1,9 +1,5 @@
 extends Node
 
-# Preload condiment scripts so typed arrays resolve during autoload parse.
-const _CondimentScript := preload("res://scripts/resources/condiment.gd")
-const _CondimentCatalogScript := preload("res://scripts/helpers/catalog/condiment_catalog.gd")
-
 ## Run-long condiment belt, targeting, and fuses applied to placed cards.
 ## Also owns Bin It (Stations PR 1): a separate item, not a condiment. Bin Its have no carry limit,
 ## sit below the belt in the virtual slot BIN_IT_SLOT and destroy a board card. The Merchant always

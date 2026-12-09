@@ -328,7 +328,7 @@ func _best_shop_item(visit: RefCounted, reserve: int, card_values: Dictionary) -
 	var best_ratio := 0.0
 	var spendable: int = EconomyManager.amount - reserve
 
-	for index in visit.cards.size():
+	for index: int in visit.cards.size():
 		var card: TileCard = visit.cards[index]
 		if card == null or visit.price_of(card) > spendable:
 			continue
@@ -343,7 +343,7 @@ func _best_shop_item(visit: RefCounted, reserve: int, card_values: Dictionary) -
 			best_ratio = ratio
 			best = {"kind": ShopPick.CARD, "index": index}
 
-	for index in visit.technique.size():
+	for index: int in visit.technique.size():
 		var technique: TechniqueCard = visit.technique[index]
 		if technique == null:
 			continue
@@ -359,7 +359,7 @@ func _best_shop_item(visit: RefCounted, reserve: int, card_values: Dictionary) -
 			best = {"kind": ShopPick.TECHNIQUE, "index": index, "slot": choice["slot"], "sell_slot": choice["sell_slot"]}
 
 	if runner.use_condiments and CondimentManager.can_add():
-		for index in visit.condiments.size():
+		for index: int in visit.condiments.size():
 			var condiment: Condiment = visit.condiments[index]
 			if condiment == null or visit.price_of(condiment) > spendable:
 				continue
@@ -368,7 +368,7 @@ func _best_shop_item(visit: RefCounted, reserve: int, card_values: Dictionary) -
 				best_ratio = ratio
 				best = {"kind": ShopPick.CONDIMENT, "index": index}
 
-	for index in visit.packs.size():
+	for index: int in visit.packs.size():
 		if not visit.can_open_pack(index) or visit.pack_price(index) > spendable:
 			continue
 		var pack_key := "pack%d" % index

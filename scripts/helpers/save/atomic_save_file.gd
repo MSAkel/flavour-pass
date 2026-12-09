@@ -37,7 +37,7 @@ static func write_var(path: String, value: Variant) -> bool:
 
 ## First readable JSON object from the main file, then the bak. Corrupt main does not hide a good bak.
 static func read_json_dictionary(path: String) -> Dictionary:
-	for candidate in [path, bak_path(path)]:
+	for candidate: String in [path, bak_path(path)]:
 		if not FileAccess.file_exists(candidate):
 			continue
 		var file := FileAccess.open(candidate, FileAccess.READ)
@@ -51,7 +51,7 @@ static func read_json_dictionary(path: String) -> Dictionary:
 
 ## First readable Dictionary from store_var, main then bak.
 static func read_var_dictionary(path: String) -> Dictionary:
-	for candidate in [path, bak_path(path)]:
+	for candidate: String in [path, bak_path(path)]:
 		if not FileAccess.file_exists(candidate):
 			continue
 		var file := FileAccess.open(candidate, FileAccess.READ)
