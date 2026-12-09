@@ -55,6 +55,18 @@ const BRIGHT_FRACTION := 0.2
 const PARTICLE_FRACTION := 0.3
 const STAR_BRIGHT_MODULATE := Color(1.6, 1.45, 1.1, 1.0)
 
+## The Turn that reaches the Day's goal: the total catches fire (GoalFlames behind it, a warm
+## pulse on the number) for GOAL_HEAT_LEAD before it drains, and the bar holds at the goal (see
+## DayTargetBar). A Turn worth GOAL_BIG_RATIO times what was still needed, or more, burns up to
+## GOAL_FLAME_AMOUNT_MAX particles at up to GOAL_FLAME_SPEED_MAX times their scene speed. Untuned.
+const GOAL_HEAT_LEAD := 0.3
+const GOAL_PULSE_HOT := Color(1.6, 1.15, 0.7, 1.0)
+const GOAL_PULSE_COOL := Color(1.2, 0.95, 0.75, 1.0)
+const GOAL_PULSE_PERIOD := 0.32
+const GOAL_BIG_RATIO := 2.0
+const GOAL_FLAME_AMOUNT_MAX := 90
+const GOAL_FLAME_SPEED_MAX := 1.6
+
 const CAMERA_SHAKE_MIN := 3.0
 const CAMERA_SHAKE_MAX := 14.0
 const SHAKE_DURATION := 0.36
@@ -65,6 +77,7 @@ const SHAKE_DURATION := 0.36
 @onready var caption_label: Label = %CaptionLabel
 @onready var star: TextureRect = %Star
 @onready var star_particles: CPUParticles2D = %StarParticles
+@onready var goal_flames: CPUParticles2D = %GoalFlames
 @onready var value_area: Control = %ValueArea
 @onready var value_label: Label = %ValueLabel
 @onready var formula: HBoxContainer = %Formula
@@ -100,6 +113,9 @@ var _kick_side := 1.0
 var _star_tween: Tween
 ## Font size each number has in the scene, before any shrink to fit.
 var _base_font_sizes: Dictionary = {}
+## GoalFlames amount and speeds as set in the scene; a bigger goal-clearing Turn scales them up.
+var _flame_base_amount := 0
+var _flame_base_velocity := Vector2.ZERO
 
 
 ## The panel currently taking score floats, or null outside a presented resolve.
@@ -130,6 +146,8 @@ func _ready() -> void:
 	for label: Label in [flavour_label, times_label, mult_label, value_label]:
 		_base_font_sizes[label] = label.get_theme_font_size("font_size")
 	value_area.resized.connect(_fit_text)
+	_flame_base_amount = goal_flames.amount
+	_flame_base_velocity = Vector2(goal_flames.initial_velocity_min, goal_flames.initial_velocity_max)
 	# Count-ups re-sort the Formula row every frame, which resets each label's y and rotation: put
 	# the kick pose back on top once it has sorted.
 	formula.sort_children.connect(_reapply_kick_pose)
@@ -215,6 +233,7 @@ func _has_floats_in_flight() -> bool:
 ## Star and "Rating 0".
 func _show_idle() -> void:
 	_accepting = false
+	_douse()
 	_kill_fx()
 	_clear_pending()
 	_total_counter.snap_to(0)
@@ -492,24 +511,39 @@ func _drain_into_bar(amount: int, before: int) -> void:
 		EventBus.round_score_count_finished.emit()
 		return
 
+	# Decided once, before anything moves: this Turn reaches the Day's goal.
+	var required := GameManager.required_score
+	var clears := required > 0 and before < required and required <= after
+	if clears:
+		_ignite(float(amount) / float(maxi(required - before, 1)))
+		await _hold(GOAL_HEAT_LEAD)
+
 	await _hold(DRAIN_DELAY)
 	var speed := GameManager.game_speed
 	var duration := DRAIN_DURATION / speed
-	var fraction := float(amount) / float(maxi(GameManager.required_score, 1))
-	var bright := fraction >= BRIGHT_FRACTION
+	var fraction := float(amount) / float(maxi(required, 1))
+	var bright := fraction >= BRIGHT_FRACTION or clears
 	if bright:
-		_brighten_star(fraction >= PARTICLE_FRACTION)
+		_brighten_star(fraction >= PARTICLE_FRACTION or clears)
 
 	_total_counter.kill()
-	var drain := create_tween()
-	drain.tween_method(
-		func(value: float) -> void: _set_text(value_label, CountingNumber.format_int(int(round(value)))),
-		float(amount),
-		0.0,
-		duration
-	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	await target_bar.play_fill(before, after, duration, bright, fraction)
-	await TweenWait.finished(self, drain)
+	if clears:
+		# The bar drives the count, so the number holds with the bar at the goal.
+		await target_bar.play_fill(
+			before, after, duration, bright, fraction, true,
+			func(shown: int) -> void: _set_text(value_label, CountingNumber.format_int(maxi(after - shown, 0)))
+		)
+		_douse()
+	else:
+		var drain := create_tween()
+		drain.tween_method(
+			func(value: float) -> void: _set_text(value_label, CountingNumber.format_int(int(round(value)))),
+			float(amount),
+			0.0,
+			duration
+		).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		await target_bar.play_fill(before, after, duration, bright, fraction)
+		await TweenWait.finished(self, drain)
 	_settle_star()
 	_show_idle_keeping_star()
 	EventBus.round_score_count_finished.emit()
@@ -531,9 +565,40 @@ func _settle_star() -> void:
 	_star_tween.tween_property(star, "modulate", Color.WHITE, 0.3 / GameManager.game_speed)
 
 
+## The total catches fire: flames behind the number and a warm pulse on it, bigger the more the
+## Turn was worth against what the goal still needed ([param ratio] is at least 1).
+func _ignite(ratio: float) -> void:
+	var strength := clampf((ratio - 1.0) / (GOAL_BIG_RATIO - 1.0), 0.0, 1.0)
+	var amount := int(lerpf(float(_flame_base_amount), float(GOAL_FLAME_AMOUNT_MAX), strength))
+	if goal_flames.amount != amount:
+		goal_flames.amount = amount
+	var speed_scale := lerpf(1.0, GOAL_FLAME_SPEED_MAX, strength)
+	goal_flames.initial_velocity_min = _flame_base_velocity.x * speed_scale
+	goal_flames.initial_velocity_max = _flame_base_velocity.y * speed_scale
+	# The total is right-aligned: burn under the digits, across their width.
+	var text_width := _text_width(value_label, value_label.get_theme_font_size("font_size"))
+	var under_digits := Vector2(value_label.size.x - text_width * 0.5, value_label.size.y * 0.75)
+	goal_flames.global_position = value_label.get_global_transform() * under_digits
+	goal_flames.emission_rect_extents = Vector2(maxf(text_width * 0.5, 8.0), goal_flames.emission_rect_extents.y)
+	goal_flames.emitting = true
+
+	var half := GOAL_PULSE_PERIOD * 0.5 / GameManager.game_speed
+	value_label.modulate = GOAL_PULSE_HOT
+	var pulse := _replace_fx_tween(value_label)
+	pulse.set_loops()
+	pulse.tween_property(value_label, "modulate", GOAL_PULSE_COOL, half).set_trans(Tween.TRANS_SINE)
+	pulse.tween_property(value_label, "modulate", GOAL_PULSE_HOT, half).set_trans(Tween.TRANS_SINE)
+
+
+## Stops new flames; the ones in the air burn out.
+func _douse() -> void:
+	goal_flames.emitting = false
+
+
 ## Back to "Rating 0" while the star eases back on its own.
 func _show_idle_keeping_star() -> void:
 	_accepting = false
+	_douse()
 	_kill_fx()
 	_clear_pending()
 	_total_counter.snap_to(0)
