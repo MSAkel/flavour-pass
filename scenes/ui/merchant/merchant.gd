@@ -8,14 +8,14 @@ const CONDIMENT_ITEM_SCENE := preload("res://scenes/ui/condiments/condiment_shop
 const MERCHANT_SHELF_CARD_COUNT := 3
 const BASE_REROLL_COST := 5
 
-@onready var cards_grid: GridContainer = $ContainerPanel/ShopPanel/MarginContainer/MainVBox/Body/CardsCenter/MerchandiseColumn/CardsGridContainer
-@onready var condiments_grid: HBoxContainer = $ContainerPanel/ShopPanel/MarginContainer/MainVBox/Body/CardsCenter/MerchandiseColumn/ShelfRow/CondimentShelf/CondimentsGrid
-@onready var packs_row: HBoxContainer = $ContainerPanel/ShopPanel/MarginContainer/MainVBox/Body/CardsCenter/MerchandiseColumn/ShelfRow/PacksShelf/PacksRow
-@onready var gold_amount_label: Label = $ContainerPanel/ShopPanel/MarginContainer/MainVBox/CurrencyRow/GoldAmount
-@onready var reroll_button: Button = $ContainerPanel/ShopPanel/MarginContainer/MainVBox/Body/MerchantSideFrame/MerchantSide/RerollButton
+@onready var cards_grid: GridContainer = %CardsGridContainer
+@onready var condiments_grid: HBoxContainer = %CondimentsGrid
+@onready var packs_row: HBoxContainer = %PacksRow
+@onready var gold_amount_label: Label = %GoldAmount
+@onready var reroll_button: Button = %RerollButton
 ## Removal service: opens the deck viewer to take a card out of the deck for Gold.
-@onready var _removal_button: Button = $ContainerPanel/ShopPanel/MarginContainer/MainVBox/Body/MerchantSideFrame/MerchantSide/RemovalButton
-@onready var leave_button: Button = $ContainerPanel/ShopPanel/MarginContainer/MainVBox/Body/MerchantSideFrame/MerchantSide/LeaveButton
+@onready var _removal_button: Button = %RemovalButton
+@onready var leave_button: Button = %LeaveButton
 @onready var _content_panel: Panel = $ContainerPanel
 @onready var _show_board_button: Button = $ContainerPanel/ShowBoardButton
 @onready var _show_merchant_button: Button = $ShowMerchantButton

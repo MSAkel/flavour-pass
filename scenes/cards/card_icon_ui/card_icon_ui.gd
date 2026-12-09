@@ -15,11 +15,11 @@ extends Control
 #region Scene references
 
 @onready var card_button: TextureButton = $Container/CardButton
-@onready var card_icon: CardIcon = $Container/CardButton/Frame/CardIcon
+@onready var card_icon: CardIcon = %CardIcon
 # Container art per card type. The scene holds the textures; setup only picks which one shows.
-@onready var _ingredient_frame: TextureRect = $Container/CardButton/Frame/IngredientFrame
-@onready var _kitchenware_frame: TextureRect = $Container/CardButton/Frame/KitchenwareFrame
-@onready var _meal_frame: TextureRect = $Container/CardButton/Frame/MealFrame
+@onready var _ingredient_frame: TextureRect = %IngredientFrame
+@onready var _kitchenware_frame: TextureRect = %KitchenwareFrame
+@onready var _meal_frame: TextureRect = %MealFrame
 @onready var _anim_target: Control = $Container
 @onready var placement_smoke: GPUParticles2D = $PlacementSmoke
 @onready var placement_dust: GPUParticles2D = $PlacementDust
@@ -33,11 +33,11 @@ extends Control
 
 @onready var cell_stroke: CellStroke = $CellStroke
 @onready var output_chip: PanelContainer = $Container/OutputChip
-@onready var output_chip_icon: TextureRect = $Container/OutputChip/OutputChipRow/OutputChipIcon
-@onready var output_chip_label: Label = $Container/OutputChip/OutputChipRow/OutputChipLabel
+@onready var output_chip_icon: TextureRect = %OutputChipIcon
+@onready var output_chip_label: Label = %OutputChipLabel
 @onready var output_chip_extra: PanelContainer = $Container/OutputChipExtra
-@onready var output_chip_extra_icon: TextureRect = $Container/OutputChipExtra/OutputChipExtraRow/OutputChipExtraIcon
-@onready var output_chip_extra_label: Label = $Container/OutputChipExtra/OutputChipExtraRow/OutputChipExtraLabel
+@onready var output_chip_extra_icon: TextureRect = %OutputChipExtraIcon
+@onready var output_chip_extra_label: Label = %OutputChipExtraLabel
 
 ## Map that owns this icon. Assigned by [BoardCell] for placed cards and landing previews.
 var map: Board

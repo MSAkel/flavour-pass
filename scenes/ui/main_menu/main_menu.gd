@@ -13,7 +13,7 @@ const HOVER_DURATION := 0.12
 @onready var menu_items_container: VBoxContainer = $MenuContainer/MenuItemsContainer
 @onready var settings_container: PanelContainer = $SettingsContainer
 @onready var tips_archive: TipsArchive = $TipsArchive
-@onready var continue_button: Button = $MenuContainer/MenuItemsContainer/ContinueButton
+@onready var continue_button: Button = %ContinueButton
 @onready var profile_button: Button = $ProfileButton
 @onready var profile_panel: ProfilePanel = $ProfilePanel
 
