@@ -14,7 +14,7 @@ func gives_to_next_station() -> bool:
 
 
 func _leave_next_station_gift(_tile: BoardCell, target: int) -> void:
-	RunLedger.add_next_station_gift(target, id, "station", _activation_output_scale)
+	RunLedger.add_next_station_gift(target, id, RunLedger.GiftKind.STATION, _activation_output_scale)
 
 
 func next_station_mult(map: Board, segment: int) -> float:

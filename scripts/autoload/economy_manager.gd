@@ -1,4 +1,4 @@
-extends Node
+extends RunStateOwner
 
 ## Tracks the run economy: spendable gold, per-turn or per-round gold earnings,
 ## and the free-reroll budget for card picks (the Merchant charges Gold for its rerolls).
@@ -214,6 +214,10 @@ func reset_paid_rerolls() -> void:
 	_paid_rerolls = 0
 
 #endregion
+
+
+func run_state_key() -> String:
+	return "economy"
 
 
 func capture_run_state() -> Dictionary:

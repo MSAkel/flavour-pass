@@ -50,12 +50,12 @@ static func detect_device_resolution() -> Vector2i:
 
 ## Maps saved or detected sizes onto the nearest supported preset.
 static func snap_resolution_to_preset(value: Vector2i) -> Vector2i:
-	for preset in RESOLUTIONS:
+	for preset: Vector2i in RESOLUTIONS:
 		if preset == value:
 			return preset
 	var best := RESOLUTIONS[0]
 	var best_distance := _resolution_distance(value, best)
-	for preset in RESOLUTIONS:
+	for preset: Vector2i in RESOLUTIONS:
 		var distance := _resolution_distance(value, preset)
 		if distance < best_distance:
 			best_distance = distance
@@ -83,7 +83,7 @@ static func ensure_loaded() -> void:
 	var save_file := FileAccess.open(SAVE_PATH, FileAccess.READ)
 	if save_file == null:
 		return
-	var settings = save_file.get_var()
+	var settings: Variant = save_file.get_var()
 	if settings is Dictionary:
 		screen_shake_enabled = bool(settings.get("screen_shake_enabled", true))
 		game_speed = normalize_game_speed(float(settings.get("game_speed", 1.0)))
@@ -98,7 +98,7 @@ static func ensure_loaded() -> void:
 			DISPLAY_MODE_FULLSCREEN,
 			DISPLAY_MODE_BORDERLESS
 		)
-		var saved_resolution = settings.get("resolution", detect_device_resolution())
+		var saved_resolution: Variant = settings.get("resolution", detect_device_resolution())
 		var loaded_resolution := detect_device_resolution()
 		if saved_resolution is Vector2i:
 			loaded_resolution = saved_resolution

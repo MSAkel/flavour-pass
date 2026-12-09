@@ -1,17 +1,17 @@
 class_name TilePanel
 extends Control
 
-@onready var card_icon: CardIcon = $VBoxContainer/CardPanelContainer/CardIconPanel/CardIcon
-@onready var card_name_label: Label = $VBoxContainer/CardPanelContainer/CardVBox/NameRow/CardName
-@onready var rarity_badge: PanelContainer = $VBoxContainer/CardPanelContainer/CardVBox/NameRow/RarityBadge
-@onready var rarity_label: Label = $VBoxContainer/CardPanelContainer/CardVBox/NameRow/RarityBadge/RarityLabel
-@onready var card_subtitle: RichTextLabel = $VBoxContainer/CardPanelContainer/CardVBox/CardSubtitle
-@onready var card_chip_line: Label = $VBoxContainer/CardPanelContainer/CardVBox/CardChipLine
-@onready var card_recipe_line: TilePanelRecipe = $VBoxContainer/CardPanelContainer/CardVBox/CardRecipe
-@onready var card_description: RichTextLabel = $VBoxContainer/CardPanelContainer/CardVBox/CardDescription
-@onready var card_bonus_line: Label = $VBoxContainer/CardPanelContainer/CardVBox/CardBonusLine
-@onready var condiment_fuse_line: Label = $VBoxContainer/CardPanelContainer/CardVBox/CondimentFuseLine
-@onready var icon_box: PanelContainer = $VBoxContainer/CardPanelContainer/CardIconPanel
+@onready var card_icon: CardIcon = %CardIcon
+@onready var card_name_label: Label = %CardName
+@onready var rarity_badge: PanelContainer = %RarityBadge
+@onready var rarity_label: Label = %RarityLabel
+@onready var card_subtitle: RichTextLabel = %CardSubtitle
+@onready var card_chip_line: Label = %CardChipLine
+@onready var card_recipe_line: TilePanelRecipe = %CardRecipe
+@onready var card_description: RichTextLabel = %CardDescription
+@onready var card_bonus_line: Label = %CardBonusLine
+@onready var condiment_fuse_line: Label = %CondimentFuseLine
+@onready var icon_box: PanelContainer = %CardIconPanel
 
 const EMPTY_SPOT_TEXTURE: Texture2D = preload("res://assets/gui/panels/box_tile.png")
 const SUBTITLE_DOT_TEXTURE: Texture2D = preload("res://assets/gui/dividers/dot.png")

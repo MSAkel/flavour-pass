@@ -213,6 +213,7 @@ func _add_card(data: Card) -> CardUI:
 	if _awaiting_intro or _hand_hidden:
 		_snap_card_offscreen(new_card)
 	call_deferred("_refresh_hand_layout")
+	EventBus.hand_card_added.emit(new_card)
 	return new_card
 
 

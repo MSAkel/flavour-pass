@@ -1,3 +1,4 @@
+class_name ShakeCamera
 extends Camera2D
 
 @export var tile_shake_strength: float = 1.7

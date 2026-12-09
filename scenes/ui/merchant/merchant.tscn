@@ -163,6 +163,7 @@ expand_mode = 3
 stretch_mode = 5
 
 [node name="GoldAmount" type="Label" parent="ContainerPanel/ShopPanel/MarginContainer/MainVBox/CurrencyRow" unique_id=1442047401]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(82, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.15, 0.19, 0.12, 1)
@@ -223,6 +224,7 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="PacksRow" type="HBoxContainer" parent="ContainerPanel/ShopPanel/MarginContainer/MainVBox/Body/CardsCenter/MerchandiseColumn/ShelfRow/PacksShelf" unique_id=1920384754]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
@@ -264,6 +266,7 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="CondimentsGrid" type="HBoxContainer" parent="ContainerPanel/ShopPanel/MarginContainer/MainVBox/Body/CardsCenter/MerchandiseColumn/ShelfRow/CondimentShelf" unique_id=682950715]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
@@ -276,6 +279,7 @@ theme_override_constants/separation = 18
 alignment = 1
 
 [node name="CardsGridContainer" type="GridContainer" parent="ContainerPanel/ShopPanel/MarginContainer/MainVBox/Body/CardsCenter/MerchandiseColumn" unique_id=1594343347]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_constants/h_separation = 26
@@ -314,6 +318,7 @@ custom_minimum_size = Vector2(0, 12)
 layout_mode = 2
 
 [node name="RerollButton" type="Button" parent="ContainerPanel/ShopPanel/MarginContainer/MainVBox/Body/MerchantSideFrame/MerchantSide" unique_id=2052932522]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.16, 0.19, 0.14, 1)
@@ -331,6 +336,7 @@ icon = ExtResource("3_die")
 expand_icon = true
 
 [node name="RemovalButton" type="Button" parent="ContainerPanel/ShopPanel/MarginContainer/MainVBox/Body/MerchantSideFrame/MerchantSide" unique_id=1186402917]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.16, 0.19, 0.14, 1)
@@ -345,6 +351,7 @@ theme_override_styles/disabled = SubResource("DisabledButton")
 text = "Remove card from deck $3"
 
 [node name="LeaveButton" type="Button" parent="ContainerPanel/ShopPanel/MarginContainer/MainVBox/Body/MerchantSideFrame/MerchantSide" unique_id=411611746]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_vertical = 8

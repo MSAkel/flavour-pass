@@ -1,8 +1,4 @@
-extends Node
-
-# Preload so typed arrays resolve during autoload parse.
-const _StationTypeScript := preload("res://scripts/resources/station_type.gd")
-const _StationPerkScript := preload("res://scripts/resources/station_perk.gd")
+extends RunStateOwner
 
 ## Run-long station state: type, Meals served, level, the level 3 and level 6 picks, and per-station
 ## perk state. Stations start at level 1. Forming and switching (Stations PR 1, Dec 2026):
@@ -30,8 +26,6 @@ const STATION_TYPE_PATHS: Array[String] = [
 	# (see evaluate_station_types).
 	"res://resources/stations/fry_station.tres",
 ]
-## Old ids still found in saves.
-const LEGACY_TYPE_IDS := {"raw_bar": "fish_station"}
 ## Total Meals served (a running total after gaining a type) to reach levels 2 to 6.
 ## Some chefs change these per station type (get_level_thresholds).
 const LEVEL_THRESHOLDS: Array[int] = [2, 5, 8, 12, 16]
@@ -955,6 +949,10 @@ func _queue_choice(segment_index: int) -> void:
 
 #region --- Save ---
 
+func run_state_key() -> String:
+	return "stations"
+
+
 func capture_run_state() -> Dictionary:
 	var stations: Array = []
 	for station: Station in _stations:
@@ -966,13 +964,10 @@ func apply_run_state(state: Dictionary) -> void:
 	_reset_stations()
 	_pending_choices.clear()
 	var saved: Array = state.get("stations", [])
-	# Saves from before per-station locks get this run's locks rolled from the seed.
-	var has_saved_locks := not saved.is_empty()
 	for i in mini(saved.size(), _stations.size()):
 		var entry: Dictionary = saved[i]
 		var station := _stations[i]
 		var type_id := String(entry.get("type_id", ""))
-		type_id = String(LEGACY_TYPE_IDS.get(type_id, type_id))
 		station.type = _types_by_id.get(type_id) as StationType
 		station.served = int(entry.get("served", 0))
 		station.level = clampi(int(entry.get("level", START_LEVEL)), START_LEVEL, MAX_LEVEL)
@@ -980,18 +975,15 @@ func apply_run_state(state: Dictionary) -> void:
 		station.capstone = int(entry.get("capstone", -1))
 		var saved_state: Variant = entry.get("state", {})
 		station.state = (saved_state as Dictionary).duplicate(true) if saved_state is Dictionary else {}
-		if entry.has("meal_slot_locked"):
-			station.meal_slot_locked = bool(entry["meal_slot_locked"])
-		else:
-			has_saved_locks = false
+		station.meal_slot_locked = bool(entry.get("meal_slot_locked", false))
 		station.setup_met = bool(entry.get("setup_met", true))
 		station.perks_from_day = int(entry.get("perks_from_day", 0))
 		station.known_valid = _string_array(entry.get("known_valid", []))
 		station.type_options = _string_array(entry.get("type_options", []))
 		station.type_keep = bool(entry.get("type_keep", false))
-	if not has_saved_locks:
+	if saved.is_empty():
 		_roll_meal_slot_locks()
-	for segment_index in state.get("pending_choices", []):
+	for segment_index: Variant in state.get("pending_choices", []):
 		if _station(int(segment_index)) != null:
 			_pending_choices.append(int(segment_index))
 	_emit_all_changed()

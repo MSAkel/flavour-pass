@@ -160,6 +160,7 @@ layout_mode = 2
 mouse_filter = 2
 
 [node name="ContinueButton" type="Button" parent="MenuContainer/MenuItemsContainer" unique_id=1924656440]
+unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(300, 0)
 layout_mode = 2

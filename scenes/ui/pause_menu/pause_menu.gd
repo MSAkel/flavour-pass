@@ -29,7 +29,7 @@ func _ready() -> void:
 	if not collection_screen.closed.is_connected(_on_collection_closed):
 		collection_screen.closed.connect(_on_collection_closed)
 	tips_archive.closed.connect(_on_tips_closed)
-	add_to_group(InputManager.MENU_GROUP)
+	PadMenu.register(self, focus_default, is_gamepad_menu_active)
 
 
 func _on_continue_pressed() -> void:
@@ -80,8 +80,8 @@ func _on_new_run_pressed() -> void:
 	AudioManager.play_sfx(UISounds.CLICK)
 	# Same as hold-R. Drops the current save and starts a new seed on this chef.
 	get_tree().paused = false
-	var main := get_tree().current_scene
-	if main != null and main.has_method("restart_run"):
+	var main := get_tree().current_scene as MainScene
+	if main != null:
 		main.restart_run()
 
 

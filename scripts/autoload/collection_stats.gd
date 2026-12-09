@@ -1,4 +1,4 @@
-extends Node
+extends RunStateOwner
 
 ## Lifetime Collection stats, kept in their own file (_stats_path()), apart from the run save:
 ## how often the player picked each card, Technique and Condiment, wins with them, Station types
@@ -15,7 +15,7 @@ extends Node
 ## older wins in "chefs" never count. A file without it has only the open-from-start chefs.
 
 const STATS_FILE_NAME := "collection_stats.json"
-const SAVE_FILE := preload("res://scripts/helpers/atomic_save_file.gd")
+const SAVE_FILE := preload("res://scripts/helpers/save/atomic_save_file.gd")
 const VERSION := 1
 
 ## Lifetime serves of a Meal that unlock its Story and its Fun facts.
@@ -133,6 +133,14 @@ func _note_deck_meals() -> void:
 		return
 	for card: TileCard in DeckManager.all_cards():
 		record_deck_card(card)
+
+
+func run_state_key() -> String:
+	return "collection_stats"
+
+
+func restores_after_map() -> bool:
+	return true
 
 
 ## Run save hook (RunSaveManager run state owner).

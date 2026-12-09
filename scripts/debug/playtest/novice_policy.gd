@@ -219,7 +219,7 @@ func shop(visit: RefCounted) -> void:
 		return
 	if _slip("impulse"):
 		var affordable: Array[int] = []
-		for index in visit.cards.size():
+		for index: int in visit.cards.size():
 			var card: TileCard = visit.cards[index]
 			if card != null and EconomyManager.can_afford(visit.price_of(card)):
 				affordable.append(index)

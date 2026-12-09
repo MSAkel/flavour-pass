@@ -150,7 +150,7 @@ static func after_station_card_triggered(tile: BoardCell, card: TileCard) -> voi
 ## Tapenade). Read for the rating panel and the Station chip before it cooks. Not yet applied only.
 static func waiting_station_mult(map: Board, segment: int) -> float:
 	var total := 0.0
-	for gift: Dictionary in RunLedger.get_next_station_gifts(segment, "station"):
+	for gift: Dictionary in RunLedger.get_next_station_gifts_of_kind(segment, RunLedger.GiftKind.STATION):
 		if bool(gift.get("applied", false)):
 			continue
 		total += _station_gift_amount(map, segment, gift)
@@ -165,13 +165,13 @@ static func apply_next_station_gifts(map: Board, segment: int) -> void:
 	for gift: Dictionary in RunLedger.get_next_station_gifts(segment):
 		if bool(gift.get("applied", false)):
 			continue
-		match str(gift.get("kind", "")):
-			"station":
+		match int(gift.get("kind", -1)):
+			RunLedger.GiftKind.STATION:
 				gift["applied"] = true
 				var amount := _station_gift_amount(map, segment, gift)
 				if not is_zero_approx(amount):
 					map.add_turn_additive_mult_for_segment(segment, amount)
-			"garnish":
+			RunLedger.GiftKind.GARNISH:
 				gift["applied"] = true
 				var giver := _giver(gift)
 				if giver == null:

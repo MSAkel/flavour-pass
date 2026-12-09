@@ -9,7 +9,7 @@ const TEXT_SECONDARY := Color("aeb9b3")
 
 
 func _ready() -> void:
-	add_to_group(InputManager.MENU_GROUP)
+	PadMenu.register(self)
 	_populate_lifetime()
 	call_deferred("_focus_stats")
 

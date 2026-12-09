@@ -17,7 +17,7 @@ var _pending_step := 0
 
 
 func _ready() -> void:
-	add_to_group(InputManager.MENU_GROUP)
+	PadMenu.register(self, focus_default)
 	visibility_changed.connect(_on_visibility_changed)
 	confirm_panel.confirmed.connect(_on_confirmed)
 	confirm_panel.cancelled.connect(_on_confirm_cancelled)

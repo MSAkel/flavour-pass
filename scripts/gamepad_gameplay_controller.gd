@@ -47,6 +47,18 @@ func _ready() -> void:
 	EventBus.turn_started.connect(_on_turn_started)
 	EventBus.card_drag_ended.connect(_on_card_drag_ended)
 	EventBus.condiment_targeting_changed.connect(_on_condiment_targeting_changed)
+	# Gameplay pad input needs a pad, so _process sleeps on keyboard and mouse.
+	InputManager.input_mode_changed.connect(_on_input_mode_changed)
+	set_process(InputManager.is_using_gamepad())
+
+
+func _on_input_mode_changed(using_gamepad: bool) -> void:
+	if not using_gamepad:
+		# What _process did on its first frame off the pad.
+		if _active:
+			_set_active(false)
+		_hint_bar.hide_hints()
+	set_process(using_gamepad)
 
 
 func _bind_placement_handler() -> void:
@@ -141,7 +153,8 @@ func _set_active(active: bool) -> void:
 ## The shop, card pick or station pick whose board view is open, or null.
 func _board_view_overlay() -> Control:
 	for node in get_tree().get_nodes_in_group(InputManager.MENU_GROUP):
-		if node.has_method("is_board_view_active") and bool(node.call("is_board_view_active")):
+		var hooks := PadMenu.of(node)
+		if hooks != null and hooks.is_board_view_active.is_valid() and bool(hooks.is_board_view_active.call()):
 			return node as Control
 	return null
 
@@ -313,7 +326,7 @@ func _handle_back() -> void:
 		return
 	var overlay := _board_view_overlay()
 	if overlay != null:
-		overlay.call("set_board_view", false)
+		PadMenu.of(overlay).set_board_view.call(false)
 
 
 func _begin_placement(card: CardUI) -> void:

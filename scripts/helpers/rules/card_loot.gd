@@ -135,7 +135,7 @@ static func lane_draw(
 static func _combined_lane(lanes: Array[Dictionary]) -> Dictionary:
 	var combined: Dictionary = {}
 	for lane: Dictionary in lanes:
-		for card_type in lane:
+		for card_type: Variant in lane:
 			combined[card_type] = float(combined.get(card_type, 0.0)) + float(lane[card_type])
 	return combined
 

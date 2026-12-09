@@ -3,7 +3,7 @@ extends Node
 ## Controller support shared by every screen.
 ## - Registers the gamepad bindings at startup (see BINDINGS).
 ## - Tracks whether the player is on a gamepad or keyboard and mouse, and hides the cursor on a pad.
-## - Menus join MENU_GROUP. A pad press with no focused control re-seats focus on the topmost menu,
+## - Menus join MENU_GROUP through PadMenu.register. A pad press with no focused control re-seats focus on the topmost menu,
 ##   and gameplay input stays off while any menu is active.
 ## - Scrolls the focused or topmost menu's ScrollContainer with the right stick.
 ## - Names buttons for prompts in the layout of the connected pad (Xbox, PlayStation, Nintendo).
@@ -23,9 +23,9 @@ enum PadFamily {
 	NINTENDO,
 }
 
-## Menus that hold GUI focus join this group. A member may define:
-##   is_gamepad_menu_active() -> bool  (default: visible). Inactive menus are skipped and do not block gameplay.
-##   focus_default() -> void           (default: first focusable descendant).
+## Menus that hold GUI focus join this group with PadMenu.register, which carries their optional hooks
+## (is_active: default visible, inactive menus are skipped and do not block gameplay; focus_default:
+## default first focusable descendant; scroll_target).
 const MENU_GROUP := &"gamepad_menu"
 
 const ACTION_CONFIRM := &"pad_confirm"
@@ -103,6 +103,8 @@ var _scroll_remainder := 0.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# _process only scrolls with the right stick, so it runs while a pad is in use.
+	set_process(is_using_gamepad())
 	_register_bindings()
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	# The window sees each event before any node does. Scene nodes run _input before autoloads,
@@ -196,8 +198,9 @@ func recover_focus() -> bool:
 	var menu := get_active_menu()
 	if menu == null:
 		return false
-	if menu.has_method("focus_default"):
-		menu.call("focus_default")
+	var hooks := PadMenu.of(menu)
+	if hooks != null and hooks.focus_default.is_valid():
+		hooks.focus_default.call()
 	else:
 		MenuFocus.grab_first(menu)
 	return _has_usable_focus()
@@ -214,8 +217,9 @@ func _recover_focus_for(event: InputEvent) -> bool:
 func _is_menu_active(menu: Control) -> bool:
 	if not is_instance_valid(menu) or not menu.is_visible_in_tree():
 		return false
-	if menu.has_method("is_gamepad_menu_active"):
-		return bool(menu.call("is_gamepad_menu_active"))
+	var hooks := PadMenu.of(menu)
+	if hooks != null and hooks.is_active.is_valid():
+		return bool(hooks.is_active.call())
 	return true
 
 
@@ -250,6 +254,7 @@ func _set_input_mode(mode: InputMode) -> void:
 	if input_mode == mode:
 		return
 	input_mode = mode
+	set_process(mode == InputMode.GAMEPAD)
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if mode == InputMode.GAMEPAD else Input.MOUSE_MODE_VISIBLE
 	input_mode_changed.emit(mode == InputMode.GAMEPAD)
 	if mode == InputMode.GAMEPAD:
@@ -275,10 +280,10 @@ func _on_joy_connection_changed(device: int, connected: bool) -> void:
 
 func _family_for_device(device: int) -> PadFamily:
 	var pad_name := Input.get_joy_name(device).to_lower()
-	for hint in ["playstation", "dualsense", "dualshock", "ps3", "ps4", "ps5", "sony"]:
+	for hint: String in ["playstation", "dualsense", "dualshock", "ps3", "ps4", "ps5", "sony"]:
 		if pad_name.contains(hint):
 			return PadFamily.PLAYSTATION
-	for hint in ["nintendo", "switch", "joy-con", "pro controller"]:
+	for hint: String in ["nintendo", "switch", "joy-con", "pro controller"]:
 		if pad_name.contains(hint):
 			return PadFamily.NINTENDO
 	return PadFamily.XBOX
@@ -311,13 +316,14 @@ func _scroll_with_right_stick(delta: float) -> void:
 	scroll.scroll_vertical += step
 
 
-## The active menu's own pad scroll target when it names one (get_pad_scroll_target, such as the
+## The active menu's own pad scroll target when it names one (PadMenu.scroll_target, such as the
 ## Collection's detail panel), else the ScrollContainer around the focused control, else the first
 ## scrollable one in the active menu.
 func _find_scroll_target() -> ScrollContainer:
 	var active := get_active_menu()
-	if active != null and active.has_method("get_pad_scroll_target"):
-		var target := active.call("get_pad_scroll_target") as ScrollContainer
+	var hooks := PadMenu.of(active)
+	if hooks != null and hooks.scroll_target.is_valid():
+		var target := hooks.scroll_target.call() as ScrollContainer
 		if target != null and target.is_visible_in_tree() and _can_scroll(target):
 			return target
 	var node: Node = get_viewport().gui_get_focus_owner()
@@ -356,7 +362,7 @@ func _register_bindings() -> void:
 			InputMap.add_action(action, STICK_DEADZONE)
 		else:
 			InputMap.action_set_deadzone(action, STICK_DEADZONE)
-		for binding in BINDINGS[action]:
+		for binding: Variant in BINDINGS[action]:
 			_add_unique_event(action, _make_event(binding))
 
 

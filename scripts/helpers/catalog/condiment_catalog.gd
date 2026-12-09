@@ -1,9 +1,6 @@
 class_name CondimentCatalog
 extends RefCounted
 
-# Preload so Condiment resolves when this script is parsed before global class scan.
-const _CondimentScript := preload("res://scripts/resources/condiment.gd")
-
 ## Loads condiment resources once and draws unique shop or pack rolls from that pool.
 
 const CONDIMENTS_DIR := "res://resources/condiments/"
@@ -40,7 +37,7 @@ static func draw_unique(count: int, rng: RandomNumberGenerator, exclude_id: Stri
 			bag.append(condiment)
 	RunRng.shuffle_with(rng, bag)
 	var drawn: Array[Condiment] = []
-	for condiment in bag:
+	for condiment: Condiment in bag:
 		if drawn.size() >= count:
 			break
 		drawn.append(condiment as Condiment)

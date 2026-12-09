@@ -1,9 +1,6 @@
 class_name TechniqueCatalog
 extends RefCounted
 
-# Preload so TechniqueCard resolves when this script is parsed before global class scan.
-const _TechniqueCardScript := preload("res://scripts/resources/technique_card.gd")
-
 ## Loads technique resources once and drafts merchant offers from that pool.
 
 const TECHNIQUE_DIR := "res://resources/techniques/"

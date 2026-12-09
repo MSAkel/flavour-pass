@@ -1,4 +1,4 @@
-extends Node
+extends RunStateOwner
 
 ## Central coordinator for run flow: turns, scoring, rounds, resource pools, and turn processing.
 
@@ -74,7 +74,7 @@ var _tile_cards_by_id: Dictionary = {}
 #region TileCard activation tracking
 
 ## This-Hour fire counts keyed by card instance. Used for resolve identity, not payoff tallies.
-var _activation_counts_this_turn: Dictionary = {}
+var _activation_counts_this_turn: Dictionary[TileCard, int] = {}
 ## Incremented on each turn_started, placed cards use this to gate once-per-turn permanent effects.
 var turn_stamp: int = 0
 
@@ -85,9 +85,8 @@ var turn_stamp: int = 0
 ## Chosen on the chef selection screen. Drives the chef's ability and starting hand.
 var selected_chef: ChefDefinition = null
 var selected_difficulty: Difficulty.Level = Difficulty.Level.LEVEL_1
-const ChefRuntimeScript := preload("res://scripts/chef_runtime.gd")
 ## The bound chef. Game systems call its hooks (output scale, starting gold, pool filter...).
-var chef: ChefRuntime = ChefRuntimeScript.new()
+var chef: ChefRuntime = ChefRuntime.new()
 
 #endregion
 
@@ -288,7 +287,7 @@ func _apply_round_state() -> void:
 ## Register a tile card activation from tile_card.gd activate_tile_card()
 ## for it to be read by board.gd can_consume_next_tile_card_in_trigger_order()
 func register_tile_card_activation(card: TileCard) -> void:
-	var hour_count := int(_activation_counts_this_turn.get(card, 0)) + 1
+	var hour_count: int = _activation_counts_this_turn.get(card, 0) + 1
 	_activation_counts_this_turn[card] = hour_count
 	var is_retrigger := hour_count >= 2
 	_current_turn_trigger_count += 1
@@ -300,12 +299,12 @@ func register_tile_card_activation(card: TileCard) -> void:
 ## Read card activation to check if it has already fired this turn.
 ## Used by board.gd can_consume_next_tile_card_in_trigger_order()
 func has_tile_card_activated_this_turn(card: TileCard) -> bool:
-	return int(_activation_counts_this_turn.get(card, 0)) > 0
+	return _activation_counts_this_turn.get(card, 0) > 0
 
 
 ## How many times this tile card has activated so far this turn (includes the current one).
 func get_tile_card_activation_count_this_turn(card: TileCard) -> int:
-	return int(_activation_counts_this_turn.get(card, 0))
+	return _activation_counts_this_turn.get(card, 0)
 
 #endregion
 
@@ -454,6 +453,10 @@ func _debug_apply_round_jump(target_round: int) -> void:
 	RunSaveManager.request_autosave()
 
 
+func run_state_key() -> String:
+	return "game_manager"
+
+
 func capture_run_state() -> Dictionary:
 	return {
 		"highest_round_score": highest_round_score,
@@ -472,7 +475,7 @@ func capture_run_state() -> Dictionary:
 
 func apply_run_state(state: Dictionary) -> void:
 	current_round = int(state.get("current_round", 1))
-	highest_round_score = int(state.get("highest_round_score", state.get("total_round_score", 0)))
+	highest_round_score = int(state.get("highest_round_score", 0))
 	_remaining_turns = int(state.get("remaining_turns", MAX_TURNS_PER_ROUND))
 	_is_processing_turn = false
 	required_score = int(state.get("required_score", ScoreProgression.get_required_score(current_round, selected_difficulty)))

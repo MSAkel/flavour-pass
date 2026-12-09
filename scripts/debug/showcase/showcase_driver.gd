@@ -82,7 +82,7 @@ func _stage() -> void:
 	GameManager.debug_jump_to_round(ROUND)
 	for segment in BOARD.size():
 		var spots := _segment_spots(map, segment)
-		for i in BOARD[segment].size():
+		for i: int in BOARD[segment].size():
 			if BOARD[segment][i] != "":
 				GameManager.get_tile_card_by_id(BOARD[segment][i]).play_on(spots["regular"][i], false)
 		if MEALS[segment] != "":

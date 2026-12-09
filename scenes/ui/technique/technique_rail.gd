@@ -44,6 +44,8 @@ var _pickup_tween: Tween
 
 
 func _ready() -> void:
+	# _process only moves the drag ghost.
+	set_process(false)
 	add_to_group("technique_rail")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for child in _slot_column.get_children():
@@ -171,6 +173,7 @@ func _on_slot_drag_started(index: int) -> void:
 		_show_message(index, LOCKED_MESSAGE)
 		return
 	_drag_slot = index
+	set_process(true)
 	_sell_prompt.close()
 	_hide_inspect()
 	AudioManager.play_sfx(UISounds.CONDIMENT_GRAB)
@@ -288,6 +291,7 @@ func _end_drag() -> void:
 	if _drag_slot >= 0 and _drag_slot < _slots.size():
 		_slots[_drag_slot].clear_press()
 	_drag_slot = -1
+	set_process(false)
 	_kill_pickup_tween()
 	_ghost.reset_drag_pose()
 	_ghost.hide()

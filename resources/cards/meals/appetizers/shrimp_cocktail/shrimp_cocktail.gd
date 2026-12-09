@@ -14,7 +14,7 @@ func gives_to_next_station() -> bool:
 
 
 func _leave_next_station_gift(_tile: BoardCell, target: int) -> void:
-	RunLedger.add_next_station_gift(target, id, "meal")
+	RunLedger.add_next_station_gift(target, id, RunLedger.GiftKind.MEAL)
 
 
 func next_station_meal_mult_for(receiver: MealCard) -> float:

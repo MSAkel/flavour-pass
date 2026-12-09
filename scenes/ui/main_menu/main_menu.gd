@@ -13,7 +13,7 @@ const HOVER_DURATION := 0.12
 @onready var menu_items_container: VBoxContainer = $MenuContainer/MenuItemsContainer
 @onready var settings_container: PanelContainer = $SettingsContainer
 @onready var tips_archive: TipsArchive = $TipsArchive
-@onready var continue_button: Button = $MenuContainer/MenuItemsContainer/ContinueButton
+@onready var continue_button: Button = %ContinueButton
 @onready var profile_button: Button = $ProfileButton
 @onready var profile_panel: ProfilePanel = $ProfilePanel
 
@@ -23,7 +23,7 @@ var _hover_tweens: Dictionary = {}
 
 func _ready() -> void:
 	get_tree().paused = false
-	add_to_group(InputManager.MENU_GROUP)
+	PadMenu.register(self, focus_default)
 	game_version.text = ProjectSettings.get_setting("application/config/version")
 	_refresh_continue_button()
 	_refresh_profile_button()
@@ -31,7 +31,7 @@ func _ready() -> void:
 	call_deferred("_focus_main_menu")
 
 	# Play main menu music
-	var music = SOUNDTRACK.get_music_for_scene(scene_file_path)
+	var music: AudioStream = SOUNDTRACK.get_music_for_scene(scene_file_path)
 	if music:
 		AudioManager.play_music(music)
 	

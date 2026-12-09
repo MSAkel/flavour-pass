@@ -39,7 +39,7 @@ var _entries: Array = []
 
 
 func _ready() -> void:
-	add_to_group(InputManager.MENU_GROUP)
+	PadMenu.register(self, focus_default, Callable(), get_pad_scroll_target)
 	# Game terms can be renamed, so these two read GameTerms rather than the scene text.
 	(collection_menu.get_node("TechniquesButton") as Button).text = GameTerms.TECHNIQUES
 	(collection_menu.get_node("CondimentsButton") as Button).text = GameTerms.CONDIMENTS
@@ -246,7 +246,7 @@ func _clear_list() -> void:
 ## Meals keep the spots they had, so Ingredients and Kitchenware do not move.
 func _with_meals_grouped_by_category(cards: Array) -> Array:
 	var meals: Array[MealCard] = []
-	for card in cards:
+	for card: Variant in cards:
 		if card is MealCard:
 			meals.append(card as MealCard)
 	meals.sort_custom(func(a: MealCard, b: MealCard) -> bool:
@@ -260,7 +260,7 @@ func _with_meals_grouped_by_category(cards: Array) -> Array:
 	)
 	var result: Array = []
 	var next_meal := 0
-	for card in cards:
+	for card: Variant in cards:
 		if card is MealCard:
 			result.append(meals[next_meal])
 			next_meal += 1

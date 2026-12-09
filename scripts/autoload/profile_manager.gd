@@ -33,7 +33,8 @@ var unlock_all_override := -1
 
 ## The active profile's profile.cfg, cached.
 var _profile: Dictionary = {}
-var _unsaved_play_time := 0.0
+## Time.get_ticks_msec() at the last play time flush (or launch, or slot change).
+var _play_time_from_msec := 0
 
 
 func _ready() -> void:
@@ -42,10 +43,7 @@ func _ready() -> void:
 	if slots.load(root_dir() + SLOTS_FILE) == OK:
 		active_slot = clampi(int(slots.get_value(SECTION, "active_slot", 1)), 1, SLOT_COUNT)
 	_profile = _read_profile(active_slot)
-
-
-func _process(delta: float) -> void:
-	_unsaved_play_time += delta
+	_play_time_from_msec = Time.get_ticks_msec()
 
 
 func _notification(what: int) -> void:
@@ -86,7 +84,7 @@ func slot_summary(slot: int) -> Dictionary:
 	var profile := _profile if slot == active_slot else _read_profile(slot)
 	var play_time := float(profile.get("play_time", 0.0))
 	if slot == active_slot:
-		play_time += _unsaved_play_time
+		play_time += _unsaved_play_time()
 	return {
 		"last_played": int(profile.get("last_played", 0)),
 		"play_time": play_time,
@@ -105,7 +103,7 @@ func switch_to(slot: int) -> void:
 		return
 	flush_play_time()
 	active_slot = slot
-	_unsaved_play_time = 0.0
+	_reset_play_time()
 	_write_slots_file()
 	_reload_all()
 
@@ -114,7 +112,7 @@ func switch_to(slot: int) -> void:
 func delete_slot(slot: int) -> void:
 	_remove_dir(profile_dir(slot))
 	if slot == active_slot:
-		_unsaved_play_time = 0.0
+		_reset_play_time()
 		_reload_all()
 	else:
 		summary_changed.emit(slot)
@@ -175,11 +173,20 @@ func refresh_summary() -> void:
 ## Adds the time played since the last flush. Only for a profile that already has a folder, so
 ## looking at an empty slot and quitting leaves it empty.
 func flush_play_time() -> void:
-	if _unsaved_play_time <= 0.0 or not is_slot_used(active_slot):
+	if _unsaved_play_time() <= 0.0 or not is_slot_used(active_slot):
 		return
 	_write_profile()
 
 #endregion
+
+
+## Seconds played since the last flush.
+func _unsaved_play_time() -> float:
+	return (Time.get_ticks_msec() - _play_time_from_msec) / 1000.0
+
+
+func _reset_play_time() -> void:
+	_play_time_from_msec = Time.get_ticks_msec()
 
 
 func _is_writable() -> bool:
@@ -189,8 +196,8 @@ func _is_writable() -> bool:
 func _write_profile() -> void:
 	if not _is_writable():
 		return
-	_profile["play_time"] = float(_profile.get("play_time", 0.0)) + _unsaved_play_time
-	_unsaved_play_time = 0.0
+	_profile["play_time"] = float(_profile.get("play_time", 0.0)) + _unsaved_play_time()
+	_reset_play_time()
 	var now := int(Time.get_unix_time_from_system())
 	if not _profile.has("created"):
 		_profile["created"] = now

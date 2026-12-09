@@ -47,7 +47,7 @@ var _wave_amp := CENTER_WAVE_AMP
 func _ready() -> void:
 	hide()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_to_group(InputManager.MENU_GROUP)
+	PadMenu.register(self, focus_default, is_gamepad_menu_active)
 	EventBus.event_banner_shown.connect(_on_event_banner_shown)
 	EventBus.event_banner_hidden.connect(_on_event_banner_hidden)
 

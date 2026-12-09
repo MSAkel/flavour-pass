@@ -49,7 +49,7 @@ func _ready() -> void:
 	
 	# Create pool of SFX players (also used for former UI sounds)
 	for i in range(MAX_SFX_PLAYERS):
-		var player = AudioStreamPlayer.new()
+		var player := AudioStreamPlayer.new()
 		player.bus = "SFX"
 		add_child(player)
 		sfx_players.append(player)

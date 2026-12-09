@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://bif4cx5edh2ng"]
 
-[ext_resource type="Script" uid="uid://cucfthxqvx8es" path="res://scripts/tile_panel.gd" id="1_0dxj0"]
+[ext_resource type="Script" uid="uid://cucfthxqvx8es" path="res://scripts/board/tile_panel.gd" id="1_0dxj0"]
 [ext_resource type="Texture2D" uid="uid://8qge5btjbib0" path="res://assets/gui/panels/tooltip.png" id="2_8qrfl"]
 [ext_resource type="PackedScene" uid="uid://dgghwt6uw18en" path="res://scenes/cards/card_icon/card_icon.tscn" id="3_cardicon"]
 [ext_resource type="Texture2D" uid="uid://e5q8k2i0mwqw" path="res://assets/gui/panels/tooltip_icon_container.png" id="4_iconbox"]
@@ -52,6 +52,7 @@ mouse_filter = 2
 theme_override_constants/separation = 53
 
 [node name="CardIconPanel" type="PanelContainer" parent="VBoxContainer/CardPanelContainer" unique_id=750760654]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(124, 124)
 layout_mode = 2
 size_flags_horizontal = 0
@@ -60,6 +61,7 @@ mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxTexture_iconbox")
 
 [node name="CardIcon" parent="VBoxContainer/CardPanelContainer/CardIconPanel" unique_id=108305046 instance=ExtResource("3_cardicon")]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(80, 80)
 layout_mode = 2
 size_flags_horizontal = 4
@@ -80,6 +82,7 @@ mouse_filter = 2
 theme_override_constants/separation = 12
 
 [node name="CardName" type="Label" parent="VBoxContainer/CardPanelContainer/CardVBox/NameRow" unique_id=2066887061]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 0
 theme_override_colors/font_color = Color(0.44313726, 0.02745098, 0.03529412, 1)
@@ -87,11 +90,13 @@ theme_override_font_sizes/font_size = 32
 text = "Name"
 
 [node name="RarityBadge" type="PanelContainer" parent="VBoxContainer/CardPanelContainer/CardVBox/NameRow" unique_id=1452203392]
+unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_vertical = 4
 
 [node name="RarityLabel" type="Label" parent="VBoxContainer/CardPanelContainer/CardVBox/NameRow/RarityBadge" unique_id=1452203393]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.18039216, 0.25490198, 0.17254902, 1)
 theme_override_font_sizes/font_size = 18
@@ -100,6 +105,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="CardSubtitle" type="RichTextLabel" parent="VBoxContainer/CardPanelContainer/CardVBox" unique_id=1042300476]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 0
 mouse_filter = 2
@@ -118,6 +124,7 @@ mouse_filter = 2
 color = Color(0.89411765, 0.7607843, 0.6039216, 1)
 
 [node name="CardChipLine" type="Label" parent="VBoxContainer/CardPanelContainer/CardVBox" unique_id=1745057158]
+unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_vertical = 0
@@ -126,6 +133,7 @@ theme_override_font_sizes/font_size = 22
 text = "15"
 
 [node name="CardRecipe" type="HFlowContainer" parent="VBoxContainer/CardPanelContainer/CardVBox" unique_id=1745057159]
+unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(486, 0)
 layout_mode = 2
@@ -152,6 +160,7 @@ theme_override_font_sizes/font_size = 22
 text = "(any 1 Ingredient optional)"
 
 [node name="CardDescription" type="RichTextLabel" parent="VBoxContainer/CardPanelContainer/CardVBox" unique_id=1551846723]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(486, 0)
 layout_mode = 2
 size_flags_vertical = 0
@@ -165,6 +174,7 @@ fit_content = true
 scroll_active = false
 
 [node name="CardBonusLine" type="Label" parent="VBoxContainer/CardPanelContainer/CardVBox" unique_id=1687614203]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 0
 theme_override_colors/font_color = Color(0.18, 0.52, 0.36, 1)
@@ -172,6 +182,7 @@ theme_override_font_sizes/font_size = 22
 text = "+10 Flavour"
 
 [node name="CondimentFuseLine" type="Label" parent="VBoxContainer/CardPanelContainer/CardVBox" unique_id=425417592]
+unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(486, 0)
 layout_mode = 2

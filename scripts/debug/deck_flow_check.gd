@@ -87,11 +87,11 @@ func _run() -> void:
 
 	# Save, then read the deck back from the file.
 	RunSaveManager.save_current_run()
-	var payload: Dictionary = preload("res://scripts/helpers/atomic_save_file.gd").read_json_dictionary(RunSaveManager.save_path())
+	var payload: Dictionary = preload("res://scripts/helpers/save/atomic_save_file.gd").read_json_dictionary(RunSaveManager.save_path())
 	var saved_deck: Dictionary = payload.get("deck", {})
 	_check((saved_deck.get("hand", []) as Array).size() == DeckManager.HOUR_DRAW, "the save holds the hand")
 	var saved_total := 0
-	for key in ["top_queue", "draw", "hand", "discard", "played"]:
+	for key: String in ["top_queue", "draw", "hand", "discard", "played"]:
 		saved_total += (saved_deck.get(key, []) as Array).size()
 	_check(saved_total == DeckManager.deck_size(), "the save holds every deck card (%d of %d)" % [saved_total, DeckManager.deck_size()])
 
@@ -165,7 +165,7 @@ func _run() -> void:
 	# Continue at the Merchant from a save that still holds a hand (written before Day end emptied
 	# it): the cards go to the discard pile and the hand stays down, so nothing can be played there.
 	RunSaveManager.save_current_run()
-	var save_file := preload("res://scripts/helpers/atomic_save_file.gd")
+	var save_file := preload("res://scripts/helpers/save/atomic_save_file.gd")
 	var merchant_payload: Dictionary = save_file.read_json_dictionary(RunSaveManager.save_path())
 	var merchant_deck: Dictionary = merchant_payload.get("deck", {})
 	var draw: Array = merchant_deck.get("draw", [])

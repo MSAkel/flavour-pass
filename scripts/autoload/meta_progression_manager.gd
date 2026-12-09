@@ -2,7 +2,7 @@ extends Node
 
 ## Persistent meta progression: lifetime stats, kept in the active profile (ProfileManager).
 
-const SAVE_FILE := preload("res://scripts/helpers/atomic_save_file.gd")
+const SAVE_FILE := preload("res://scripts/helpers/save/atomic_save_file.gd")
 const SAVE_FILE_NAME := "lifetime_stats.save"
 
 var _loaded: bool = false

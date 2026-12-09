@@ -1,9 +1,4 @@
-extends Node
-
-# Preload technique scripts so typed arrays resolve during autoload parse.
-const _TechniqueCardScript := preload("res://scripts/resources/technique_card.gd")
-const _TechniqueContextScript := preload("res://scripts/resources/technique_context.gd")
-const _TechniqueCatalogScript := preload("res://scripts/helpers/technique_catalog.gd")
+extends RunStateOwner
 
 ## Run-long technique column. Owns the seated technique and fans engine events out to their hooks.
 
@@ -411,6 +406,10 @@ func _reset_hour_state() -> void:
 	_hour_state.resize(SLOT_COUNT)
 	for i in SLOT_COUNT:
 		_hour_state[i] = {}
+
+
+func run_state_key() -> String:
+	return "technique"
 
 
 func capture_run_state() -> Dictionary:

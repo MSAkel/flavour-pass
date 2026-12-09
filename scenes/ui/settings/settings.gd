@@ -24,7 +24,7 @@ func _ready() -> void:
 	_populate_resolution_options()
 	_populate_frame_rate_options()
 	_sync_settings_controls()
-	add_to_group(InputManager.MENU_GROUP)
+	PadMenu.register(self, focus_default)
 	# Keeps the focused row on screen while a controller walks down the list.
 	($Parchment/VBoxContainer/ScrollContainer as ScrollContainer).follow_focus = true
 	visibility_changed.connect(_on_visibility_changed)

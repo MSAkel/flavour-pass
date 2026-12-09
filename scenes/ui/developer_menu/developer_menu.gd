@@ -8,7 +8,7 @@ const HOVER_MODULATE := Color(1.2, 1.15, 1.05, 1.0)
 const HOVER_DURATION := 0.12
 
 @onready var menu_items_container: VBoxContainer = $MenuContainer/MenuItemsContainer
-@onready var ui_sandbox_button: Button = $MenuContainer/MenuItemsContainer/UISandboxButton
+@onready var ui_sandbox_button: Button = %UISandboxButton
 
 # Tracks in-flight hover tweens so rapid enter/exit does not stack.
 var _hover_tweens: Dictionary = {}
@@ -16,10 +16,10 @@ var _reset_confirm_dialog: ConfirmationDialog
 
 
 func _ready() -> void:
-	add_to_group(InputManager.MENU_GROUP)
+	PadMenu.register(self)
 	_apply_debug_sandbox_buttons()
 
-	var music = SOUNDTRACK.get_music_for_scene(ScenePaths.MAIN_MENU)
+	var music: AudioStream = SOUNDTRACK.get_music_for_scene(ScenePaths.MAIN_MENU)
 	if music:
 		AudioManager.play_music(music)
 

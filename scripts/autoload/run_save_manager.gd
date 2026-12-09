@@ -3,12 +3,12 @@ extends Node
 ## Persists in-progress runs to the active profile (ProfileManager) so players can resume from the main menu.
 ## Only stable checkpoints are written. Mid-action quits keep the last good file.
 
-const SAVE_FILE := preload("res://scripts/helpers/atomic_save_file.gd")
+const SAVE_FILE := preload("res://scripts/helpers/save/atomic_save_file.gd")
 const SAVE_FILE_NAME := "run_save.json"
 # 6: 8-spot stations with Meal slots, station types and levels, new card pool.
 # 7: deck and draw piles (DeckManager). Older runs had no deck, so they can't be continued.
-const SAVE_VERSION := 7
-const MIN_SUPPORTED_SAVE_VERSION := 7
+## A save with any other version is rejected and deleted.
+const SAVE_VERSION := 8
 const HAND_GROUP := "run_hand"
 const MERCHANT_GROUP := "run_merchant"
 const CARD_SELECTION_GROUP := "run_card_selection"
@@ -198,14 +198,14 @@ func save_current_run() -> void:
 		"map": tile_map.capture_map_state(),
 		"hand": hand.capture_hand_state(),
 	}
-	for entry: Array in _run_state_owners_before_map() + _run_state_owners_after_map():
-		payload[entry[0]] = entry[1].capture_run_state()
+	for owner: RunStateOwner in run_state_owners():
+		payload[owner.run_state_key()] = owner.capture_run_state()
 
-	var merchant = _find_merchant()
+	var merchant := _find_merchant()
 	if merchant != null:
 		payload["merchant"] = merchant.capture_shop_state()
 
-	var card_selection = _find_card_selection()
+	var card_selection := _find_card_selection()
 	if card_selection != null:
 		payload["card_offer"] = card_selection.capture_offer_state()
 
@@ -222,7 +222,7 @@ func restore_run(hand: Hand, tile_map: Board) -> bool:
 		return false
 
 	var version := int(payload.get("version", 0))
-	if version < MIN_SUPPORTED_SAVE_VERSION or version > SAVE_VERSION:
+	if version != SAVE_VERSION:
 		push_error("RunSaveManager: unsupported save version.")
 		delete_save()
 		return false
@@ -238,9 +238,9 @@ func restore_run(hand: Hand, tile_map: Board) -> bool:
 	_pending_turn_resume = false
 	GameManager.selected_chef = chef
 	GameManager.selected_difficulty = int(payload.get("difficulty", Difficulty.Level.LEVEL_1)) as Difficulty.Level
-	_apply_run_state_owners(_run_state_owners_before_map(), payload)
+	_apply_run_state_owners(payload, false)
 	tile_map.restore_map_state(payload.get("map", {}))
-	_apply_run_state_owners(_run_state_owners_after_map(), payload)
+	_apply_run_state_owners(payload, true)
 	hand.restore_hand_state(payload.get("hand", {}))
 	_apply_offer_ui_state(payload)
 	EventManager.refresh_event_visuals()
@@ -258,38 +258,34 @@ func restore_run(hand: Hand, tile_map: Board) -> bool:
 	return true
 
 
-## Run-scoped autoloads saved under [save key, owner]. Each owner exposes
-## capture_run_state() and apply_run_state(). Add new run-scoped managers here.
-## Apply order matters, so these restore before the map.
-func _run_state_owners_before_map() -> Array:
+## Every run-scoped autoload, each saved under its run_state_key(). Add new run-scoped managers here.
+## Apply order matters: owners restore in this order, the ones with restores_after_map() after the
+## map is rebuilt.
+func run_state_owners() -> Array[RunStateOwner]:
 	return [
-		["game_manager", GameManager],
-		["economy", EconomyManager],
-		["events", EventManager],
-		["round_flow", RoundFlow],
-		["run_rng", RunRng],
+		GameManager,
+		EconomyManager,
+		EventManager,
+		RoundFlow,
+		RunRng,
 		# Technique first. Dish chips read the recipe discount while the map restores.
-		["technique", TechniqueManager],
+		TechniqueManager,
 		# Stations before the map. Meal slot locks and station perks read them while cards restore.
-		["stations", StationManager],
+		StationManager,
 		# The deck before the hand, which shows DeckManager's hand.
-		["deck", DeckManager],
-	]
-
-
-## Run-scoped autoloads that restore after the map is rebuilt.
-func _run_state_owners_after_map() -> Array:
-	return [
-		["condiments", CondimentManager],
-		["run_ledger", RunLedger],
+		DeckManager,
+		# After the map.
+		CondimentManager,
+		RunLedger,
 		# This run's pending Collection stats, merged into the lifetime file when the run ends.
-		["collection_stats", CollectionStats],
+		CollectionStats,
 	]
 
 
-func _apply_run_state_owners(owners: Array, payload: Dictionary) -> void:
-	for entry: Array in owners:
-		entry[1].apply_run_state(payload.get(entry[0], {}))
+func _apply_run_state_owners(payload: Dictionary, after_map: bool) -> void:
+	for owner: RunStateOwner in run_state_owners():
+		if owner.restores_after_map() == after_map:
+			owner.apply_run_state(payload.get(owner.run_state_key(), {}))
 
 
 ## Call after the hand intro so a repaired turn does not fight the entrance tween.
@@ -372,21 +368,21 @@ func _load_save_payload() -> Dictionary:
 
 
 func _apply_offer_ui_state(payload: Dictionary) -> void:
-	var merchant = _find_merchant()
+	var merchant := _find_merchant()
 	if merchant != null:
 		merchant.apply_shop_state(payload.get("merchant", {}))
 
-	var card_selection = _find_card_selection()
+	var card_selection := _find_card_selection()
 	if card_selection != null:
 		card_selection.apply_offer_state(payload.get("card_offer", {}))
 
 
 func _restore_idle_card_pick() -> void:
-	var card_selection = _find_card_selection()
+	var card_selection := _find_card_selection()
 	if card_selection != null:
 		card_selection.restore_open_if_needed()
 
-	var merchant = _find_merchant()
+	var merchant := _find_merchant()
 	if merchant != null:
 		merchant.restore_open_if_needed()
 
@@ -404,12 +400,12 @@ func _find_hand() -> Hand:
 	return get_tree().get_first_node_in_group(HAND_GROUP) as Hand
 
 
-func _find_merchant():
-	return get_tree().get_first_node_in_group(MERCHANT_GROUP)
+func _find_merchant() -> Merchant:
+	return get_tree().get_first_node_in_group(MERCHANT_GROUP) as Merchant
 
 
-func _find_card_selection():
-	return get_tree().get_first_node_in_group(CARD_SELECTION_GROUP)
+func _find_card_selection() -> CardSelectionUI:
+	return get_tree().get_first_node_in_group(CARD_SELECTION_GROUP) as CardSelectionUI
 
 
 func _is_game_over_visible() -> bool:

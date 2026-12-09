@@ -26,7 +26,7 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_ui()
-	add_to_group(InputManager.MENU_GROUP)
+	PadMenu.register(self, focus_default)
 	visibility_changed.connect(_on_visibility_changed)
 	TutorialManager.progress_changed.connect(_on_progress_changed)
 

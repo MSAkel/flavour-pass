@@ -1,4 +1,4 @@
-extends Node
+extends RunStateOwner
 
 ## The run's deck: draw pile, hand, discard pile and played pile.
 ##
@@ -507,6 +507,10 @@ func _next_rng() -> RandomNumberGenerator:
 #endregion
 
 #region Save / load and what-if snapshots
+
+func run_state_key() -> String:
+	return "deck"
+
 
 func capture_run_state() -> Dictionary:
 	return {

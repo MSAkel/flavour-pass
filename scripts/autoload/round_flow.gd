@@ -1,4 +1,4 @@
-extends Node
+extends RunStateOwner
 
 ## Owns the ordered round-transition sequence so no single screen decides what comes next.
 ## Round goal met -> summary -> merchant -> day intro -> event reveal -> first hour.
@@ -255,6 +255,10 @@ func _abort_transition() -> void:
 	_advance_round_after_merchant = false
 	_outgoing_event = -1
 	_transition_card_pick_round = 1
+
+
+func run_state_key() -> String:
+	return "round_flow"
 
 
 func capture_run_state() -> Dictionary:

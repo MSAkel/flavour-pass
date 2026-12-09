@@ -108,6 +108,7 @@ func _ready() -> void:
 	_drag_ghost_root = _make_drag_ghost_root()
 	_card_preview = _make_ghost_card(card_icon_scene, DRAGGED_CARD_Z_INDEX, _drag_ghost_root)
 	_tile_landing_preview = _make_ghost_card(card_icon_scene, TILE_LANDING_PREVIEW_Z_INDEX, tile_map)
+	_sync_processing()
 
 
 ## A camera-following canvas layer above the HUD, with a root that copies the map's transform.
@@ -145,6 +146,11 @@ func _make_ghost_card(scene: PackedScene, z: int, parent: Node) -> CardIconUI:
 	parent.add_child(ghost)
 	ghost.prepare_placement_ghost()
 	return ghost
+
+
+## _process only runs while a card is selected or its ghost is up.
+func _sync_processing() -> void:
+	set_process(selected_card != null or _card_preview.visible)
 
 
 func _process(delta: float) -> void:
@@ -217,6 +223,7 @@ func _begin_selection(card: CardUI, use_gamepad: bool) -> void:
 		_end_selection(DragOutcome.CANCELLED)
 
 	selected_card = card
+	_sync_processing()
 	EventBus.card_drag_started.emit(card)
 	_update_preview_texture()
 	_update_placement_overlays()
@@ -249,6 +256,7 @@ func _end_selection(outcome: DragOutcome) -> void:
 	_clear_placement_overlays()
 	_previewed_cell = NO_CELL
 	selected_card = null
+	_sync_processing()
 	_awaiting_pointer_release = false
 	_use_gamepad_preview = false
 	_is_placing = false
@@ -362,6 +370,7 @@ func _place_card_on_cell(cell: BoardCell) -> void:
 func _animate_ghost_snap_into_cell(cell: BoardCell) -> void:
 	_kill_ghost_tweens()
 	_card_preview.visible = true
+	_sync_processing()
 	_card_preview.set_ghost_float_scale(1.0)
 	var snap_duration := 0.0 if GameManager.skip_presentation else GHOST_SNAP_DURATION
 	await _card_preview.animate_ghost_snap_to(_cell_ghost_target_position(cell), snap_duration)
@@ -550,6 +559,7 @@ func _show_ghost_for_pickup() -> void:
 	_ghost_position = _ghost_target_position()
 	_card_preview.reset_ghost_visuals()
 	_card_preview.visible = true
+	_sync_processing()
 
 	_ghost_pickup_scale = 1.0
 	if not GameManager.skip_presentation:
@@ -635,6 +645,7 @@ func _control_center_in_world(control: Control) -> Vector2:
 
 func _hide_ghost() -> void:
 	_card_preview.visible = false
+	_sync_processing()
 	_card_preview.tile = null
 	_card_preview.reset_ghost_visuals()
 

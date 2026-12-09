@@ -67,6 +67,8 @@ signal meal_fired(meal: MealCard, served: bool)
 
 ## Emitted when a card is played
 signal card_played(card_ui: CardUI)
+## Hand added a card to the row (dealt, redrawn or generated). Tutorial state hints listen.
+signal hand_card_added(card_ui: CardUI)
 ## A card joined the deck (DeckManager.gain_card): a pick, a buy, a pack or a condiment copy.
 signal tile_card_selected(tile_card: TileCard)
 ## Emitted when a tile card successfully triggers its effect
