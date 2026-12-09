@@ -1,4 +1,4 @@
-extends Node
+extends RunStateOwner
 
 ## Lifetime Collection stats, kept in their own file (_stats_path()), apart from the run save:
 ## how often the player picked each card, Technique and Condiment, wins with them, Station types
@@ -133,6 +133,14 @@ func _note_deck_meals() -> void:
 		return
 	for card: TileCard in DeckManager.all_cards():
 		record_deck_card(card)
+
+
+func run_state_key() -> String:
+	return "collection_stats"
+
+
+func restores_after_map() -> bool:
+	return true
 
 
 ## Run save hook (RunSaveManager run state owner).

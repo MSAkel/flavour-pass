@@ -1,4 +1,4 @@
-extends Node
+extends RunStateOwner
 
 ## Central coordinator for run flow: turns, scoring, rounds, resource pools, and turn processing.
 
@@ -453,6 +453,10 @@ func _debug_apply_round_jump(target_round: int) -> void:
 	RunSaveManager.request_autosave()
 
 
+func run_state_key() -> String:
+	return "game_manager"
+
+
 func capture_run_state() -> Dictionary:
 	return {
 		"highest_round_score": highest_round_score,
@@ -471,7 +475,7 @@ func capture_run_state() -> Dictionary:
 
 func apply_run_state(state: Dictionary) -> void:
 	current_round = int(state.get("current_round", 1))
-	highest_round_score = int(state.get("highest_round_score", state.get("total_round_score", 0)))
+	highest_round_score = int(state.get("highest_round_score", 0))
 	_remaining_turns = int(state.get("remaining_turns", MAX_TURNS_PER_ROUND))
 	_is_processing_turn = false
 	required_score = int(state.get("required_score", ScoreProgression.get_required_score(current_round, selected_difficulty)))

@@ -28,7 +28,7 @@ func _init(map: Board) -> void:
 ## Run-scoped autoloads an Hour can change. Order matches RunSaveManager.
 ## EventManager and RoundFlow are left out: an Hour never changes them, and EventManager's
 ## load path drops the live Blackout state. The purity check still watches them.
-func _owners() -> Array:
+func _owners() -> Array[RunStateOwner]:
 	return [
 		GameManager,
 		EconomyManager,
@@ -40,13 +40,15 @@ func _owners() -> Array:
 	]
 
 
-func _watched_owners() -> Array:
-	return _owners() + [EventManager, RoundFlow, DeckManager]
+func _watched_owners() -> Array[RunStateOwner]:
+	var owners := _owners()
+	owners.append_array([EventManager, RoundFlow, DeckManager])
+	return owners
 
 
 func snapshot() -> Dictionary:
 	var managers: Array = []
-	for owner: Variant in _owners():
+	for owner: RunStateOwner in _owners():
 		managers.append(owner.capture_run_state())
 	# The deck keeps its card instances (the bot holds references to its hand), so it is copied
 	# shallowly rather than through its save state.
@@ -65,13 +67,12 @@ func restore(state: Dictionary) -> void:
 	var managers: Array = state["managers"]
 	# Stations before the map so meal-slot locks read the right levels, as on load.
 	for index in owners.size():
-		if owners[index] == CondimentManager or owners[index] == RunLedger:
-			continue
-		owners[index].apply_run_state(managers[index])
+		if not owners[index].restores_after_map():
+			owners[index].apply_run_state(managers[index])
 	_map.restore_playtest_snapshot(state["map"])
 	DeckManager.restore_snapshot(state["deck"])
 	for index in owners.size():
-		if owners[index] == CondimentManager or owners[index] == RunLedger:
+		if owners[index].restores_after_map():
 			owners[index].apply_run_state(managers[index])
 
 
@@ -134,7 +135,7 @@ func _resolve_hour() -> Dictionary:
 ## Full state as text, for purity checks. Covers EventManager and RoundFlow too.
 func fingerprint() -> String:
 	var parts: Dictionary = {"map": _map.capture_map_state()}
-	for owner: Variant in _watched_owners():
+	for owner: RunStateOwner in _watched_owners():
 		parts[str(owner.name)] = owner.capture_run_state()
 	return JSON.stringify(parts, "", true)
 

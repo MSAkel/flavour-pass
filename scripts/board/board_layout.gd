@@ -369,9 +369,8 @@ func capture_turn_results() -> Dictionary:
 
 
 func apply_turn_results(state: Dictionary) -> void:
-	# "scores" keeps turn snapshots from older saves loadable after the terminology rename.
-	var flavours: Array = state.get("flavours", state.get("scores", []))
-	var additive_mults: Array = state.get("additive_mults", state.get("multipliers", []))
+	var flavours: Array = state.get("flavours", [])
+	var additive_mults: Array = state.get("additive_mults", [])
 	var multiplicative_mults: Array = state.get("multiplicative_mults", [])
 	var gold_amounts: Array = state.get("gold", [])
 	var triggers: Array = state.get("triggers", [])
@@ -389,24 +388,11 @@ func apply_turn_results(state: Dictionary) -> void:
 		_segment_multiplicative_mult[i] = float(multiplicative_mults[i]) if i < multiplicative_mults.size() else 1.0
 		_segment_turn_gold[i] = int(gold_amounts[i]) if i < gold_amounts.size() else 0
 		_segment_turn_triggers[i] = int(triggers[i]) if i < triggers.size() else 0
-	_hour_flavour = int(state.get("hour_flavour", _sum_int_array(_segment_turn_flavours)))
+	_hour_flavour = int(state.get("hour_flavour", 0))
 	_hour_additive_mult = float(state.get("hour_additive_mult", 1.0))
-	if not state.has("hour_additive_mult"):
-		# Older saves stored xMult separately. Reconstruct the folded Additive as well as we can.
-		_hour_additive_mult = 1.0
-		for i in segment_count:
-			_hour_additive_mult += maxf(_segment_additive_mult[i] - 1.0, 0.0)
-			_hour_additive_mult *= _segment_multiplicative_mult[i]
 
 
 #endregion --- Hour scoring ledger ---
-
-
-func _sum_int_array(values: Array[int]) -> int:
-	var total := 0
-	for value: int in values:
-		total += value
-	return total
 
 
 ## Clears cached segment groups so the next build_segments() call rebuilds them.

@@ -1,4 +1,4 @@
-extends Node
+extends RunStateOwner
 
 ## Run-long technique column. Owns the seated technique and fans engine events out to their hooks.
 
@@ -406,6 +406,10 @@ func _reset_hour_state() -> void:
 	_hour_state.resize(SLOT_COUNT)
 	for i in SLOT_COUNT:
 		_hour_state[i] = {}
+
+
+func run_state_key() -> String:
+	return "technique"
 
 
 func capture_run_state() -> Dictionary:

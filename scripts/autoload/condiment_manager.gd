@@ -1,4 +1,4 @@
-extends Node
+extends RunStateOwner
 
 ## Run-long condiment belt, targeting, and fuses applied to placed cards.
 ## Also owns Bin It (Stations PR 1): a separate item, not a condiment. Bin Its have no carry limit,
@@ -386,6 +386,14 @@ func get_badge_fuses(card: TileCard, coords: Vector2i) -> Array[Dictionary]:
 		for fuse in card.condiment_fuses:
 			badges.append(fuse)
 	return badges
+
+
+func run_state_key() -> String:
+	return "condiments"
+
+
+func restores_after_map() -> bool:
+	return true
 
 
 func capture_run_state() -> Dictionary:

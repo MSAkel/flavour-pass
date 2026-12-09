@@ -418,7 +418,6 @@ func capture_offer_state() -> Dictionary:
 	# Persist the pick obligation, not Control visibility. Quit can hide the tree first.
 	return {
 		"awaiting": _awaiting_pick,
-		"open": _awaiting_pick,
 		"offer_reroll_count": _offer_reroll_count,
 	}
 
@@ -434,7 +433,7 @@ func apply_offer_state(state: Dictionary) -> void:
 func restore_open_if_needed() -> void:
 	if _restore_state.is_empty():
 		return
-	var awaiting := bool(_restore_state.get("awaiting", _restore_state.get("open", false)))
+	var awaiting := bool(_restore_state.get("awaiting", false))
 	if not awaiting:
 		_restore_state.clear()
 		return

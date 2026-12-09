@@ -251,7 +251,9 @@ and played pile. Design: the project doc `claude/deck-and-draw-design.md`. All n
   no guaranteed Technique slot. Ingredients and Kitchenware cost 1 Gold, Meals 3 (`TileCard.SHOP_PRICE`,
   `MEAL_SHOP_PRICE`); packs 3/3/4/4 (`MerchantPacks.PRICES`), pack kinds by `KIND_WEIGHTS`.
 - Stars have no cap and add `TileCard.STAR_SCALE_STEP` (+15%) each.
-- Saves (version 7) store every pile in order. Version 6 runs can't be continued.
+- Saves (version 8) store every pile in order. `RunSaveManager` rejects any other version, so older runs
+  can't be continued. Run-scoped autoloads extend `RunStateOwner` (`run_state_key`, `capture_run_state`,
+  `apply_run_state`) and are listed once, in restore order, in `RunSaveManager.run_state_owners()`.
 
 ## Chefs
 

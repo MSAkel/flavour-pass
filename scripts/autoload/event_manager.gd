@@ -1,4 +1,4 @@
-extends Node
+extends RunStateOwner
 
 
 # Manages Day events on Days 3, 6 and 9, then every 3 Days in Endless Mode. The Day 3, 6 and 9
@@ -939,6 +939,10 @@ func debug_clear_event() -> void:
 	EventBus.turn_changed.emit()
 
 #endregion
+
+
+func run_state_key() -> String:
+	return "events"
 
 
 func capture_run_state() -> Dictionary:

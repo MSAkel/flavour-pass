@@ -1,4 +1,4 @@
-extends Node
+extends RunStateOwner
 
 ## Run-scoped RNG for deterministic gameplay rolls. Cosmetic effects keep using the global RNG.
 
@@ -202,6 +202,10 @@ func pick_random(array: Array) -> Variant:
 	return array[randi_range(0, array.size() - 1)]
 
 
+func run_state_key() -> String:
+	return "run_rng"
+
+
 func capture_run_state() -> Dictionary:
 	var state := {
 		"display_seed": _display_seed,
@@ -219,8 +223,8 @@ func apply_run_state(state: Dictionary) -> void:
 	_is_seeded_run = bool(state.get("is_seeded_run", false))
 	_streams.clear()
 	_active_stream = STREAM_GAMEPLAY
-	if state.has("gameplay_state") or state.has("rng_state"):
-		_stream(STREAM_GAMEPLAY).state = int(state.get("gameplay_state", state.get("rng_state", 0)))
+	if state.has("gameplay_state"):
+		_stream(STREAM_GAMEPLAY).state = int(state["gameplay_state"])
 
 
 func _current_rng() -> RandomNumberGenerator:

@@ -1,4 +1,4 @@
-extends Node
+extends RunStateOwner
 
 ## Queryable tallies for payoff cards and end-of-run displays.
 ## Fires by kind/type, dishes plated, card consumes, and condiment uses are run-scoped.
@@ -67,6 +67,14 @@ func reset_for_new_run() -> void:
 	condiments_used = 0
 	retriggers_this_run = 0
 	_reset_hour_counters()
+
+
+func run_state_key() -> String:
+	return "run_ledger"
+
+
+func restores_after_map() -> bool:
+	return true
 
 
 func capture_run_state() -> Dictionary:
