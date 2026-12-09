@@ -72,6 +72,10 @@ const ACTIVATION_HIGHLIGHT := Color(1.3, 1.15, 0.75, 1.0)
 const ACTIVATION_POP_DURATION := 0.07
 const ACTIVATION_SQUASH_DURATION := 0.08
 const ACTIVATION_SETTLE_DURATION := 0.08
+## The Turn's trigger streak (ScoreStreak.heat) grows the pop: the primary peak reaches this
+## (chained pops grow by the same amount from their smaller base) and the squash dips to this. Untuned.
+const POP_PEAK_MAX := 1.22
+const POP_SQUASH_MIN := 0.84
 const ACTIVATION_SHAKE_STRENGTH := 4.5
 const ACTIVATION_SHAKE_DURATION := 0.14
 # Gold flash timing; kept in sync with Board.SEGMENT_REVEAL_ANIMATION_DURATION.
@@ -597,6 +601,11 @@ func _play_activation_pop(peak_scale: Vector2, highlight: Color, tint: bool) -> 
 	z_index = 10
 	_shake_on_activation()
 
+	# Later triggers in a Turn swell harder: same growth for primary and chained pops.
+	var heat := ScoreStreak.heat()
+	peak_scale += Vector2.ONE * (POP_PEAK_MAX - ACTIVATION_PEAK_SCALE.x) * heat
+	var squash_scale := Vector2.ONE * lerpf(ACTIVATION_SQUASH_SCALE.x, POP_SQUASH_MIN, heat)
+
 	var pop_duration := ACTIVATION_POP_DURATION / GameManager.game_speed
 	var squash_duration := ACTIVATION_SQUASH_DURATION / GameManager.game_speed
 	var settle_duration := ACTIVATION_SETTLE_DURATION / GameManager.game_speed
@@ -619,7 +628,7 @@ func _play_activation_pop(peak_scale: Vector2, highlight: Color, tint: bool) -> 
 	_activation_tween.tween_property(
 		_anim_target,
 		"scale",
-		ACTIVATION_SQUASH_SCALE,
+		squash_scale,
 		squash_duration
 	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 

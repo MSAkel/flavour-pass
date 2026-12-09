@@ -6,6 +6,8 @@ extends Node
 const FLOATING_TEXT_SCENE: PackedScene = preload("res://scenes/animations/floating_text.tscn")
 # Pause between tile card activations during turn resolution.
 const TILE_ACTIVATION_PACE_DELAY := 0.1
+## The pause shrinks toward this as the Turn's trigger streak heats up (ScoreStreak.heat). Untuned.
+const PACE_DELAY_MIN := 0.05
 ## Fallback if the rating panel never reports its score presentation finished.
 ## Covers in-flight floats landing, the Flavour x Mult merge, and the score hold.
 const HOUR_SCORE_PRESENTATION_TIMEOUT := 5.0
@@ -61,6 +63,7 @@ func _resolve_cooking_station() -> void:
 	pending_trigger_queue.clear()
 	_clear_trigger_link_sessions()
 	_skip_presentation_steps = 0
+	ScoreStreak.reset()
 
 	var cells := map.get_cells_in_trigger_order()
 	for tile: BoardCell in cells:
@@ -94,6 +97,7 @@ func _resolve_cooking_station() -> void:
 
 	if not GameManager.skip_presentation:
 		await _present_hour_score()
+	ScoreStreak.reset()
 	map._apply_segment_turn_totals_to_game_manager()
 	TechniqueManager.turn_ended(map)
 	_clear_hour_garnish()
@@ -264,6 +268,9 @@ func _activate_tile_card_on_tile(
 
 	activation_scale *= EventManager.get_producer_output_multiplier(tile)
 
+	# Presentation only: each trigger this Turn pops a little harder than the last.
+	if not GameManager.skip_presentation:
+		ScoreStreak.step()
 	if from_trigger and technique_slot >= 0:
 		if not GameManager.skip_presentation:
 			map.play_technique_bolt(technique_slot, tile)
@@ -320,7 +327,7 @@ func _wait_for_activation_animation() -> void:
 
 
 func _wait_between_tile_activations() -> void:
-	await _wait_pace(TILE_ACTIVATION_PACE_DELAY)
+	await _wait_pace(lerpf(TILE_ACTIVATION_PACE_DELAY, PACE_DELAY_MIN, ScoreStreak.heat()))
 
 
 func _wait_pace(duration: float) -> void:

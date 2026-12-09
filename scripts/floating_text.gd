@@ -29,6 +29,10 @@ const GARNISH_FONT_SCALE := 1.18
 ## Card trigger floats that feed the rating panel show only the number, this much larger
 ## than CARD_FONT_SIZE (about 25%, untuned).
 const SCORE_FLOAT_FONT_SCALE := 1.25
+## Score floats grow with the Turn's trigger streak (ScoreStreak.heat): font scale x1 up to this,
+## rise distance RISE_DISTANCE up to SCORE_FLOAT_RISE_MAX. Untuned.
+const FLOAT_SCALE_MAX := 1.35
+const SCORE_FLOAT_RISE_MAX := 44.0
 const CARD_OUTLINE_SIZE := 4
 const SCORE_OUTLINE_SIZE := 5
 ## Flavour and Mult payouts, garnished or not. The rating panel's numbers use the same two colors.
@@ -50,6 +54,8 @@ var _garnish_bang_tween: Tween
 var _absorb_readout: RatingPanel
 var _absorb_product: int = -1
 var _absorb_ticket: int = -1
+## How far this float rises. Score floats rise further late in a long Turn.
+var _rise_distance: float = RISE_DISTANCE
 
 
 func _ready() -> void:
@@ -86,7 +92,9 @@ func set_text(
 		label_color = MULT_TEXT_COLOR
 	var font_scale := GARNISH_FONT_SCALE if _garnished else 1.0
 	if number_only:
-		font_scale *= SCORE_FLOAT_FONT_SCALE
+		var heat := ScoreStreak.heat()
+		font_scale *= SCORE_FLOAT_FONT_SCALE * lerpf(1.0, FLOAT_SCALE_MAX, heat)
+		_rise_distance = lerpf(RISE_DISTANCE, SCORE_FLOAT_RISE_MAX, heat)
 	_apply_label_style(label_color, ScoreReadoutStyle.parse_amount(text), true, font_scale)
 	_target_icon = target_icon
 	_apply_icon(icon)
@@ -138,7 +146,7 @@ func _pop_and_rise(on_popped: Callable = Callable()) -> void:
 	var rise := create_tween()
 	rise.set_pause_mode(Tween.TWEEN_PAUSE_BOUND)
 	rise.set_parallel(true)
-	rise.tween_property(self, "position", position + Vector2(0.0, -RISE_DISTANCE), duration).set_trans(
+	rise.tween_property(self, "position", position + Vector2(0.0, -_rise_distance), duration).set_trans(
 		Tween.TRANS_QUAD
 	).set_ease(Tween.EASE_OUT)
 	rise.tween_property(self, "modulate:a", 0.0, duration * RISE_FADE_SHARE).set_delay(
