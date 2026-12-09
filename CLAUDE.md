@@ -303,7 +303,7 @@ text (`get_unlock_condition_text`) and the run-end check (`check_chef_unlocks`).
 (`collection_tile.tscn`) on the left and a parchment detail panel (`detail/collection_detail.tscn`,
 built from the small section scenes in `detail/`) on the right. Looks live in those scenes.
 Meal history comes from `resources/meal_lore.json` (`MealLore`). The right stick scrolls the detail
-panel through `InputManager`'s `get_pad_scroll_target` menu hook.
+panel through its `PadMenu` scroll target hook (`get_pad_scroll_target`).
 
 `CollectionStats` (autoload) keeps lifetime stats in the profile's `collection_stats.json`, separate from the
 run save: Picked (Merchant buys, pack picks, card picks), Wins with (in the final deck / roster / belt
@@ -363,8 +363,8 @@ reads as defaults. Saves from before profiles are not migrated.
 `InputManager` (`scripts/autoload/input_manager.gd`) registers the pad bindings (`BINDINGS`: A
 `pad_confirm`, B `pad_back`, X `pad_sell`, Y `pad_alt`, View `pad_view`, LB/RB `pad_page_prev/next`,
 D-pad and left stick, right stick scrolls, Start pauses), tracks pad vs mouse and names buttons for
-Xbox, PlayStation and Nintendo pads (`BUTTON_NAMES`). Menus join `InputManager.MENU_GROUP` and take
-the pad while open. `GamepadGameplayController` (`scripts/gamepad_gameplay_controller.gd`) plays a
+Xbox, PlayStation and Nintendo pads (`BUTTON_NAMES`). Menus join `InputManager.MENU_GROUP` through `PadMenu.register` (optional focus,
+active, scroll and board view hooks) and take the pad while open. `GamepadGameplayController` (`scripts/gamepad_gameplay_controller.gd`) plays a
 run: LB/RB switch area (hand, board, condiments, Technique row), A acts, B backs out, X sells (press
 twice; in the hand it ends the Turn, press twice), Y shows Station info on the board and discards the
 hand in the hand area (one press), View opens the deck viewer from any area (View or B closes it).

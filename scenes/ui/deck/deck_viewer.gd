@@ -38,7 +38,7 @@ var _selected_ui: CardUI = null
 
 func _ready() -> void:
 	add_to_group("deck_viewer")
-	add_to_group(InputManager.MENU_GROUP)
+	PadMenu.register(self, focus_default, is_gamepad_menu_active)
 	hide()
 	_remove_button.pressed.connect(_on_remove_pressed)
 	_skip_button.pressed.connect(close)

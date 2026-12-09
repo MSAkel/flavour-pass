@@ -649,8 +649,8 @@ func _shake_on_activation() -> void:
 
 
 func _shake_screen(strength: float, duration: float) -> void:
-	var camera := get_viewport().get_camera_2d()
-	if camera == null or not camera.has_method("shake"):
+	var camera := get_viewport().get_camera_2d() as ShakeCamera
+	if camera == null:
 		return
 	camera.shake(strength, duration)
 

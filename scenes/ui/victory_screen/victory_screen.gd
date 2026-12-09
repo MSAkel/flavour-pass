@@ -17,7 +17,7 @@ var _entrance_tween: Tween
 func _ready() -> void:
 	card_triggers_label.text = CardKeywordGlossary.to_plain("Card {triggers}")
 	hide()
-	add_to_group(InputManager.MENU_GROUP)
+	PadMenu.register(self, focus_default)
 	EventBus.all_events_completed.connect(_on_all_events_completed)
 
 

@@ -14,7 +14,7 @@ extends Panel
 
 func _ready() -> void:
 	hide()
-	add_to_group(InputManager.MENU_GROUP)
+	PadMenu.register(self, focus_default)
 	UiManager.show_round_complete_panel.connect(_on_show_panel)
 
 

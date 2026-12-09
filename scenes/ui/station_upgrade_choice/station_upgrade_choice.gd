@@ -42,7 +42,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build()
 	hide()
-	add_to_group(InputManager.MENU_GROUP)
+	PadMenu.register(self, focus_default, is_gamepad_menu_active, Callable(), is_board_view_active, set_board_view)
 	EventBus.station_choice_requested.connect(_on_station_choice_requested)
 	StationManager.choice_resolved.connect(_on_choice_resolved)
 

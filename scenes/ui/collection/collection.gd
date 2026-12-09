@@ -39,7 +39,7 @@ var _entries: Array = []
 
 
 func _ready() -> void:
-	add_to_group(InputManager.MENU_GROUP)
+	PadMenu.register(self, focus_default, Callable(), get_pad_scroll_target)
 	# Game terms can be renamed, so these two read GameTerms rather than the scene text.
 	(collection_menu.get_node("TechniquesButton") as Button).text = GameTerms.TECHNIQUES
 	(collection_menu.get_node("CondimentsButton") as Button).text = GameTerms.CONDIMENTS

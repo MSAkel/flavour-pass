@@ -23,7 +23,7 @@ var _hover_tweens: Dictionary = {}
 
 func _ready() -> void:
 	get_tree().paused = false
-	add_to_group(InputManager.MENU_GROUP)
+	PadMenu.register(self, focus_default)
 	game_version.text = ProjectSettings.get_setting("application/config/version")
 	_refresh_continue_button()
 	_refresh_profile_button()

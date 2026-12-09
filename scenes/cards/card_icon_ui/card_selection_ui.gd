@@ -46,7 +46,7 @@ var _skip_button: Button = null
 
 func _ready() -> void:
 	add_to_group("run_card_selection")
-	add_to_group(InputManager.MENU_GROUP)
+	PadMenu.register(self, focus_default, is_gamepad_menu_active, Callable(), is_board_view_active, set_board_view)
 	hide()
 
 	_show_board_button.pressed.connect(_on_show_board_button_pressed)
@@ -408,13 +408,10 @@ func clear_choices() -> void:
 		await get_tree().process_frame
 
 func animate_and_free(node: Node) -> void:
-	if node.has_method("fade_out"):
-		node.fade_out()
-	else:
-		node.modulate = Color(1, 1, 1, 1)
-		var tween := create_tween()
-		tween.tween_property(node, "modulate:a", 0.0, 0.3)
-		tween.tween_callback(Callable(node, "queue_free"))
+	node.modulate = Color(1, 1, 1, 1)
+	var tween := create_tween()
+	tween.tween_property(node, "modulate:a", 0.0, 0.3)
+	tween.tween_callback(Callable(node, "queue_free"))
 
 
 func capture_offer_state() -> Dictionary:

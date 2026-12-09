@@ -366,11 +366,6 @@ func _should_linger_on_product() -> bool:
 		return false
 	_did_tutorial_product_linger = true
 	return true
-	for node in get_tree().get_nodes_in_group("tutorial_banner"):
-		if node.has_method("is_tutorial_active") and node.is_tutorial_active():
-			_did_tutorial_product_linger = true
-			return true
-	return false
 
 
 ## Removes a placed card from its tile and cancels queued triggers targeting it.

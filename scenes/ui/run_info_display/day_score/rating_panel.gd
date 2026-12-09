@@ -513,8 +513,8 @@ func _format_flavour(value: int) -> String:
 
 
 func _shake_screen(intensity: float) -> void:
-	var camera := get_viewport().get_camera_2d()
-	if camera == null or not camera.has_method("shake"):
+	var camera := get_viewport().get_camera_2d() as ShakeCamera
+	if camera == null:
 		return
 	camera.shake(lerpf(CAMERA_SHAKE_MIN, CAMERA_SHAKE_MAX, intensity), SHAKE_DURATION)
 

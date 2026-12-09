@@ -13,7 +13,6 @@ signal hint_dismissed(id: StringName)
 signal progress_changed
 
 const SAVE_FILE_NAME := "tutorial_progress.save"
-const STATE_POLL_INTERVAL := 0.5
 const _StationManagerScript := preload("res://scripts/autoload/station_manager.gd")
 
 ## Tests point this at a scratch file so they never touch the player's progress.
@@ -35,7 +34,6 @@ var _overlay: Node = null
 var _dragging := false
 var _resolving := false
 var _loaded := false
-var _state_poll_timer := 0.0
 
 
 func _ready() -> void:
@@ -51,6 +49,13 @@ func _ready() -> void:
 	EventBus.turn_started.connect(_on_turn_started)
 	EventBus.card_played.connect(_on_card_played)
 	EventBus.tile_card_selected.connect(func(_card: TileCard) -> void: _check_state_hints())
+	# Catch-up checks when the state a hint reads changes (they used to run on a 0.5 s timer).
+	EventBus.hand_card_added.connect(func(_card: CardUI) -> void: _check_state_hints())
+	EventBus.round_changed.connect(func(_round: int) -> void: _check_state_hints())
+	EventBus.station_state_changed.connect(func(_segment: int) -> void: _check_state_hints())
+	EventBus.technique_roster_changed.connect(_check_state_hints)
+	EventBus.event_changed.connect(_check_state_hints)
+	EventBus.run_state_loaded.connect(_check_state_hints)
 	EventBus.technique_added.connect(func(_slot: int) -> void: request(&"technique"))
 	EventBus.condiment_belt_changed.connect(_on_condiment_belt_changed)
 	EventBus.station_type_changed.connect(func(_segment: int, _type: String) -> void:
@@ -64,12 +69,7 @@ func _ready() -> void:
 	UiManager.active_panel_changed.connect(_on_active_panel_changed)
 
 
-func _process(delta: float) -> void:
-	# Cards also turn up in the card pick and the Merchant, which have no signal per offer.
-	_state_poll_timer -= delta
-	if _state_poll_timer <= 0.0:
-		_state_poll_timer = STATE_POLL_INTERVAL
-		_check_state_hints()
+func _process(_delta: float) -> void:
 	if _active_id != &"" or _queue.is_empty() or not _can_run():
 		return
 	if _dragging or _resolving or get_tree().paused:
@@ -272,6 +272,8 @@ func _on_card_played(_card_ui: CardUI) -> void:
 func _on_condiment_belt_changed() -> void:
 	if _belt_has_condiment():
 		request(&"condiments")
+	# Bin It's count rides on the same signal.
+	_check_state_hints()
 
 
 func _on_active_panel_changed(panel: Control) -> void:

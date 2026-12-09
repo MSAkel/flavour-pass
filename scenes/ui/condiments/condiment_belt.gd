@@ -27,6 +27,8 @@ var _drag_press_position := Vector2.ZERO
 
 
 func _ready() -> void:
+	# _process only moves the drag ghost.
+	set_process(false)
 	for i in CondimentManager.BELT_SIZE + 1:
 		var slot: CondimentSlot = SLOT_SCENE.instantiate()
 		slot.slot_index = i
@@ -88,6 +90,7 @@ func _on_slot_drag_started(index: int) -> void:
 	if condiment == null:
 		return
 	_drag_index = index
+	set_process(true)
 	_drag_press_position = _slots[index].get_press_position()
 	_sell_prompt.close()
 	AudioManager.play_sfx(UISounds.CONDIMENT_GRAB)
@@ -211,6 +214,7 @@ func _finish_consume_visuals() -> void:
 	_ghost.modulate = Color.WHITE
 	_ghost.scale = Vector2.ONE
 	_drag_index = -1
+	set_process(false)
 	_awaiting_consume = false
 	_refresh()
 	EventBus.tooltip_hover_refresh_requested.emit()
@@ -224,6 +228,7 @@ func _cancel_drag() -> void:
 	CondimentManager.cancel_targeting()
 	_ghost.visible = false
 	_drag_index = -1
+	set_process(false)
 	_awaiting_consume = false
 	_refresh()
 	EventBus.condiment_drag_ended.emit()

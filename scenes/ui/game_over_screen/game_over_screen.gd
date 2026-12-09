@@ -12,7 +12,7 @@ extends Control
 func _ready() -> void:
 	card_triggers_label.text = CardKeywordGlossary.to_plain("Card {triggers}")
 	add_to_group("run_game_over")
-	add_to_group(InputManager.MENU_GROUP)
+	PadMenu.register(self, focus_default)
 	hide()
 	EventBus.game_ended.connect(_on_game_ended)
 

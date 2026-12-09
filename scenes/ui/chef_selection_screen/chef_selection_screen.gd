@@ -22,7 +22,7 @@ const LAYOUT_NAV_COOLDOWN := 0.2
 
 func _ready() -> void:
 	get_tree().paused = false
-	add_to_group(InputManager.MENU_GROUP)
+	PadMenu.register(self, focus_default)
 	PadPrompt.attach(prev_selection_button, InputManager.ACTION_PAGE_PREV)
 	PadPrompt.attach(next_selection_button, InputManager.ACTION_PAGE_NEXT)
 

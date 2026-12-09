@@ -54,7 +54,7 @@ var _locked_packs: Dictionary = {}
 
 func _ready() -> void:
 	add_to_group("run_merchant")
-	add_to_group(InputManager.MENU_GROUP)
+	PadMenu.register(self, focus_default, is_gamepad_menu_active, Callable(), is_board_view_active, set_board_view)
 	hide()
 	reroll_button.pressed.connect(_on_reroll_button_pressed)
 	leave_button.pressed.connect(_on_leave_button_pressed)

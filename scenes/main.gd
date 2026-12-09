@@ -1,3 +1,4 @@
+class_name MainScene
 extends Node2D
 
 const SOUNDTRACK = preload("res://scripts/soundtracks.gd")
