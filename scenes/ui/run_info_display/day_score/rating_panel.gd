@@ -18,6 +18,19 @@ const IN_FLIGHT_WAIT_CAP := 1.2
 ## so they stay inside the panel's border.
 const GAIN_FLASH := Color(1.5, 1.5, 1.5, 1.0)
 const GAIN_FLASH_DURATION := 0.25
+## A landing also kicks the number: it tilts to one side (alternating per landing) and bumps up,
+## then springs back. The angle grows with the Turn's trigger streak (ScoreStreak.heat), from
+## KICK_ANGLE_MIN to KICK_ANGLE_MAX degrees. All untuned.
+const KICK_ANGLE_MIN := 4.0
+const KICK_ANGLE_MAX := 9.0
+## How far the number bumps up, in pixels.
+const KICK_LIFT := 3.5
+## Time to reach the kick pose, then time to spring back to straight.
+const KICK_HIT := 0.04
+const KICK_DURATION := 0.18
+## ValueArea clips its contents. A wide number tilts less, so its corners never rise or drop
+## more than this many pixels.
+const KICK_CORNER_ROOM := 4.0
 ## Smallest font a number shrinks to when it would not fit the panel.
 const MIN_FONT_SIZE := 12
 
@@ -66,6 +79,15 @@ var _flavour_counter: CountingNumber
 var _mult_counter: CountingNumber
 var _total_counter: CountingNumber
 var _fx_tweens: Dictionary = {}
+## Kick tweens per label, apart from the brightness tweens so the two never fight.
+var _kick_tweens: Dictionary = {}
+## Current kick lift and tilt (radians) per label, and the label's y as the Formula row last
+## sorted it. A sort resets both position and rotation, so they are put back after each one.
+var _kick_lift: Dictionary = {}
+var _kick_angle: Dictionary = {}
+var _kick_base_y: Dictionary = {}
+## Flips each landing, so kicks alternate sides.
+var _kick_side := 1.0
 var _star_tween: Tween
 ## Font size each number has in the scene, before any shrink to fit.
 var _base_font_sizes: Dictionary = {}
@@ -99,6 +121,9 @@ func _ready() -> void:
 	for label: Label in [flavour_label, times_label, mult_label, value_label]:
 		_base_font_sizes[label] = label.get_theme_font_size("font_size")
 	value_area.resized.connect(_fit_text)
+	# Count-ups re-sort the Formula row every frame, which resets each label's y and rotation: put
+	# the kick pose back on top once it has sorted.
+	formula.sort_children.connect(_reapply_kick_pose)
 
 	_flavour_counter = CountingNumber.new(
 		self,
@@ -210,6 +235,17 @@ func _clear_pending() -> void:
 func _reset_control(control: Control) -> void:
 	control.scale = Vector2.ONE
 	control.modulate = Color.WHITE
+	_straighten(control)
+
+
+## Drops any kick pose: no tilt, and back to the y the Formula row sorted it to.
+func _straighten(control: Control) -> void:
+	control.rotation = 0.0
+	if _kick_lift.has(control):
+		control.position.y = float(_kick_base_y.get(control, control.position.y))
+		_kick_lift.erase(control)
+		_kick_base_y.erase(control)
+	_kick_angle.erase(control)
 
 
 func _reset_star() -> void:
@@ -254,6 +290,7 @@ func _show_value(product: int, value: int) -> void:
 	var label := flavour_label if product == Product.FLAVOUR else mult_label
 	counter.play(value)
 	_flash(label, GAIN_FLASH_DURATION)
+	_kick(label)
 
 
 ## Brightens the number and lets it settle back. No scale, so it never leaves the border.
@@ -262,6 +299,69 @@ func _flash(label: Label, duration: float) -> Tween:
 	var tween := _replace_fx_tween(label)
 	tween.tween_property(label, "modulate", Color.WHITE, duration / GameManager.game_speed)
 	return tween
+
+
+## Tilts the number to one side and bumps it up, then springs it back to straight. Rotation does
+## not change layout size, and the angle is capped by the number's width so ValueArea never
+## clips it.
+func _kick(label: Label) -> void:
+	_kick_side = -_kick_side
+	var angle := lerpf(KICK_ANGLE_MIN, KICK_ANGLE_MAX, ScoreStreak.heat())
+	var half_width := _text_width(label, label.get_theme_font_size("font_size")) * 0.5
+	if half_width > KICK_CORNER_ROOM:
+		angle = minf(angle, rad_to_deg(asin(KICK_CORNER_ROOM / half_width)))
+	var speed := GameManager.game_speed
+	if not _kick_lift.has(label):
+		_kick_base_y[label] = label.position.y
+	label.pivot_offset = label.size * 0.5
+
+	var existing: Variant = _kick_tweens.get(label)
+	if existing is Tween and (existing as Tween).is_valid():
+		(existing as Tween).kill()
+	var tween := create_tween()
+	_kick_tweens[label] = tween
+	tween.set_parallel(true)
+	tween.tween_method(
+		func(radians: float) -> void: _set_kick_angle(label, radians),
+		float(_kick_angle.get(label, 0.0)), deg_to_rad(angle * _kick_side), KICK_HIT / speed
+	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_method(
+		func(lift: float) -> void: _set_kick_lift(label, lift),
+		float(_kick_lift.get(label, 0.0)), KICK_LIFT, KICK_HIT / speed
+	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.set_parallel(false)
+	tween.tween_method(
+		func(radians: float) -> void: _set_kick_angle(label, radians),
+		deg_to_rad(angle * _kick_side), 0.0, KICK_DURATION / speed
+	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_method(
+		func(lift: float) -> void: _set_kick_lift(label, lift),
+		KICK_LIFT, 0.0, KICK_DURATION / speed
+	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _set_kick_angle(label: Label, radians: float) -> void:
+	_kick_angle[label] = radians
+	label.rotation = radians
+
+
+func _set_kick_lift(label: Label, lift: float) -> void:
+	_kick_lift[label] = lift
+	label.position.y = float(_kick_base_y.get(label, label.position.y)) - lift
+
+
+func _reapply_kick_pose() -> void:
+	for label: Variant in _kick_lift.keys():
+		var control := label as Control
+		if control == null:
+			continue
+		_kick_base_y[control] = control.position.y
+		control.position.y -= float(_kick_lift[control])
+	for label: Variant in _kick_angle.keys():
+		var control := label as Control
+		if control != null:
+			control.pivot_offset = control.size * 0.5
+			control.rotation = float(_kick_angle[control])
 
 
 #endregion
@@ -464,10 +564,15 @@ func _replace_fx_tween(control: Control) -> Tween:
 
 
 func _kill_fx() -> void:
-	for tween: Variant in _fx_tweens.values():
-		if tween is Tween and (tween as Tween).is_valid():
-			(tween as Tween).kill()
+	for tweens: Dictionary in [_fx_tweens, _kick_tweens]:
+		for tween: Variant in tweens.values():
+			if tween is Tween and (tween as Tween).is_valid():
+				(tween as Tween).kill()
+	for control: Variant in _kick_tweens.keys():
+		if control is Control:
+			_straighten(control as Control)
 	_fx_tweens.clear()
+	_kick_tweens.clear()
 
 
 func _set_text(label: Label, text: String) -> void:
