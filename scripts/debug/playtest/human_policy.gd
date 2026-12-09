@@ -9,6 +9,9 @@ extends "res://scripts/debug/playtest/human_policy_valuation.gd"
 ## Gold converts through what a merchant card is worth right now, so it fades as the run ends.
 ## Tuning, state, valuation, placement and Meal plans live in human_policy_valuation.gd.
 
+## What _best_shop_item picked to buy.
+enum ShopPick { CARD, TECHNIQUE, CONDIMENT, PACK }
+
 
 func _init() -> void:
 	id = "human"
@@ -228,18 +231,18 @@ func shop(visit: RefCounted) -> void:
 			if best.is_empty():
 				break
 			var bought := false
-			match str(best["kind"]):
-				"card":
+			match int(best["kind"]):
+				ShopPick.CARD:
 					bought = visit.buy_card(int(best["index"]))
-				"technique":
+				ShopPick.TECHNIQUE:
 					if int(best["sell_slot"]) >= 0:
 						runner.sell_technique(int(best["sell_slot"]))
 					bought = visit.buy_technique(int(best["index"]), int(best["slot"]))
 					await _refresh_baseline()
 					card_values.clear()
-				"condiment":
+				ShopPick.CONDIMENT:
 					bought = visit.buy_condiment(int(best["index"]))
-				"pack":
+				ShopPick.PACK:
 					bought = await _open_and_keep_pack(visit, int(best["index"]))
 					# A kept Technique changes the roster, so every estimate is stale.
 					await _refresh_baseline()
@@ -338,7 +341,7 @@ func _best_shop_item(visit: RefCounted, reserve: int, card_values: Dictionary) -
 		var ratio := _buy_ratio(float(card_values[index]), visit.price_of(card))
 		if ratio > best_ratio:
 			best_ratio = ratio
-			best = {"kind": "card", "index": index}
+			best = {"kind": ShopPick.CARD, "index": index}
 
 	for index in visit.technique.size():
 		var technique: TechniqueCard = visit.technique[index]
@@ -353,7 +356,7 @@ func _best_shop_item(visit: RefCounted, reserve: int, card_values: Dictionary) -
 		var ratio := _buy_ratio(float(choice["value"]), cost)
 		if ratio > best_ratio:
 			best_ratio = ratio
-			best = {"kind": "technique", "index": index, "slot": choice["slot"], "sell_slot": choice["sell_slot"]}
+			best = {"kind": ShopPick.TECHNIQUE, "index": index, "slot": choice["slot"], "sell_slot": choice["sell_slot"]}
 
 	if runner.use_condiments and CondimentManager.can_add():
 		for index in visit.condiments.size():
@@ -363,7 +366,7 @@ func _best_shop_item(visit: RefCounted, reserve: int, card_values: Dictionary) -
 			var ratio := _buy_ratio(_condiment_value(condiment), visit.price_of(condiment))
 			if ratio > best_ratio:
 				best_ratio = ratio
-				best = {"kind": "condiment", "index": index}
+				best = {"kind": ShopPick.CONDIMENT, "index": index}
 
 	for index in visit.packs.size():
 		if not visit.can_open_pack(index) or visit.pack_price(index) > spendable:
@@ -374,7 +377,7 @@ func _best_shop_item(visit: RefCounted, reserve: int, card_values: Dictionary) -
 		var ratio := _buy_ratio(float(card_values[pack_key]), visit.pack_price(index))
 		if ratio > best_ratio:
 			best_ratio = ratio
-			best = {"kind": "pack", "index": index}
+			best = {"kind": ShopPick.PACK, "index": index}
 	return best
 
 

@@ -8,25 +8,30 @@ extends Node
 
 ## Total card fires this run. Game-over UI reads this through GameManager.total_card_activations.
 var total_fires: int = 0
-var fires_by_kind: Dictionary = {}
-var fires_by_type: Dictionary = {}
+var fires_by_kind: Dictionary[String, int] = {}
+var fires_by_type: Dictionary[String, int] = {}
 var dishes_plated: int = 0
 ## Meals served this Day (retriggered serves count). dishes_plated_day is the Day they belong to.
 var dishes_plated_today: int = 0
 var dishes_plated_day: int = -1
 ## Meal id -> serves this run, and the Meal served most (ties: the one that got there first).
-var meal_serves: Dictionary = {}
+var meal_serves: Dictionary[String, int] = {}
 var top_meal_id: String = ""
 ## Meal id -> serves today. Follows dishes_plated_day like dishes_plated_today.
-var meal_serves_today: Dictionary = {}
+var meal_serves_today: Dictionary[String, int] = {}
 ## Every serve today, in order (retriggered serves included). Entries: id, course (int), family
 ## (int), segment, turn, appetizer_bonus (the +Mult each Main served later today gains from it).
 ## Follows dishes_plated_day. Meal rules read it for "earlier this Day".
 var serves_today: Array = []
 ## Stars added to placed cards anywhere on the board today (Beurre Blanc Cod). Follows dishes_plated_day.
 var stars_added_today: int = 0
+## What a Next Station gift gives: +Mult to the Station, +Mult to its Meals, or Garnish.
+enum GiftKind { STATION, MEAL, GARNISH }
+## Save names of GiftKind, by value.
+const GIFT_KIND_IDS: Array[String] = ["station", "meal", "garnish"]
+
 ## Gifts a served Meal left for the next Station down (board position). Entries: target (segment),
-## id (giver Meal id), kind ("station", "meal" or "garnish"), scale (giver's output scale),
+## id (giver Meal id), kind (GiftKind; saved by its GIFT_KIND_IDS name), scale (giver's output scale),
 ## applied (bool, station and garnish gifts are applied when the target starts cooking).
 ## Follows dishes_plated_day: whatever the target never cooked for is gone at Day end.
 var next_station_gifts: Array = []
@@ -77,7 +82,7 @@ func capture_run_state() -> Dictionary:
 		"meal_serves_today": meal_serves_today.duplicate(),
 		"serves_today": serves_today.duplicate(true),
 		"stars_added_today": stars_added_today,
-		"next_station_gifts": next_station_gifts.duplicate(true),
+		"next_station_gifts": _gifts_to_save(),
 		"cards_destroyed": cards_destroyed,
 		"condiments_used": condiments_used,
 		"retriggers_this_hour": retriggers_this_hour,
@@ -88,17 +93,17 @@ func capture_run_state() -> Dictionary:
 
 func apply_run_state(state: Dictionary) -> void:
 	total_fires = int(state.get("total_fires", 0))
-	fires_by_kind = _string_int_dict(state.get("fires_by_kind", {}))
-	fires_by_type = _string_int_dict(state.get("fires_by_type", {}))
+	fires_by_kind.assign(state.get("fires_by_kind", {}) as Dictionary)
+	fires_by_type.assign(state.get("fires_by_type", {}) as Dictionary)
 	dishes_plated = int(state.get("dishes_plated", 0))
 	dishes_plated_today = int(state.get("dishes_plated_today", 0))
 	dishes_plated_day = int(state.get("dishes_plated_day", -1))
-	meal_serves = _string_int_dict(state.get("meal_serves", {}))
+	meal_serves.assign(state.get("meal_serves", {}) as Dictionary)
 	top_meal_id = str(state.get("top_meal_id", ""))
-	meal_serves_today = _string_int_dict(state.get("meal_serves_today", {}))
+	meal_serves_today.assign(state.get("meal_serves_today", {}) as Dictionary)
 	serves_today = (state.get("serves_today", []) as Array).duplicate(true)
 	stars_added_today = int(state.get("stars_added_today", 0))
-	next_station_gifts = (state.get("next_station_gifts", []) as Array).duplicate(true)
+	next_station_gifts = _gifts_from_save(state.get("next_station_gifts", []) as Array)
 	cards_destroyed = int(state.get("cards_destroyed", 0))
 	condiments_used = int(state.get("condiments_used", 0))
 	retriggers_this_hour = int(state.get("retriggers_this_hour", 0))
@@ -154,14 +159,14 @@ func record_dish_plated(meal: TileCard = null, segment: int = -1, appetizer_bonu
 		"turn": GameManager.get_turn_number(),
 		"appetizer_bonus": appetizer_bonus,
 	})
-	if top_meal_id != meal.id and int(meal_serves[meal.id]) > int(meal_serves.get(top_meal_id, 0)):
+	if top_meal_id != meal.id and meal_serves[meal.id] > meal_serves.get(top_meal_id, 0):
 		top_meal_id = meal.id
 
 
 ## Times this Meal has been served today, the serve being recorded included.
 func meal_serves_today_of(meal_id: String) -> int:
 	_sync_plated_day()
-	return int(meal_serves_today.get(meal_id, 0))
+	return meal_serves_today.get(meal_id, 0)
 
 
 ## Serves recorded today, oldest first. See serves_today.
@@ -182,7 +187,7 @@ func get_stars_added_today() -> int:
 
 
 ## A served Meal left a gift for the Station at target (board position). See next_station_gifts.
-func add_next_station_gift(target: int, giver_id: String, kind: String, scale: float = 1.0) -> void:
+func add_next_station_gift(target: int, giver_id: String, kind: GiftKind, scale: float = 1.0) -> void:
 	_sync_plated_day()
 	next_station_gifts.append({
 		"target": target,
@@ -194,17 +199,44 @@ func add_next_station_gift(target: int, giver_id: String, kind: String, scale: f
 	EventBus.next_station_gifts_changed.emit()
 
 
-## Gifts waiting for or given to the Station at target today. kind "" returns every kind.
-func get_next_station_gifts(target: int, kind: String = "") -> Array:
+## Gifts of every kind waiting for or given to the Station at target today.
+func get_next_station_gifts(target: int) -> Array:
 	_sync_plated_day()
 	var found: Array = []
 	for gift: Dictionary in next_station_gifts:
-		if int(gift.get("target", -1)) != target:
-			continue
-		if not kind.is_empty() and str(gift.get("kind", "")) != kind:
-			continue
-		found.append(gift)
+		if int(gift.get("target", -1)) == target:
+			found.append(gift)
 	return found
+
+
+## Gifts of one kind waiting for or given to the Station at target today.
+func get_next_station_gifts_of_kind(target: int, kind: GiftKind) -> Array:
+	var found: Array = []
+	for gift: Dictionary in get_next_station_gifts(target):
+		if int(gift.get("kind", -1)) == kind:
+			found.append(gift)
+	return found
+
+
+func _gifts_to_save() -> Array:
+	var saved: Array = next_station_gifts.duplicate(true)
+	for gift: Dictionary in saved:
+		gift["kind"] = GIFT_KIND_IDS[int(gift["kind"])]
+	return saved
+
+
+func _gifts_from_save(saved: Array) -> Array:
+	var gifts: Array = []
+	for entry: Variant in saved:
+		if not entry is Dictionary:
+			continue
+		var gift: Dictionary = (entry as Dictionary).duplicate(true)
+		var kind := GIFT_KIND_IDS.find(str(gift.get("kind", "")))
+		if kind < 0:
+			continue
+		gift["kind"] = kind
+		gifts.append(gift)
+	return gifts
 
 
 ## Different Meals served today.
@@ -244,8 +276,8 @@ func _reset_hour_counters() -> void:
 	turn_plays.clear()
 
 
-func _bump(store: Dictionary, key: String, amount: int = 1) -> void:
-	store[key] = int(store.get(key, 0)) + amount
+func _bump(store: Dictionary[String, int], key: String, amount: int = 1) -> void:
+	store[key] = store.get(key, 0) + amount
 
 
 func _type_key(card_type: TileCard.TileCardType) -> String:
@@ -254,11 +286,3 @@ func _type_key(card_type: TileCard.TileCardType) -> String:
 		return str(int(card_type))
 	return String(key)
 
-
-func _string_int_dict(value: Variant) -> Dictionary:
-	var result := {}
-	if not value is Dictionary:
-		return result
-	for entry_key: Variant in value.keys():
-		result[String(entry_key)] = int(value[entry_key])
-	return result

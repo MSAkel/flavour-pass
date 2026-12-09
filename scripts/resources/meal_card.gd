@@ -497,7 +497,7 @@ func received_mult(tile: BoardCell) -> float:
 		var beverage := template_of(str(entry.get("id", "")))
 		if beverage != null:
 			total += beverage.reach_mult_for(self)
-	for gift: Dictionary in RunLedger.get_next_station_gifts(segment, "meal"):
+	for gift: Dictionary in RunLedger.get_next_station_gifts_of_kind(segment, RunLedger.GiftKind.MEAL):
 		var giver := template_of(str(gift.get("id", "")))
 		if giver != null:
 			total += giver.next_station_meal_mult_for(self)
@@ -533,17 +533,17 @@ func _leave_next_station_gift(_tile: BoardCell, _target: int) -> void:
 	pass
 
 
-## +Mult a "station" gift gives the Station at segment when it starts cooking, before scale.
+## +Mult a STATION gift gives the Station at segment when it starts cooking, before scale.
 func next_station_mult(_map: Board, _segment: int) -> float:
 	return 0.0
 
 
-## +Mult a "meal" gift gives receiver on the next Station.
+## +Mult a MEAL gift gives receiver on the next Station.
 func next_station_meal_mult_for(_receiver: MealCard) -> float:
 	return 0.0
 
 
-## True when a "garnish" gift Garnishes receiver on the next Station.
+## True when a GARNISH gift Garnishes receiver on the next Station.
 func next_station_garnishes(_receiver: MealCard) -> bool:
 	return false
 

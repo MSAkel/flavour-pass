@@ -901,15 +901,22 @@ func apply_shop_state(state: Dictionary) -> void:
 	_restore_state = state.duplicate(true)
 
 
+## What a saved shelf or pack card is. Saved by its SAVED_CARD_KIND_IDS name.
+enum SavedCardKind { TILE, TECHNIQUE }
+const SAVED_CARD_KIND_IDS: Array[String] = ["tile", "technique"]
+
+
 static func _card_to_save(card: Card) -> Dictionary:
-	return {"kind": "technique" if card is TechniqueCard else "tile", "id": card.id}
+	var kind := SavedCardKind.TECHNIQUE if card is TechniqueCard else SavedCardKind.TILE
+	return {"kind": SAVED_CARD_KIND_IDS[kind], "id": card.id}
 
 
 static func _card_from_save(entry: Dictionary) -> Card:
 	var card_id := str(entry.get("id", ""))
+	var kind := SAVED_CARD_KIND_IDS.find(str(entry.get("kind", "")))
 	var source: Card = (
 		TechniqueCatalog.get_by_id(card_id)
-		if entry.get("kind", "") == "technique"
+		if kind == SavedCardKind.TECHNIQUE
 		else GameManager.get_tile_card_by_id(card_id)
 	)
 	return source.duplicate(true) if source != null else null
