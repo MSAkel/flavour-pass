@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://bif4cx5edh2ng"]
 
-[ext_resource type="Script" uid="uid://cucfthxqvx8es" path="res://scripts/tile_panel.gd" id="1_0dxj0"]
+[ext_resource type="Script" uid="uid://cucfthxqvx8es" path="res://scripts/board/tile_panel.gd" id="1_0dxj0"]
 [ext_resource type="Texture2D" uid="uid://8qge5btjbib0" path="res://assets/gui/panels/tooltip.png" id="2_8qrfl"]
 [ext_resource type="PackedScene" uid="uid://dgghwt6uw18en" path="res://scenes/cards/card_icon/card_icon.tscn" id="3_cardicon"]
 [ext_resource type="Texture2D" uid="uid://e5q8k2i0mwqw" path="res://assets/gui/panels/tooltip_icon_container.png" id="4_iconbox"]
