@@ -3,7 +3,7 @@ extends Node
 ## Append-only archive of finished runs for the Stats Past Runs tab.
 ## Separate from the mid-run resume save and from lifetime meta aggregates.
 
-const SAVE_FILE := preload("res://scripts/helpers/atomic_save_file.gd")
+const SAVE_FILE := preload("res://scripts/helpers/save/atomic_save_file.gd")
 const SAVE_FILE_NAME := "run_history.json"
 const SAVE_VERSION := 1
 const MAX_ENTRIES := 50

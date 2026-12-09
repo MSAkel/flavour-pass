@@ -3,7 +3,7 @@ extends Node
 ## Persists in-progress runs to the active profile (ProfileManager) so players can resume from the main menu.
 ## Only stable checkpoints are written. Mid-action quits keep the last good file.
 
-const SAVE_FILE := preload("res://scripts/helpers/atomic_save_file.gd")
+const SAVE_FILE := preload("res://scripts/helpers/save/atomic_save_file.gd")
 const SAVE_FILE_NAME := "run_save.json"
 # 6: 8-spot stations with Meal slots, station types and levels, new card pool.
 # 7: deck and draw piles (DeckManager). Older runs had no deck, so they can't be continued.

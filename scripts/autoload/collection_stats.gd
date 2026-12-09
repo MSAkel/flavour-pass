@@ -15,7 +15,7 @@ extends Node
 ## older wins in "chefs" never count. A file without it has only the open-from-start chefs.
 
 const STATS_FILE_NAME := "collection_stats.json"
-const SAVE_FILE := preload("res://scripts/helpers/atomic_save_file.gd")
+const SAVE_FILE := preload("res://scripts/helpers/save/atomic_save_file.gd")
 const VERSION := 1
 
 ## Lifetime serves of a Meal that unlock its Story and its Fun facts.
