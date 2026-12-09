@@ -5,7 +5,7 @@ extends Node
 ## There is no end-of-Day card pick any more (user, Nov 23): new cards come only from the Merchant
 ## and packs. CARD_PICK stays in Step so the code that reads it keeps compiling; nothing enters it,
 ## and a save sitting on it resumes at the Merchant. CARD_PICK_ENABLED brings the step back.
-const CARD_PICK_ENABLED := false
+const CARD_PICK_ENABLED := false  # Kept on purpose (user, Dec 8); revisit in a future cleanup.
 
 enum Step {
 	## Normal play. No transition is running.
