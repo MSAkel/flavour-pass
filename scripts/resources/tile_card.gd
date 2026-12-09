@@ -764,7 +764,8 @@ func multiply_multiplicative_mult(tile: BoardCell, factor: Variant, scaled: bool
 		Color.PLUM,
 		ICON_MULT,
 		null,
-		_payout_float_is_garnished(scaled)
+		_payout_float_is_garnished(scaled),
+		true
 	)
 
 

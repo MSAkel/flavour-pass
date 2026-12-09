@@ -494,13 +494,16 @@ func _clear_trigger_link_sessions() -> void:
 
 
 ## Show floating text at a world position, converted onto the screen-space float layer.
+## [param multiplicative] marks an xMult payout: its own colour and size, a short hold, and a
+## heavier landing in the rating panel.
 func create_floating_text(
 	pos: Vector2,
 	text: String,
 	color: Color = Color.WHITE,
 	icon: Texture2D = null,
 	target_icon: Texture2D = null,
-	garnished: bool = false
+	garnished: bool = false,
+	multiplicative: bool = false
 ) -> void:
 	if GameManager.skip_presentation:
 		return
@@ -508,9 +511,11 @@ func create_floating_text(
 	var product := RatingPanel.product_for_float(icon, target_icon)
 	var feeds_score := panel != null and product != RatingPanel.Product.NONE
 	# A float that feeds the rating panel shows only its number (its color says Flavour or Mult).
-	var floating_text := _spawn_floating_text(pos, text, color, icon, target_icon, garnished, feeds_score)
+	var floating_text := _spawn_floating_text(
+		pos, text, color, icon, target_icon, garnished, feeds_score, multiplicative
+	)
 	if feeds_score:
-		floating_text.play_float_and_absorb(panel, product, panel.reserve(product))
+		floating_text.play_float_and_absorb(panel, product, panel.reserve(product, multiplicative))
 	else:
 		floating_text.play_float_and_free()
 
@@ -576,12 +581,13 @@ func _spawn_floating_text(
 	icon: Texture2D = null,
 	target_icon: Texture2D = null,
 	garnished: bool = false,
-	number_only: bool = false
+	number_only: bool = false,
+	multiplicative: bool = false
 ) -> FloatingText:
 	var floating_text := FLOATING_TEXT_SCENE.instantiate() as FloatingText
 	floating_text.position = _world_to_floating_text_screen(pos)
 	_get_floating_text_layer().add_child(floating_text)
-	floating_text.set_text(text, color, icon, target_icon, garnished, number_only)
+	floating_text.set_text(text, color, icon, target_icon, garnished, number_only, multiplicative)
 	return floating_text
 
 

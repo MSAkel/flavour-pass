@@ -127,7 +127,7 @@ func multiply_mult(factor: float) -> void:
 	if map == null or is_equal_approx(factor, 1.0) or is_zero_approx(factor):
 		return
 	map.multiply_turn_multiplicative_mult_for_segment(station, factor)
-	_float(CountingNumber.format_multiplicative_mult(factor), MULT_COLOR, TileCard.ICON_MULT)
+	_float(CountingNumber.format_multiplicative_mult(factor), MULT_COLOR, TileCard.ICON_MULT, true)
 	pulse()
 
 
@@ -186,8 +186,11 @@ func pulse(target: BoardCell = null) -> void:
 	EventBus.technique_effect_triggered.emit(slot)
 
 
-func _float(text: String, color: Color, icon: Texture2D) -> void:
+## [param multiplicative] marks an xMult payout, which floats and lands with its own look.
+func _float(text: String, color: Color, icon: Texture2D, multiplicative: bool = false) -> void:
 	if map == null:
 		return
 	# Payout text shows just under the Technique's seat.
-	map.create_floating_text(map.get_technique_float_anchor_global(slot, station), text, color, icon)
+	map.create_floating_text(
+		map.get_technique_float_anchor_global(slot, station), text, color, icon, null, false, multiplicative
+	)

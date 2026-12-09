@@ -31,6 +31,13 @@ const KICK_DURATION := 0.18
 ## ValueArea clips its contents. A wide number tilts less, so its corners never rise or drop
 ## more than this many pixels.
 const KICK_CORNER_ROOM := 4.0
+## An xMult float lands harder: a bigger kick, a flash in the xMult colour (a modulate over the
+## purple number, which reads hot red-orange) and a small camera shake. All untuned.
+const XMULT_KICK_ANGLE := 12.0
+const XMULT_FLASH := Color(1.9, 0.7, 0.3, 1.0)
+const XMULT_FLASH_DURATION := 0.3
+const XMULT_SHAKE_STRENGTH := 5.0
+const XMULT_SHAKE_DURATION := 0.15
 ## Smallest font a number shrinks to when it would not fit the panel.
 const MIN_FONT_SIZE := 12
 
@@ -72,6 +79,8 @@ var _target_mult := 1
 ## Per product: ticket -> value that ticket shows when its float lands.
 var _pending: Array[Dictionary] = [{}, {}]
 var _last_applied_ticket: Array[int] = [-1, -1]
+## Tickets reserved by xMult floats (ticket -> true). They land with the heavy hit.
+var _xmult_tickets: Dictionary = {}
 var _next_ticket := 0
 var _shown_values: Array[int] = [0, 1]
 
@@ -161,11 +170,14 @@ func is_accepting() -> bool:
 	return _accepting
 
 
-## Reserves the current Hour value for a float that will land later.
-func reserve(product: int) -> int:
+## Reserves the current Hour value for a float that will land later. [param multiplicative]
+## marks an xMult float, which lands with a heavier hit.
+func reserve(product: int, multiplicative: bool = false) -> int:
 	var ticket := _next_ticket
 	_next_ticket += 1
 	_pending[product][ticket] = _target_value(product)
+	if multiplicative:
+		_xmult_tickets[ticket] = true
 	return ticket
 
 
@@ -175,16 +187,19 @@ func absorb(product: int, ticket: int) -> void:
 		return
 	var value: int = _pending[product][ticket]
 	_pending[product].erase(ticket)
+	var heavy := _xmult_tickets.has(ticket)
+	_xmult_tickets.erase(ticket)
 	if not _accepting or ticket < _last_applied_ticket[product]:
 		return
 	_last_applied_ticket[product] = ticket
-	_show_value(product, value)
+	_show_value(product, value, heavy)
 
 
 ## Float was freed before landing.
 func cancel(product: int, ticket: int) -> void:
 	if product == Product.FLAVOUR or product == Product.MULT:
 		_pending[product].erase(ticket)
+	_xmult_tickets.erase(ticket)
 
 
 func _target_value(product: int) -> int:
@@ -229,6 +244,7 @@ func _show_formula() -> void:
 func _clear_pending() -> void:
 	for ticket_values: Dictionary in _pending:
 		ticket_values.clear()
+	_xmult_tickets.clear()
 	_last_applied_ticket = [-1, -1]
 
 
@@ -281,21 +297,28 @@ func _on_hour_results_changed(_segment_index: int, flavour: int, mult: float, _g
 
 #region Per-trigger gains
 
-func _show_value(product: int, value: int) -> void:
+## [param heavy] is an xMult landing: it hits even when the rounded Mult did not change.
+func _show_value(product: int, value: int, heavy: bool = false) -> void:
 	var previous := _shown_values[product]
-	if value == previous:
+	if value == previous and not heavy:
 		return
 	_shown_values[product] = value
 	var counter := _flavour_counter if product == Product.FLAVOUR else _mult_counter
 	var label := flavour_label if product == Product.FLAVOUR else mult_label
-	counter.play(value)
+	if value != previous:
+		counter.play(value)
+	if heavy:
+		_flash(label, XMULT_FLASH_DURATION, XMULT_FLASH)
+		_kick(label, XMULT_KICK_ANGLE)
+		_shake_camera(XMULT_SHAKE_STRENGTH, XMULT_SHAKE_DURATION)
+		return
 	_flash(label, GAIN_FLASH_DURATION)
 	_kick(label)
 
 
 ## Brightens the number and lets it settle back. No scale, so it never leaves the border.
-func _flash(label: Label, duration: float) -> Tween:
-	label.modulate = GAIN_FLASH
+func _flash(label: Label, duration: float, flash: Color = GAIN_FLASH) -> Tween:
+	label.modulate = flash
 	var tween := _replace_fx_tween(label)
 	tween.tween_property(label, "modulate", Color.WHITE, duration / GameManager.game_speed)
 	return tween
@@ -304,9 +327,12 @@ func _flash(label: Label, duration: float) -> Tween:
 ## Tilts the number to one side and bumps it up, then springs it back to straight. Rotation does
 ## not change layout size, and the angle is capped by the number's width so ValueArea never
 ## clips it.
-func _kick(label: Label) -> void:
+## [param angle_override] above 0 replaces the streak angle (the xMult hit).
+func _kick(label: Label, angle_override: float = -1.0) -> void:
 	_kick_side = -_kick_side
 	var angle := lerpf(KICK_ANGLE_MIN, KICK_ANGLE_MAX, ScoreStreak.heat())
+	if angle_override > 0.0:
+		angle = angle_override
 	var half_width := _text_width(label, label.get_theme_font_size("font_size")) * 0.5
 	if half_width > KICK_CORNER_ROOM:
 		angle = minf(angle, rad_to_deg(asin(KICK_CORNER_ROOM / half_width)))
@@ -618,10 +644,14 @@ func _format_flavour(value: int) -> String:
 
 
 func _shake_screen(intensity: float) -> void:
+	_shake_camera(lerpf(CAMERA_SHAKE_MIN, CAMERA_SHAKE_MAX, intensity), SHAKE_DURATION)
+
+
+func _shake_camera(strength: float, duration: float) -> void:
 	var camera := get_viewport().get_camera_2d() as ShakeCamera
 	if camera == null:
 		return
-	camera.shake(lerpf(CAMERA_SHAKE_MIN, CAMERA_SHAKE_MAX, intensity), SHAKE_DURATION)
+	camera.shake(strength, duration)
 
 
 func _exit_tree() -> void:
