@@ -76,8 +76,6 @@ const ACTIVATION_SETTLE_DURATION := 0.08
 ## (chained pops grow by the same amount from their smaller base) and the squash dips to this. Untuned.
 const POP_PEAK_MAX := 1.22
 const POP_SQUASH_MIN := 0.84
-const ACTIVATION_SHAKE_STRENGTH := 4.5
-const ACTIVATION_SHAKE_DURATION := 0.14
 # Gold flash timing; kept in sync with Board.SEGMENT_REVEAL_ANIMATION_DURATION.
 const SEGMENT_REVEAL_HIGHLIGHT_DURATION := 0.2
 const SEGMENT_REVEAL_FADE_DURATION := 0.16
@@ -599,7 +597,6 @@ func _play_activation_pop(peak_scale: Vector2, highlight: Color, tint: bool) -> 
 
 	var original_z_index := z_index
 	z_index = 10
-	_shake_on_activation()
 
 	# Later triggers in a Turn swell harder: same growth for primary and chained pops.
 	var heat := ScoreStreak.heat()
@@ -651,10 +648,6 @@ func _play_activation_pop(peak_scale: Vector2, highlight: Color, tint: bool) -> 
 		_activation_tween = null
 		_apply_resting_modulate()
 	)
-
-
-func _shake_on_activation() -> void:
-	_shake_screen(ACTIVATION_SHAKE_STRENGTH, ACTIVATION_SHAKE_DURATION)
 
 
 func _shake_screen(strength: float, duration: float) -> void:
