@@ -28,8 +28,6 @@ var _flash := {}
 var _tint_fade := {}
 ## Padlock break on the second Meal slot.
 var _lock_break := {}
-## Cooking Station drawn last frame, so the overlay redraws when the Hour moves on.
-var _drawn_cooking_segment := -1
 
 
 func setup(map: Board) -> void:
@@ -39,16 +37,16 @@ func setup(map: Board) -> void:
 	EventBus.station_type_changed.connect(_on_station_type_changed)
 	EventBus.station_leveled_up.connect(_on_station_leveled_up)
 	EventBus.meal_slot_unlocked.connect(_on_meal_slot_unlocked)
+	# The cooking Station moves when an Hour resolves, the Turn counter changes (its signal also
+	# follows a reversing event) or a run is loaded.
+	_map.cooking_segment_changed.connect(queue_redraw)
+	EventBus.turn_changed.connect(queue_redraw)
+	EventBus.event_changed.connect(queue_redraw)
+	EventBus.run_state_loaded.connect(queue_redraw)
 
 
 func refresh() -> void:
 	queue_redraw()
-
-
-## The Hour counter has no signal of its own, so watch the cooking Station here.
-func _process(_delta: float) -> void:
-	if _map != null and _cooking_segment() != _drawn_cooking_segment:
-		queue_redraw()
 
 
 func _draw() -> void:
@@ -56,8 +54,7 @@ func _draw() -> void:
 		return
 	for segment_index in _map.get_segment_count():
 		_draw_station(segment_index)
-	_drawn_cooking_segment = _cooking_segment()
-	_draw_cooking_station(_drawn_cooking_segment)
+	_draw_cooking_station(_cooking_segment())
 
 
 ## The Station resolving now, or the one that will cook when the Hour ends.

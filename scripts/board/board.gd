@@ -102,9 +102,17 @@ var _dish_recipe_gold_coords: Array[Vector2i] = []
 # True while the centre-screen event reveal is up. Board hover stays off so the
 # inspect panel can't cover the event text or its Continue button.
 var _event_reveal_open: bool = false
+## cooking_segment was set (an Hour started or finished resolving).
+signal cooking_segment_changed
+
 ## Station (segment index) that cooks while an Hour resolves, -1 outside resolution. Only its cards
 ## fire, are retriggered or score. Set by BoardTurnResolver.resolve_turn.
-var cooking_segment: int = -1
+var cooking_segment: int = -1:
+	set(value):
+		if cooking_segment == value:
+			return
+		cooking_segment = value
+		cooking_segment_changed.emit()
 ## Playtest bot only: a what-if Hour cooks this Station instead of the Hour's own (-1 = off).
 ## PlaytestSim sets it so the bot can value a card on a Station that cooks later in the Day.
 var playtest_cooking_override: int = -1
