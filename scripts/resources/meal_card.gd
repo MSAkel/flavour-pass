@@ -497,8 +497,8 @@ func received_mult(tile: BoardCell) -> float:
 		var beverage := template_of(str(entry.get("id", "")))
 		if beverage != null:
 			total += beverage.reach_mult_for(self)
-	for gift: Dictionary in RunLedger.get_next_station_gifts_of_kind(segment, RunLedger.GiftKind.MEAL):
-		var giver := template_of(str(gift.get("id", "")))
+	for gift: NextStationGift in RunLedger.get_next_station_gifts_of_kind(segment, NextStationGift.Kind.MEAL):
+		var giver := template_of(gift.giver_id)
 		if giver != null:
 			total += giver.next_station_meal_mult_for(self)
 	return total

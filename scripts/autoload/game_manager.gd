@@ -336,18 +336,17 @@ func record_peak_gold_held(amount: int) -> void:
 	_run_peak_gold_held = maxi(_run_peak_gold_held, amount)
 
 
-func build_run_snapshot(is_win: bool) -> Dictionary:
-	var chef_id := selected_chef.id if selected_chef != null else ""
-	return {
-		"is_win": is_win,
-		"chef_id": chef_id,
-		"difficulty": int(selected_difficulty),
-		"rounds_completed": current_round if is_win else maxi(0, current_round - 1),
-		"peak_gold_held": _run_peak_gold_held,
-		"gold_earned": EconomyManager.total_earned_this_run,
-		"peak_segment_score_single_turn": _run_peak_segment_score_single_turn,
-		"peak_triggers_single_turn": _run_peak_triggers_single_turn,
-	}
+func build_run_snapshot(is_win: bool) -> RunSnapshot:
+	var snapshot := RunSnapshot.new()
+	snapshot.is_win = is_win
+	snapshot.chef_id = selected_chef.id if selected_chef != null else ""
+	snapshot.difficulty = int(selected_difficulty)
+	snapshot.rounds_completed = current_round if is_win else maxi(0, current_round - 1)
+	snapshot.peak_gold_held = _run_peak_gold_held
+	snapshot.gold_earned = EconomyManager.total_earned_this_run
+	snapshot.peak_segment_score_single_turn = _run_peak_segment_score_single_turn
+	snapshot.peak_triggers_single_turn = _run_peak_triggers_single_turn
+	return snapshot
 
 
 func clear_run_peak_tracking() -> void:

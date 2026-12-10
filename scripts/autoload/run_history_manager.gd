@@ -83,7 +83,7 @@ func archive_finished_run(is_win: bool) -> void:
 		"highest_round_score": GameManager.highest_round_score,
 		"gold_earned": EconomyManager.total_earned_this_run,
 		"card_triggers": GameManager.total_card_activations,
-		"peak_gold_held": snapshot.get("peak_gold_held", 0),
+		"peak_gold_held": snapshot.peak_gold_held,
 		"board": _capture_board_snapshot(),
 	}
 	_entries.push_front(entry)

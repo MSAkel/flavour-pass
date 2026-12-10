@@ -156,16 +156,15 @@ func _record_abandoned_run_from_save(payload: Dictionary) -> void:
 	var game_state: Dictionary = payload.get("game_manager", {})
 	var gold_state: Dictionary = payload.get("gold", {})
 	var current_round := int(game_state.get("current_round", 1))
-	var snapshot := {
-		"is_win": false,
-		"chef_id": String(payload.get("chef_id", "")),
-		"difficulty": int(payload.get("difficulty", 0)),
-		"rounds_completed": maxi(0, current_round - 1),
-		"peak_gold_held": int(game_state.get("peak_gold_held", 0)),
-		"gold_earned": int(gold_state.get("total_earned_this_run", 0)),
-		"peak_segment_score_single_turn": int(game_state.get("peak_segment_score_single_turn", 0)),
-		"peak_triggers_single_turn": int(game_state.get("peak_triggers_single_turn", 0)),
-	}
+	var snapshot := RunSnapshot.new()
+	snapshot.is_win = false
+	snapshot.chef_id = String(payload.get("chef_id", ""))
+	snapshot.difficulty = int(payload.get("difficulty", 0))
+	snapshot.rounds_completed = maxi(0, current_round - 1)
+	snapshot.peak_gold_held = int(game_state.get("peak_gold_held", 0))
+	snapshot.gold_earned = int(gold_state.get("total_earned_this_run", 0))
+	snapshot.peak_segment_score_single_turn = int(game_state.get("peak_segment_score_single_turn", 0))
+	snapshot.peak_triggers_single_turn = int(game_state.get("peak_triggers_single_turn", 0))
 	MetaProgressionManager.record_run_snapshot(snapshot)
 	RunHistoryManager.archive_from_save_payload(payload, false)
 	CollectionStats.finish_abandoned_run(payload)

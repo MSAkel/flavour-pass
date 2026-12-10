@@ -25,16 +25,9 @@ var meal_serves_today: Dictionary[String, int] = {}
 var serves_today: Array = []
 ## Stars added to placed cards anywhere on the board today (Beurre Blanc Cod). Follows dishes_plated_day.
 var stars_added_today: int = 0
-## What a Next Station gift gives: +Mult to the Station, +Mult to its Meals, or Garnish.
-enum GiftKind { STATION, MEAL, GARNISH }
-## Save names of GiftKind, by value.
-const GIFT_KIND_IDS: Array[String] = ["station", "meal", "garnish"]
-
-## Gifts a served Meal left for the next Station down (board position). Entries: target (segment),
-## id (giver Meal id), kind (GiftKind; saved by its GIFT_KIND_IDS name), scale (giver's output scale),
-## applied (bool, station and garnish gifts are applied when the target starts cooking).
+## Gifts a served Meal left for the next Station down (board position). See NextStationGift.
 ## Follows dishes_plated_day: whatever the target never cooked for is gone at Day end.
-var next_station_gifts: Array = []
+var next_station_gifts: Array[NextStationGift] = []
 var cards_destroyed: int = 0
 var condiments_used: int = 0
 var retriggers_this_hour: int = 0
@@ -195,55 +188,47 @@ func get_stars_added_today() -> int:
 
 
 ## A served Meal left a gift for the Station at target (board position). See next_station_gifts.
-func add_next_station_gift(target: int, giver_id: String, kind: GiftKind, scale: float = 1.0) -> void:
+func add_next_station_gift(target: int, giver_id: String, kind: NextStationGift.Kind, scale: float = 1.0) -> void:
 	_sync_plated_day()
-	next_station_gifts.append({
-		"target": target,
-		"id": giver_id,
-		"kind": kind,
-		"scale": scale,
-		"applied": false,
-	})
+	next_station_gifts.append(NextStationGift.create(target, giver_id, kind, scale))
 	EventBus.next_station_gifts_changed.emit()
 
 
 ## Gifts of every kind waiting for or given to the Station at target today.
-func get_next_station_gifts(target: int) -> Array:
+func get_next_station_gifts(target: int) -> Array[NextStationGift]:
 	_sync_plated_day()
-	var found: Array = []
-	for gift: Dictionary in next_station_gifts:
-		if int(gift.get("target", -1)) == target:
+	var found: Array[NextStationGift] = []
+	for gift: NextStationGift in next_station_gifts:
+		if gift.target == target:
 			found.append(gift)
 	return found
 
 
 ## Gifts of one kind waiting for or given to the Station at target today.
-func get_next_station_gifts_of_kind(target: int, kind: GiftKind) -> Array:
-	var found: Array = []
-	for gift: Dictionary in get_next_station_gifts(target):
-		if int(gift.get("kind", -1)) == kind:
+func get_next_station_gifts_of_kind(target: int, kind: NextStationGift.Kind) -> Array[NextStationGift]:
+	var found: Array[NextStationGift] = []
+	for gift: NextStationGift in get_next_station_gifts(target):
+		if gift.kind == kind:
 			found.append(gift)
 	return found
 
 
 func _gifts_to_save() -> Array:
-	var saved: Array = next_station_gifts.duplicate(true)
-	for gift: Dictionary in saved:
-		gift["kind"] = GIFT_KIND_IDS[int(gift["kind"])]
+	var saved: Array = []
+	for gift: NextStationGift in next_station_gifts:
+		saved.append(gift.to_dict())
 	return saved
 
 
-func _gifts_from_save(saved: Array) -> Array:
-	var gifts: Array = []
+## Entries with an unknown kind are dropped.
+func _gifts_from_save(saved: Array) -> Array[NextStationGift]:
+	var gifts: Array[NextStationGift] = []
 	for entry: Variant in saved:
 		if not entry is Dictionary:
 			continue
-		var gift: Dictionary = (entry as Dictionary).duplicate(true)
-		var kind := GIFT_KIND_IDS.find(str(gift.get("kind", "")))
-		if kind < 0:
-			continue
-		gift["kind"] = kind
-		gifts.append(gift)
+		var gift := NextStationGift.from_dict(entry as Dictionary)
+		if gift != null:
+			gifts.append(gift)
 	return gifts
 
 

@@ -13,6 +13,21 @@ extends "res://scripts/debug/playtest/human_policy_valuation.gd"
 enum ShopPick { CARD, TECHNIQUE, CONDIMENT, PACK }
 
 
+## A shelf item _best_shop_item picked: its kind and index on the shelf. A Technique also has the
+## seat it goes to and the seat sold first (-1: none).
+class ShopChoice:
+	var kind: ShopPick
+	var index: int
+	var slot: int = -1
+	var sell_slot: int = -1
+
+	func _init(p_kind: ShopPick, p_index: int, p_slot: int = -1, p_sell_slot: int = -1) -> void:
+		kind = p_kind
+		index = p_index
+		slot = p_slot
+		sell_slot = p_sell_slot
+
+
 func _init() -> void:
 	id = "human"
 
@@ -228,22 +243,22 @@ func shop(visit: RefCounted) -> void:
 		var card_values: Dictionary = {}
 		while true:
 			var best := await _best_shop_item(visit, reserve, card_values)
-			if best.is_empty():
+			if best == null:
 				break
 			var bought := false
-			match int(best["kind"]):
+			match best.kind:
 				ShopPick.CARD:
-					bought = visit.buy_card(int(best["index"]))
+					bought = visit.buy_card(best.index)
 				ShopPick.TECHNIQUE:
-					if int(best["sell_slot"]) >= 0:
-						runner.sell_technique(int(best["sell_slot"]))
-					bought = visit.buy_technique(int(best["index"]), int(best["slot"]))
+					if best.sell_slot >= 0:
+						runner.sell_technique(best.sell_slot)
+					bought = visit.buy_technique(best.index, best.slot)
 					await _refresh_baseline()
 					card_values.clear()
 				ShopPick.CONDIMENT:
-					bought = visit.buy_condiment(int(best["index"]))
+					bought = visit.buy_condiment(best.index)
 				ShopPick.PACK:
-					bought = await _open_and_keep_pack(visit, int(best["index"]))
+					bought = await _open_and_keep_pack(visit, best.index)
 					# A kept Technique changes the roster, so every estimate is stale.
 					await _refresh_baseline()
 					card_values.clear()
@@ -322,9 +337,9 @@ func _may_reroll_shop() -> bool:
 
 
 ## Best affordable item by value per coin, among those worth their price.
-## Empty when nothing on the shelf is worth buying.
-func _best_shop_item(visit: RefCounted, reserve: int, card_values: Dictionary) -> Dictionary:
-	var best: Dictionary = {}
+## Null when nothing on the shelf is worth buying.
+func _best_shop_item(visit: RefCounted, reserve: int, card_values: Dictionary) -> ShopChoice:
+	var best: ShopChoice = null
 	var best_ratio := 0.0
 	var spendable: int = EconomyManager.amount - reserve
 
@@ -341,7 +356,7 @@ func _best_shop_item(visit: RefCounted, reserve: int, card_values: Dictionary) -
 		var ratio := _buy_ratio(float(card_values[index]), visit.price_of(card))
 		if ratio > best_ratio:
 			best_ratio = ratio
-			best = {"kind": ShopPick.CARD, "index": index}
+			best = ShopChoice.new(ShopPick.CARD, index)
 
 	for index: int in visit.technique.size():
 		var technique: TechniqueCard = visit.technique[index]
@@ -356,7 +371,7 @@ func _best_shop_item(visit: RefCounted, reserve: int, card_values: Dictionary) -
 		var ratio := _buy_ratio(float(choice["value"]), cost)
 		if ratio > best_ratio:
 			best_ratio = ratio
-			best = {"kind": ShopPick.TECHNIQUE, "index": index, "slot": choice["slot"], "sell_slot": choice["sell_slot"]}
+			best = ShopChoice.new(ShopPick.TECHNIQUE, index, int(choice["slot"]), int(choice["sell_slot"]))
 
 	if runner.use_condiments and CondimentManager.can_add():
 		for index: int in visit.condiments.size():
@@ -366,7 +381,7 @@ func _best_shop_item(visit: RefCounted, reserve: int, card_values: Dictionary) -
 			var ratio := _buy_ratio(_condiment_value(condiment), visit.price_of(condiment))
 			if ratio > best_ratio:
 				best_ratio = ratio
-				best = {"kind": ShopPick.CONDIMENT, "index": index}
+				best = ShopChoice.new(ShopPick.CONDIMENT, index)
 
 	for index: int in visit.packs.size():
 		if not visit.can_open_pack(index) or visit.pack_price(index) > spendable:
@@ -377,7 +392,7 @@ func _best_shop_item(visit: RefCounted, reserve: int, card_values: Dictionary) -
 		var ratio := _buy_ratio(float(card_values[pack_key]), visit.pack_price(index))
 		if ratio > best_ratio:
 			best_ratio = ratio
-			best = {"kind": ShopPick.PACK, "index": index}
+			best = ShopChoice.new(ShopPick.PACK, index)
 	return best
 
 

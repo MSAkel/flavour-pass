@@ -11,14 +11,14 @@ const LOCKED_ROW_SCENE := preload("res://scenes/ui/collection/detail/bio_locked_
 @onready var _parts: VBoxContainer = %Parts
 
 
-## parts: [{"part", "level", "text"}] from ChefProgression, in order.
-func setup(parts: Array[Dictionary], chef_level: int) -> void:
+## parts: ChefProgression.get_bio_parts, in order.
+func setup(parts: Array[ChefBioPart], chef_level: int) -> void:
 	if not is_node_ready():
 		await ready
-	for part: Dictionary in parts:
-		var label := "Part %d" % int(part.get("part", 0))
-		var required := int(part.get("level", 0))
-		var text := String(part.get("text", ""))
+	for part: ChefBioPart in parts:
+		var label := "Part %d" % part.part
+		var required := part.level
+		var text := part.text
 		if chef_level < required or text.is_empty():
 			var locked := LOCKED_ROW_SCENE.instantiate() as CollectionBioLockedRow
 			_parts.add_child(locked)

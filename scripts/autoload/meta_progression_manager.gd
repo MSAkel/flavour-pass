@@ -62,11 +62,11 @@ func _add_stat(key: String, amount: int) -> void:
 	_lifetime_stats[key] = int(_lifetime_stats.get(key, 0)) + amount
 
 
-func record_run_snapshot(snapshot: Dictionary) -> void:
+func record_run_snapshot(snapshot: RunSnapshot) -> void:
 	if RunRng.is_unlock_progress_disabled():
 		return
 
-	var is_win := bool(snapshot.get("is_win", false))
+	var is_win := snapshot.is_win
 	if is_win:
 		_lifetime_stats["wins"] = int(_lifetime_stats.get("wins", 0)) + 1
 	else:
@@ -75,22 +75,22 @@ func record_run_snapshot(snapshot: Dictionary) -> void:
 
 	_lifetime_stats["peak_gold_held"] = maxi(
 		int(_lifetime_stats.get("peak_gold_held", 0)),
-		int(snapshot.get("peak_gold_held", 0))
+		snapshot.peak_gold_held
 	)
 	_lifetime_stats["peak_gold_earned_in_run"] = maxi(
 		int(_lifetime_stats.get("peak_gold_earned_in_run", 0)),
-		int(snapshot.get("gold_earned", 0))
+		snapshot.gold_earned
 	)
 	_lifetime_stats["peak_segment_score_single_turn"] = maxi(
 		int(_lifetime_stats.get("peak_segment_score_single_turn", 0)),
-		int(snapshot.get("peak_segment_score_single_turn", 0))
+		snapshot.peak_segment_score_single_turn
 	)
 	_lifetime_stats["peak_triggers_single_turn"] = maxi(
 		int(_lifetime_stats.get("peak_triggers_single_turn", 0)),
-		int(snapshot.get("peak_triggers_single_turn", 0))
+		snapshot.peak_triggers_single_turn
 	)
 	if is_win:
-		var win_difficulty := int(snapshot.get("difficulty", 0)) + 1
+		var win_difficulty := snapshot.difficulty + 1
 		_lifetime_stats["highest_win_difficulty"] = maxi(
 			int(_lifetime_stats.get("highest_win_difficulty", 0)),
 			win_difficulty

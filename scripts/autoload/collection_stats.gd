@@ -10,7 +10,7 @@ extends RunStateOwner
 ## last checkpoint. The playtest bot, fuzz runs and CI never count or write (see _is_tracking), and
 ## seeded runs never merge: no stats, chef XP, difficulty or chef unlocks.
 ##
-## Chef unlocks (ChefProgression.CHEF_UNLOCKS) live in their own "unlocks" section, {"chefs": ids
+## Chef unlocks (ChefProgression.chef_unlocks()) live in their own "unlocks" section, {"chefs": ids
 ## unlocked, "won_chefs": ids won with}, filled only from wins after chef unlocks were added, so
 ## older wins in "chefs" never count. A file without it has only the open-from-start chefs.
 
@@ -252,7 +252,7 @@ func _record_chef_unlocks(chef_id: String, stations: Variant, gold: int) -> void
 		won.append(chef_id)
 	var unlocked := _unlock_list("chefs")
 	for unlocked_id: String in ChefProgression.check_chef_unlocks(
-			{"stations": _unique(stations), "gold": gold}, won):
+			ChefWinInfo.create(_unique(stations), gold), won):
 		if unlocked_id not in unlocked:
 			unlocked.append(unlocked_id)
 	_lifetime["unlocks"] = {"chefs": unlocked, "won_chefs": won}

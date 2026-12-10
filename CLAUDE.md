@@ -282,7 +282,7 @@ deals the same deck. An empty `deck_stations` deals the full set with no Meals.
 
 Design: the project doc "Flavour Pass: Chef Unlocks Design". Only the Sous Chef is open on a new
 profile. Every other chef unlocks on a won run (any chef, any difficulty) that meets its rule in
-`ChefProgression.CHEF_UNLOCKS`: Sommelier, Forager, Fishmonger, Pitmaster and Pastry Chef need a Bar,
+`ChefProgression.chef_unlocks()` (`ChefUnlockRule`): Sommelier, Forager, Fishmonger, Pitmaster and Pastry Chef need a Bar,
 Cold, Fish, Grilling or Pastry Station on the board at the win; Restaurateur 100+ Gold held at the win
 (`EconomyManager.amount`, after the last Day's completion Gold); Chef de Cuisine a win with each of
 the other 7. One win can unlock several. The same table gives the chef selection screen's condition
@@ -392,6 +392,13 @@ and rich presence wait for a real app ID.
 ## Conventions
 
 - Autoloads live in `scripts/autoload/` (registered in `project.godot`).
+- Data classes live in `scripts/data/` (`class_name X extends RefCounted`, typed fields, `from_dict`,
+  and `to_dict` only when saved): `NextStationGift`, `PendingPack`, `RunSnapshot`, `ChefUnlockRule`,
+  `ChefWinInfo`, `ChefSignatureCard`, `ChefBioPart`, `ChefOutfit`. Rule: a record with fixed named
+  fields that crosses function or file boundaries is a typed class, converted to and from a
+  Dictionary only at the save or file boundary. A plain `Dictionary` stays for free-form data and
+  serialized output (save sections at the boundary, JSON read from disk, playtest report JSON, run
+  history entries). Never put shipped code's classes in `scripts/debug/` (the export presets exclude it).
 - Card definitions: `resources/cards/**` (`.tres` + optional `.gd` behaviour); Meals sit by course in
   `resources/cards/meals/<course>/<meal_id>/` and their icons in `assets/icons/food/meals/<course>/`
   (`appetizers`, `mains`, `sides`, `desserts`, `beverages`); the card loader walks folders recursively. Techniques in `resources/techniques/`,

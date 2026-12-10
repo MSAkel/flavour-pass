@@ -15,7 +15,7 @@ func gives_to_next_station() -> bool:
 
 func _leave_next_station_gift(_tile: BoardCell, target: int) -> void:
 	if GameManager.get_turn_number() <= LAST_TURN:
-		RunLedger.add_next_station_gift(target, id, RunLedger.GiftKind.GARNISH)
+		RunLedger.add_next_station_gift(target, id, NextStationGift.Kind.GARNISH)
 
 
 func next_station_garnishes(receiver: MealCard) -> bool:

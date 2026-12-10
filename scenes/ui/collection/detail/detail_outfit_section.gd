@@ -13,13 +13,13 @@ extends VBoxContainer
 @onready var _level: Label = %Level
 
 
-## outfit: {"level", "name", "portrait", "tint"} from ChefProgression.
-func setup(chef: ChefDefinition, outfit: Dictionary, chef_level: int) -> void:
+## outfit: ChefProgression.get_outfit.
+func setup(chef: ChefDefinition, outfit: ChefOutfit, chef_level: int) -> void:
 	if not is_node_ready():
 		await ready
-	var required := int(outfit.get("level", ChefProgression.MAX_LEVEL))
+	var required := outfit.level
 	# An outfit with no name has no content yet and stays locked.
-	var unlocked := chef_level >= required and not String(outfit.get("name", "")).is_empty()
+	var unlocked := chef_level >= required and not outfit.name.is_empty()
 	_portrait.texture = chef.icon
 	_requirement.visible = not unlocked
 	_name.visible = unlocked
@@ -27,10 +27,10 @@ func setup(chef: ChefDefinition, outfit: Dictionary, chef_level: int) -> void:
 		_portrait.self_modulate = silhouette_color
 		_level.text = "Chef level %d" % required
 		return
-	_name.text = String(outfit.get("name", ""))
-	var portrait_path := String(outfit.get("portrait", ""))
+	_name.text = outfit.name
+	var portrait_path := outfit.portrait
 	if not portrait_path.is_empty() and ResourceLoader.exists(portrait_path):
 		_portrait.texture = load(portrait_path) as Texture2D
-	elif not String(outfit.get("tint", "")).is_empty():
+	elif not outfit.tint.is_empty():
 		# Until the outfit has its own portrait, the base portrait is recoloured.
-		_portrait.self_modulate = Color.from_string(String(outfit["tint"]), Color.WHITE)
+		_portrait.self_modulate = Color.from_string(outfit.tint, Color.WHITE)
