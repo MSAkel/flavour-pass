@@ -29,11 +29,20 @@ const GARNISH_FONT_SCALE := 1.18
 ## Card trigger floats that feed the rating panel show only the number, this much larger
 ## than CARD_FONT_SIZE (about 25%, untuned).
 const SCORE_FLOAT_FONT_SCALE := 1.25
+## Score floats grow with the Turn's trigger streak (ScoreStreak.heat): font scale x1 up to this,
+## rise distance RISE_DISTANCE up to SCORE_FLOAT_RISE_MAX. Untuned.
+const FLOAT_SCALE_MAX := 1.35
+const SCORE_FLOAT_RISE_MAX := 44.0
 const CARD_OUTLINE_SIZE := 4
 const SCORE_OUTLINE_SIZE := 5
 ## Flavour and Mult payouts, garnished or not. The rating panel's numbers use the same two colors.
 const FLAVOUR_TEXT_COLOR := Color(0.56, 0.95, 0.96, 1.0)
 const MULT_TEXT_COLOR := Color(0.8, 0.66, 1.0, 1.0)
+## xMult payouts: a hot red-orange, this much larger than other score floats, the garnish bang,
+## and a hold at full size before they rise and land. All untuned.
+const XMULT_TEXT_COLOR := Color(1.0, 0.45, 0.3, 1.0)
+const XMULT_FONT_SCALE := 1.4
+const XMULT_HOLD := 0.12
 const DEFAULT_GLOW_COLOR := Color(0.10, 0.14, 0.20, 0.48)
 const GLOW_SHADER := preload("res://scenes/animations/floating_text_glow.gdshader")
 
@@ -45,11 +54,15 @@ var _stack_anchor: Vector2 = Vector2.ZERO
 var _text_root: Node2D
 var _target_icon: Texture2D
 var _garnished: bool = false
+## An xMult payout (TileCard.multiply_multiplicative_mult, TechniqueContext.multiply_mult).
+var _multiplicative: bool = false
 var _garnish_bang_tween: Tween
 ## Rating panel waiting on this float. Cleared once it lands.
 var _absorb_readout: RatingPanel
 var _absorb_product: int = -1
 var _absorb_ticket: int = -1
+## How far this float rises. Score floats rise further late in a long Turn.
+var _rise_distance: float = RISE_DISTANCE
 
 
 func _ready() -> void:
@@ -63,7 +76,8 @@ func set_text(
 	icon: Texture2D = null,
 	target_icon: Texture2D = null,
 	garnished: bool = false,
-	number_only: bool = false
+	number_only: bool = false,
+	multiplicative: bool = false
 ) -> void:
 	if not is_node_ready():
 		await ready
@@ -74,6 +88,7 @@ func set_text(
 		target_icon = null
 
 	_garnished = garnished
+	_multiplicative = multiplicative
 	label.bbcode_enabled = false
 	label.text = text
 	# Scene preview uses 1.2 scale. Card floats stay at 1 so size matches CARD_FONT_SIZE.
@@ -84,9 +99,15 @@ func set_text(
 		label_color = FLAVOUR_TEXT_COLOR
 	elif product == RatingPanel.Product.MULT:
 		label_color = MULT_TEXT_COLOR
+	if _multiplicative:
+		label_color = XMULT_TEXT_COLOR
 	var font_scale := GARNISH_FONT_SCALE if _garnished else 1.0
+	if _multiplicative:
+		font_scale *= XMULT_FONT_SCALE
 	if number_only:
-		font_scale *= SCORE_FLOAT_FONT_SCALE
+		var heat := ScoreStreak.heat()
+		font_scale *= SCORE_FLOAT_FONT_SCALE * lerpf(1.0, FLOAT_SCALE_MAX, heat)
+		_rise_distance = lerpf(RISE_DISTANCE, SCORE_FLOAT_RISE_MAX, heat)
 	_apply_label_style(label_color, ScoreReadoutStyle.parse_amount(text), true, font_scale)
 	_target_icon = target_icon
 	_apply_icon(icon)
@@ -135,21 +156,33 @@ func play_float_and_absorb(panel: RatingPanel, product: int, ticket: int) -> voi
 func _pop_and_rise(on_popped: Callable = Callable()) -> void:
 	_apply_card_stack_offset()
 	var duration := RISE_DURATION / GameManager.game_speed
+	# xMult holds still at full size for a beat after it pops, so the eye catches it. Cosmetic: the
+	# resolver never waits on a float.
+	var hold := XMULT_HOLD / GameManager.game_speed if _multiplicative else 0.0
+	# Other floats rise while their characters pop in. xMult waits for the pop and the hold.
+	var rise_delay := CHAR_POP_DURATION / GameManager.game_speed + hold if _multiplicative else 0.0
 	var rise := create_tween()
 	rise.set_pause_mode(Tween.TWEEN_PAUSE_BOUND)
 	rise.set_parallel(true)
-	rise.tween_property(self, "position", position + Vector2(0.0, -RISE_DISTANCE), duration).set_trans(
+	rise.tween_property(self, "position", position + Vector2(0.0, -_rise_distance), duration).set_trans(
 		Tween.TRANS_QUAD
-	).set_ease(Tween.EASE_OUT)
+	).set_ease(Tween.EASE_OUT).set_delay(rise_delay)
 	rise.tween_property(self, "modulate:a", 0.0, duration * RISE_FADE_SHARE).set_delay(
-		duration * (1.0 - RISE_FADE_SHARE)
+		rise_delay + duration * (1.0 - RISE_FADE_SHARE)
 	).set_ease(Tween.EASE_IN)
 	if not await _play_character_pop():
 		queue_free()
 		return
+	if _multiplicative:
+		_play_garnish_bang()
+		# A tween bound to this float, so a freed float never resumes here.
+		var beat := create_tween()
+		beat.set_pause_mode(Tween.TWEEN_PAUSE_BOUND)
+		beat.tween_interval(hold)
+		await beat.finished
 	if on_popped.is_valid():
 		on_popped.call()
-	if _garnished:
+	if _garnished and not _multiplicative:
 		_play_garnish_bang()
 	await rise.finished
 	if is_instance_valid(self):
