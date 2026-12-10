@@ -12,10 +12,11 @@ func _create_floating_text(
 	color: Color = Color.WHITE,
 	text_icon: Texture2D = null,
 	target_icon: Texture2D = null,
-	garnished: bool = false
+	garnished: bool = false,
+	multiplicative: bool = false
 ) -> void:
 	var tile_pos := tile.map.floating_text_position_for_cell(tile.coordinates)
-	tile.map.create_floating_text(tile_pos, text, color, text_icon, target_icon, garnished)
+	tile.map.create_floating_text(tile_pos, text, color, text_icon, target_icon, garnished, multiplicative)
 
 
 ## Kitchenware target feedback as [ability icon] [target card icon].

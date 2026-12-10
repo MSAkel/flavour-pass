@@ -25,6 +25,7 @@ extends Control
 @onready var placement_dust: GPUParticles2D = $PlacementDust
 @onready var placement_slash: GPUParticles2D = $PlacementSlash
 @onready var star_burst: GPUParticles2D = $StarBurst
+@onready var serve_burst: GPUParticles2D = $ServeBurst
 @onready var garnish_badge: Control = $GarnishBadge
 ## Trial (Plan B): marks a placed Ingredient a serving Main on its Station counts in its recipe.
 @onready var main_badge: Label = $MainBadge
@@ -58,6 +59,8 @@ var _inspect_hover_tween: Tween
 var _inspect_hover_active := false
 # Resting color supplied by the BoardCell. Transient animation colors temporarily override it.
 var _resting_modulate := Color.WHITE
+# z_index to restore when an activation pop ends, kept across pops that interrupt each other.
+var _pop_rest_z_index := 0
 # Condiment UI is created lazily because placement ghosts and most cards never use it.
 var _condiment_badges := CardIconCondimentBadges.new(self)
 
@@ -72,8 +75,10 @@ const ACTIVATION_HIGHLIGHT := Color(1.3, 1.15, 0.75, 1.0)
 const ACTIVATION_POP_DURATION := 0.07
 const ACTIVATION_SQUASH_DURATION := 0.08
 const ACTIVATION_SETTLE_DURATION := 0.08
-const ACTIVATION_SHAKE_STRENGTH := 4.5
-const ACTIVATION_SHAKE_DURATION := 0.14
+## The Turn's trigger streak (ScoreStreak.heat) grows the pop: the primary peak reaches this
+## (chained pops grow by the same amount from their smaller base) and the squash dips to this. Untuned.
+const POP_PEAK_MAX := 1.22
+const POP_SQUASH_MIN := 0.84
 # Gold flash timing; kept in sync with Board.SEGMENT_REVEAL_ANIMATION_DURATION.
 const SEGMENT_REVEAL_HIGHLIGHT_DURATION := 0.2
 const SEGMENT_REVEAL_FADE_DURATION := 0.16
@@ -103,6 +108,12 @@ const CHAINED_ACTIVATION_HIGHLIGHT := Color(1.28, 0.78, 0.28, 1.0)
 const INSPECT_HOVER_SCALE := Vector2(1.04, 1.04)
 const INSPECT_HOVER_MODULATE := Color(1.15, 1.1, 1.0, 1.0)
 const INSPECT_HOVER_DURATION := 0.12
+## Meal served: a gold ring of particles (ServeBurst), and a bigger, golden pop than a trigger.
+## A retriggered serve uses the smaller pop and SERVE_RETRIGGER_SHARE of the particles. Untuned.
+const SERVE_POP_PEAK_SCALE := Vector2(1.2, 1.2)
+const SERVE_RETRIGGER_POP_PEAK_SCALE := Vector2(1.12, 1.12)
+const SERVE_HIGHLIGHT := Color(1.45, 1.3, 0.75, 1.0)
+const SERVE_RETRIGGER_SHARE := 0.5
 # Keep the chips seated inside the card box's bottom corners while their width follows the numbers.
 const OUTPUT_CHIP_BOTTOM_INSET := 25.0
 const OUTPUT_CHIP_SIDE_INSET := 25.0
@@ -586,16 +597,22 @@ func play_chained_activation_animation() -> void:
 ## something else owns the card color, so only the scale animates.
 func _play_activation_pop(peak_scale: Vector2, highlight: Color, tint: bool) -> void:
 	if _activation_tween != null and _activation_tween.is_valid():
+		# The interrupted pop never put z_index back: keep the resting value it saw.
 		_activation_tween.kill()
+	else:
+		_pop_rest_z_index = z_index
 
 	_anim_target.pivot_offset = _anim_target.size / 2
 	_anim_target.scale = Vector2.ONE
 	if tint:
 		_anim_target.modulate = Color.WHITE
 
-	var original_z_index := z_index
 	z_index = 10
-	_shake_on_activation()
+
+	# Later triggers in a Turn swell harder: same growth for primary and chained pops.
+	var heat := ScoreStreak.heat()
+	peak_scale += Vector2.ONE * (POP_PEAK_MAX - ACTIVATION_PEAK_SCALE.x) * heat
+	var squash_scale := Vector2.ONE * lerpf(ACTIVATION_SQUASH_SCALE.x, POP_SQUASH_MIN, heat)
 
 	var pop_duration := ACTIVATION_POP_DURATION / GameManager.game_speed
 	var squash_duration := ACTIVATION_SQUASH_DURATION / GameManager.game_speed
@@ -619,7 +636,7 @@ func _play_activation_pop(peak_scale: Vector2, highlight: Color, tint: bool) -> 
 	_activation_tween.tween_property(
 		_anim_target,
 		"scale",
-		ACTIVATION_SQUASH_SCALE,
+		squash_scale,
 		squash_duration
 	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
@@ -638,14 +655,10 @@ func _play_activation_pop(peak_scale: Vector2, highlight: Color, tint: bool) -> 
 			settle_duration
 		)
 	_activation_tween.tween_callback(func() -> void:
-		z_index = original_z_index
+		z_index = _pop_rest_z_index
 		_activation_tween = null
 		_apply_resting_modulate()
 	)
-
-
-func _shake_on_activation() -> void:
-	_shake_screen(ACTIVATION_SHAKE_STRENGTH, ACTIVATION_SHAKE_DURATION)
 
 
 func _shake_screen(strength: float, duration: float) -> void:
@@ -653,6 +666,18 @@ func _shake_screen(strength: float, duration: float) -> void:
 	if camera == null:
 		return
 	camera.shake(strength, duration)
+
+
+## A Meal was served: a gold ring burst and a bigger, golden pop. [param retriggered] plays the
+## smaller version. Cosmetic: the resolver does not wait on it.
+func play_serve_burst(retriggered: bool = false) -> void:
+	stop_garnish_badge()
+	_clear_inspect_hover_state()
+	var peak := SERVE_RETRIGGER_POP_PEAK_SCALE if retriggered else SERVE_POP_PEAK_SCALE
+	_play_activation_pop(peak, SERVE_HIGHLIGHT, true)
+	if serve_burst != null:
+		serve_burst.amount_ratio = SERVE_RETRIGGER_SHARE if retriggered else 1.0
+		_burst_emitter(serve_burst)
 
 
 ## Returns the unscaled duration of either activation pop sequence.
@@ -671,11 +696,12 @@ static func activation_animation_duration() -> float:
 func play_segment_result_animation() -> void:
 	if _activation_tween != null and _activation_tween.is_valid():
 		_activation_tween.kill()
+	else:
+		_pop_rest_z_index = z_index
 
 	_anim_target.pivot_offset = _anim_target.size / 2
 	_anim_target.scale = Vector2.ONE
 
-	var original_z_index := z_index
 	z_index = 10
 
 	_activation_tween = create_tween()
@@ -692,7 +718,7 @@ func play_segment_result_animation() -> void:
 		SEGMENT_REVEAL_FADE_DURATION
 	)
 	_activation_tween.tween_callback(func() -> void:
-		z_index = original_z_index
+		z_index = _pop_rest_z_index
 		_activation_tween = null
 		_apply_resting_modulate()
 	)

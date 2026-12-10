@@ -147,6 +147,40 @@ scale_max = 0.12
 scale_curve = SubResource("CurveTexture_placement_slash_scale")
 color_ramp = SubResource("GradientTexture1D_placement_slash")
 
+[sub_resource type="Gradient" id="Gradient_serve_burst"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 0.98, 0.8, 1, 1, 0.82, 0.32, 0.9, 1, 0.6, 0.15, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_serve_burst"]
+gradient = SubResource("Gradient_serve_burst")
+
+[sub_resource type="Curve" id="Curve_serve_burst_scale"]
+_data = [Vector2(0, 0.5), 0.0, 0.0, 0, 0, Vector2(0.2, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="CurveTexture_serve_burst_scale"]
+curve = SubResource("Curve_serve_burst_scale")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_serve_burst"]
+particle_flag_disable_z = true
+emission_shape = 6
+emission_ring_axis = Vector3(0, 0, 1)
+emission_ring_height = 0.0
+emission_ring_radius = 34.0
+emission_ring_inner_radius = 30.0
+angle_min = -180.0
+angle_max = 180.0
+spread = 180.0
+gravity = Vector3(0, 0, 0)
+radial_velocity_min = 70.0
+radial_velocity_max = 120.0
+damping_min = 60.0
+damping_max = 100.0
+scale_min = 0.03
+scale_max = 0.06
+scale_curve = SubResource("CurveTexture_serve_burst_scale")
+color_ramp = SubResource("GradientTexture1D_serve_burst")
+
 [node name="CardIconUI" type="Control" unique_id=957735592]
 custom_minimum_size = Vector2(112, 112)
 layout_mode = 3
@@ -404,6 +438,23 @@ randomness = 0.35
 visibility_rect = Rect2(-112, -112, 224, 224)
 local_coords = true
 process_material = SubResource("ParticleProcessMaterial_placement_smoke")
+
+[node name="ServeBurst" type="GPUParticles2D" parent="."]
+visible = false
+self_modulate = Color(1, 0.88, 0.45, 1)
+z_index = 5
+material = SubResource("CanvasItemMaterial_placement_smoke")
+position = Vector2(56, 56)
+emitting = false
+amount = 36
+texture = ExtResource("3_14ju0")
+lifetime = 0.5
+one_shot = true
+explosiveness = 1.0
+randomness = 0.2
+visibility_rect = Rect2(-140, -140, 280, 280)
+local_coords = true
+process_material = SubResource("ParticleProcessMaterial_serve_burst")
 
 [node name="GarnishBadge" type="Control" parent="." unique_id=730214695]
 visible = false

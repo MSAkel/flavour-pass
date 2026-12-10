@@ -6,6 +6,8 @@ extends Node
 const FLOATING_TEXT_SCENE: PackedScene = preload("res://scenes/animations/floating_text.tscn")
 # Pause between tile card activations during turn resolution.
 const TILE_ACTIVATION_PACE_DELAY := 0.1
+## The pause shrinks toward this as the Turn's trigger streak heats up (ScoreStreak.heat). Untuned.
+const PACE_DELAY_MIN := 0.05
 ## Fallback if the rating panel never reports its score presentation finished.
 ## Covers in-flight floats landing, the Flavour x Mult merge, and the score hold.
 const HOUR_SCORE_PRESENTATION_TIMEOUT := 5.0
@@ -61,6 +63,7 @@ func _resolve_cooking_station() -> void:
 	pending_trigger_queue.clear()
 	_clear_trigger_link_sessions()
 	_skip_presentation_steps = 0
+	ScoreStreak.reset()
 
 	var cells := map.get_cells_in_trigger_order()
 	for tile: BoardCell in cells:
@@ -94,6 +97,7 @@ func _resolve_cooking_station() -> void:
 
 	if not GameManager.skip_presentation:
 		await _present_hour_score()
+	ScoreStreak.reset()
 	map._apply_segment_turn_totals_to_game_manager()
 	TechniqueManager.turn_ended(map)
 	_clear_hour_garnish()
@@ -264,6 +268,9 @@ func _activate_tile_card_on_tile(
 
 	activation_scale *= EventManager.get_producer_output_multiplier(tile)
 
+	# Presentation only: each trigger this Turn pops a little harder than the last.
+	if not GameManager.skip_presentation:
+		ScoreStreak.step()
 	if from_trigger and technique_slot >= 0:
 		if not GameManager.skip_presentation:
 			map.play_technique_bolt(technique_slot, tile)
@@ -276,9 +283,15 @@ func _activate_tile_card_on_tile(
 		tile.play_tile_card_activation_animation()
 	await _wait_for_activation_animation()
 
+	# A served Meal adds one entry to today's serves: that is the cue for its burst.
+	var serves_before := -1
+	if not GameManager.skip_presentation and tile.active_tile_card is MealCard:
+		serves_before = RunLedger.get_serves_today().size()
 	_resolving_technique_trigger = technique_slot >= 0
 	tile.apply_tile_card_activation(activation_scale)
 	_resolving_technique_trigger = false
+	if serves_before >= 0 and RunLedger.get_serves_today().size() > serves_before:
+		tile.play_tile_card_serve_burst(from_trigger)
 	# A retrigger is a trigger; Station perks that count retriggers hear about it (Fry).
 	if from_trigger and tile.active_tile_card != null:
 		StationManager.on_card_retriggered(tile, tile.active_tile_card)
@@ -320,7 +333,7 @@ func _wait_for_activation_animation() -> void:
 
 
 func _wait_between_tile_activations() -> void:
-	await _wait_pace(TILE_ACTIVATION_PACE_DELAY)
+	await _wait_pace(lerpf(TILE_ACTIVATION_PACE_DELAY, PACE_DELAY_MIN, ScoreStreak.heat()))
 
 
 func _wait_pace(duration: float) -> void:
@@ -487,13 +500,16 @@ func _clear_trigger_link_sessions() -> void:
 
 
 ## Show floating text at a world position, converted onto the screen-space float layer.
+## [param multiplicative] marks an xMult payout: its own colour and size, a short hold, and a
+## heavier landing in the rating panel.
 func create_floating_text(
 	pos: Vector2,
 	text: String,
 	color: Color = Color.WHITE,
 	icon: Texture2D = null,
 	target_icon: Texture2D = null,
-	garnished: bool = false
+	garnished: bool = false,
+	multiplicative: bool = false
 ) -> void:
 	if GameManager.skip_presentation:
 		return
@@ -501,9 +517,11 @@ func create_floating_text(
 	var product := RatingPanel.product_for_float(icon, target_icon)
 	var feeds_score := panel != null and product != RatingPanel.Product.NONE
 	# A float that feeds the rating panel shows only its number (its color says Flavour or Mult).
-	var floating_text := _spawn_floating_text(pos, text, color, icon, target_icon, garnished, feeds_score)
+	var floating_text := _spawn_floating_text(
+		pos, text, color, icon, target_icon, garnished, feeds_score, multiplicative
+	)
 	if feeds_score:
-		floating_text.play_float_and_absorb(panel, product, panel.reserve(product))
+		floating_text.play_float_and_absorb(panel, product, panel.reserve(product, multiplicative))
 	else:
 		floating_text.play_float_and_free()
 
@@ -569,12 +587,13 @@ func _spawn_floating_text(
 	icon: Texture2D = null,
 	target_icon: Texture2D = null,
 	garnished: bool = false,
-	number_only: bool = false
+	number_only: bool = false,
+	multiplicative: bool = false
 ) -> FloatingText:
 	var floating_text := FLOATING_TEXT_SCENE.instantiate() as FloatingText
 	floating_text.position = _world_to_floating_text_screen(pos)
 	_get_floating_text_layer().add_child(floating_text)
-	floating_text.set_text(text, color, icon, target_icon, garnished, number_only)
+	floating_text.set_text(text, color, icon, target_icon, garnished, number_only, multiplicative)
 	return floating_text
 
 

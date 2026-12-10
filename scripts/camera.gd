@@ -1,9 +1,6 @@
 class_name ShakeCamera
 extends Camera2D
 
-@export var tile_shake_strength: float = 1.7
-@export var tile_shake_duration: float = 0.2
-
 ## Screen shake state: applied via offset so world position stays fixed.
 var _shake_strength: float = 0.0
 var _shake_duration: float = 0.0
@@ -16,16 +13,11 @@ var _shake_canvas_layer_bases: Dictionary = {}
 func _ready() -> void:
 	set_process(false)
 	GameSettings.ensure_loaded()
-	EventBus.tile_card_activated.connect(_on_tile_card_activated)
 	_cache_shake_canvas_layers()
 
 
 func _process(delta: float) -> void:
 	_update_screen_shake(delta)
-
-
-func _on_tile_card_activated(_tile: TileCard) -> void:
-	shake(tile_shake_strength, tile_shake_duration)
 
 
 ## Start or intensify a screen shake, duration scales with game speed like other turn effects.

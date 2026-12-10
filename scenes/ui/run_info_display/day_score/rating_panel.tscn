@@ -15,6 +15,14 @@ texture = ExtResource("2_panel")
 offsets = PackedFloat32Array(0, 0.55, 1)
 colors = PackedColorArray(1, 0.98, 0.8, 1, 1, 0.82, 0.3, 1, 1, 0.6, 0.15, 0)
 
+[sub_resource type="Gradient" id="Gradient_flame"]
+offsets = PackedFloat32Array(0, 0.35, 0.75, 1)
+colors = PackedColorArray(1, 0.95, 0.65, 1, 1, 0.66, 0.2, 0.95, 0.9, 0.28, 0.08, 0.7, 0.55, 0.1, 0.04, 0)
+
+[sub_resource type="Curve" id="Curve_flame"]
+_data = [Vector2(0, 0.6), 0.0, 0.0, 0, 0, Vector2(0.25, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.2), 0.0, 0.0, 0, 0]
+point_count = 3
+
 [node name="RatingPanel" type="PanelContainer" unique_id=1052627650]
 texture_filter = 1
 custom_minimum_size = Vector2(305, 140)
@@ -22,6 +30,23 @@ size_flags_horizontal = 8
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxTexture_panel")
 script = ExtResource("1_script")
+
+[node name="GoalFlames" type="CPUParticles2D" parent="."]
+unique_name_in_owner = true
+emitting = false
+amount = 44
+lifetime = 0.65
+emission_shape = 3
+emission_rect_extents = Vector2(30, 4)
+direction = Vector2(0, -1)
+spread = 22.0
+gravity = Vector2(0, -90)
+initial_velocity_min = 40.0
+initial_velocity_max = 95.0
+scale_amount_min = 3.0
+scale_amount_max = 7.0
+scale_amount_curve = SubResource("Curve_flame")
+color_ramp = SubResource("Gradient_flame")
 
 [node name="Row" type="HBoxContainer" parent="." unique_id=1782839889]
 layout_mode = 2

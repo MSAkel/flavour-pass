@@ -1205,9 +1205,10 @@ func create_floating_text(
 	color: Color = Color.WHITE,
 	icon: Texture2D = null,
 	target_icon: Texture2D = null,
-	garnished: bool = false
+	garnished: bool = false,
+	multiplicative: bool = false
 ) -> void:
-	turn_resolver.create_floating_text(pos, text, color, icon, target_icon, garnished)
+	turn_resolver.create_floating_text(pos, text, color, icon, target_icon, garnished, multiplicative)
 
 
 ## Flies an effect icon (Garnish, Retrigger) from one scene-global position to another. Pass the

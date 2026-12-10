@@ -18,6 +18,26 @@ const IN_FLIGHT_WAIT_CAP := 1.2
 ## so they stay inside the panel's border.
 const GAIN_FLASH := Color(1.5, 1.5, 1.5, 1.0)
 const GAIN_FLASH_DURATION := 0.25
+## A landing also kicks the number: it tilts to one side (alternating per landing) and bumps up,
+## then springs back. The angle grows with the Turn's trigger streak (ScoreStreak.heat), from
+## KICK_ANGLE_MIN to KICK_ANGLE_MAX degrees. All untuned.
+const KICK_ANGLE_MIN := 4.0
+const KICK_ANGLE_MAX := 9.0
+## How far the number bumps up, in pixels.
+const KICK_LIFT := 3.5
+## Time to reach the kick pose, then time to spring back to straight.
+const KICK_HIT := 0.04
+const KICK_DURATION := 0.18
+## ValueArea clips its contents. A wide number tilts less, so its corners never rise or drop
+## more than this many pixels.
+const KICK_CORNER_ROOM := 4.0
+## An xMult float lands harder: a bigger kick, a flash in the xMult colour (a modulate over the
+## purple number, which reads hot red-orange) and a small camera shake. All untuned.
+const XMULT_KICK_ANGLE := 12.0
+const XMULT_FLASH := Color(1.9, 0.7, 0.3, 1.0)
+const XMULT_FLASH_DURATION := 0.3
+const XMULT_SHAKE_STRENGTH := 5.0
+const XMULT_SHAKE_DURATION := 0.15
 ## Smallest font a number shrinks to when it would not fit the panel.
 const MIN_FONT_SIZE := 12
 
@@ -35,6 +55,18 @@ const BRIGHT_FRACTION := 0.2
 const PARTICLE_FRACTION := 0.3
 const STAR_BRIGHT_MODULATE := Color(1.6, 1.45, 1.1, 1.0)
 
+## The Turn that reaches the Day's goal: the total catches fire (GoalFlames behind it, a warm
+## pulse on the number) for GOAL_HEAT_LEAD before it drains, and the bar holds at the goal (see
+## DayTargetBar). A Turn worth GOAL_BIG_RATIO times what was still needed, or more, burns up to
+## GOAL_FLAME_AMOUNT_MAX particles at up to GOAL_FLAME_SPEED_MAX times their scene speed. Untuned.
+const GOAL_HEAT_LEAD := 0.3
+const GOAL_PULSE_HOT := Color(1.6, 1.15, 0.7, 1.0)
+const GOAL_PULSE_COOL := Color(1.2, 0.95, 0.75, 1.0)
+const GOAL_PULSE_PERIOD := 0.32
+const GOAL_BIG_RATIO := 2.0
+const GOAL_FLAME_AMOUNT_MAX := 90
+const GOAL_FLAME_SPEED_MAX := 1.6
+
 const CAMERA_SHAKE_MIN := 3.0
 const CAMERA_SHAKE_MAX := 14.0
 const SHAKE_DURATION := 0.36
@@ -45,6 +77,7 @@ const SHAKE_DURATION := 0.36
 @onready var caption_label: Label = %CaptionLabel
 @onready var star: TextureRect = %Star
 @onready var star_particles: CPUParticles2D = %StarParticles
+@onready var goal_flames: CPUParticles2D = %GoalFlames
 @onready var value_area: Control = %ValueArea
 @onready var value_label: Label = %ValueLabel
 @onready var formula: HBoxContainer = %Formula
@@ -59,6 +92,8 @@ var _target_mult := 1
 ## Per product: ticket -> value that ticket shows when its float lands.
 var _pending: Array[Dictionary] = [{}, {}]
 var _last_applied_ticket: Array[int] = [-1, -1]
+## Tickets reserved by xMult floats (ticket -> true). They land with the heavy hit.
+var _xmult_tickets: Dictionary = {}
 var _next_ticket := 0
 var _shown_values: Array[int] = [0, 1]
 
@@ -66,9 +101,21 @@ var _flavour_counter: CountingNumber
 var _mult_counter: CountingNumber
 var _total_counter: CountingNumber
 var _fx_tweens: Dictionary = {}
+## Kick tweens per label, apart from the brightness tweens so the two never fight.
+var _kick_tweens: Dictionary = {}
+## Current kick lift and tilt (radians) per label, and the label's y as the Formula row last
+## sorted it. A sort resets both position and rotation, so they are put back after each one.
+var _kick_lift: Dictionary = {}
+var _kick_angle: Dictionary = {}
+var _kick_base_y: Dictionary = {}
+## Flips each landing, so kicks alternate sides.
+var _kick_side := 1.0
 var _star_tween: Tween
 ## Font size each number has in the scene, before any shrink to fit.
 var _base_font_sizes: Dictionary = {}
+## GoalFlames amount and speeds as set in the scene; a bigger goal-clearing Turn scales them up.
+var _flame_base_amount := 0
+var _flame_base_velocity := Vector2.ZERO
 
 
 ## The panel currently taking score floats, or null outside a presented resolve.
@@ -99,6 +146,11 @@ func _ready() -> void:
 	for label: Label in [flavour_label, times_label, mult_label, value_label]:
 		_base_font_sizes[label] = label.get_theme_font_size("font_size")
 	value_area.resized.connect(_fit_text)
+	_flame_base_amount = goal_flames.amount
+	_flame_base_velocity = Vector2(goal_flames.initial_velocity_min, goal_flames.initial_velocity_max)
+	# Count-ups re-sort the Formula row every frame, which resets each label's y and rotation: put
+	# the kick pose back on top once it has sorted.
+	formula.sort_children.connect(_reapply_kick_pose)
 
 	_flavour_counter = CountingNumber.new(
 		self,
@@ -136,11 +188,14 @@ func is_accepting() -> bool:
 	return _accepting
 
 
-## Reserves the current Hour value for a float that will land later.
-func reserve(product: int) -> int:
+## Reserves the current Hour value for a float that will land later. [param multiplicative]
+## marks an xMult float, which lands with a heavier hit.
+func reserve(product: int, multiplicative: bool = false) -> int:
 	var ticket := _next_ticket
 	_next_ticket += 1
 	_pending[product][ticket] = _target_value(product)
+	if multiplicative:
+		_xmult_tickets[ticket] = true
 	return ticket
 
 
@@ -150,16 +205,19 @@ func absorb(product: int, ticket: int) -> void:
 		return
 	var value: int = _pending[product][ticket]
 	_pending[product].erase(ticket)
+	var heavy := _xmult_tickets.has(ticket)
+	_xmult_tickets.erase(ticket)
 	if not _accepting or ticket < _last_applied_ticket[product]:
 		return
 	_last_applied_ticket[product] = ticket
-	_show_value(product, value)
+	_show_value(product, value, heavy)
 
 
 ## Float was freed before landing.
 func cancel(product: int, ticket: int) -> void:
 	if product == Product.FLAVOUR or product == Product.MULT:
 		_pending[product].erase(ticket)
+	_xmult_tickets.erase(ticket)
 
 
 func _target_value(product: int) -> int:
@@ -175,6 +233,7 @@ func _has_floats_in_flight() -> bool:
 ## Star and "Rating 0".
 func _show_idle() -> void:
 	_accepting = false
+	_douse()
 	_kill_fx()
 	_clear_pending()
 	_total_counter.snap_to(0)
@@ -204,12 +263,24 @@ func _show_formula() -> void:
 func _clear_pending() -> void:
 	for ticket_values: Dictionary in _pending:
 		ticket_values.clear()
+	_xmult_tickets.clear()
 	_last_applied_ticket = [-1, -1]
 
 
 func _reset_control(control: Control) -> void:
 	control.scale = Vector2.ONE
 	control.modulate = Color.WHITE
+	_straighten(control)
+
+
+## Drops any kick pose: no tilt, and back to the y the Formula row sorted it to.
+func _straighten(control: Control) -> void:
+	control.rotation = 0.0
+	if _kick_lift.has(control):
+		control.position.y = float(_kick_base_y.get(control, control.position.y))
+		_kick_lift.erase(control)
+		_kick_base_y.erase(control)
+	_kick_angle.erase(control)
 
 
 func _reset_star() -> void:
@@ -245,23 +316,97 @@ func _on_hour_results_changed(_segment_index: int, flavour: int, mult: float, _g
 
 #region Per-trigger gains
 
-func _show_value(product: int, value: int) -> void:
+## [param heavy] is an xMult landing: it hits even when the rounded Mult did not change.
+func _show_value(product: int, value: int, heavy: bool = false) -> void:
 	var previous := _shown_values[product]
-	if value == previous:
+	if value == previous and not heavy:
 		return
 	_shown_values[product] = value
 	var counter := _flavour_counter if product == Product.FLAVOUR else _mult_counter
 	var label := flavour_label if product == Product.FLAVOUR else mult_label
-	counter.play(value)
+	if value != previous:
+		counter.play(value)
+	if heavy:
+		_flash(label, XMULT_FLASH_DURATION, XMULT_FLASH)
+		_kick(label, XMULT_KICK_ANGLE)
+		_shake_camera(XMULT_SHAKE_STRENGTH, XMULT_SHAKE_DURATION)
+		return
 	_flash(label, GAIN_FLASH_DURATION)
+	_kick(label)
 
 
 ## Brightens the number and lets it settle back. No scale, so it never leaves the border.
-func _flash(label: Label, duration: float) -> Tween:
-	label.modulate = GAIN_FLASH
+func _flash(label: Label, duration: float, flash: Color = GAIN_FLASH) -> Tween:
+	label.modulate = flash
 	var tween := _replace_fx_tween(label)
 	tween.tween_property(label, "modulate", Color.WHITE, duration / GameManager.game_speed)
 	return tween
+
+
+## Tilts the number to one side and bumps it up, then springs it back to straight. Rotation does
+## not change layout size, and the angle is capped by the number's width so ValueArea never
+## clips it.
+## [param angle_override] above 0 replaces the streak angle (the xMult hit).
+func _kick(label: Label, angle_override: float = -1.0) -> void:
+	_kick_side = -_kick_side
+	var angle := lerpf(KICK_ANGLE_MIN, KICK_ANGLE_MAX, ScoreStreak.heat())
+	if angle_override > 0.0:
+		angle = angle_override
+	var half_width := _text_width(label, label.get_theme_font_size("font_size")) * 0.5
+	if half_width > KICK_CORNER_ROOM:
+		angle = minf(angle, rad_to_deg(asin(KICK_CORNER_ROOM / half_width)))
+	var speed := GameManager.game_speed
+	if not _kick_lift.has(label):
+		_kick_base_y[label] = label.position.y
+	label.pivot_offset = label.size * 0.5
+
+	var existing: Variant = _kick_tweens.get(label)
+	if existing is Tween and (existing as Tween).is_valid():
+		(existing as Tween).kill()
+	var tween := create_tween()
+	_kick_tweens[label] = tween
+	tween.set_parallel(true)
+	tween.tween_method(
+		func(radians: float) -> void: _set_kick_angle(label, radians),
+		float(_kick_angle.get(label, 0.0)), deg_to_rad(angle * _kick_side), KICK_HIT / speed
+	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_method(
+		func(lift: float) -> void: _set_kick_lift(label, lift),
+		float(_kick_lift.get(label, 0.0)), KICK_LIFT, KICK_HIT / speed
+	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.set_parallel(false)
+	tween.tween_method(
+		func(radians: float) -> void: _set_kick_angle(label, radians),
+		deg_to_rad(angle * _kick_side), 0.0, KICK_DURATION / speed
+	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_method(
+		func(lift: float) -> void: _set_kick_lift(label, lift),
+		KICK_LIFT, 0.0, KICK_DURATION / speed
+	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _set_kick_angle(label: Label, radians: float) -> void:
+	_kick_angle[label] = radians
+	label.rotation = radians
+
+
+func _set_kick_lift(label: Label, lift: float) -> void:
+	_kick_lift[label] = lift
+	label.position.y = float(_kick_base_y.get(label, label.position.y)) - lift
+
+
+func _reapply_kick_pose() -> void:
+	for label: Variant in _kick_lift.keys():
+		var control := label as Control
+		if control == null:
+			continue
+		_kick_base_y[control] = control.position.y
+		control.position.y -= float(_kick_lift[control])
+	for label: Variant in _kick_angle.keys():
+		var control := label as Control
+		if control != null:
+			control.pivot_offset = control.size * 0.5
+			control.rotation = float(_kick_angle[control])
 
 
 #endregion
@@ -366,24 +511,39 @@ func _drain_into_bar(amount: int, before: int) -> void:
 		EventBus.round_score_count_finished.emit()
 		return
 
+	# Decided once, before anything moves: this Turn reaches the Day's goal.
+	var required := GameManager.required_score
+	var clears := required > 0 and before < required and required <= after
+	if clears:
+		_ignite(float(amount) / float(maxi(required - before, 1)))
+		await _hold(GOAL_HEAT_LEAD)
+
 	await _hold(DRAIN_DELAY)
 	var speed := GameManager.game_speed
 	var duration := DRAIN_DURATION / speed
-	var fraction := float(amount) / float(maxi(GameManager.required_score, 1))
-	var bright := fraction >= BRIGHT_FRACTION
+	var fraction := float(amount) / float(maxi(required, 1))
+	var bright := fraction >= BRIGHT_FRACTION or clears
 	if bright:
-		_brighten_star(fraction >= PARTICLE_FRACTION)
+		_brighten_star(fraction >= PARTICLE_FRACTION or clears)
 
 	_total_counter.kill()
-	var drain := create_tween()
-	drain.tween_method(
-		func(value: float) -> void: _set_text(value_label, CountingNumber.format_int(int(round(value)))),
-		float(amount),
-		0.0,
-		duration
-	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	await target_bar.play_fill(before, after, duration, bright, fraction)
-	await TweenWait.finished(self, drain)
+	if clears:
+		# The bar drives the count, so the number holds with the bar at the goal.
+		await target_bar.play_fill(
+			before, after, duration, bright, fraction, true,
+			func(shown: int) -> void: _set_text(value_label, CountingNumber.format_int(maxi(after - shown, 0)))
+		)
+		_douse()
+	else:
+		var drain := create_tween()
+		drain.tween_method(
+			func(value: float) -> void: _set_text(value_label, CountingNumber.format_int(int(round(value)))),
+			float(amount),
+			0.0,
+			duration
+		).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		await target_bar.play_fill(before, after, duration, bright, fraction)
+		await TweenWait.finished(self, drain)
 	_settle_star()
 	_show_idle_keeping_star()
 	EventBus.round_score_count_finished.emit()
@@ -405,9 +565,40 @@ func _settle_star() -> void:
 	_star_tween.tween_property(star, "modulate", Color.WHITE, 0.3 / GameManager.game_speed)
 
 
+## The total catches fire: flames behind the number and a warm pulse on it, bigger the more the
+## Turn was worth against what the goal still needed ([param ratio] is at least 1).
+func _ignite(ratio: float) -> void:
+	var strength := clampf((ratio - 1.0) / (GOAL_BIG_RATIO - 1.0), 0.0, 1.0)
+	var amount := int(lerpf(float(_flame_base_amount), float(GOAL_FLAME_AMOUNT_MAX), strength))
+	if goal_flames.amount != amount:
+		goal_flames.amount = amount
+	var speed_scale := lerpf(1.0, GOAL_FLAME_SPEED_MAX, strength)
+	goal_flames.initial_velocity_min = _flame_base_velocity.x * speed_scale
+	goal_flames.initial_velocity_max = _flame_base_velocity.y * speed_scale
+	# The total is right-aligned: burn under the digits, across their width.
+	var text_width := _text_width(value_label, value_label.get_theme_font_size("font_size"))
+	var under_digits := Vector2(value_label.size.x - text_width * 0.5, value_label.size.y * 0.75)
+	goal_flames.global_position = value_label.get_global_transform() * under_digits
+	goal_flames.emission_rect_extents = Vector2(maxf(text_width * 0.5, 8.0), goal_flames.emission_rect_extents.y)
+	goal_flames.emitting = true
+
+	var half := GOAL_PULSE_PERIOD * 0.5 / GameManager.game_speed
+	value_label.modulate = GOAL_PULSE_HOT
+	var pulse := _replace_fx_tween(value_label)
+	pulse.set_loops()
+	pulse.tween_property(value_label, "modulate", GOAL_PULSE_COOL, half).set_trans(Tween.TRANS_SINE)
+	pulse.tween_property(value_label, "modulate", GOAL_PULSE_HOT, half).set_trans(Tween.TRANS_SINE)
+
+
+## Stops new flames; the ones in the air burn out.
+func _douse() -> void:
+	goal_flames.emitting = false
+
+
 ## Back to "Rating 0" while the star eases back on its own.
 func _show_idle_keeping_star() -> void:
 	_accepting = false
+	_douse()
 	_kill_fx()
 	_clear_pending()
 	_total_counter.snap_to(0)
@@ -464,10 +655,15 @@ func _replace_fx_tween(control: Control) -> Tween:
 
 
 func _kill_fx() -> void:
-	for tween: Variant in _fx_tweens.values():
-		if tween is Tween and (tween as Tween).is_valid():
-			(tween as Tween).kill()
+	for tweens: Dictionary in [_fx_tweens, _kick_tweens]:
+		for tween: Variant in tweens.values():
+			if tween is Tween and (tween as Tween).is_valid():
+				(tween as Tween).kill()
+	for control: Variant in _kick_tweens.keys():
+		if control is Control:
+			_straighten(control as Control)
 	_fx_tweens.clear()
+	_kick_tweens.clear()
 
 
 func _set_text(label: Label, text: String) -> void:
@@ -513,10 +709,14 @@ func _format_flavour(value: int) -> String:
 
 
 func _shake_screen(intensity: float) -> void:
+	_shake_camera(lerpf(CAMERA_SHAKE_MIN, CAMERA_SHAKE_MAX, intensity), SHAKE_DURATION)
+
+
+func _shake_camera(strength: float, duration: float) -> void:
 	var camera := get_viewport().get_camera_2d() as ShakeCamera
 	if camera == null:
 		return
-	camera.shake(lerpf(CAMERA_SHAKE_MIN, CAMERA_SHAKE_MAX, intensity), SHAKE_DURATION)
+	camera.shake(strength, duration)
 
 
 func _exit_tree() -> void:

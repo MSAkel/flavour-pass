@@ -7,5 +7,3 @@ position = Vector2(0, 0)
 zoom = Vector2(1, 1)
 limit_enabled = false
 script = ExtResource("1_q64wr")
-tile_shake_strength = 1.7
-tile_shake_duration = 0.2
