@@ -283,9 +283,15 @@ func _activate_tile_card_on_tile(
 		tile.play_tile_card_activation_animation()
 	await _wait_for_activation_animation()
 
+	# A served Meal adds one entry to today's serves: that is the cue for its burst.
+	var serves_before := -1
+	if not GameManager.skip_presentation and tile.active_tile_card is MealCard:
+		serves_before = RunLedger.get_serves_today().size()
 	_resolving_technique_trigger = technique_slot >= 0
 	tile.apply_tile_card_activation(activation_scale)
 	_resolving_technique_trigger = false
+	if serves_before >= 0 and RunLedger.get_serves_today().size() > serves_before:
+		tile.play_tile_card_serve_burst(from_trigger)
 	# A retrigger is a trigger; Station perks that count retriggers hear about it (Fry).
 	if from_trigger and tile.active_tile_card != null:
 		StationManager.on_card_retriggered(tile, tile.active_tile_card)

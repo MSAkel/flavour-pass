@@ -95,6 +95,7 @@ func place_tile_card(card: TileCard, animate: bool = true) -> void:
 	new_card_ui.setup(active_tile_card)
 	if animate and not GameManager.skip_presentation:
 		new_card_ui.play_placement_animation()
+	new_card_ui.start_idle_sway()
 	_apply_display_mode()
 	refresh_tile_card_visual_state()
 
@@ -115,6 +116,7 @@ func restore_placed_tile_card(card: TileCard) -> void:
 	new_card_ui.setup(card)
 	_fit_card_ui(new_card_ui)
 	items_grid.add_child(new_card_ui)
+	new_card_ui.start_idle_sway()
 	_apply_display_mode()
 	refresh_tile_card_visual_state()
 
@@ -224,6 +226,13 @@ func apply_tile_card_activation(activation_scale: float = 1.0) -> void:
 
 
 ## Shows the garnish badge. With [param animate] it plays the intro and returns its length.
+## A Meal on this spot was served (CardIconUI.play_serve_burst).
+func play_tile_card_serve_burst(retriggered: bool) -> void:
+	if card_icon_ui == null or active_tile_card == null:
+		return
+	card_icon_ui.play_serve_burst(retriggered)
+
+
 ## Shared star-gain effect on this spot's card (CardIconUI.play_star_gain).
 func play_star_gain() -> void:
 	if card_icon_ui == null or active_tile_card == null:
