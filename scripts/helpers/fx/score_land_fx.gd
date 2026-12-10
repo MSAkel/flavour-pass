@@ -15,7 +15,7 @@ static func play_panel_pulse(host: Node, panel: Control) -> Tween:
 	panel.pivot_offset = panel.size * 0.5
 	panel.scale = Vector2.ONE
 
-	var duration := DURATION / GameManager.game_speed
+	var duration := DURATION / GameClock.game_speed
 	var tween := host.create_tween()
 	tween.tween_property(panel, "scale", Vector2(PANEL_SCALE_PEAK, PANEL_SCALE_PEAK), duration * 0.35).set_trans(
 		Tween.TRANS_SINE

@@ -107,7 +107,7 @@ func _on_sfx_volume_changed(value: float) -> void:
 func _on_game_speed_option_button_item_selected(index: int) -> void:
 	var presets := GameSettings.GAME_SPEED_PRESETS
 	var clamped_index := clampi(index, 0, presets.size() - 1)
-	GameManager.set_game_speed(presets[clamped_index])
+	GameClock.set_game_speed(presets[clamped_index])
 	
 
 func _on_back_button_pressed() -> void:

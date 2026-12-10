@@ -264,7 +264,7 @@ func _add_chef_xp(chef_id: String, chef: Dictionary, gained: int) -> void:
 	_add(chef, "xp", gained)
 	var level := ChefProgression.level_for_xp(int(chef["xp"]))
 	for card_id: String in ChefProgression.get_unlocked_signature_card_ids(chef_id, level):
-		if GameManager.get_tile_card_by_id(card_id) is MealCard:
+		if CardCatalog.get_tile_card_by_id(card_id) is MealCard:
 			_entry_for_write("meals", card_id)["discovered"] = true
 
 
@@ -301,7 +301,7 @@ func _capture_final() -> Dictionary:
 
 ## Real players only: the playtest bot and fuzz runs set skip_presentation, and CI runs headless.
 func _is_tracking() -> bool:
-	return _is_writable() and not GameManager.skip_presentation
+	return _is_writable() and not PlaytestContext.skip_presentation
 
 
 func _is_writable() -> bool:

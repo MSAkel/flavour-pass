@@ -61,7 +61,7 @@ static func get_chef_by_id(chef_id: String) -> ChefDefinition:
 
 
 ## Builds the chef's starting deck: one copy of every Ingredient and Kitchenware the chef can see
-## (GameManager.get_draw_pool, sorted by id), plus STARTING_MEAL_COUNT different Meals:
+## (CardCatalog.get_draw_pool, sorted by id), plus STARTING_MEAL_COUNT different Meals:
 ## SPECIALITY_MEAL_COUNT from the home Station's kit and the rest random (see _starting_meal_ids). Kits no longer deal their Ingredients, Kitchenware or random entries: those are all
 ## in the deck already. More copies come from the Merchant. Untuned.
 ## Call inside a fresh RunRng stream ("starting_deck:<chef id>") so a seed always deals the same
@@ -74,7 +74,7 @@ static func build_starting_deck(chef: ChefDefinition) -> Dictionary:
 		return {"cards": cards, "stations": stations}
 	if chef.has_station_deck():
 		for meal_id: String in _starting_meal_ids(chef, stations):
-			cards.append(DeckManager.make_deck_card(GameManager.get_tile_card_by_id(meal_id)))
+			cards.append(DeckManager.make_deck_card(CardCatalog.get_tile_card_by_id(meal_id)))
 	for template: TileCard in _full_set_templates():
 		cards.append(DeckManager.make_deck_card(template))
 	return {"cards": cards, "stations": stations}
@@ -92,7 +92,7 @@ static func get_expected_deck_size(chef: ChefDefinition, _stations: Array[String
 ## Every Ingredient and Kitchenware the chef can see, one each, sorted by id so a seed deals the same.
 static func _full_set_templates() -> Array[TileCard]:
 	var templates: Array[TileCard] = []
-	for card: TileCard in GameManager.get_draw_pool():
+	for card: TileCard in CardCatalog.get_draw_pool():
 		if card.type == TileCard.TileCardType.INGREDIENT or card.type == TileCard.TileCardType.KITCHENWARE:
 			templates.append(card)
 	templates.sort_custom(func(x: TileCard, y: TileCard) -> bool: return x.id < y.id)
@@ -129,7 +129,7 @@ static func get_signature_meal_ids(chef: ChefDefinition) -> Array[String]:
 	var picked: Array[String] = []
 	if not _has_meal_speciality(chef):
 		return picked
-	# Not filtered by GameManager.get_draw_pool, which follows the chef bound for the run.
+	# Not filtered by CardCatalog.get_draw_pool, which follows the chef bound for the run.
 	var home := chef.deck_stations[0].split(":")[0].strip_edges()
 	for meal_id: String in _meal_entries("%s:full" % home, home, _parse_swaps(chef)):
 		if picked.size() >= mini(SPECIALITY_MEAL_COUNT, STARTING_MEAL_COUNT):
@@ -152,10 +152,10 @@ static func _has_meal_speciality(chef: ChefDefinition) -> bool:
 	return choice != ChefDefinition.ANY_STATION and not choice.contains("|")
 
 
-## Meal ids the chef can see (GameManager.get_draw_pool), sorted so a seed rolls the same.
+## Meal ids the chef can see (CardCatalog.get_draw_pool), sorted so a seed rolls the same.
 static func _meal_pool_ids() -> Array[String]:
 	var ids: Array[String] = []
-	for card: TileCard in GameManager.get_draw_pool():
+	for card: TileCard in CardCatalog.get_draw_pool():
 		if card.type == TileCard.TileCardType.MEAL and card.id not in ids:
 			ids.append(card.id)
 	ids.sort()
@@ -190,7 +190,7 @@ static func _meal_entries(entry: String, station_id: String, swaps: Dictionary) 
 		var card_entry: String = swaps.get("%s:%d" % [station_id, slot + 1], kit_entries[slot])
 		if card_entry.begins_with(ChefDefinition.RANDOM_PREFIX):
 			continue
-		var template := GameManager.get_tile_card_by_id(card_entry)
+		var template := CardCatalog.get_tile_card_by_id(card_entry)
 		if template != null and template.type == TileCard.TileCardType.MEAL:
 			meal_ids.append(card_entry)
 	return meal_ids

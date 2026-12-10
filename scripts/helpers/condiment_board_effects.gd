@@ -57,7 +57,7 @@ static func star_up_placed_at(tile: BoardCell, stars: int = 1) -> void:
 	target.star_level += maxi(stars, 1)
 	RunLedger.record_stars_added(maxi(stars, 1))
 	tile.refresh_tile_card_visual_state()
-	if GameManager.skip_presentation:
+	if PlaytestContext.skip_presentation:
 		return
 	tile.play_star_gain()
 	_show_text(tile, "%s!" % TileCard.star_text(target.star_level), Color(1.0, 0.85, 0.2, 1.0))

@@ -47,7 +47,7 @@ func _on_day_intro_requested(day: int) -> void:
 	show()
 	AudioManager.play_sfx(UISounds.CARD_REVEAL)
 
-	var intro_in := IN_DURATION / GameManager.game_speed
+	var intro_in := IN_DURATION / GameClock.game_speed
 	_kill_tween()
 	_tween = create_tween()
 	_tween.set_parallel(true)
@@ -56,7 +56,7 @@ func _on_day_intro_requested(day: int) -> void:
 	_tween.tween_property(_day_label, "scale", Vector2.ONE, intro_in).set_trans(Tween.TRANS_BACK).set_ease(
 		Tween.EASE_OUT
 	)
-	_tween.chain().tween_interval(HOLD_DURATION / GameManager.game_speed)
+	_tween.chain().tween_interval(HOLD_DURATION / GameClock.game_speed)
 	_tween.chain().tween_callback(_fly_to_hud)
 
 
@@ -71,7 +71,7 @@ func _fly_to_hud() -> void:
 	var end_scale := Vector2.ONE * (
 		float(target.get_theme_font_size("font_size")) / float(_day_label.get_theme_font_size("font_size"))
 	)
-	var duration := FLY_DURATION / GameManager.game_speed
+	var duration := FLY_DURATION / GameClock.game_speed
 	_kill_tween()
 	_tween = create_tween()
 	_tween.set_parallel(true)
@@ -90,7 +90,7 @@ func _land() -> void:
 	EventBus.day_intro_landed.emit(_day)
 	_kill_tween()
 	_tween = create_tween()
-	_tween.tween_interval(SETTLE_DURATION / GameManager.game_speed)
+	_tween.tween_interval(SETTLE_DURATION / GameClock.game_speed)
 	_tween.tween_callback(_finish)
 
 

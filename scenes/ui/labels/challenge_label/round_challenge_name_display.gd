@@ -105,7 +105,7 @@ func _play_intro() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_default.call_deferred()
 
-	var intro_in := INTRO_IN_DURATION / GameManager.game_speed
+	var intro_in := INTRO_IN_DURATION / GameClock.game_speed
 
 	_tween = create_tween()
 	_tween.set_parallel(true)
@@ -127,7 +127,7 @@ func _begin_dock() -> void:
 	_kill_tween()
 	_phase = Phase.DOCKING
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var duration := DOCK_DURATION / GameManager.game_speed
+	var duration := DOCK_DURATION / GameClock.game_speed
 
 	# Intro-only copy leaves the overlay. The chip shows name and description after landing.
 	description_label.hide()

@@ -129,7 +129,7 @@ func _cell_center(coords: Vector2i) -> Vector2:
 #region --- Station animations ---
 
 func _on_station_type_changed(segment_index: int, _type_id: String) -> void:
-	if GameManager.skip_presentation or not StationManager.SHOW_STATION_UI:
+	if PlaytestContext.skip_presentation or not StationManager.SHOW_STATION_UI:
 		queue_redraw()
 		return
 	_animate(_flash, segment_index, 1.0, 0.0, 0.9)
@@ -137,13 +137,13 @@ func _on_station_type_changed(segment_index: int, _type_id: String) -> void:
 
 
 func _on_station_leveled_up(segment_index: int, _level: int) -> void:
-	if GameManager.skip_presentation:
+	if PlaytestContext.skip_presentation:
 		return
 	_animate(_flash, segment_index, 0.8, 0.0, 0.6)
 
 
 func _on_meal_slot_unlocked(segment_index: int) -> void:
-	if GameManager.skip_presentation:
+	if PlaytestContext.skip_presentation:
 		queue_redraw()
 		return
 	_animate(_lock_break, segment_index, 0.0, 1.0, 0.75)
@@ -159,7 +159,7 @@ func _animate(track: Dictionary, segment_index: int, from: float, to: float, dur
 			queue_redraw(),
 		from,
 		to,
-		duration / maxf(GameManager.game_speed, 0.01)
+		duration / maxf(GameClock.game_speed, 0.01)
 	)
 	tween.tween_callback(
 		func() -> void:

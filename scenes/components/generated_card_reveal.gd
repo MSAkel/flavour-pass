@@ -85,7 +85,7 @@ func _can_play() -> bool:
 
 
 func _anim_duration(base_duration: float) -> float:
-	return base_duration / GameManager.game_speed
+	return base_duration / GameClock.game_speed
 
 
 func _play_queue() -> void:
@@ -223,7 +223,7 @@ func _card_from_save_entry(entry: Dictionary) -> Card:
 	var kind: String = entry.get("kind", "")
 	var card_id: String = entry.get("id", "")
 	if kind == "tile_card":
-		var template := GameManager.get_tile_card_by_id(card_id)
+		var template := CardCatalog.get_tile_card_by_id(card_id)
 		if template != null:
 			return template.duplicate(true)
 	return null

@@ -155,7 +155,7 @@ func _page_entries(page: int) -> Array:
 	match page:
 		CollectionPage.CARDS:
 			var cards: Array = []
-			for card in GameManager.tile_cards_pool:
+			for card in CardCatalog.tile_cards_pool:
 				if card is TileCard:
 					cards.append(card)
 			entries = _with_meals_grouped_by_category(cards)

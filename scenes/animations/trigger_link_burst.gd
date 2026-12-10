@@ -41,7 +41,7 @@ func play(from_pos: Vector2, to_pos: Vector2) -> void:
 	head.restart()
 	trail.restart()
 
-	var travel_time := TRAVEL_DURATION / GameManager.game_speed
+	var travel_time := TRAVEL_DURATION / GameClock.game_speed
 	var tween := create_tween()
 	tween.tween_property(carrier, "position", delta, travel_time).set_trans(Tween.TRANS_LINEAR)
 	await tween.finished
@@ -57,7 +57,7 @@ func play(from_pos: Vector2, to_pos: Vector2) -> void:
 	impact.restart()
 	impact.emitting = true
 
-	await GameManager.create_pauseable_timer(CLEANUP_DELAY / GameManager.game_speed).timeout
+	await GameClock.create_pauseable_timer(CLEANUP_DELAY / GameClock.game_speed).timeout
 	if is_instance_valid(self):
 		queue_free()
 

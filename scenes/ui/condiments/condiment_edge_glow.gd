@@ -37,7 +37,7 @@ func _ready() -> void:
 
 
 func _on_consume_started(_slot_index: int, condiment: Condiment) -> void:
-	if GameManager.skip_presentation or condiment == null:
+	if PlaytestContext.skip_presentation or condiment == null:
 		return
 	_play(_to_glow_color(condiment.liquid_color))
 
@@ -52,7 +52,7 @@ func _play(glow_color: Color) -> void:
 	intensity = 0.0
 	show()
 
-	var speed := maxf(GameManager.game_speed, 0.01)
+	var speed := maxf(GameClock.game_speed, 0.01)
 	_tween = create_tween()
 	_tween.tween_property(self, "intensity", PEAK_INTENSITY, FLASH_IN / speed).set_trans(
 		Tween.TRANS_QUAD

@@ -26,7 +26,7 @@ func shake(strength: float, duration: float) -> void:
 	if not GameSettings.screen_shake_enabled:
 		_stop_shake()
 		return
-	var scaled_duration := duration / GameManager.game_speed
+	var scaled_duration := duration / GameClock.game_speed
 	_shake_strength = max(_shake_strength, strength)
 	_shake_duration = max(_shake_duration, scaled_duration)
 	_shake_timer = _shake_duration

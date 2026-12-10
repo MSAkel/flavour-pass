@@ -59,7 +59,7 @@ func _create_effect_flight(tile: BoardCell, icon: Texture2D, target: TileCard) -
 
 ## Shared activation blip for every fire, including misses with no float text.
 func _play_trigger_sound() -> void:
-	if GameManager.skip_presentation:
+	if PlaytestContext.skip_presentation:
 		return
 	AudioManager.play_card_trigger_chop()
 

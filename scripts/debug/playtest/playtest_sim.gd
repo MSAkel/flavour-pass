@@ -112,7 +112,7 @@ func evaluate(change: Callable, segment := -1, after := Callable()) -> Dictionar
 
 
 func _resolve_hour() -> Dictionary:
-	GameManager.playtest_simulating_hour = true
+	PlaytestContext.playtest_simulating_hour = true
 	GameManager.end_turn()
 	var started := Time.get_ticks_usec()
 	if trace.is_valid():
@@ -121,7 +121,7 @@ func _resolve_hour() -> Dictionary:
 	var elapsed_msec := (Time.get_ticks_usec() - started) / 1000.0
 	resolve_msec += elapsed_msec
 	slowest_resolve_msec = maxf(slowest_resolve_msec, elapsed_msec)
-	GameManager.playtest_simulating_hour = false
+	PlaytestContext.playtest_simulating_hour = false
 	var flavour := _map.get_hour_flavour()
 	var mult := _map.get_hour_additive_mult()
 	return {

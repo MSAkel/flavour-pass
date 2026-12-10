@@ -294,7 +294,7 @@ func _reset_star() -> void:
 #region Hour lifecycle
 
 func _on_turn_ended() -> void:
-	if GameManager.skip_presentation:
+	if PlaytestContext.skip_presentation:
 		return
 	_show_formula()
 	_accepting = true
@@ -339,7 +339,7 @@ func _show_value(product: int, value: int, heavy: bool = false) -> void:
 func _flash(label: Label, duration: float, flash: Color = GAIN_FLASH) -> Tween:
 	label.modulate = flash
 	var tween := _replace_fx_tween(label)
-	tween.tween_property(label, "modulate", Color.WHITE, duration / GameManager.game_speed)
+	tween.tween_property(label, "modulate", Color.WHITE, duration / GameClock.game_speed)
 	return tween
 
 
@@ -355,7 +355,7 @@ func _kick(label: Label, angle_override: float = -1.0) -> void:
 	var half_width := _text_width(label, label.get_theme_font_size("font_size")) * 0.5
 	if half_width > KICK_CORNER_ROOM:
 		angle = minf(angle, rad_to_deg(asin(KICK_CORNER_ROOM / half_width)))
-	var speed := GameManager.game_speed
+	var speed := GameClock.game_speed
 	if not _kick_lift.has(label):
 		_kick_base_y[label] = label.position.y
 	label.pivot_offset = label.size * 0.5
@@ -442,13 +442,13 @@ func _present_score(flavour: int, mult: int, score: int) -> void:
 
 
 func _wait_for_floats_in_flight() -> void:
-	var timer := GameManager.create_pauseable_timer(IN_FLIGHT_WAIT_CAP / GameManager.game_speed)
+	var timer := GameClock.create_pauseable_timer(IN_FLIGHT_WAIT_CAP / GameClock.game_speed)
 	while _has_floats_in_flight() and timer.time_left > 0.0 and is_inside_tree():
 		await get_tree().process_frame
 
 
 func _hold(seconds: float) -> void:
-	await GameManager.create_pauseable_timer(seconds / GameManager.game_speed).timeout
+	await GameClock.create_pauseable_timer(seconds / GameClock.game_speed).timeout
 
 
 ## Flavour and Mult slide into the x and fade, inside the panel.
@@ -461,7 +461,7 @@ func _play_merge() -> void:
 		_reset_control(control)
 	formula.queue_sort()
 	await get_tree().process_frame
-	var speed := GameManager.game_speed
+	var speed := GameClock.game_speed
 
 	var center_x := times_label.position.x + times_label.size.x * 0.5
 	var merge := create_tween()
@@ -519,7 +519,7 @@ func _drain_into_bar(amount: int, before: int) -> void:
 		await _hold(GOAL_HEAT_LEAD)
 
 	await _hold(DRAIN_DELAY)
-	var speed := GameManager.game_speed
+	var speed := GameClock.game_speed
 	var duration := DRAIN_DURATION / speed
 	var fraction := float(amount) / float(maxi(required, 1))
 	var bright := fraction >= BRIGHT_FRACTION or clears
@@ -552,7 +552,7 @@ func _drain_into_bar(amount: int, before: int) -> void:
 func _brighten_star(with_particles: bool) -> void:
 	_reset_star()
 	_star_tween = create_tween()
-	_star_tween.tween_property(star, "modulate", STAR_BRIGHT_MODULATE, 0.18 / GameManager.game_speed)
+	_star_tween.tween_property(star, "modulate", STAR_BRIGHT_MODULATE, 0.18 / GameClock.game_speed)
 	if with_particles:
 		star_particles.position = star.size * 0.5
 		star_particles.restart()
@@ -562,7 +562,7 @@ func _settle_star() -> void:
 	if _star_tween != null and _star_tween.is_valid():
 		_star_tween.kill()
 	_star_tween = create_tween()
-	_star_tween.tween_property(star, "modulate", Color.WHITE, 0.3 / GameManager.game_speed)
+	_star_tween.tween_property(star, "modulate", Color.WHITE, 0.3 / GameClock.game_speed)
 
 
 ## The total catches fire: flames behind the number and a warm pulse on it, bigger the more the
@@ -582,7 +582,7 @@ func _ignite(ratio: float) -> void:
 	goal_flames.emission_rect_extents = Vector2(maxf(text_width * 0.5, 8.0), goal_flames.emission_rect_extents.y)
 	goal_flames.emitting = true
 
-	var half := GOAL_PULSE_PERIOD * 0.5 / GameManager.game_speed
+	var half := GOAL_PULSE_PERIOD * 0.5 / GameClock.game_speed
 	value_label.modulate = GOAL_PULSE_HOT
 	var pulse := _replace_fx_tween(value_label)
 	pulse.set_loops()

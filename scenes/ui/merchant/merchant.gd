@@ -917,7 +917,7 @@ static func _card_from_save(entry: Dictionary) -> Card:
 	var source: Card = (
 		TechniqueCatalog.get_by_id(card_id)
 		if kind == SavedCardKind.TECHNIQUE
-		else GameManager.get_tile_card_by_id(card_id)
+		else CardCatalog.get_tile_card_by_id(card_id)
 	)
 	return source.duplicate(true) if source != null else null
 

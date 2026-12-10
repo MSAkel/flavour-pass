@@ -155,12 +155,12 @@ func play_float_and_absorb(panel: RatingPanel, product: int, ticket: int) -> voi
 ## Rises from the first frame while the characters pop in. on_popped runs once the text is up.
 func _pop_and_rise(on_popped: Callable = Callable()) -> void:
 	_apply_card_stack_offset()
-	var duration := RISE_DURATION / GameManager.game_speed
+	var duration := RISE_DURATION / GameClock.game_speed
 	# xMult holds still at full size for a beat after it pops, so the eye catches it. Cosmetic: the
 	# resolver never waits on a float.
-	var hold := XMULT_HOLD / GameManager.game_speed if _multiplicative else 0.0
+	var hold := XMULT_HOLD / GameClock.game_speed if _multiplicative else 0.0
 	# Other floats rise while their characters pop in. xMult waits for the pop and the hold.
-	var rise_delay := CHAR_POP_DURATION / GameManager.game_speed + hold if _multiplicative else 0.0
+	var rise_delay := CHAR_POP_DURATION / GameClock.game_speed + hold if _multiplicative else 0.0
 	var rise := create_tween()
 	rise.set_pause_mode(Tween.TWEEN_PAUSE_BOUND)
 	rise.set_parallel(true)
@@ -283,8 +283,8 @@ func _play_character_pop() -> bool:
 	_text_root.add_child(glow)
 	_text_root.move_child(glow, 0)
 
-	var pop_dur := CHAR_POP_DURATION / GameManager.game_speed
-	var stagger := CHAR_STAGGER / GameManager.game_speed
+	var pop_dur := CHAR_POP_DURATION / GameClock.game_speed
+	var stagger := CHAR_STAGGER / GameClock.game_speed
 	var pop_tween := create_tween()
 	pop_tween.set_pause_mode(Tween.TWEEN_PAUSE_BOUND)
 	pop_tween.set_parallel(true)
@@ -372,9 +372,9 @@ func _play_garnish_bang() -> void:
 		_garnish_bang_tween.kill()
 
 	var rest_scale := _text_root.scale
-	var hit := GARNISH_BANG_HIT / GameManager.game_speed
-	var rebound := GARNISH_BANG_REBOUND / GameManager.game_speed
-	var settle := GARNISH_BANG_SETTLE / GameManager.game_speed
+	var hit := GARNISH_BANG_HIT / GameClock.game_speed
+	var rebound := GARNISH_BANG_REBOUND / GameClock.game_speed
+	var settle := GARNISH_BANG_SETTLE / GameClock.game_speed
 	_garnish_bang_tween = create_tween()
 	_garnish_bang_tween.set_pause_mode(Tween.TWEEN_PAUSE_BOUND)
 	_garnish_bang_tween.set_parallel(true)

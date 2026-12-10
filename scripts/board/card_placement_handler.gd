@@ -269,7 +269,7 @@ func _cancel_selection(fly_back: bool = true) -> void:
 	if card == null:
 		return
 	_end_selection(DragOutcome.CANCELLED)
-	if fly_back and _card_preview.visible and not GameManager.skip_presentation:
+	if fly_back and _card_preview.visible and not PlaytestContext.skip_presentation:
 		_fly_ghost_to(_control_center_in_world(card), GHOST_RETURN_DURATION)
 	else:
 		_hide_ghost()
@@ -359,7 +359,7 @@ func _place_card_on_cell(cell: BoardCell) -> void:
 	_hide_ghost()
 	card.card.play_on(cell, false)
 	# Ghost hide would kill in-flight particles. Burst on the seated card instead.
-	if cell.card_icon_ui != null and not GameManager.skip_presentation:
+	if cell.card_icon_ui != null and not PlaytestContext.skip_presentation:
 		cell.card_icon_ui.play_placement_land_particles()
 	EventBus.card_played.emit(card)
 	AudioManager.play_sfx(UISounds.GROUND_IMPACT)
@@ -372,9 +372,9 @@ func _animate_ghost_snap_into_cell(cell: BoardCell) -> void:
 	_card_preview.visible = true
 	_sync_processing()
 	_card_preview.set_ghost_float_scale(1.0)
-	var snap_duration := 0.0 if GameManager.skip_presentation else GHOST_SNAP_DURATION
+	var snap_duration := 0.0 if PlaytestContext.skip_presentation else GHOST_SNAP_DURATION
 	await _card_preview.animate_ghost_snap_to(_cell_ghost_target_position(cell), snap_duration)
-	if GameManager.skip_presentation:
+	if PlaytestContext.skip_presentation:
 		return
 	await _card_preview.play_drag_seat_animation()
 
@@ -411,7 +411,7 @@ func _show_placement_failed_feedback(cell: BoardCell, message: String) -> void:
 	else:
 		world_pos = tile_map.get_global_mouse_position()
 	tile_map.create_floating_text(world_pos, message, Color(1.0, 0.45, 0.45, 1.0))
-	if not GameManager.skip_presentation:
+	if not PlaytestContext.skip_presentation:
 		AudioManager.play_sfx(UISounds.CLICK)
 
 #endregion
@@ -562,7 +562,7 @@ func _show_ghost_for_pickup() -> void:
 	_sync_processing()
 
 	_ghost_pickup_scale = 1.0
-	if not GameManager.skip_presentation:
+	if not PlaytestContext.skip_presentation:
 		_ghost_pickup_scale = GHOST_PICKUP_START_SCALE
 		_pickup_tween = create_tween()
 		_pickup_tween.tween_property(

@@ -191,5 +191,5 @@ static func _station_gift_amount(map: Board, segment: int, gift: NextStationGift
 
 
 static func _giver(gift: NextStationGift) -> MealCard:
-	return GameManager.get_tile_card_by_id(gift.giver_id) as MealCard
+	return CardCatalog.get_tile_card_by_id(gift.giver_id) as MealCard
 #endregion --- Next Station gifts ---

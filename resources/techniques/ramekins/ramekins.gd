@@ -20,7 +20,7 @@ func on_meal_served(ctx: TechniqueContext, tile: BoardCell, meal: TileCard) -> v
 func _pay(ctx: TechniqueContext, tile: BoardCell) -> void:
 	var segment := ctx.map.get_segment_index(tile.coordinates)
 	ctx.map.add_turn_additive_mult_for_segment(segment, MULT_FOR_NEXT_MEAL)
-	if not GameManager.skip_presentation:
+	if not PlaytestContext.skip_presentation:
 		ctx.map.create_floating_text(
 			ctx.map.floating_text_position_for_cell(tile.coordinates),
 			CountingNumber.format_additive_mult(MULT_FOR_NEXT_MEAL),

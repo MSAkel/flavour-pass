@@ -905,7 +905,7 @@ func _apply_segment_turn_totals_to_game_manager() -> void:
 	var additive_mult := get_hour_additive_mult()
 	var contribution := GameManager.compute_hour_turn_contribution(flavour, additive_mult)
 	var contributions: Array[int] = [contribution]
-	GameManager.record_turn_segment_peaks(contributions)
+	RunLedger.record_turn_segment_peaks(contributions)
 	GameManager.turn_score = contribution
 
 
@@ -995,8 +995,8 @@ func flash_segment_highlight(segment_index: int) -> void:
 
 	_flash_segment_generation += 1
 	var generation := _flash_segment_generation
-	var duration := SEGMENT_CREDIT_FLASH_DURATION / GameManager.game_speed
-	GameManager.create_pauseable_timer(duration).timeout.connect(
+	var duration := SEGMENT_CREDIT_FLASH_DURATION / GameClock.game_speed
+	GameClock.create_pauseable_timer(duration).timeout.connect(
 		func() -> void:
 			if generation != _flash_segment_generation:
 				return

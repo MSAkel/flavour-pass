@@ -131,7 +131,7 @@ func is_live() -> bool:
 		return false
 	if force_active_for_tests:
 		return true
-	return DisplayServer.get_name() != "headless" and not GameManager.skip_presentation
+	return DisplayServer.get_name() != "headless" and not PlaytestContext.skip_presentation
 
 
 ## Queue a hint, or a chain's first unseen step. No-op when seen, disabled, or already queued.

@@ -93,7 +93,7 @@ func place_tile_card(card: TileCard, animate: bool = true) -> void:
 	# Add first so setup is not deferred. Deferred setup can run after the cell is disposed.
 	items_grid.add_child(new_card_ui)
 	new_card_ui.setup(active_tile_card)
-	if animate and not GameManager.skip_presentation:
+	if animate and not PlaytestContext.skip_presentation:
 		new_card_ui.play_placement_animation()
 	_apply_display_mode()
 	refresh_tile_card_visual_state()

@@ -613,7 +613,7 @@ static func _cards_of(entries: Array) -> Array[TileCard]:
 			stars = int((entry as Dictionary).get("stars", 1))
 		else:
 			card_id = String(entry)
-		var template := GameManager.get_tile_card_by_id(card_id)
+		var template := CardCatalog.get_tile_card_by_id(card_id)
 		if template == null:
 			push_warning("DeckManager: saved deck card '%s' is not in the pool." % card_id)
 			continue

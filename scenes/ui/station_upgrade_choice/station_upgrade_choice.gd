@@ -124,7 +124,7 @@ func _on_station_choice_requested(segment_index: int) -> void:
 	_set_board_view(false)
 	focus_default.call_deferred()
 	EventBus.toggle_tooltip.emit(false, "", Rect2())
-	if not GameManager.skip_presentation:
+	if not PlaytestContext.skip_presentation:
 		AudioManager.play_sfx(UISounds.CARD_REVEAL)
 	_play_intro()
 
@@ -300,7 +300,7 @@ func _set_focus(index: int) -> void:
 	if _picking or index == _focus_index:
 		return
 	_focus_index = index
-	if index >= 0 and not GameManager.skip_presentation:
+	if index >= 0 and not PlaytestContext.skip_presentation:
 		AudioManager.play_ui_hover()
 	else:
 		AudioManager.stop_ui_hover()
@@ -354,7 +354,7 @@ func _finish_pick(index: int) -> void:
 
 func _play_intro() -> void:
 	modulate.a = 1.0
-	if GameManager.skip_presentation:
+	if PlaytestContext.skip_presentation:
 		return
 	_dim.modulate.a = 0.0
 	create_tween().tween_property(_dim, "modulate:a", 1.0, 0.2)

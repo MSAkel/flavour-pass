@@ -128,7 +128,7 @@ func _apply_icon_scale(animate: bool) -> void:
 	if _hover_tween != null and _hover_tween.is_valid():
 		_hover_tween.kill()
 	var target := _icon_rest_scale()
-	if not animate or GameManager.skip_presentation:
+	if not animate or PlaytestContext.skip_presentation:
 		_icon.scale = target
 		return
 	_hover_tween = create_tween()

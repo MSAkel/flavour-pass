@@ -20,7 +20,7 @@ func setup(entries: Array[ChefSignatureCard], chef_level: int) -> void:
 		await ready
 	for entry: ChefSignatureCard in entries:
 		var required := entry.level
-		var template := GameManager.get_tile_card_by_id(entry.card_id)
+		var template := CardCatalog.get_tile_card_by_id(entry.card_id)
 		if chef_level >= required and template != null:
 			_add_card(template)
 		else:

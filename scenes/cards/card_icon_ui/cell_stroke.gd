@@ -47,8 +47,8 @@ func play_clockwise_draw() -> void:
 	show()
 
 	_draw_tween = create_tween()
-	_draw_tween.tween_property(self, "progress", 1.0, DRAW_DURATION / GameManager.game_speed).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_draw_tween.tween_property(self, "modulate:a", 0.0, FADE_DURATION / GameManager.game_speed)
+	_draw_tween.tween_property(self, "progress", 1.0, DRAW_DURATION / GameClock.game_speed).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_draw_tween.tween_property(self, "modulate:a", 0.0, FADE_DURATION / GameClock.game_speed)
 	_draw_tween.tween_callback(_on_glow_finished)
 
 
@@ -75,7 +75,7 @@ func start_trigger_link_ring() -> void:
 	modulate = Color(1.2, 1.2, 1.2, 1.0)
 	show()
 
-	var pulse := 0.35 / GameManager.game_speed
+	var pulse := 0.35 / GameClock.game_speed
 	_draw_tween = create_tween()
 	_draw_tween.set_loops()
 	_draw_tween.tween_property(self, "width", TRIGGER_LINK_RING_PEAK_WIDTH, pulse).set_trans(
@@ -124,7 +124,7 @@ func _play_pulse_glow(
 	modulate = Color(1.35, 1.35, 1.35, 1.0)
 	show()
 
-	var scaled := maxf(duration, 0.12) / GameManager.game_speed
+	var scaled := maxf(duration, 0.12) / GameClock.game_speed
 	var pop := scaled * 0.35
 	var hold := scaled * 0.4
 	var fade := scaled * 0.25

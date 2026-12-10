@@ -1,8 +1,8 @@
 extends RunStateOwner
 
-## Central coordinator for run flow: turns, scoring, rounds, resource pools, and turn processing.
-
-signal game_speed_changed(new_speed: float)
+## Central coordinator for run flow: turns, scoring, rounds, chef selection and turn processing.
+## The card catalogue is CardCatalog, game speed GameClock, run peaks RunLedger and the playtest
+## flags PlaytestContext.
 
 ## Number of cards in a card pack, picked at the end of each turn
 const CARDS_PACK_SIZE := 3
@@ -62,15 +62,6 @@ var turn_score: int:
 
 #endregion
 
-#region Tile card pool
-
-## Every card resource loaded from disk at startup.
-var tile_cards_pool: Array[TileCard] = []
-## Same pool keyed by card id. Startup load and get_tile_card_by_id share this index.
-var _tile_cards_by_id: Dictionary = {}
-
-#endregion
-
 #region TileCard activation tracking
 
 ## This-Hour fire counts keyed by card instance. Used for resolve identity, not payoff tallies.
@@ -90,50 +81,9 @@ var chef: ChefRuntime = ChefRuntime.new()
 
 #endregion
 
-#region Run peak tracking
-
-var _run_peak_triggers_single_turn: int = 0
-var _run_peak_segment_score_single_turn: int = 0
-var _run_peak_gold_held: int = 0
-var _current_turn_trigger_count: int = 0
-
-#endregion
-
-## Headless playtests skip UI awaits, card-pick panels, and round-flow screens.
-var skip_presentation: bool = false
-## Headless playtest bot plays the real day: card picks, day end, and RoundFlow steps.
-## Without it, headless runs stop at the goal and the caller owns the round loop.
-var playtest_real_day_flow: bool = false
-## Playtest power mode plays every Hour even after the goal. The real game ends the day at the goal.
-var playtest_play_full_day: bool = false
-## Playtest bot lookahead. A what-if Hour resolves, then finish_turn_processing commits nothing.
-var playtest_simulating_hour: bool = false
-
-#region Game speed
-
-var _game_speed: float = 1.0
-
-var game_speed: float:
-	get:
-		return _game_speed
-	set(value):
-		_game_speed = GameSettings.normalize_game_speed(value)
-		game_speed_changed.emit(_game_speed)
-
-#endregion
-
 func _ready() -> void:
-	GameSettings.ensure_loaded()
-	game_speed = GameSettings.game_speed
 	if selected_chef == null:
 		selected_chef = ChefRegistry.get_default_chef()
-
-	_load_tile_cards_from_directory("res://resources/cards/")
-
-	if tile_cards_pool.is_empty():
-		push_error("No tile cards loaded into pool from res://resources/cards/")
-
-	_sort_tile_cards_pool()
 
 	EventBus.turn_ended.connect(end_turn)
 	EventBus.turn_started.connect(_on_turn_started)
@@ -147,7 +97,7 @@ func end_turn() -> void:
 
 
 func finish_turn_processing() -> void:
-	if playtest_simulating_hour:
+	if PlaytestContext.playtest_simulating_hour:
 		# The bot reads the Hour totals and restores its snapshot. Nothing is committed.
 		_is_processing_turn = false
 		return
@@ -158,7 +108,7 @@ func finish_turn_processing() -> void:
 	var round_score_before := total_round_score
 	total_round_score += turn_score
 	turn_score = 0
-	if not skip_presentation:
+	if not PlaytestContext.skip_presentation:
 		# Listen before asking: an Hour that scored 0 finishes the count inside the emit, and an
 		# await started after it would wait forever.
 		var count := {"done": false}
@@ -168,13 +118,13 @@ func finish_turn_processing() -> void:
 		while not count.done and is_inside_tree():
 			await get_tree().process_frame
 		EventBus.round_score_count_finished.disconnect(on_count_finished)
-		await GameManager.create_pauseable_timer(POST_ROUND_SCORE_PANEL_DELAY / game_speed).timeout
+		await GameClock.create_pauseable_timer(POST_ROUND_SCORE_PANEL_DELAY / GameClock.game_speed).timeout
 
 	var goal_met := _has_met_round_goal()
 	# The day ends as soon as the goal is met. Unused hours pay early-finish gold.
 	# Headless playtests own their round loop and stop at the goal, unless the bot plays the real day.
-	var headless_round_loop := skip_presentation and not playtest_real_day_flow
-	var keep_playing := goal_met and remaining_turns > 1 and playtest_play_full_day and not headless_round_loop
+	var headless_round_loop := PlaytestContext.skip_presentation and not PlaytestContext.playtest_real_day_flow
+	var keep_playing := goal_met and remaining_turns > 1 and PlaytestContext.playtest_play_full_day and not headless_round_loop
 	var should_consume_turn := remaining_turns > 0 and (not goal_met or keep_playing)
 
 	if goal_met and not keep_playing:
@@ -205,7 +155,7 @@ func _on_turn_started() -> void:
 ## Per-Hour counters. The playtest bot also clears them after rolling back a what-if Hour.
 func reset_turn_counters() -> void:
 	_activation_counts_this_turn.clear()
-	_current_turn_trigger_count = 0
+	RunLedger.reset_turn_trigger_count()
 	EconomyManager.reset_turn_tracking()
 	chef.reset_turn()
 
@@ -290,8 +240,7 @@ func register_tile_card_activation(card: TileCard) -> void:
 	var hour_count: int = _activation_counts_this_turn.get(card, 0) + 1
 	_activation_counts_this_turn[card] = hour_count
 	var is_retrigger := hour_count >= 2
-	_current_turn_trigger_count += 1
-	_run_peak_triggers_single_turn = maxi(_run_peak_triggers_single_turn, _current_turn_trigger_count)
+	RunLedger.record_turn_trigger()
 	MetaProgressionManager.add_lifetime_triggers(1)
 	# Ledger owns run fire tallies. Pass retrigger so it does not scan Hour identity again.
 	RunLedger.record_card_fired(card, is_retrigger)
@@ -314,26 +263,10 @@ func bind_chef() -> void:
 	chef.bind(selected_chef)
 
 
-## Every card this run can draw: the whole pool minus cards the chef never sees (Forager).
-## Card picks, the auto-granted card, the merchant and mid-run random cards draw from this.
-func get_draw_pool() -> Array[TileCard]:
-	return chef.filter_pool(tile_cards_pool)
-
-
 ## Rating is Flavour x Additive. xMult already folded into Additive when it fired.
 ## Full Service zeroes a Turn under its threshold, here so the real Hour, the bot and the checks agree.
 func compute_hour_turn_contribution(flavour: int, additive_mult: float) -> int:
 	return EventManager.apply_turn_score_rule(int(round(float(flavour) * additive_mult)))
-
-
-func record_turn_segment_peaks(segment_contributions: Array[int]) -> void:
-	for contribution in segment_contributions:
-		_run_peak_segment_score_single_turn = maxi(_run_peak_segment_score_single_turn, contribution)
-	_run_peak_triggers_single_turn = maxi(_run_peak_triggers_single_turn, _current_turn_trigger_count)
-
-
-func record_peak_gold_held(amount: int) -> void:
-	_run_peak_gold_held = maxi(_run_peak_gold_held, amount)
 
 
 func build_run_snapshot(is_win: bool) -> RunSnapshot:
@@ -342,54 +275,11 @@ func build_run_snapshot(is_win: bool) -> RunSnapshot:
 	snapshot.chef_id = selected_chef.id if selected_chef != null else ""
 	snapshot.difficulty = int(selected_difficulty)
 	snapshot.rounds_completed = current_round if is_win else maxi(0, current_round - 1)
-	snapshot.peak_gold_held = _run_peak_gold_held
 	snapshot.gold_earned = EconomyManager.total_earned_this_run
-	snapshot.peak_segment_score_single_turn = _run_peak_segment_score_single_turn
-	snapshot.peak_triggers_single_turn = _run_peak_triggers_single_turn
+	snapshot.peak_gold_held = RunLedger.peak_gold_held
+	snapshot.peak_segment_score_single_turn = RunLedger.peak_segment_score_single_turn
+	snapshot.peak_triggers_single_turn = RunLedger.peak_triggers_single_turn
 	return snapshot
-
-
-func clear_run_peak_tracking() -> void:
-	_run_peak_triggers_single_turn = 0
-	_run_peak_segment_score_single_turn = 0
-	_run_peak_gold_held = 0
-	_current_turn_trigger_count = 0
-
-#endregion
-
-func set_game_speed(speed: float) -> void:
-	game_speed = speed
-	GameSettings.set_game_speed(game_speed)
-
-
-## Scene timer that stops while the pause menu freezes the tree.
-## SceneTree.create_timer ignores pause unless process_always is false.
-func create_pauseable_timer(duration: float) -> SceneTreeTimer:
-	return get_tree().create_timer(duration, false)
-
-#region tile card pool loading
-
-## Recursively load every .tres TileCard under resources/cards, skipping duplicate ids.
-## The folder walk is ResourceDirectory, which works in exported builds.
-func _load_tile_cards_from_directory(dir_path: String) -> void:
-	for resource_path: String in ResourceDirectory.tres_paths(dir_path):
-		var card := ResourceLoader.load(resource_path) as TileCard
-		if card == null:
-			push_error("Failed to load card: " + resource_path)
-			continue
-
-		if _tile_cards_by_id.has(card.id):
-			continue
-
-		tile_cards_pool.append(card)
-		_tile_cards_by_id[card.id] = card
-
-
-func _sort_tile_cards_pool() -> void:
-	tile_cards_pool.sort_custom(func(a: TileCard, b: TileCard) -> bool:
-		return a.id < b.id
-	)
-
 
 #endregion
 
@@ -408,8 +298,7 @@ func reset_for_new_run() -> void:
 	_turn_score = 0
 	_activation_counts_this_turn.clear()
 	turn_stamp = 0
-	game_speed = GameSettings.game_speed
-	clear_run_peak_tracking()
+	GameClock.game_speed = GameSettings.game_speed
 	if selected_chef != null:
 		bind_chef()
 	CondimentManager.reset_for_new_run()
@@ -465,10 +354,7 @@ func capture_run_state() -> Dictionary:
 		"total_round_score": _total_round_score,
 		"turn_score": _turn_score,
 		"turn_stamp": turn_stamp,
-		"game_speed": _game_speed,
-		"peak_gold_held": _run_peak_gold_held,
-		"peak_segment_score_single_turn": _run_peak_segment_score_single_turn,
-		"peak_triggers_single_turn": _run_peak_triggers_single_turn,
+		"game_speed": GameClock.game_speed,
 	}
 
 
@@ -482,17 +368,10 @@ func apply_run_state(state: Dictionary) -> void:
 	_turn_score = int(state.get("turn_score", 0))
 	turn_stamp = int(state.get("turn_stamp", 0))
 	_activation_counts_this_turn.clear()
-	game_speed = float(state.get("game_speed", 1.0))
-	_run_peak_gold_held = int(state.get("peak_gold_held", 0))
-	_run_peak_segment_score_single_turn = int(state.get("peak_segment_score_single_turn", 0))
-	_run_peak_triggers_single_turn = int(state.get("peak_triggers_single_turn", 0))
+	GameClock.game_speed = float(state.get("game_speed", 1.0))
 	# Continue does not go through reset_for_new_run, so re-bind the chef.
 	if selected_chef != null:
 		bind_chef()
-
-
-func get_tile_card_by_id(card_id: String) -> TileCard:
-	return _tile_cards_by_id.get(card_id) as TileCard
 
 
 #endregion

@@ -68,7 +68,7 @@ func _keywords() -> Array:
 
 func _cards() -> Array:
 	var result: Array = []
-	for card: TileCard in GameManager.tile_cards_pool:
+	for card: TileCard in CardCatalog.tile_cards_pool:
 		var entry := {
 			"id": card.id,
 			"name": card.name,

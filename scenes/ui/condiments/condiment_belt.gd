@@ -109,7 +109,7 @@ func _on_consume_started(slot_index: int, _condiment: Condiment) -> void:
 	_awaiting_consume = true
 	if slot_index >= 0 and slot_index < _slots.size():
 		_slots[slot_index].clear_press()
-	if GameManager.skip_presentation:
+	if PlaytestContext.skip_presentation:
 		_finish_consume_visuals()
 		EventBus.condiment_consume_animation_finished.emit()
 		return

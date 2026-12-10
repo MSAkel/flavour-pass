@@ -115,13 +115,13 @@ var _pending_turn_script_errors: Array[String] = []
 
 func _enter_tree() -> void:
 	SCRIPT_ERROR_TRACKER.ensure_logger()
-	GameManager.skip_presentation = true
-	GameManager.playtest_real_day_flow = true
+	PlaytestContext.skip_presentation = true
+	PlaytestContext.playtest_real_day_flow = true
 
 
 func _ready() -> void:
 	_parse_args()
-	GameManager.playtest_play_full_day = power_mode
+	PlaytestContext.playtest_play_full_day = power_mode
 	print("[playtest] chefs=%s runs=%d seed=%s difficulty=%d mode=%s condiments=%s extra_hours=%s" % [
 		",".join(_chef_ids),
 		_run_count,
@@ -573,7 +573,7 @@ func _start_day() -> void:
 	# A player who plays on after the goal keeps every Hour of the Day and gives up the early-finish gold.
 	_play_on_today = _after_goal_days > 0 and int(_day["round"]) <= _after_goal_days
 	_day["continued"] = _play_on_today
-	GameManager.playtest_play_full_day = power_mode or _play_on_today
+	PlaytestContext.playtest_play_full_day = power_mode or _play_on_today
 	await policy.on_day_started()
 
 
@@ -646,7 +646,7 @@ func _probe_extra_hours() -> void:
 	var saved_day: Dictionary = _day.duplicate(true)
 	var saved_policy: Dictionary = policy.capture_state()
 	_probing = true
-	GameManager.playtest_play_full_day = true
+	PlaytestContext.playtest_play_full_day = true
 
 	var scores: Array[int] = []
 	var score_before := GameManager.total_round_score
@@ -668,7 +668,7 @@ func _probe_extra_hours() -> void:
 		scores.append(GameManager.total_round_score - score_before)
 
 	var probe_invariants: Array = (_log["invariants"] as Array).slice((saved_log["invariants"] as Array).size())
-	GameManager.playtest_play_full_day = power_mode or _play_on_today
+	PlaytestContext.playtest_play_full_day = power_mode or _play_on_today
 	sim.restore(saved_state)
 	_log = saved_log
 	_day = saved_day

@@ -276,7 +276,7 @@ func get_recipe_requirements(tile: BoardCell) -> Array[StationType.Requirement]:
 	var out: Array[StationType.Requirement] = []
 	var cards: Array[TileCard] = _station_cards(tile)
 	for card_id: String in recipe_required_card_ids:
-		var template := GameManager.get_tile_card_by_id(card_id)
+		var template := CardCatalog.get_tile_card_by_id(card_id)
 		var label := template.name if template != null else card_id.capitalize()
 		var icon_texture: Texture2D = template.icon if template != null else null
 		var have := 1 if cards.any(func(card: TileCard) -> bool: return card.id == card_id) else 0
@@ -313,7 +313,7 @@ func get_recipe_tooltip_bbcode(icon_size: int) -> String:
 func _recipe_icon_parts(icon_size: int) -> PackedStringArray:
 	var parts: PackedStringArray = []
 	for card_id: String in recipe_required_card_ids:
-		var template := GameManager.get_tile_card_by_id(card_id)
+		var template := CardCatalog.get_tile_card_by_id(card_id)
 		var label := template.name if template != null else card_id.capitalize()
 		parts.append(_icon_bbcode(template.icon if template != null else null, icon_size) + label)
 	var counts := _recipe_slot_counts()
@@ -337,7 +337,7 @@ static func _icon_bbcode(texture: Texture2D, icon_size: int) -> String:
 func get_requirement_icons() -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
 	for card_id: String in recipe_required_card_ids:
-		var template := GameManager.get_tile_card_by_id(card_id)
+		var template := CardCatalog.get_tile_card_by_id(card_id)
 		var icon_texture: Texture2D = template.icon if template != null and template.icon != null else FeastStatIcons.PLACEHOLDER
 		entries.append({"icon": icon_texture, "kind": &""})
 	var counts := _recipe_slot_counts()
@@ -390,7 +390,7 @@ func _matching_station_cards(tile: BoardCell) -> Array[TileCard]:
 func get_recipe_kinds() -> Array[StringName]:
 	var kinds: Array[StringName] = []
 	for card_id: String in recipe_required_card_ids:
-		var template := GameManager.get_tile_card_by_id(card_id)
+		var template := CardCatalog.get_tile_card_by_id(card_id)
 		if template == null:
 			continue
 		for tag: StringName in template.ingredient_tags:
@@ -552,7 +552,7 @@ func next_station_garnishes(_receiver: MealCard) -> bool:
 static func template_of(meal_id: String) -> MealCard:
 	if meal_id.is_empty():
 		return null
-	return GameManager.get_tile_card_by_id(meal_id) as MealCard
+	return CardCatalog.get_tile_card_by_id(meal_id) as MealCard
 
 
 ## The Turn (1-based) this Meal's Station cooks today, by cook order. -1 off the board.

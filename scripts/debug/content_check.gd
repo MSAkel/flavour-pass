@@ -63,7 +63,7 @@ func _check_stations() -> void:
 		if station_type.default_perk == null:
 			problems.append("%s has no default perk" % station_type.id)
 		for card_id: String in station_type.required_card_ids:
-			if GameManager.get_tile_card_by_id(card_id) == null:
+			if CardCatalog.get_tile_card_by_id(card_id) == null:
 				problems.append("%s needs unknown card %s" % [station_type.id, card_id])
 		if station_type.get_requirements().is_empty():
 			problems.append("%s has no setup" % station_type.id)
@@ -79,7 +79,7 @@ func _check_stations() -> void:
 func _is_known_kit_entry(card_id: String) -> bool:
 	if card_id.begins_with(ChefDefinition.RANDOM_PREFIX):
 		return true
-	return GameManager.get_tile_card_by_id(card_id) != null
+	return CardCatalog.get_tile_card_by_id(card_id) != null
 
 
 func _check_techniques() -> void:
@@ -99,7 +99,7 @@ func _check_tile_pool() -> void:
 		TileCard.TileCardType.KITCHENWARE: 0,
 		TileCard.TileCardType.MEAL: 0,
 	}
-	for tile_card in GameManager.tile_cards_pool:
+	for tile_card in CardCatalog.tile_cards_pool:
 		if counts.has(tile_card.type):
 			counts[tile_card.type] += 1
 	var detail := "%d Ingredients, %d Kitchenware, %d Meals" % [
@@ -121,7 +121,7 @@ const MEAL_BASE_EXCEPTIONS := {"creme_brulee": 12, "grilled_steak": 60}
 func _check_meal_base_rule() -> void:
 	var wrong: PackedStringArray = []
 	var meals := 0
-	for tile_card in GameManager.tile_cards_pool:
+	for tile_card in CardCatalog.tile_cards_pool:
 		var meal := tile_card as MealCard
 		if meal == null:
 			continue
@@ -161,7 +161,7 @@ func _check_chef_rewards() -> void:
 			for entry: ChefSignatureCard in ChefProgression.get_signature_cards(chef.id):
 				if not entry.card_id.is_empty():
 					rewards += 1
-					if GameManager.get_tile_card_by_id(entry.card_id) == null:
+					if CardCatalog.get_tile_card_by_id(entry.card_id) == null:
 						problems.append("%s: no card %s" % [chef.id, entry.card_id])
 				_check_reward_level(problems, chef.id, entry.level)
 			for part: ChefBioPart in ChefProgression.get_bio_parts(chef.id):
@@ -191,7 +191,7 @@ func _check_unlock_all() -> void:
 	if ChefProgression.reward_level_for_xp(0) != ChefProgression.MAX_LEVEL:
 		problems.append("chef rewards stay at level %d" % ChefProgression.reward_level_for_xp(0))
 	var meal_id := ""
-	for card: TileCard in GameManager.tile_cards_pool:
+	for card: TileCard in CardCatalog.tile_cards_pool:
 		if card is MealCard:
 			meal_id = card.id
 			break

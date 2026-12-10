@@ -37,6 +37,15 @@ var retriggers_this_hour: int = 0
 var turn_plays: Array = []
 var retriggers_this_run: int = 0
 
+#region Run peaks
+## Run bests for lifetime stats (GameManager.build_run_snapshot). Saved.
+var peak_triggers_single_turn: int = 0
+var peak_segment_score_single_turn: int = 0
+var peak_gold_held: int = 0
+## Card triggers so far this Hour. Not saved; GameManager.reset_turn_counters clears it.
+var _turn_trigger_count: int = 0
+#endregion
+
 
 func _ready() -> void:
 	EventBus.turn_started.connect(_on_turn_started)
@@ -59,6 +68,10 @@ func reset_for_new_run() -> void:
 	cards_destroyed = 0
 	condiments_used = 0
 	retriggers_this_run = 0
+	peak_triggers_single_turn = 0
+	peak_segment_score_single_turn = 0
+	peak_gold_held = 0
+	_turn_trigger_count = 0
 	_reset_hour_counters()
 
 
@@ -89,6 +102,9 @@ func capture_run_state() -> Dictionary:
 		"retriggers_this_hour": retriggers_this_hour,
 		"turn_plays": turn_plays.duplicate(true),
 		"retriggers_this_run": retriggers_this_run,
+		"peak_gold_held": peak_gold_held,
+		"peak_segment_score_single_turn": peak_segment_score_single_turn,
+		"peak_triggers_single_turn": peak_triggers_single_turn,
 	}
 
 
@@ -110,6 +126,9 @@ func apply_run_state(state: Dictionary) -> void:
 	retriggers_this_hour = int(state.get("retriggers_this_hour", 0))
 	turn_plays = (state.get("turn_plays", []) as Array).duplicate(true)
 	retriggers_this_run = int(state.get("retriggers_this_run", 0))
+	peak_gold_held = int(state.get("peak_gold_held", 0))
+	peak_segment_score_single_turn = int(state.get("peak_segment_score_single_turn", 0))
+	peak_triggers_single_turn = int(state.get("peak_triggers_single_turn", 0))
 
 
 ## Called from GameManager.register_tile_card_activation after this Hour's count is updated.
@@ -264,6 +283,30 @@ func _on_turn_started() -> void:
 
 
 ## Hour keys only. Add new Hour maps here when a card needs this-Hour fires, not Day or run.
+#region Run peaks
+
+## A card triggered this Hour (GameManager.register_tile_card_activation).
+func record_turn_trigger() -> void:
+	_turn_trigger_count += 1
+	peak_triggers_single_turn = maxi(peak_triggers_single_turn, _turn_trigger_count)
+
+
+func reset_turn_trigger_count() -> void:
+	_turn_trigger_count = 0
+
+
+func record_turn_segment_peaks(segment_contributions: Array[int]) -> void:
+	for contribution in segment_contributions:
+		peak_segment_score_single_turn = maxi(peak_segment_score_single_turn, contribution)
+	peak_triggers_single_turn = maxi(peak_triggers_single_turn, _turn_trigger_count)
+
+
+func record_peak_gold_held(amount: int) -> void:
+	peak_gold_held = maxi(peak_gold_held, amount)
+
+#endregion
+
+
 func _reset_hour_counters() -> void:
 	retriggers_this_hour = 0
 	turn_plays.clear()

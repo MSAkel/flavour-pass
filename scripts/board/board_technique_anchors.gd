@@ -45,7 +45,7 @@ func get_anchor_local(segment_index: int) -> Vector2:
 
 ## Bolt from a technique cell to the spot its effect just reached.
 func play_bolt(segment_index: int, target: BoardCell) -> void:
-	if target == null or GameManager.skip_presentation:
+	if target == null or PlaytestContext.skip_presentation:
 		return
 	_map.trigger_link_overlay.play_bolt_between(
 		get_anchor_local(segment_index),

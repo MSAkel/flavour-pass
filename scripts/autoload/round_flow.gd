@@ -128,7 +128,7 @@ func _on_merchant_closed() -> void:
 	# The new Day starts here: the end-of-Day card pick and the merchant are behind us.
 	EconomyManager.reset_rerolls()
 
-	if GameManager.skip_presentation:
+	if PlaytestContext.skip_presentation:
 		EventBus.day_intro_landed.emit(GameManager.current_round)
 		_continue_after_day_intro()
 		return

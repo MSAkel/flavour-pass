@@ -843,7 +843,7 @@ func _offer_types(segment_index: int, type_ids: Array[String], keep: bool) -> vo
 	_pending_choices.append(segment_index)
 	# Skipped presentation keeps the current type or takes the first one instead of waiting.
 	# The playtest bot answers station_choice_requested itself.
-	if GameManager.skip_presentation and not GameManager.playtest_real_day_flow:
+	if PlaytestContext.skip_presentation and not PlaytestContext.playtest_real_day_flow:
 		resolve_type_choice(segment_index, 0)
 		return
 	if _pending_choices.size() == 1:
@@ -938,7 +938,7 @@ func _queue_choice(segment_index: int) -> void:
 	_pending_choices.append(segment_index)
 	# Skipped presentation takes the first option instead of waiting on a popup.
 	# The playtest bot answers station_choice_requested itself.
-	if GameManager.skip_presentation and not GameManager.playtest_real_day_flow:
+	if PlaytestContext.skip_presentation and not PlaytestContext.playtest_real_day_flow:
 		resolve_choice(segment_index, 0)
 		return
 	if _pending_choices.size() == 1:
