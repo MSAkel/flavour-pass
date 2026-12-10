@@ -59,16 +59,8 @@ var _inspect_hover_tween: Tween
 var _inspect_hover_active := false
 # Resting color supplied by the BoardCell. Transient animation colors temporarily override it.
 var _resting_modulate := Color.WHITE
-# Idle sway (placed board cards only): seconds into this card's own cycle, its period, and how much
-# of the sway shows (eases to 0 while something else moves the card).
-var _sway_enabled := false
-var _sway_time := 0.0
-var _sway_period := 3.0
-var _sway_weight := 0.0
 # z_index to restore when an activation pop ends, kept across pops that interrupt each other.
 var _pop_rest_z_index := 0
-## Own generator, so idle sway never draws from any seeded game RNG.
-static var _sway_rng := RandomNumberGenerator.new()
 # Condiment UI is created lazily because placement ghosts and most cards never use it.
 var _condiment_badges := CardIconCondimentBadges.new(self)
 
@@ -116,13 +108,6 @@ const CHAINED_ACTIVATION_HIGHLIGHT := Color(1.28, 0.78, 0.28, 1.0)
 const INSPECT_HOVER_SCALE := Vector2(1.04, 1.04)
 const INSPECT_HOVER_MODULATE := Color(1.15, 1.1, 1.0, 1.0)
 const INSPECT_HOVER_DURATION := 0.12
-## Idle sway on placed cards: a slow tilt of up to SWAY_ANGLE degrees, each card on its own period
-## between SWAY_PERIOD_MIN and SWAY_PERIOD_MAX seconds and its own phase. It eases out at
-## SWAY_EASE_RATE (share per second) while the card pops, is placed or is hovered. Untuned.
-const SWAY_ANGLE := 1.2
-const SWAY_PERIOD_MIN := 2.5
-const SWAY_PERIOD_MAX := 3.5
-const SWAY_EASE_RATE := 5.0
 ## Meal served: a gold ring of particles (ServeBurst), and a bigger, golden pop than a trigger.
 ## A retriggered serve uses the smaller pop and SERVE_RETRIGGER_SHARE of the particles. Untuned.
 const SERVE_POP_PEAK_SCALE := Vector2(1.2, 1.2)
@@ -139,7 +124,6 @@ const OUTPUT_CHIP_GAP := 2.0
 #region Setup and board chip
 
 func _ready() -> void:
-	set_process(false)
 	var center := size * 0.5
 	for emitter: GPUParticles2D in [placement_smoke, placement_dust, placement_slash]:
 		if emitter != null:
@@ -581,38 +565,6 @@ func _clear_inspect_hover_state() -> void:
 	_stop_inspect_hover_tween()
 	_inspect_hover_active = false
 
-
-#endregion
-
-#region Idle sway
-
-## Starts the slow idle tilt. BoardCell calls it for placed cards only: never placement ghosts.
-func start_idle_sway() -> void:
-	if GameManager.skip_presentation or _sway_enabled:
-		return
-	_sway_enabled = true
-	_sway_period = _sway_rng.randf_range(SWAY_PERIOD_MIN, SWAY_PERIOD_MAX)
-	_sway_time = _sway_rng.randf() * _sway_period
-	set_process(true)
-
-
-func _process(delta: float) -> void:
-	if not _sway_enabled or _anim_target == null:
-		set_process(false)
-		return
-	_sway_time += delta * GameManager.game_speed
-	var target_weight := 1.0 if _can_sway() else 0.0
-	_sway_weight = move_toward(_sway_weight, target_weight, delta * SWAY_EASE_RATE)
-	# Rotation is the one pose property the pop, hover and placement tweens leave alone.
-	_anim_target.pivot_offset = _anim_target.size / 2
-	_anim_target.rotation = deg_to_rad(SWAY_ANGLE) * sin(TAU * _sway_time / _sway_period) * _sway_weight
-
-
-## Popping and placement raise z_index while they run; hover has its own state.
-func _can_sway() -> bool:
-	if z_index != 0 or _inspect_hover_active:
-		return false
-	return _inspect_hover_tween == null or not _inspect_hover_tween.is_valid()
 
 #endregion
 

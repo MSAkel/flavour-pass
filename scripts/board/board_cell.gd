@@ -95,7 +95,6 @@ func place_tile_card(card: TileCard, animate: bool = true) -> void:
 	new_card_ui.setup(active_tile_card)
 	if animate and not GameManager.skip_presentation:
 		new_card_ui.play_placement_animation()
-	new_card_ui.start_idle_sway()
 	_apply_display_mode()
 	refresh_tile_card_visual_state()
 
@@ -116,7 +115,6 @@ func restore_placed_tile_card(card: TileCard) -> void:
 	new_card_ui.setup(card)
 	_fit_card_ui(new_card_ui)
 	items_grid.add_child(new_card_ui)
-	new_card_ui.start_idle_sway()
 	_apply_display_mode()
 	refresh_tile_card_visual_state()
 
