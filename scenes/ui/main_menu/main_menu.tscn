@@ -143,6 +143,7 @@ mouse_filter = 2
 texture = ExtResource("3_cmwxi")
 
 [node name="SodaBubbles" type="GPUParticles2D" parent="MenuContainer/MenuItemsContainer/TextureRect" unique_id=705373448]
+visible = false
 show_behind_parent = true
 position = Vector2(334, 260)
 amount = 34
