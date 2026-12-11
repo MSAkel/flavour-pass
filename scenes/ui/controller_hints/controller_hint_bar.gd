@@ -7,7 +7,7 @@ extends CanvasLayer
 ## Built in code so it has no scene of its own.
 
 const TOP_MARGIN := 138.0
-const FONT_SIZE := 17
+const FONT_SIZE := UiText.BODY_SIZE
 const PANEL_FILL := Color(0.07, 0.11, 0.09, 0.86)
 const BORDER_COLOR := Color("#6fdc9c")
 const AREA_COLOR := Color("#6fdc9c")
@@ -42,8 +42,8 @@ func _ready() -> void:
 	_label.scroll_active = false
 	_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_label.add_theme_font_size_override("normal_font_size", FONT_SIZE)
-	_label.add_theme_font_size_override("bold_font_size", FONT_SIZE)
+	UiText.set_font_size(_label, &"normal_font_size", FONT_SIZE)
+	UiText.set_font_size(_label, &"bold_font_size", FONT_SIZE)
 	_label.add_theme_color_override("default_color", TEXT_COLOR)
 	_panel.add_child(_label)
 	_panel.hide()

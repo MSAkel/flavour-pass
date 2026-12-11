@@ -67,12 +67,12 @@ func _build() -> void:
 
 	_title = Label.new()
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title.add_theme_font_size_override("font_size", 40)
+	UiText.set_font_size(_title, &"font_size", 40)
 	content.add_child(_title)
 
 	_subtitle = Label.new()
 	_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_subtitle.add_theme_font_size_override("font_size", 20)
+	UiText.set_font_size(_subtitle, &"font_size", 20)
 	_subtitle.add_theme_color_override("font_color", SUBTITLE_COLOR)
 	content.add_child(_subtitle)
 
@@ -230,7 +230,7 @@ func _make_option(perk: StationPerk, station_type: StationType, index: int, body
 	text.scroll_active = false
 	text.custom_minimum_size = Vector2(OPTION_SIZE.x - 36, 0)
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	text.add_theme_font_size_override("normal_font_size", 20)
+	UiText.set_font_size(text, &"normal_font_size", 20)
 	var body := body_bbcode if perk == null else CardKeywordGlossary.to_bbcode(perk.description)
 	text.text = "[center]%s[/center]" % body
 	column.add_child(text)

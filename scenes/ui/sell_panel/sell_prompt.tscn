@@ -52,7 +52,6 @@ theme_override_colors/font_pressed_color = Color(0.97, 0.95, 0.85, 1)
 theme_override_colors/font_hover_color = Color(0.97, 0.95, 0.85, 1)
 theme_override_constants/icon_max_width = 22
 theme_override_constants/h_separation = 6
-theme_override_font_sizes/font_size = 18
 theme_override_styles/normal = SubResource("SellButtonNormal")
 theme_override_styles/pressed = SubResource("SellButtonHover")
 theme_override_styles/hover = SubResource("SellButtonHover")

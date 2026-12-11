@@ -104,7 +104,7 @@ After gameplay or balance changes, run at least `--runs=2` and a `--fuzz` pass b
 ## Push checks (CI)
 
 `.github/workflows/checks.yml` runs on every push to `main` and every pull request:
-import, boot, a content check (`scenes/debug/content_check.tscn`: fails when the Technique or condiment catalog or a card category loads empty, which raises no error, or when a Station kit or chef `kit_swaps` names a card id that doesn't exist, which deck building skips silently, or when a Station type has no default perk or Bin It fails to load), a deck flow check on the real run screen (`scenes/debug/deck_flow_check.tscn`: draw, plays, picks, End Hour, Skip, the Day reshuffle, the removal service, save and Continue), 1 bot playtest per chef and 8 fuzz runs per chef (8 chefs, ~8 min). It fails on any
+import, boot, a content check (`scenes/debug/content_check.tscn`: fails when the Technique or condiment catalog or a card category loads empty, which raises no error, or when a Station kit or chef `kit_swaps` names a card id that doesn't exist, which deck building skips silently, or when a Station type has no default perk or Bin It fails to load, or when the Text size rules break (see Text size)), a deck flow check on the real run screen (`scenes/debug/deck_flow_check.tscn`: draw, plays, picks, End Hour, Skip, the Day reshuffle, the removal service, save and Continue), 1 bot playtest per chef and 8 fuzz runs per chef (8 chefs, ~8 min). It fails on any
 `SCRIPT ERROR` / `Parse Error` / `ERROR:` line, since Godot often exits 0 when scripts fail to
 compile. Run the same checks locally (Git Bash on Windows) with:
 
@@ -374,6 +374,39 @@ hand in the hand area (one press), View opens the deck viewer from any area (Vie
 `PadPrompt.attach` pins a button badge beside a control (End Turn X, Discard Y, the deck pile View).
 Themed buttons take their focus look from `main_theme.tres` (the project theme); custom items
 (cards, board cells, slots, shop items, Station picks, Collection tiles) draw their own.
+
+## Text size
+
+The layout is 1920x1080 (`canvas_items`, aspect `expand`), so a Steam Deck's 1280x800 shows it at 2/3
+and gives a 1920x1200 layout area. Rules for new UI (`UiText`, `scripts/helpers/ui/ui_text.gd`):
+
+- **18** for anything a player reads during play, **14** as the hard minimum (minor labels, chips,
+  badges), at 100%. That draws 12 px and 9.3 px on a Deck. Debug and developer screens are exempt.
+- Sizes live in the project theme `themes/main_theme.tres`: default and Label 18, Button 18, type
+  variations `BodyLabel` (18), `SmallLabel` (14), `HeaderLabel` (24), `SmallRichTextLabel` (14).
+  Use a variation or the default instead of a `theme_override_font_sizes` under 18; a scene override
+  under 14 fails the content check ("Text size"). Larger heading overrides in scenes are fine.
+- Sizes set in code: `UiText.set_font_size(control, name, base)` (base = size at 100%), or
+  `UiText.size(base)` / `UiText.sizef(base)` for text that fits itself or BBCode `[font_size]`; those
+  refit on `EventBus.text_scale_changed`. Card floats and score readouts scale too (`floating_text.gd`;
+  the user's call, untuned: drop the `UiText.sizef` there to stop it).
+- **Text size setting** (Settings, under Frame rate): `GameSettings.text_scale`, 100% or 125%
+  (`TEXT_SCALES`), saved in `game_settings.save` as `text_scale`. It scales text only, never the
+  layout (no Stretch Scale). `UiText.apply_scale` rescales the project theme, every scene font size
+  override (kept as the node's base when it enters the tree) and `set_font_size` sizes at once; no
+  restart. First launch, or a save without the key, picks 125% on a screen 1280x800 or smaller,
+  else 100% (`default_text_scale_for`, untuned proposal).
+- Boxes grow with their text: containers and autowrap, no fixed heights around text. Card faces can't
+  grow: their sizes scale with Text size and shrink to fit with a floor of 14 (`card_face.gd`). A
+  placed card's tile panel shows its full rules text at body size; a hand card's hover shows only
+  its keyword tooltips.
+- Check by pixels, not `font_size`: `scenes/debug/screen_tour.tscn` opens every player screen in a
+  1280x800 window and saves a PNG plus a JSON of every visible text control per screen; run it with
+  `user://` redirected (`APPDATA=<scratch>` on Windows):
+  `godot --path . --resolution 1280x800 res://scenes/debug/screen_tour.tscn -- --out=<dir> --text-scale=1.25`
+  (`--only=<names>` for a few screens). `python scripts/debug/measure_screen_text.py <dir>` crops the
+  text and lists the smallest drawn heights. Gimbot draws its body height at about 3/4 of the
+  on-screen font size (18 at 100% on a Deck: 12 px font, 9 px ink).
 
 ## Steam
 

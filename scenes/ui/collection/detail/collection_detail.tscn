@@ -101,7 +101,6 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(120, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.3608, 0.2941, 0.2078, 1)
-theme_override_font_sizes/font_size = 18
 text = "Warm lobster, melted butter, toasted bun."
 autowrap_mode = 3
 

@@ -23,5 +23,4 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_chip")
 [node name="Label" type="Label" parent="."]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.3686, 0.2706, 0.1255, 1)
-theme_override_font_sizes/font_size = 16
 text = "Butter"

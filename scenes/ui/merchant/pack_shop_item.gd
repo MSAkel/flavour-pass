@@ -115,7 +115,7 @@ func _build() -> void:
 	_lock_icon.visible = false
 	chip_row.add_child(_lock_icon)
 	_price_label = Label.new()
-	_price_label.add_theme_font_size_override("font_size", 16)
+	UiText.set_font_size(_price_label, &"font_size", UiText.BODY_SIZE)
 	_price_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	chip_row.add_child(_price_label)
 

@@ -18,6 +18,8 @@ signal day_intro_finished
 ## Emitted once a fresh or restored run has replaced last run's autoload state.
 ## HUD readouts snap to the new values instead of counting from the old ones.
 signal run_state_loaded
+## The Text size setting changed (GameSettings.text_scale). Text sized in code refits.
+signal text_scale_changed(scale: float)
 
 ## Event signals
 signal event_schedule_changed

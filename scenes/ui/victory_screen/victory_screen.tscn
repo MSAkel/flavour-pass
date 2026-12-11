@@ -81,7 +81,6 @@ horizontal_alignment = 1
 
 [node name="HighestScoreLabel" type="Label" parent="RunStatsPanel/VBoxContainer" unique_id=638694898]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
 text = "Highest Rating"
 
 [node name="HighestScoreValue" type="Label" parent="RunStatsPanel/VBoxContainer" unique_id=1350211143]
@@ -93,7 +92,6 @@ text = "0"
 
 [node name="RoundLabel" type="Label" parent="RunStatsPanel/VBoxContainer" unique_id=1083484691]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
 text = "Day"
 
 [node name="RoundValue" type="Label" parent="RunStatsPanel/VBoxContainer" unique_id=1240809830]
@@ -105,7 +103,6 @@ text = "1"
 
 [node name="GoldEarnedLabel" type="Label" parent="RunStatsPanel/VBoxContainer" unique_id=1595259095]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
 text = "Gold Earned"
 
 [node name="GoldEarnedValue" type="Label" parent="RunStatsPanel/VBoxContainer" unique_id=1280049857]
@@ -117,7 +114,6 @@ text = "0"
 
 [node name="CardTriggersLabel" type="Label" parent="RunStatsPanel/VBoxContainer" unique_id=1878914334]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
 text = "Card Triggers"
 
 [node name="CardTriggersValue" type="Label" parent="RunStatsPanel/VBoxContainer" unique_id=1806951243]
@@ -129,7 +125,6 @@ text = "0"
 
 [node name="SeedLabel" type="Label" parent="RunStatsPanel/VBoxContainer" unique_id=1848284100]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
 text = "Seed"
 
 [node name="SeedContainer" type="HBoxContainer" parent="RunStatsPanel/VBoxContainer" unique_id=196192933]

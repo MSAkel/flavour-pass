@@ -57,5 +57,4 @@ stretch_mode = 5
 [node name="Label" type="Label" parent="Row"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9098, 0.8745, 0.7882, 1)
-theme_override_font_sizes/font_size = 16
 text = "Lobster"

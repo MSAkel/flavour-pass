@@ -25,8 +25,13 @@ const RESOLUTIONS := [
 ## Frame rate caps offered in settings, in frames per second. 0 means no cap.
 ## A turn-based game gains nothing above the display's refresh rate, and an uncapped
 ## loop keeps the GPU at full load (fan noise, battery drain on a Steam Deck or laptop).
-const FRAME_RATE_LIMITS: Array[int] = [30, 60, 120, 144, 0]
+const FRAME_RATE_LIMITS: Array[int] = [30, 40, 60, 120, 144, 0]
 const DEFAULT_FRAME_RATE_LIMIT := 60
+## Text size options (text only, never the layout). See UiText.
+const TEXT_SCALES: Array[float] = [1.0, 1.25]
+## First launch on a screen this size or smaller (a Steam Deck) starts at 125% text. Untuned proposal.
+const LARGE_TEXT_SCREEN_MAX := Vector2i(1280, 800)
+const LARGE_TEXT_SCALE := 1.25
 ## Cap while the game window is not focused (alt-tabbed, Steam overlay open). Saves power.
 const BACKGROUND_FRAME_RATE_LIMIT := 30
 
@@ -34,6 +39,7 @@ static var screen_shake_enabled: bool = true
 static var game_speed: float = 1.0
 static var vsync_enabled: bool = true
 static var frame_rate_limit: int = DEFAULT_FRAME_RATE_LIMIT
+static var text_scale: float = 1.0
 static var _window_has_focus: bool = true
 static var _window_focus_connected: bool = false
 static var music_volume: float = 0.20
@@ -75,9 +81,11 @@ static func ensure_loaded() -> void:
 		# First launch. Match the monitor and start in borderless fullscreen.
 		resolution = detect_device_resolution()
 		display_mode = DISPLAY_MODE_BORDERLESS
+		text_scale = default_text_scale()
 		_apply_display_settings()
 		_apply_vsync()
 		_apply_frame_rate_limit()
+		UiText.apply_scale(text_scale)
 		_save()
 		return
 	var save_file := FileAccess.open(SAVE_PATH, FileAccess.READ)
@@ -91,6 +99,8 @@ static func ensure_loaded() -> void:
 		frame_rate_limit = normalize_frame_rate_limit(
 			int(settings.get("frame_rate_limit", DEFAULT_FRAME_RATE_LIMIT))
 		)
+		# A save from before the setting gets the first-launch default.
+		text_scale = normalize_text_scale(float(settings.get("text_scale", default_text_scale())))
 		music_volume = clampf(float(settings.get("music_volume", 0.20)), 0.0, 1.0)
 		sfx_volume = clampf(float(settings.get("sfx_volume", 0.35)), 0.0, 1.0)
 		display_mode = clampi(
@@ -109,12 +119,49 @@ static func ensure_loaded() -> void:
 		_apply_display_settings()
 		_apply_vsync()
 		_apply_frame_rate_limit()
-		if snapped_resolution != loaded_resolution:
+		UiText.apply_scale(text_scale)
+		if snapped_resolution != loaded_resolution or not settings.has("text_scale"):
 			_save()
 		return
 	_apply_display_settings()
 	_apply_vsync()
 	_apply_frame_rate_limit()
+	UiText.apply_scale(text_scale)
+
+
+## 125% on a small screen (a Steam Deck is 1280x800), else 100%. Untuned proposal.
+static func default_text_scale() -> float:
+	return default_text_scale_for(DisplayServer.screen_get_size(DisplayServer.window_get_current_screen()))
+
+
+static func default_text_scale_for(screen_size: Vector2i) -> float:
+	if screen_size.x <= 0 or screen_size.y <= 0:
+		return TEXT_SCALES[0]
+	if screen_size.x <= LARGE_TEXT_SCREEN_MAX.x and screen_size.y <= LARGE_TEXT_SCREEN_MAX.y:
+		return LARGE_TEXT_SCALE
+	return TEXT_SCALES[0]
+
+
+## Snaps a saved value onto one of TEXT_SCALES.
+static func normalize_text_scale(value: float) -> float:
+	var best := TEXT_SCALES[0]
+	for option in TEXT_SCALES:
+		if absf(value - option) < absf(value - best):
+			best = option
+	return best
+
+
+## Applies at once: the theme and scene text rescale, and EventBus.text_scale_changed lets
+## text sized in code refit.
+static func set_text_scale(value: float) -> void:
+	ensure_loaded()
+	var new_scale := normalize_text_scale(value)
+	if is_equal_approx(text_scale, new_scale):
+		return
+	text_scale = new_scale
+	UiText.apply_scale(text_scale)
+	_save()
+	EventBus.text_scale_changed.emit(text_scale)
 
 
 static func set_screen_shake_enabled(value: bool) -> void:
@@ -343,6 +390,7 @@ static func _save() -> void:
 		"game_speed": game_speed,
 		"vsync_enabled": vsync_enabled,
 		"frame_rate_limit": frame_rate_limit,
+		"text_scale": text_scale,
 		"music_volume": music_volume,
 		"sfx_volume": sfx_volume,
 		"display_mode": display_mode,

@@ -34,7 +34,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	add_theme_font_size_override("font_size", FONT_SIZE)
+	UiText.set_font_size(self, &"font_size", FONT_SIZE)
 	add_theme_color_override("font_color", TEXT_COLOR)
 	add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	add_theme_constant_override("outline_size", 6)

@@ -50,7 +50,7 @@ func _make_fuse_badge(condiment: Condiment, turns: int) -> PanelContainer:
 	if turns > 0:
 		var count := Label.new()
 		count.text = str(turns)
-		count.add_theme_font_size_override("font_size", 10)
+		UiText.set_font_size(count, &"font_size", UiText.MIN_SIZE)
 		count.add_theme_color_override("font_color", Color(1, 0.95, 0.7, 1))
 		count.add_theme_color_override("font_outline_color", Color(0.05, 0.06, 0.04, 1))
 		count.add_theme_constant_override("outline_size", 4)

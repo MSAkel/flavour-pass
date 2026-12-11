@@ -35,17 +35,15 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_colors/default_color = Color(0.9098, 0.8745, 0.7882, 1)
 theme_override_constants/line_separation = 8
-theme_override_font_sizes/normal_font_size = 18
-theme_override_font_sizes/bold_font_size = 18
 bbcode_enabled = true
 text = "+15 Flavour."
 fit_content = true
 
 [node name="RecipeCaption" type="Label" parent="Column"]
+theme_type_variation = &"SmallLabel"
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.6824, 0.7255, 0.702, 1)
-theme_override_font_sizes/font_size = 13
 text = "RECIPE"
 
 [node name="Recipe" type="HFlowContainer" parent="Column"]
@@ -58,5 +56,4 @@ theme_override_constants/v_separation = 8
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.6824, 0.7255, 0.702, 1)
-theme_override_font_sizes/font_size = 16
 text = "No recipe: always ready to serve"

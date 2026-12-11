@@ -21,6 +21,7 @@ func _ready() -> void:
 	_check_unlock_all()
 	_check_kit_card_ids()
 	_check_stations()
+	await _check_text_size()
 	if _failures > 0:
 		print("[content] FAILED: %d check(s)" % _failures)
 	else:
@@ -255,3 +256,69 @@ func _check_chef_unlocks() -> void:
 	if "chef_de_cuisine" in ChefProgression.check_chef_unlocks(ChefWinInfo.new(), won_others):
 		problems.append("the Chef de Cuisine unlocks without a Restaurateur win")
 	_check("Chef unlocks", problems.is_empty(), "%d chefs have rules" % all_ids.size() if problems.is_empty() else "; ".join(problems))
+
+
+## Text size rules (UiText): 18 body and 14 minimum at 100%, the Text size setting scales the theme,
+## scene overrides and code sizes and puts them back, the 1280x800 defaults, and no shipped scene
+## sets a font size under 14.
+func _check_text_size() -> void:
+	var theme := ThemeDB.get_project_theme()
+	var start_scale := UiText.get_scale()
+	UiText.apply_scale(1.0)
+	var problems: Array[String] = []
+	if theme.get_font_size(&"font_size", &"Label") != UiText.BODY_SIZE:
+		problems.append("theme Label is %d" % theme.get_font_size(&"font_size", &"Label"))
+	if theme.get_font_size(&"font_size", &"SmallLabel") != UiText.MIN_SIZE:
+		problems.append("theme SmallLabel is %d" % theme.get_font_size(&"font_size", &"SmallLabel"))
+	var scene_label := Label.new()
+	scene_label.add_theme_font_size_override(&"font_size", 30)
+	var code_label := Label.new()
+	add_child(scene_label)
+	add_child(code_label)
+	UiText.set_font_size(code_label, &"font_size", 20)
+	UiText.apply_scale(1.25)
+	await get_tree().process_frame
+	var scaled := [theme.get_font_size(&"font_size", &"Label"), scene_label.get_theme_font_size(&"font_size"),
+		code_label.get_theme_font_size(&"font_size"), UiText.size(UiText.MIN_SIZE)]
+	if scaled != [23, 38, 25, 18]:
+		problems.append("at 125%% theme, scene, code, size(14) are %s, want [23, 38, 25, 18]" % str(scaled))
+	UiText.apply_scale(1.0)
+	var restored := [theme.get_font_size(&"font_size", &"Label"), scene_label.get_theme_font_size(&"font_size"),
+		code_label.get_theme_font_size(&"font_size")]
+	if restored != [18, 30, 20]:
+		problems.append("back at 100%% they are %s" % str(restored))
+	scene_label.queue_free()
+	code_label.queue_free()
+	UiText.apply_scale(start_scale)
+	if not is_equal_approx(GameSettings.default_text_scale_for(Vector2i(1280, 800)), 1.25):
+		problems.append("a 1280x800 screen does not default to 125%")
+	if not is_equal_approx(GameSettings.default_text_scale_for(Vector2i(1920, 1080)), 1.0):
+		problems.append("a 1920x1080 screen does not default to 100%")
+	if GameSettings.snap_resolution_to_preset(Vector2i(1280, 800)) != Vector2i(1280, 800):
+		problems.append("1280x800 does not snap to its own preset")
+	if not GameSettings.FRAME_RATE_LIMITS.has(40) or GameSettings.DEFAULT_FRAME_RATE_LIMIT != 60:
+		problems.append("frame rate options lost 40 FPS or the 60 default")
+	var small := _scene_font_sizes_below(UiText.MIN_SIZE)
+	if not small.is_empty():
+		problems.append("scene font sizes under %d: %s" % [UiText.MIN_SIZE, ", ".join(small.slice(0, 5))])
+	_check("Text size", problems.is_empty(), "18/14 rules, live 125%, Deck defaults" if problems.is_empty() else "; ".join(problems))
+
+
+func _scene_font_sizes_below(minimum: int) -> Array[String]:
+	var found: Array[String] = []
+	var regex := RegEx.create_from_string("theme_override_font_sizes/\\w+ = (\\d+)")
+	var dirs: Array[String] = ["res://scenes"]
+	while not dirs.is_empty():
+		var dir: String = dirs.pop_back()
+		if dir.contains("/debug") or dir.contains("developer_menu"):
+			continue
+		for sub in DirAccess.get_directories_at(dir):
+			dirs.append(dir.path_join(sub))
+		for file in DirAccess.get_files_at(dir):
+			if not file.ends_with(".tscn"):
+				continue
+			var path := dir.path_join(file)
+			for result in regex.search_all(FileAccess.get_file_as_string(path)):
+				if int(result.get_string(1)) < minimum:
+					found.append("%s (%s)" % [path.get_file(), result.get_string(1)])
+	return found

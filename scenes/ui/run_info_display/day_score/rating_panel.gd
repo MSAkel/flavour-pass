@@ -39,7 +39,7 @@ const XMULT_FLASH_DURATION := 0.3
 const XMULT_SHAKE_STRENGTH := 5.0
 const XMULT_SHAKE_DURATION := 0.15
 ## Smallest font a number shrinks to when it would not fit the panel.
-const MIN_FONT_SIZE := 12
+const MIN_FONT_SIZE := UiText.MIN_SIZE
 
 const MERGE_DURATION := 0.20
 const TOTAL_FLASH_DURATION := 0.35
@@ -144,8 +144,10 @@ func _ready() -> void:
 	clip_contents = false
 	caption_label.text = GameTerms.RATING.to_upper()
 	for label: Label in [flavour_label, times_label, mult_label, value_label]:
-		_base_font_sizes[label] = label.get_theme_font_size("font_size")
+		# Sizes at 100%; the fit scales them by Text size.
+		_base_font_sizes[label] = UiText.base_size(label, &"font_size")
 	value_area.resized.connect(_fit_text)
+	EventBus.text_scale_changed.connect(func(_scale: float) -> void: _fit_text())
 	_flame_base_amount = goal_flames.amount
 	_flame_base_velocity = Vector2(goal_flames.initial_velocity_min, goal_flames.initial_velocity_max)
 	# Count-ups re-sort the Formula row every frame, which resets each label's y and rotation: put
@@ -690,10 +692,10 @@ func _fit_text() -> void:
 func _fit_labels(labels: Array[Label], available: float, gaps: float) -> void:
 	var widths := 0.0
 	for label: Label in labels:
-		widths += _text_width(label, int(_base_font_sizes[label]))
+		widths += _text_width(label, UiText.size(int(_base_font_sizes[label])))
 	var factor := 1.0 if widths + gaps <= available else maxf(available - gaps, 1.0) / widths
 	for label: Label in labels:
-		var font_size := maxi(MIN_FONT_SIZE, floori(int(_base_font_sizes[label]) * factor))
+		var font_size := maxi(MIN_FONT_SIZE, floori(UiText.size(int(_base_font_sizes[label])) * factor))
 		if label.get_theme_font_size("font_size") != font_size:
 			label.add_theme_font_size_override("font_size", font_size)
 

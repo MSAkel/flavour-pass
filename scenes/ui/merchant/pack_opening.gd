@@ -74,12 +74,12 @@ func _build() -> void:
 	center.add_child(column)
 
 	_title = Label.new()
-	_title.add_theme_font_size_override("font_size", 40)
+	UiText.set_font_size(_title, &"font_size", 40)
 	_title.add_theme_color_override("font_color", TITLE_COLOR)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_title)
 	_subtitle = Label.new()
-	_subtitle.add_theme_font_size_override("font_size", 22)
+	UiText.set_font_size(_subtitle, &"font_size", 22)
 	_subtitle.add_theme_color_override("font_color", SUBTITLE_COLOR)
 	_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_subtitle)
@@ -93,7 +93,7 @@ func _build() -> void:
 	_skip_button.text = "Take nothing"
 	_skip_button.custom_minimum_size = Vector2(240, 48)
 	_skip_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_skip_button.add_theme_font_size_override("font_size", 21)
+	UiText.set_font_size(_skip_button, &"font_size", 21)
 	_skip_button.pressed.connect(_on_skip_pressed)
 	column.add_child(_skip_button)
 
