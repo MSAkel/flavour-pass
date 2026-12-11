@@ -188,7 +188,7 @@ func _on_cards_drawn(cards: Array[TileCard]) -> void:
 	for card: TileCard in cards:
 		added.append(_add_card(card))
 	# The run-start entrance deals the opening hand itself.
-	if _awaiting_intro or GameManager.skip_presentation:
+	if _awaiting_intro or PlaytestContext.skip_presentation:
 		return
 	if _hand_hidden:
 		# Dealt when the hand comes back up for the Hour.
@@ -840,13 +840,13 @@ func _deal_cards(cards: Array[CardUI]) -> void:
 			landing.append(card)
 	if landing.is_empty():
 		return
-	if GameManager.skip_presentation:
+	if PlaytestContext.skip_presentation:
 		for card in landing:
 			_land_dealt_card(card, true)
 		return
 
 	var from := _deal_origin()
-	var speed := GameManager.game_speed
+	var speed := GameClock.game_speed
 	var duration := DEAL_DURATION / speed
 	var tween := create_tween().set_parallel(true)
 	_deal_tween = tween
@@ -920,12 +920,12 @@ func _fling_discarded_cards() -> void:
 	for card in _discarded_cards:
 		if is_instance_valid(card) and card.get_parent() == self:
 			cards.append(card)
-	if cards.is_empty() or GameManager.skip_presentation:
+	if cards.is_empty() or PlaytestContext.skip_presentation:
 		_free_discarded_cards()
 		return
 
 	var target := _discard_target()
-	var speed := GameManager.game_speed
+	var speed := GameClock.game_speed
 	var duration := DISCARD_DURATION / speed
 	if _discard_tween != null and _discard_tween.is_valid():
 		_discard_tween.kill()

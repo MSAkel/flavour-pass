@@ -14,13 +14,13 @@ const CARD_BASE_SIZE := Vector2(214, 317)
 @onready var _slots: HBoxContainer = %Slots
 
 
-## entries: [{"card_id", "level"}] from ChefProgression.
-func setup(entries: Array[Dictionary], chef_level: int) -> void:
+## entries: ChefProgression.get_signature_cards.
+func setup(entries: Array[ChefSignatureCard], chef_level: int) -> void:
 	if not is_node_ready():
 		await ready
-	for entry: Dictionary in entries:
-		var required := int(entry.get("level", 0))
-		var template := GameManager.get_tile_card_by_id(String(entry.get("card_id", "")))
+	for entry: ChefSignatureCard in entries:
+		var required := entry.level
+		var template := CardCatalog.get_tile_card_by_id(entry.card_id)
 		if chef_level >= required and template != null:
 			_add_card(template)
 		else:

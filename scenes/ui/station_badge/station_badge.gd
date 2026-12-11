@@ -89,7 +89,7 @@ func _apply_colors(color: Color) -> void:
 func _set_progress(ratio: float, animate: bool) -> void:
 	if _progress_tween != null and _progress_tween.is_valid():
 		_progress_tween.kill()
-	if not animate or GameManager.skip_presentation or not is_inside_tree():
+	if not animate or PlaytestContext.skip_presentation or not is_inside_tree():
 		_progress.value = ratio
 		return
 	_progress_tween = create_tween()
@@ -104,7 +104,7 @@ func _on_station_state_changed(index: int) -> void:
 
 
 func _on_station_type_changed(index: int, type_id: String) -> void:
-	if index != segment_index or GameManager.skip_presentation:
+	if index != segment_index or PlaytestContext.skip_presentation:
 		return
 	var gained := not type_id.is_empty()
 	if gained:
@@ -123,7 +123,7 @@ func _on_station_type_changed(index: int, type_id: String) -> void:
 
 
 func _on_station_leveled_up(index: int, level: int) -> void:
-	if index != segment_index or GameManager.skip_presentation:
+	if index != segment_index or PlaytestContext.skip_presentation:
 		return
 	AudioManager.play_sfx(UISounds.STATION_LEVEL_UP)
 	_append_punch(create_tween(), self, PUNCH_SCALE)
@@ -136,7 +136,7 @@ func _on_station_leveled_up(index: int, level: int) -> void:
 
 ## The level 3 and 6 popup covers the board as the Station levels up, so flash again once it closes.
 func _on_choice_resolved(index: int) -> void:
-	if index != segment_index or GameManager.skip_presentation:
+	if index != segment_index or PlaytestContext.skip_presentation:
 		return
 	# A Station that lost its type also resolves its pick, back at the starting level.
 	if StationManager.get_level(index) >= StationManager.CHOICE_LEVEL:
@@ -178,7 +178,7 @@ func _station_color() -> Color:
 
 
 func _speed() -> float:
-	return maxf(GameManager.game_speed, 0.01)
+	return maxf(GameClock.game_speed, 0.01)
 
 
 func _float_text(text: String, color: Color) -> void:

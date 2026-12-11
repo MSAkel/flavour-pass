@@ -163,7 +163,7 @@ static func tile_pool(kind: Kind) -> Array[TileCard]:
 	elif kind == Kind.MEALS:
 		wanted = TileCard.TileCardType.MEAL
 	var pool: Array[TileCard] = []
-	for tile_card in GameManager.get_draw_pool():
+	for tile_card in CardCatalog.get_draw_pool():
 		if tile_card.type == wanted:
 			pool.append(tile_card)
 	return pool

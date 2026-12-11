@@ -25,16 +25,9 @@ var meal_serves_today: Dictionary[String, int] = {}
 var serves_today: Array = []
 ## Stars added to placed cards anywhere on the board today (Beurre Blanc Cod). Follows dishes_plated_day.
 var stars_added_today: int = 0
-## What a Next Station gift gives: +Mult to the Station, +Mult to its Meals, or Garnish.
-enum GiftKind { STATION, MEAL, GARNISH }
-## Save names of GiftKind, by value.
-const GIFT_KIND_IDS: Array[String] = ["station", "meal", "garnish"]
-
-## Gifts a served Meal left for the next Station down (board position). Entries: target (segment),
-## id (giver Meal id), kind (GiftKind; saved by its GIFT_KIND_IDS name), scale (giver's output scale),
-## applied (bool, station and garnish gifts are applied when the target starts cooking).
+## Gifts a served Meal left for the next Station down (board position). See NextStationGift.
 ## Follows dishes_plated_day: whatever the target never cooked for is gone at Day end.
-var next_station_gifts: Array = []
+var next_station_gifts: Array[NextStationGift] = []
 var cards_destroyed: int = 0
 var condiments_used: int = 0
 var retriggers_this_hour: int = 0
@@ -43,6 +36,15 @@ var retriggers_this_hour: int = 0
 ## so the cooking Station still reads this Turn's plays after End Turn.
 var turn_plays: Array = []
 var retriggers_this_run: int = 0
+
+#region Run peaks
+## Run bests for lifetime stats (GameManager.build_run_snapshot). Saved.
+var peak_triggers_single_turn: int = 0
+var peak_segment_score_single_turn: int = 0
+var peak_gold_held: int = 0
+## Card triggers so far this Hour. Not saved; GameManager.reset_turn_counters clears it.
+var _turn_trigger_count: int = 0
+#endregion
 
 
 func _ready() -> void:
@@ -66,6 +68,10 @@ func reset_for_new_run() -> void:
 	cards_destroyed = 0
 	condiments_used = 0
 	retriggers_this_run = 0
+	peak_triggers_single_turn = 0
+	peak_segment_score_single_turn = 0
+	peak_gold_held = 0
+	_turn_trigger_count = 0
 	_reset_hour_counters()
 
 
@@ -96,6 +102,9 @@ func capture_run_state() -> Dictionary:
 		"retriggers_this_hour": retriggers_this_hour,
 		"turn_plays": turn_plays.duplicate(true),
 		"retriggers_this_run": retriggers_this_run,
+		"peak_gold_held": peak_gold_held,
+		"peak_segment_score_single_turn": peak_segment_score_single_turn,
+		"peak_triggers_single_turn": peak_triggers_single_turn,
 	}
 
 
@@ -117,6 +126,9 @@ func apply_run_state(state: Dictionary) -> void:
 	retriggers_this_hour = int(state.get("retriggers_this_hour", 0))
 	turn_plays = (state.get("turn_plays", []) as Array).duplicate(true)
 	retriggers_this_run = int(state.get("retriggers_this_run", 0))
+	peak_gold_held = int(state.get("peak_gold_held", 0))
+	peak_segment_score_single_turn = int(state.get("peak_segment_score_single_turn", 0))
+	peak_triggers_single_turn = int(state.get("peak_triggers_single_turn", 0))
 
 
 ## Called from GameManager.register_tile_card_activation after this Hour's count is updated.
@@ -195,55 +207,47 @@ func get_stars_added_today() -> int:
 
 
 ## A served Meal left a gift for the Station at target (board position). See next_station_gifts.
-func add_next_station_gift(target: int, giver_id: String, kind: GiftKind, scale: float = 1.0) -> void:
+func add_next_station_gift(target: int, giver_id: String, kind: NextStationGift.Kind, scale: float = 1.0) -> void:
 	_sync_plated_day()
-	next_station_gifts.append({
-		"target": target,
-		"id": giver_id,
-		"kind": kind,
-		"scale": scale,
-		"applied": false,
-	})
+	next_station_gifts.append(NextStationGift.create(target, giver_id, kind, scale))
 	EventBus.next_station_gifts_changed.emit()
 
 
 ## Gifts of every kind waiting for or given to the Station at target today.
-func get_next_station_gifts(target: int) -> Array:
+func get_next_station_gifts(target: int) -> Array[NextStationGift]:
 	_sync_plated_day()
-	var found: Array = []
-	for gift: Dictionary in next_station_gifts:
-		if int(gift.get("target", -1)) == target:
+	var found: Array[NextStationGift] = []
+	for gift: NextStationGift in next_station_gifts:
+		if gift.target == target:
 			found.append(gift)
 	return found
 
 
 ## Gifts of one kind waiting for or given to the Station at target today.
-func get_next_station_gifts_of_kind(target: int, kind: GiftKind) -> Array:
-	var found: Array = []
-	for gift: Dictionary in get_next_station_gifts(target):
-		if int(gift.get("kind", -1)) == kind:
+func get_next_station_gifts_of_kind(target: int, kind: NextStationGift.Kind) -> Array[NextStationGift]:
+	var found: Array[NextStationGift] = []
+	for gift: NextStationGift in get_next_station_gifts(target):
+		if gift.kind == kind:
 			found.append(gift)
 	return found
 
 
 func _gifts_to_save() -> Array:
-	var saved: Array = next_station_gifts.duplicate(true)
-	for gift: Dictionary in saved:
-		gift["kind"] = GIFT_KIND_IDS[int(gift["kind"])]
+	var saved: Array = []
+	for gift: NextStationGift in next_station_gifts:
+		saved.append(gift.to_dict())
 	return saved
 
 
-func _gifts_from_save(saved: Array) -> Array:
-	var gifts: Array = []
+## Entries with an unknown kind are dropped.
+func _gifts_from_save(saved: Array) -> Array[NextStationGift]:
+	var gifts: Array[NextStationGift] = []
 	for entry: Variant in saved:
 		if not entry is Dictionary:
 			continue
-		var gift: Dictionary = (entry as Dictionary).duplicate(true)
-		var kind := GIFT_KIND_IDS.find(str(gift.get("kind", "")))
-		if kind < 0:
-			continue
-		gift["kind"] = kind
-		gifts.append(gift)
+		var gift := NextStationGift.from_dict(entry as Dictionary)
+		if gift != null:
+			gifts.append(gift)
 	return gifts
 
 
@@ -279,6 +283,30 @@ func _on_turn_started() -> void:
 
 
 ## Hour keys only. Add new Hour maps here when a card needs this-Hour fires, not Day or run.
+#region Run peaks
+
+## A card triggered this Hour (GameManager.register_tile_card_activation).
+func record_turn_trigger() -> void:
+	_turn_trigger_count += 1
+	peak_triggers_single_turn = maxi(peak_triggers_single_turn, _turn_trigger_count)
+
+
+func reset_turn_trigger_count() -> void:
+	_turn_trigger_count = 0
+
+
+func record_turn_segment_peaks(segment_contributions: Array[int]) -> void:
+	for contribution in segment_contributions:
+		peak_segment_score_single_turn = maxi(peak_segment_score_single_turn, contribution)
+	peak_triggers_single_turn = maxi(peak_triggers_single_turn, _turn_trigger_count)
+
+
+func record_peak_gold_held(amount: int) -> void:
+	peak_gold_held = maxi(peak_gold_held, amount)
+
+#endregion
+
+
 func _reset_hour_counters() -> void:
 	retriggers_this_hour = 0
 	turn_plays.clear()

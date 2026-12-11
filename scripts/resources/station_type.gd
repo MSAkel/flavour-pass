@@ -121,7 +121,7 @@ func get_requirements(covered_by: Array[TileCard] = []) -> Array[Requirement]:
 	var missing := missing_counts(covered_by)
 	var out: Array[Requirement] = []
 	for card_id: String in required_card_ids:
-		var template := GameManager.get_tile_card_by_id(card_id)
+		var template := CardCatalog.get_tile_card_by_id(card_id)
 		var name_text := template.name if template != null else card_id.capitalize()
 		var card_icon: Texture2D = template.icon if template != null else null
 		out.append(Requirement.new(name_text, card_icon, 1, 1 - int(missing.get(StringName(card_id), 0))))

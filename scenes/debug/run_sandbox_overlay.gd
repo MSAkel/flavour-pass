@@ -379,7 +379,7 @@ func _dismiss_blocking_panels() -> void:
 
 func _pick_random_card() -> Card:
 	var pool: Array[Card] = []
-	for card in GameManager.tile_cards_pool:
+	for card in CardCatalog.tile_cards_pool:
 		pool.append(card)
 	if pool.is_empty():
 		return null
@@ -434,7 +434,7 @@ func _clear_card_grid() -> void:
 
 func _all_cards_sorted() -> Array[Card]:
 	var cards: Array[Card] = []
-	for card in GameManager.tile_cards_pool:
+	for card in CardCatalog.tile_cards_pool:
 		cards.append(card)
 	cards.sort_custom(func(a: Card, b: Card) -> bool:
 		return a.name.naturalnocasecmp_to(b.name) < 0

@@ -38,6 +38,8 @@ var _loaded := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# _process only pumps the queue, so it runs only while a hint waits (_update_processing).
+	set_process(false)
 	ensure_loaded()
 	EventBus.card_drag_started.connect(func(_card: CardUI) -> void: _dragging = true)
 	EventBus.card_drag_ended.connect(func(_card: CardUI, _outcome: int) -> void: _dragging = false)
@@ -69,6 +71,8 @@ func _ready() -> void:
 	UiManager.active_panel_changed.connect(_on_active_panel_changed)
 
 
+## Runs only while a hint is queued and none is on screen; it waits here for the drag, the Turn
+## resolve, the pause and the hint's screen to clear, since pause flips without a signal.
 func _process(_delta: float) -> void:
 	if _active_id != &"" or _queue.is_empty() or not _can_run():
 		return
@@ -127,7 +131,7 @@ func is_live() -> bool:
 		return false
 	if force_active_for_tests:
 		return true
-	return DisplayServer.get_name() != "headless" and not GameManager.skip_presentation
+	return DisplayServer.get_name() != "headless" and not PlaytestContext.skip_presentation
 
 
 ## Queue a hint, or a chain's first unseen step. No-op when seen, disabled, or already queued.
@@ -143,6 +147,7 @@ func request(id: StringName) -> void:
 	if id == _active_id or id in _queue:
 		return
 	_queue.append(id)
+	_update_processing()
 
 
 func mark_seen(id: StringName) -> void:
@@ -185,6 +190,7 @@ func skip_basics() -> void:
 	for step: StringName in TutorialHints.chain_steps(&"basics"):
 		_seen[step] = true
 	_queue = _queue.filter(func(queued: StringName) -> bool: return TutorialHints.chain_of(queued) != &"basics")
+	_update_processing()
 	_save()
 	progress_changed.emit()
 
@@ -203,6 +209,7 @@ func dismiss_active() -> void:
 		var next_step := _first_unseen_step(chain_id)
 		if next_step != &"" and not next_step in _queue:
 			_queue.push_front(next_step)
+			_update_processing()
 
 
 ## The active hint's screen went away before it finished. It returns, unseen, when the screen is back.
@@ -212,6 +219,7 @@ func suspend_active() -> void:
 	var suspended_id := _active_id
 	_finish_active()
 	_queue.push_front(suspended_id)
+	_update_processing()
 
 
 ## Body text for a hint, with run-specific details filled in.
@@ -242,6 +250,7 @@ func register_overlay(overlay: Node) -> void:
 	_dragging = false
 	_resolving = false
 	_check_run_start_hints()
+	_update_processing()
 
 
 func unregister_overlay(overlay: Node) -> void:
@@ -250,6 +259,7 @@ func unregister_overlay(overlay: Node) -> void:
 	_overlay = null
 	_clear_queue()
 	_finish_active()
+	_update_processing()
 
 #endregion
 
@@ -403,8 +413,10 @@ func _pick_next() -> StringName:
 func _show(id: StringName) -> void:
 	_queue.erase(id)
 	if _seen.has(_seen_key(id)) or not _is_still_relevant(id):
+		_update_processing()
 		return
 	_active_id = id
+	_update_processing()
 	_active_seen_key = _seen_key(id)
 	var def := TutorialHints.get_def(id)
 	var action_signal: StringName = def.get("action_signal", &"")
@@ -461,10 +473,18 @@ func _finish_active() -> void:
 	_active_action_signal = &""
 	_active_id = &""
 	_active_seen_key = &""
+	_update_processing()
 
 
 func _clear_queue() -> void:
 	_queue.clear()
+	_update_processing()
+
+
+## The queue pump runs exactly while there is work: a run overlay, a queued hint and none showing.
+## Call after every change to _queue, _active_id or _overlay.
+func _update_processing() -> void:
+	set_process(_overlay != null and _active_id == &"" and not _queue.is_empty())
 
 
 func _first_unseen_step(chain_id: StringName) -> StringName:

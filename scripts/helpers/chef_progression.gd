@@ -92,25 +92,31 @@ static func is_difficulty_unlocked(chef_id: String, level: int) -> bool:
 
 #region Chef unlocks
 
-## How each chef unlocks (user, Nov 28; project doc "Flavour Pass: Chef Unlocks Design"). An empty
-## entry is open from the start. Otherwise the chef unlocks on a win (any chef, any difficulty) with:
-## "station": that Station type on the board at the win; "gold": at least that much Gold held at the
-## win; "all_other_chefs": a win with every other chef since unlocks began. The chef selection
-## screen's condition text and the run-end check both read this table. Wins from before chef unlocks
-## existed don't count, and seeded runs never count (CollectionStats).
-const CHEF_UNLOCKS: Dictionary[String, Dictionary] = {
-	"sous_chef": {},
-	"sommelier": {"station": "bar_station"},
-	"forager": {"station": "cold_station"},
-	"fishmonger": {"station": "fish_station"},
-	"pitmaster": {"station": "grilling_station"},
-	"pastry_chef": {"station": "pastry_station"},
-	"restaurateur": {"gold": 100},
-	"chef_de_cuisine": {"all_other_chefs": true},
-}
+## Filled once by chef_unlocks(). A const can't hold class instances.
+static var _chef_unlocks: Dictionary[String, ChefUnlockRule] = {}
 
 
-## Unlock all opens every chef. A chef missing from CHEF_UNLOCKS is open (the content check flags it).
+## How each chef unlocks (user, Nov 28; project doc "Flavour Pass: Chef Unlocks Design"), in chef
+## order. A rule with no condition is open from the start. Otherwise the chef unlocks on a win (any
+## chef, any difficulty) that meets it (ChefUnlockRule). The chef selection screen's condition text
+## and the run-end check both read this table. Wins from before chef unlocks existed don't count,
+## and seeded runs never count (CollectionStats).
+static func chef_unlocks() -> Dictionary[String, ChefUnlockRule]:
+	if _chef_unlocks.is_empty():
+		_chef_unlocks = {
+			"sous_chef": ChefUnlockRule.open(),
+			"sommelier": ChefUnlockRule.needs_station("bar_station"),
+			"forager": ChefUnlockRule.needs_station("cold_station"),
+			"fishmonger": ChefUnlockRule.needs_station("fish_station"),
+			"pitmaster": ChefUnlockRule.needs_station("grilling_station"),
+			"pastry_chef": ChefUnlockRule.needs_station("pastry_station"),
+			"restaurateur": ChefUnlockRule.needs_gold(100),
+			"chef_de_cuisine": ChefUnlockRule.needs_all_other_chefs(),
+		}
+	return _chef_unlocks
+
+
+## Unlock all opens every chef. A chef missing from chef_unlocks() is open (the content check flags it).
 static func is_chef_unlocked(chef_id: String) -> bool:
 	if ProfileManager.is_unlock_all() or is_chef_open_from_start(chef_id):
 		return true
@@ -118,40 +124,41 @@ static func is_chef_unlocked(chef_id: String) -> bool:
 
 
 static func is_chef_open_from_start(chef_id: String) -> bool:
-	return (CHEF_UNLOCKS.get(chef_id, {}) as Dictionary).is_empty()
+	var rule: ChefUnlockRule = chef_unlocks().get(chef_id, null)
+	return rule == null or rule.is_open_from_start()
 
 
 ## The chef selection screen's text for a locked chef, e.g. "Win a run with a Bar Station on the
 ## board."
 static func get_unlock_condition_text(chef_id: String) -> String:
-	var rule: Dictionary = CHEF_UNLOCKS.get(chef_id, {})
-	if rule.has("station"):
-		return "Win a run with a %s on the board." % _station_name(String(rule["station"]))
-	if rule.has("gold"):
-		return "Win a run holding %d or more Gold." % int(rule["gold"])
-	if rule.has("all_other_chefs"):
-		return "Win a run with each of the other %d chefs." % (CHEF_UNLOCKS.size() - 1)
+	var rule: ChefUnlockRule = chef_unlocks().get(chef_id, null)
+	if rule == null:
+		return ""
+	if not rule.station_id.is_empty():
+		return "Win a run with a %s on the board." % _station_name(rule.station_id)
+	if rule.gold > 0:
+		return "Win a run holding %d or more Gold." % rule.gold
+	if rule.all_other_chefs:
+		return "Win a run with each of the other %d chefs." % (chef_unlocks().size() - 1)
 	return ""
 
 
 ## Chefs this win unlocks, whether or not they were unlocked before (the caller keeps the stored ones).
-## win: {"stations": station type ids on the board, "gold": Gold held}. won_chefs: every chef won
-## with since unlocks began, this win's chef included.
-static func check_chef_unlocks(win: Dictionary, won_chefs: Array[String]) -> Array[String]:
-	var stations: Array = win.get("stations", [])
-	var gold := int(win.get("gold", 0))
+## won_chefs: every chef won with since unlocks began, this win's chef included.
+static func check_chef_unlocks(win: ChefWinInfo, won_chefs: Array[String]) -> Array[String]:
 	var unlocked: Array[String] = []
-	for chef_id: String in CHEF_UNLOCKS:
-		var rule: Dictionary = CHEF_UNLOCKS[chef_id]
-		if rule.is_empty():
+	var rules := chef_unlocks()
+	for chef_id: String in rules:
+		var rule: ChefUnlockRule = rules[chef_id]
+		if rule.is_open_from_start():
 			continue
 		var met := true
-		if rule.has("station") and String(rule["station"]) not in stations:
+		if not rule.station_id.is_empty() and rule.station_id not in win.station_ids:
 			met = false
-		if rule.has("gold") and gold < int(rule["gold"]):
+		if rule.gold > 0 and win.gold < rule.gold:
 			met = false
-		if rule.has("all_other_chefs"):
-			for other_id: String in CHEF_UNLOCKS:
+		if rule.all_other_chefs:
+			for other_id: String in rules:
 				if other_id != chef_id and other_id not in won_chefs:
 					met = false
 		if met:
@@ -170,46 +177,52 @@ static func _station_name(station_id: String) -> String:
 
 #region Rewards
 
-## Signature cards in unlock order: [{"card_id", "level"}]. Without authored entries, one slot per
-## SIGNATURE_CARD_LEVELS with an empty card_id.
-static func get_signature_cards(chef_id: String) -> Array[Dictionary]:
-	var cards := _entries(chef_id, "signature_cards")
+## Signature cards in unlock order. Without authored entries, one slot per SIGNATURE_CARD_LEVELS
+## with an empty card_id.
+static func get_signature_cards(chef_id: String) -> Array[ChefSignatureCard]:
+	var cards: Array[ChefSignatureCard] = []
+	for entry: Dictionary in _entries(chef_id, "signature_cards"):
+		cards.append(ChefSignatureCard.from_dict(entry))
 	if cards.is_empty():
 		for level: int in SIGNATURE_CARD_LEVELS:
-			cards.append({"card_id": "", "level": level})
+			var slot := ChefSignatureCard.new()
+			slot.level = level
+			cards.append(slot)
 	return cards
 
 
-## Bio parts in order: [{"part", "level", "text"}]. Text comes from chef_bios.json and is empty
-## until written. Without authored entries, one part per BIO_PART_LEVELS.
-static func get_bio_parts(chef_id: String) -> Array[Dictionary]:
-	var parts := _entries(chef_id, "bio_parts")
+## Bio parts in order. Text comes from chef_bios.json and is empty until written. Without authored
+## entries, one part per BIO_PART_LEVELS.
+static func get_bio_parts(chef_id: String) -> Array[ChefBioPart]:
+	var parts: Array[ChefBioPart] = []
+	for entry: Dictionary in _entries(chef_id, "bio_parts"):
+		parts.append(ChefBioPart.from_dict(entry))
 	if parts.is_empty():
 		for index in BIO_PART_LEVELS.size():
-			parts.append({"part": index + 1, "level": BIO_PART_LEVELS[index]})
+			var slot := ChefBioPart.new()
+			slot.part = index + 1
+			slot.level = BIO_PART_LEVELS[index]
+			parts.append(slot)
 	var texts: Variant = _chef_bio(chef_id).get("parts", [])
-	for part: Dictionary in parts:
-		var index := int(part.get("part", 0)) - 1
-		part["text"] = String((texts as Array)[index]) if texts is Array and index >= 0 and index < (texts as Array).size() else ""
+	for part: ChefBioPart in parts:
+		var index := part.part - 1
+		part.text = String((texts as Array)[index]) if texts is Array and index >= 0 and index < (texts as Array).size() else ""
 	return parts
 
 
-## {"level", "name", "portrait", "tint"}. name is empty while the chef has no outfit yet. portrait
-## is a res:// path to the recoloured portrait; until it exists, tint recolours the base portrait.
-static func get_outfit(chef_id: String) -> Dictionary:
+## The outfit; its level is OUTFIT_LEVEL unless authored. name is empty while the chef has no
+## outfit yet.
+static func get_outfit(chef_id: String) -> ChefOutfit:
 	var outfit: Variant = _chef_rewards(chef_id).get("outfit", {})
-	var result: Dictionary = (outfit as Dictionary).duplicate() if outfit is Dictionary else {}
-	if not result.has("level"):
-		result["level"] = OUTFIT_LEVEL
-	return result
+	return ChefOutfit.from_dict(outfit as Dictionary if outfit is Dictionary else {}, OUTFIT_LEVEL)
 
 
 ## Card ids of the signature cards a chef level has reached.
 static func get_unlocked_signature_card_ids(chef_id: String, level: int) -> Array[String]:
 	var ids: Array[String] = []
-	for entry: Dictionary in get_signature_cards(chef_id):
-		if int(entry.get("level", MAX_LEVEL + 1)) <= level and not String(entry.get("card_id", "")).is_empty():
-			ids.append(String(entry.get("card_id", "")))
+	for entry: ChefSignatureCard in get_signature_cards(chef_id):
+		if entry.level <= level and not entry.card_id.is_empty():
+			ids.append(entry.card_id)
 	return ids
 
 

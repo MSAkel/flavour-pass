@@ -133,7 +133,7 @@ func show_chef(chef: ChefDefinition) -> void:
 	if not signature.is_empty():
 		var names: Array[String] = []
 		for meal_id: String in signature:
-			var template := GameManager.get_tile_card_by_id(meal_id)
+			var template := CardCatalog.get_tile_card_by_id(meal_id)
 			names.append(template.name if template != null else meal_id.capitalize())
 		var chips := CHIPS_SECTION_SCENE.instantiate() as CollectionDetailChipsSection
 		_sections.add_child(chips)
@@ -280,7 +280,7 @@ func _add_rows_section(heading: String) -> CollectionDetailRowsSection:
 func _recipe_slots(meal: MealCard) -> Array[Dictionary]:
 	var slots: Array[Dictionary] = []
 	for card_id: String in meal.recipe_required_card_ids:
-		var template := GameManager.get_tile_card_by_id(card_id)
+		var template := CardCatalog.get_tile_card_by_id(card_id)
 		slots.append({
 			"icon": template.icon if template != null else FeastStatIcons.PLACEHOLDER,
 			"text": template.name if template != null else card_id.capitalize(),

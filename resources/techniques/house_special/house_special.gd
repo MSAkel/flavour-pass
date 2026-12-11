@@ -14,5 +14,5 @@ func output_scale_for(_ctx: TechniqueContext, _tile: BoardCell, card: TileCard) 
 func get_progress_text() -> String:
 	if RunLedger.top_meal_id.is_empty():
 		return ""
-	var meal := GameManager.get_tile_card_by_id(RunLedger.top_meal_id)
+	var meal := CardCatalog.get_tile_card_by_id(RunLedger.top_meal_id)
 	return meal.name if meal != null else RunLedger.top_meal_id

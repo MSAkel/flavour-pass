@@ -84,7 +84,7 @@ func sell_technique(slot: int) -> bool:
 
 ## Pops the gold panel as the sold item's gold lands.
 func play_sell_pulse() -> void:
-	if GameManager.skip_presentation:
+	if PlaytestContext.skip_presentation:
 		return
 	if _pulse_tween != null and _pulse_tween.is_valid():
 		_pulse_tween.kill()

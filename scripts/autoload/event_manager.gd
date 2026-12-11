@@ -403,7 +403,7 @@ func _on_turn_started() -> void:
 
 
 func _on_meal_fired(meal: MealCard, served: bool) -> void:
-	if not served or meal == null or GameManager.playtest_simulating_hour:
+	if not served or meal == null or PlaytestContext.playtest_simulating_hour:
 		return
 	_run_serves[meal.id] = int(_run_serves.get(meal.id, 0)) + 1
 

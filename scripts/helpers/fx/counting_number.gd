@@ -62,7 +62,7 @@ func play(target: float) -> Tween:
 		MIN_DURATION,
 		MAX_DURATION
 	)
-	duration /= GameManager.game_speed
+	duration /= GameClock.game_speed
 
 	kill()
 	_tween = _host.create_tween()

@@ -95,7 +95,7 @@ func _resolve_cooking_station() -> void:
 		if _mark_segment_resolved_if_natural_pass_done(tile):
 			await _finish_station_technique(segment_index)
 
-	if not GameManager.skip_presentation:
+	if not PlaytestContext.skip_presentation:
 		await _present_hour_score()
 	ScoreStreak.reset()
 	map._apply_segment_turn_totals_to_game_manager()
@@ -169,7 +169,7 @@ func _reset_storm_tracking() -> void:
 
 ## Counts one queued activation. True when the skip-presentation safety cap tripped.
 func _note_storm_activation(source_cell: BoardCell, target_cell: BoardCell) -> bool:
-	if not GameManager.skip_presentation:
+	if not PlaytestContext.skip_presentation:
 		return false
 	_storm_resolved += 1
 	var target_id := "?"
@@ -247,7 +247,7 @@ func _card_type_label(card: TileCard) -> String:
 
 
 func _yield_if_skip_presentation() -> void:
-	if not GameManager.skip_presentation:
+	if not PlaytestContext.skip_presentation:
 		return
 	_skip_presentation_steps += 1
 	if _skip_presentation_steps < SKIP_PRESENTATION_YIELD_EVERY:
@@ -269,23 +269,23 @@ func _activate_tile_card_on_tile(
 	activation_scale *= EventManager.get_producer_output_multiplier(tile)
 
 	# Presentation only: each trigger this Turn pops a little harder than the last.
-	if not GameManager.skip_presentation:
+	if not PlaytestContext.skip_presentation:
 		ScoreStreak.step()
 	if from_trigger and technique_slot >= 0:
-		if not GameManager.skip_presentation:
+		if not PlaytestContext.skip_presentation:
 			map.play_technique_bolt(technique_slot, tile)
 			tile.play_chained_tile_card_activation_animation()
 	elif from_trigger and trigger_source_cell != null:
-		if not GameManager.skip_presentation:
+		if not PlaytestContext.skip_presentation:
 			map.trigger_link_overlay.play_bolt(trigger_source_cell, tile)
 			tile.play_chained_tile_card_activation_animation()
-	elif not GameManager.skip_presentation:
+	elif not PlaytestContext.skip_presentation:
 		tile.play_tile_card_activation_animation()
 	await _wait_for_activation_animation()
 
 	# A served Meal adds one entry to today's serves: that is the cue for its burst.
 	var serves_before := -1
-	if not GameManager.skip_presentation and tile.active_tile_card is MealCard:
+	if not PlaytestContext.skip_presentation and tile.active_tile_card is MealCard:
 		serves_before = RunLedger.get_serves_today().size()
 	_resolving_technique_trigger = technique_slot >= 0
 	tile.apply_tile_card_activation(activation_scale)
@@ -337,9 +337,9 @@ func _wait_between_tile_activations() -> void:
 
 
 func _wait_pace(duration: float) -> void:
-	if GameManager.skip_presentation:
+	if PlaytestContext.skip_presentation:
 		return
-	var timer := GameManager.create_pauseable_timer(duration / GameManager.game_speed)
+	var timer := GameClock.create_pauseable_timer(duration / GameClock.game_speed)
 	while timer.time_left > 0.0:
 		if not is_inside_tree():
 			return
@@ -357,8 +357,8 @@ func _present_hour_score() -> void:
 	var on_finished := func() -> void:
 		state.done = true
 	EventBus.hour_score_presentation_finished.connect(on_finished)
-	var timer := GameManager.create_pauseable_timer(
-		HOUR_SCORE_PRESENTATION_TIMEOUT / GameManager.game_speed
+	var timer := GameClock.create_pauseable_timer(
+		HOUR_SCORE_PRESENTATION_TIMEOUT / GameClock.game_speed
 	)
 	timer.timeout.connect(func() -> void: state.done = true)
 	EventBus.hour_score_presentation_requested.emit(flavour, mult, score)
@@ -511,7 +511,7 @@ func create_floating_text(
 	garnished: bool = false,
 	multiplicative: bool = false
 ) -> void:
-	if GameManager.skip_presentation:
+	if PlaytestContext.skip_presentation:
 		return
 	var panel := RatingPanel.find_accepting(get_tree())
 	var product := RatingPanel.product_for_float(icon, target_icon)
@@ -540,7 +540,7 @@ var _garnish_flights_in_air: Dictionary = {}
 ## Flies icon from from_world to to_world. A Garnish icon aimed at target_cell holds back that card's
 ## Garnish badge until it lands (see _on_tile_card_garnished).
 func create_effect_flight(from_world: Vector2, to_world: Vector2, icon: Texture2D, target_cell: BoardCell = null) -> void:
-	if GameManager.skip_presentation or icon == null:
+	if PlaytestContext.skip_presentation or icon == null:
 		return
 	var holds_badge := target_cell != null and icon == TileCard.ICON_GARNISH
 	if holds_badge:
@@ -551,7 +551,7 @@ func create_effect_flight(from_world: Vector2, to_world: Vector2, icon: Texture2
 	sprite.scale = Vector2.ONE * base_scale
 	sprite.position = _world_to_floating_text_screen(from_world)
 	_get_floating_text_layer().add_child(sprite)
-	var speed := maxf(0.01, GameManager.game_speed)
+	var speed := maxf(0.01, GameClock.game_speed)
 	var tween := sprite.create_tween()
 	tween.set_parallel(true)
 	tween.tween_property(sprite, "position", _world_to_floating_text_screen(to_world), EFFECT_FLY_DURATION / speed)\
@@ -623,7 +623,7 @@ func _on_tile_card_garnished(card: TileCard) -> void:
 
 	if not cell.is_on_map() or cell.active_tile_card != card or not card.is_garnished:
 		return
-	if GameManager.skip_presentation:
+	if PlaytestContext.skip_presentation:
 		cell.start_garnish_badge(card.garnish_stacks)
 		return
 	# A card or Technique giving the Garnish flies its icon in right after this, in the same frame.

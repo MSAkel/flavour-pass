@@ -299,7 +299,7 @@ func _finish_pick() -> void:
 
 ## Flies a copy of the picked card from its spot on the panel into the deck pile.
 func _fly_pick_to_deck(card_ui: CardUI) -> void:
-	if GameManager.skip_presentation or card_ui == null or card_ui.card == null:
+	if PlaytestContext.skip_presentation or card_ui == null or card_ui.card == null:
 		return
 	var hud := get_tree().get_first_node_in_group("deck_hud") as DeckHud
 	if hud == null or not hud.is_visible_in_tree():
@@ -331,7 +331,7 @@ func _fly_pick_to_deck(card_ui: CardUI) -> void:
 	var tween := ghost.create_tween()
 	tween.tween_method(
 		_set_pick_flight_pose.bind(ghost, start, peak, end, start_scale, end_scale),
-		0.0, 1.0, PICK_FLIGHT_DURATION / GameManager.game_speed
+		0.0, 1.0, PICK_FLIGHT_DURATION / GameClock.game_speed
 	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_callback(ghost.queue_free)
 
@@ -353,7 +353,7 @@ func _set_pick_flight_pose(
 ## Pick random cards for the selection panel from the shared pool.
 ## Isolated RNG means rebuilding this offer always yields the same cards for this moment.
 func create_cards_pack() -> void:
-	if GameManager.tile_cards_pool.is_empty():
+	if CardCatalog.tile_cards_pool.is_empty():
 		push_error("Cannot create cards pack: card pool is empty")
 		return
 
@@ -384,7 +384,7 @@ static func draw_offer(
 	return CardLoot.lane_draw(
 		CardLoot.lanes_for_round(round_number),
 		pack_size,
-		GameManager.get_draw_pool(),
+		CardCatalog.get_draw_pool(),
 		loot_rng
 	)
 

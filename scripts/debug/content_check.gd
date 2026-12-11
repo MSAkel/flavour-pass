@@ -63,7 +63,7 @@ func _check_stations() -> void:
 		if station_type.default_perk == null:
 			problems.append("%s has no default perk" % station_type.id)
 		for card_id: String in station_type.required_card_ids:
-			if GameManager.get_tile_card_by_id(card_id) == null:
+			if CardCatalog.get_tile_card_by_id(card_id) == null:
 				problems.append("%s needs unknown card %s" % [station_type.id, card_id])
 		if station_type.get_requirements().is_empty():
 			problems.append("%s has no setup" % station_type.id)
@@ -79,7 +79,7 @@ func _check_stations() -> void:
 func _is_known_kit_entry(card_id: String) -> bool:
 	if card_id.begins_with(ChefDefinition.RANDOM_PREFIX):
 		return true
-	return GameManager.get_tile_card_by_id(card_id) != null
+	return CardCatalog.get_tile_card_by_id(card_id) != null
 
 
 func _check_techniques() -> void:
@@ -99,7 +99,7 @@ func _check_tile_pool() -> void:
 		TileCard.TileCardType.KITCHENWARE: 0,
 		TileCard.TileCardType.MEAL: 0,
 	}
-	for tile_card in GameManager.tile_cards_pool:
+	for tile_card in CardCatalog.tile_cards_pool:
 		if counts.has(tile_card.type):
 			counts[tile_card.type] += 1
 	var detail := "%d Ingredients, %d Kitchenware, %d Meals" % [
@@ -121,7 +121,7 @@ const MEAL_BASE_EXCEPTIONS := {"creme_brulee": 12, "grilled_steak": 60}
 func _check_meal_base_rule() -> void:
 	var wrong: PackedStringArray = []
 	var meals := 0
-	for tile_card in GameManager.tile_cards_pool:
+	for tile_card in CardCatalog.tile_cards_pool:
 		var meal := tile_card as MealCard
 		if meal == null:
 			continue
@@ -158,29 +158,27 @@ func _check_chef_rewards() -> void:
 		var rewards := 0
 		for chef: ChefDefinition in ChefRegistry.get_all_chefs():
 			# Rewards not written yet (empty card id, text or name) show as locked slots.
-			for entry: Dictionary in ChefProgression.get_signature_cards(chef.id):
-				var card_id := String(entry.get("card_id", ""))
-				if not card_id.is_empty():
+			for entry: ChefSignatureCard in ChefProgression.get_signature_cards(chef.id):
+				if not entry.card_id.is_empty():
 					rewards += 1
-					if GameManager.get_tile_card_by_id(card_id) == null:
-						problems.append("%s: no card %s" % [chef.id, card_id])
-				_check_reward_level(problems, chef.id, entry)
-			for part: Dictionary in ChefProgression.get_bio_parts(chef.id):
-				if not String(part.get("text", "")).is_empty():
+					if CardCatalog.get_tile_card_by_id(entry.card_id) == null:
+						problems.append("%s: no card %s" % [chef.id, entry.card_id])
+				_check_reward_level(problems, chef.id, entry.level)
+			for part: ChefBioPart in ChefProgression.get_bio_parts(chef.id):
+				if not part.text.is_empty():
 					rewards += 1
-				_check_reward_level(problems, chef.id, part)
+				_check_reward_level(problems, chef.id, part.level)
 			var outfit := ChefProgression.get_outfit(chef.id)
-			if not String(outfit.get("name", "")).is_empty():
+			if not outfit.name.is_empty():
 				rewards += 1
-			_check_reward_level(problems, chef.id, outfit)
+			_check_reward_level(problems, chef.id, outfit.level)
 		var label := "Chef rewards (placeholder)" if placeholders == 1 else "Chef rewards"
 		_check(label, problems.is_empty(), "%d rewards" % rewards if problems.is_empty() else "; ".join(problems))
 	ChefProgression.placeholders_override = -1
 	ChefProgression.reload_data()
 
 
-func _check_reward_level(problems: Array[String], chef_id: String, entry: Dictionary) -> void:
-	var level := int(entry.get("level", 0))
+func _check_reward_level(problems: Array[String], chef_id: String, level: int) -> void:
 	if level < 2 or level > ChefProgression.MAX_LEVEL:
 		problems.append("%s: reward at chef level %d" % [chef_id, level])
 
@@ -193,7 +191,7 @@ func _check_unlock_all() -> void:
 	if ChefProgression.reward_level_for_xp(0) != ChefProgression.MAX_LEVEL:
 		problems.append("chef rewards stay at level %d" % ChefProgression.reward_level_for_xp(0))
 	var meal_id := ""
-	for card: TileCard in GameManager.tile_cards_pool:
+	for card: TileCard in CardCatalog.tile_cards_pool:
 		if card is MealCard:
 			meal_id = card.id
 			break
@@ -227,7 +225,7 @@ func _check_chef_unlocks() -> void:
 	ProfileManager.unlock_all_override = 0
 	for chef: ChefDefinition in ChefRegistry.get_all_chefs():
 		all_ids.append(chef.id)
-		if not ChefProgression.CHEF_UNLOCKS.has(chef.id):
+		if not ChefProgression.chef_unlocks().has(chef.id):
 			problems.append("%s has no unlock rule" % chef.id)
 			continue
 		var open := ChefProgression.is_chef_open_from_start(chef.id)
@@ -237,23 +235,23 @@ func _check_chef_unlocks() -> void:
 			problems.append("%s unlocked without a win" % chef.id)
 		if not open and ChefProgression.get_unlock_condition_text(chef.id).is_empty():
 			problems.append("%s has no condition text" % chef.id)
-		var rule: Dictionary = ChefProgression.CHEF_UNLOCKS[chef.id]
-		if rule.has("station") and StationManager.get_station_type_by_id(String(rule["station"])) == null:
-			problems.append("%s needs unknown Station %s" % [chef.id, rule["station"]])
+		var rule: ChefUnlockRule = ChefProgression.chef_unlocks()[chef.id]
+		if not rule.station_id.is_empty() and StationManager.get_station_type_by_id(rule.station_id) == null:
+			problems.append("%s needs unknown Station %s" % [chef.id, rule.station_id])
 	ProfileManager.unlock_all_override = -1
-	for chef_id: String in ChefProgression.CHEF_UNLOCKS:
+	for chef_id: String in ChefProgression.chef_unlocks():
 		if chef_id not in all_ids:
 			problems.append("unlock rule for unknown chef %s" % chef_id)
-	var by_bar := ChefProgression.check_chef_unlocks({"stations": ["bar_station", "pastry_station"], "gold": 100}, ["sous_chef"])
+	var by_bar := ChefProgression.check_chef_unlocks(ChefWinInfo.create(["bar_station", "pastry_station"] as Array[String], 100), ["sous_chef"])
 	by_bar.sort()
 	if by_bar != (["pastry_chef", "restaurateur", "sommelier"] as Array[String]):
 		problems.append("a Bar + Pastry win with 100 Gold unlocks %s" % [by_bar])
 	var others := all_ids.filter(func(id: String) -> bool: return id != "chef_de_cuisine")
 	var won_others: Array[String] = []
 	won_others.assign(others)
-	if "chef_de_cuisine" not in ChefProgression.check_chef_unlocks({}, won_others):
+	if "chef_de_cuisine" not in ChefProgression.check_chef_unlocks(ChefWinInfo.new(), won_others):
 		problems.append("winning with every other chef doesn't unlock the Chef de Cuisine")
 	won_others.erase("restaurateur")
-	if "chef_de_cuisine" in ChefProgression.check_chef_unlocks({}, won_others):
+	if "chef_de_cuisine" in ChefProgression.check_chef_unlocks(ChefWinInfo.new(), won_others):
 		problems.append("the Chef de Cuisine unlocks without a Restaurateur win")
 	_check("Chef unlocks", problems.is_empty(), "%d chefs have rules" % all_ids.size() if problems.is_empty() else "; ".join(problems))

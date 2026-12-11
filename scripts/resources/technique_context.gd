@@ -135,7 +135,7 @@ func add_gold(amount: int) -> void:
 	if amount <= 0:
 		return
 	EconomyManager.add(amount)
-	if not GameManager.skip_presentation:
+	if not PlaytestContext.skip_presentation:
 		AudioManager.play_sfx(UISounds.GOLD_GAINED)
 	_float("+%d" % amount, GOLD_COLOR, TileCard.ICON_GOLD)
 	pulse()
@@ -171,7 +171,7 @@ func garnish_landed(target: BoardCell) -> void:
 
 ## Flies an effect icon from this slot to target (Garnish and Retrigger feedback).
 func _fly_effect(icon: Texture2D, target: BoardCell) -> void:
-	if map == null or target == null or GameManager.skip_presentation:
+	if map == null or target == null or PlaytestContext.skip_presentation:
 		return
 	map.create_effect_flight(map.get_technique_anchor_global(slot), map.floating_text_position_for_cell(target.coordinates), icon, target)
 
@@ -179,7 +179,7 @@ func _fly_effect(icon: Texture2D, target: BoardCell) -> void:
 ## Plays this slot's activation beat. Pass the affected spot to draw a bolt to it.
 func pulse(target: BoardCell = null) -> void:
 	hour_state["_acted"] = true
-	if GameManager.skip_presentation:
+	if PlaytestContext.skip_presentation:
 		return
 	if map != null and target != null:
 		map.play_technique_bolt(slot, target)

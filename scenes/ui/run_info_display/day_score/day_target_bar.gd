@@ -80,7 +80,7 @@ func play_fill(
 	_on_progress = Callable()
 	if glow:
 		_glow_tween = create_tween()
-		_glow_tween.tween_property(_bar, "modulate", Color.WHITE, GLOW_FADE_DURATION / GameManager.game_speed)
+		_glow_tween.tween_property(_bar, "modulate", Color.WHITE, GLOW_FADE_DURATION / GameClock.game_speed)
 		await TweenWait.finished(self, _glow_tween)
 
 
@@ -88,7 +88,7 @@ func play_fill(
 ## the rest of the Turn fills in behind.
 func _play_goal_fill(from_score: int, to_score: int, duration: float) -> void:
 	var goal := GameManager.required_score
-	var speed := GameManager.game_speed
+	var speed := GameClock.game_speed
 	var share := clampf(float(goal - from_score) / float(maxi(to_score - from_score, 1)), 0.0, 1.0)
 	_fill_tween = create_tween()
 	_fill_tween.tween_method(

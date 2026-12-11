@@ -57,6 +57,13 @@ func _ready() -> void:
 	settings_container.closed.connect(_on_settings_closed)
 	tips_archive.closed.connect(_on_tips_closed)
 	profile_panel.closed.connect(_on_profile_panel_closed)
+	# The shader clock only needs feeding while the menu shows.
+	visibility_changed.connect(_on_visibility_changed)
+	_on_visibility_changed()
+
+
+func _on_visibility_changed() -> void:
+	set_process(is_visible_in_tree())
 
 
 func _process(_delta: float) -> void:

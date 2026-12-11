@@ -153,7 +153,7 @@ func get_global_float_point() -> Vector2:
 
 ## Bought from the merchant. Flies from the shelf card, then slams into the well.
 func play_arrival(from_global_center: Vector2) -> void:
-	if GameManager.skip_presentation:
+	if PlaytestContext.skip_presentation:
 		return
 	_kill_motion()
 	var start := from_global_center - get_global_center()
@@ -177,7 +177,7 @@ func play_arrival(from_global_center: Vector2) -> void:
 ## Slides in from another point on screen. bulge bows the path sideways so two
 ## swapping technique pass each other instead of overlapping. on_top draws above the other.
 func play_travel_from(from_global_center: Vector2, bulge: float = 0.0, on_top: bool = false) -> void:
-	if GameManager.skip_presentation:
+	if PlaytestContext.skip_presentation:
 		return
 	_kill_motion()
 	var start := from_global_center - get_global_center()
@@ -202,10 +202,10 @@ func play_travel_from(from_global_center: Vector2, bulge: float = 0.0, on_top: b
 ## Effect fired. Same pop, squash, and settle as a spot card so the board pacing matches.
 ## copied is the technique member whose effect ran when this slot holds a copy technique member.
 func play_effect_pulse(copied: TechniqueCard = null) -> void:
-	if GameManager.skip_presentation or technique == null:
+	if PlaytestContext.skip_presentation or technique == null:
 		return
 	_kill_motion()
-	var speed := GameManager.game_speed
+	var speed := GameClock.game_speed
 	_token.z_index = 10
 	_motion_tween = create_tween()
 	_motion_tween.tween_property(
@@ -225,7 +225,7 @@ func play_effect_pulse(copied: TechniqueCard = null) -> void:
 
 ## Dragged somewhere it cannot go. Short sideways shake.
 func play_reject() -> void:
-	if GameManager.skip_presentation:
+	if PlaytestContext.skip_presentation:
 		return
 	_kill_motion()
 	_motion_tween = create_tween()
@@ -237,7 +237,7 @@ func play_reject() -> void:
 
 ## Ghost only. Shrinks into target_global_center (the sell panel, or its own cell), then calls done.
 func play_sell_into(target_global_center: Vector2, done: Callable) -> void:
-	if GameManager.skip_presentation:
+	if PlaytestContext.skip_presentation:
 		done.call()
 		return
 	_kill_motion()
@@ -406,7 +406,7 @@ func _apply_rest_scale(animate: bool) -> void:
 	# A running travel or pulse owns the scale and settles to the rest scale itself.
 	if _motion_tween != null and _motion_tween.is_valid():
 		return
-	if not animate or GameManager.skip_presentation:
+	if not animate or PlaytestContext.skip_presentation:
 		_token.scale = _rest_scale()
 		return
 	var tween := create_tween()

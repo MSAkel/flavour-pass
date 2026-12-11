@@ -46,7 +46,7 @@ func _ready() -> void:
 	if _probe:
 		Engine.time_scale = PROBE_TIME_SCALE
 	TutorialManager.set_enabled(false)
-	GameManager.set_game_speed(GAME_SPEED)
+	GameClock.set_game_speed(GAME_SPEED)
 	GameManager.selected_chef = ChefRegistry.get_chef_by_id("sommelier")
 	RunSaveManager.set_pending_run_seed(SEED)
 	get_tree().change_scene_to_file.call_deferred(ScenePaths.MAIN)
@@ -84,9 +84,9 @@ func _stage() -> void:
 		var spots := _segment_spots(map, segment)
 		for i: int in BOARD[segment].size():
 			if BOARD[segment][i] != "":
-				GameManager.get_tile_card_by_id(BOARD[segment][i]).play_on(spots["regular"][i], false)
+				CardCatalog.get_tile_card_by_id(BOARD[segment][i]).play_on(spots["regular"][i], false)
 		if MEALS[segment] != "":
-			GameManager.get_tile_card_by_id(MEALS[segment]).play_on(spots["meal"], false)
+			CardCatalog.get_tile_card_by_id(MEALS[segment]).play_on(spots["meal"], false)
 	for slot in TECHNIQUE.size():
 		if TECHNIQUE[slot] != "":
 			TechniqueManager.add_technique_to_slot(TechniqueCatalog.get_by_id(TECHNIQUE[slot]), slot)
@@ -95,7 +95,7 @@ func _stage() -> void:
 		card_ui.queue_free()
 	await get_tree().process_frame
 	for id: String in HAND:
-		DeckManager.gain_card(GameManager.get_tile_card_by_id(id), DeckManager.Source.DEBUG)
+		DeckManager.gain_card(CardCatalog.get_tile_card_by_id(id), DeckManager.Source.DEBUG)
 	GameManager.remaining_turns = 2
 	GameManager.total_round_score = BANKED_RATING
 	EventBus.turn_changed.emit()
@@ -125,7 +125,7 @@ func _play() -> void:
 	UiManager.show_cards_choice_panel.emit()
 	panel.cards_pack.clear()
 	for id: String in OFFER:
-		panel.cards_pack.append(GameManager.get_tile_card_by_id(id))
+		panel.cards_pack.append(CardCatalog.get_tile_card_by_id(id))
 	await panel.instantiate_card_choices()
 	await _wait(0.45)
 

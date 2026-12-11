@@ -7,8 +7,9 @@ const SAVE_FILE := preload("res://scripts/helpers/save/atomic_save_file.gd")
 const SAVE_FILE_NAME := "run_save.json"
 # 6: 8-spot stations with Meal slots, station types and levels, new card pool.
 # 7: deck and draw piles (DeckManager). Older runs had no deck, so they can't be continued.
+# 9: run peaks (peak_*) moved from the "game_manager" section to "run_ledger".
 ## A save with any other version is rejected and deleted.
-const SAVE_VERSION := 8
+const SAVE_VERSION := 9
 const HAND_GROUP := "run_hand"
 const MERCHANT_GROUP := "run_merchant"
 const CARD_SELECTION_GROUP := "run_card_selection"
@@ -156,16 +157,16 @@ func _record_abandoned_run_from_save(payload: Dictionary) -> void:
 	var game_state: Dictionary = payload.get("game_manager", {})
 	var gold_state: Dictionary = payload.get("gold", {})
 	var current_round := int(game_state.get("current_round", 1))
-	var snapshot := {
-		"is_win": false,
-		"chef_id": String(payload.get("chef_id", "")),
-		"difficulty": int(payload.get("difficulty", 0)),
-		"rounds_completed": maxi(0, current_round - 1),
-		"peak_gold_held": int(game_state.get("peak_gold_held", 0)),
-		"gold_earned": int(gold_state.get("total_earned_this_run", 0)),
-		"peak_segment_score_single_turn": int(game_state.get("peak_segment_score_single_turn", 0)),
-		"peak_triggers_single_turn": int(game_state.get("peak_triggers_single_turn", 0)),
-	}
+	var snapshot := RunSnapshot.new()
+	snapshot.is_win = false
+	snapshot.chef_id = String(payload.get("chef_id", ""))
+	snapshot.difficulty = int(payload.get("difficulty", 0))
+	snapshot.rounds_completed = maxi(0, current_round - 1)
+	var ledger_state: Dictionary = payload.get("run_ledger", {})
+	snapshot.peak_gold_held = int(ledger_state.get("peak_gold_held", 0))
+	snapshot.gold_earned = int(gold_state.get("total_earned_this_run", 0))
+	snapshot.peak_segment_score_single_turn = int(ledger_state.get("peak_segment_score_single_turn", 0))
+	snapshot.peak_triggers_single_turn = int(ledger_state.get("peak_triggers_single_turn", 0))
 	MetaProgressionManager.record_run_snapshot(snapshot)
 	RunHistoryManager.archive_from_save_payload(payload, false)
 	CollectionStats.finish_abandoned_run(payload)
@@ -302,7 +303,7 @@ func finish_restore_after_intro() -> void:
 
 
 func _can_save_now() -> bool:
-	if GameManager.skip_presentation:
+	if PlaytestContext.skip_presentation:
 		return false
 	if _is_restoring:
 		return false

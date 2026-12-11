@@ -151,7 +151,7 @@ func _on_active_panel_changed(panel: Control) -> void:
 	if _fade_tween != null and _fade_tween.is_valid():
 		_fade_tween.kill()
 	var target_alpha := 1.0 if shown else 0.0
-	if GameManager.skip_presentation:
+	if PlaytestContext.skip_presentation:
 		modulate.a = target_alpha
 		return
 	_fade_tween = create_tween()
@@ -195,7 +195,7 @@ func _start_ghost_motion() -> void:
 	_ghost_tilt = 0.0
 	_ghost_position = _ghost_target_position()
 	_ghost_pickup_scale = 1.0
-	if not GameManager.skip_presentation:
+	if not PlaytestContext.skip_presentation:
 		_ghost_pickup_scale = CardPlacementHandler.GHOST_PICKUP_START_SCALE
 		_pickup_tween = create_tween()
 		_pickup_tween.tween_property(

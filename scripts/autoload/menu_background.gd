@@ -12,11 +12,14 @@ const MENU_FLOW_SCENES: Array[String] = [
 
 var _view: Control
 var _clip_root: Control
-var _motion_time: float = 0.0
+## Engine clock (ms) when the backdrop started. The drift clock counts from here, hidden or not,
+## so re-entry does not snap the drift angle.
+var _start_ticks_msec: int = 0
 var _last_viewport_size := Vector2.ZERO
 
 
 func _ready() -> void:
+	_start_ticks_msec = Time.get_ticks_msec()
 	_view = VIEW_SCENE.instantiate() as Control
 	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_view.z_index = -100
@@ -40,14 +43,9 @@ func _finish_setup() -> void:
 	_refresh_visibility()
 
 
-func _process(delta: float) -> void:
-	# Keep advancing time while hidden so re-entry does not snap the drift angle.
-	_motion_time += delta
-
-
-## Shared drift clock, so scene-owned backdrops pan in step with this one.
+## Shared drift clock in seconds, so scene-owned backdrops pan in step with this one.
 func get_motion_time() -> float:
-	return _motion_time
+	return float(Time.get_ticks_msec() - _start_ticks_msec) / 1000.0
 
 
 func _on_scene_changed() -> void:

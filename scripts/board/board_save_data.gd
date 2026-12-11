@@ -85,7 +85,7 @@ func apply_placed_tile_card_state(tile_card: TileCard, data: Dictionary) -> void
 
 
 func _deserialize_placed_tile_card(data: Dictionary) -> TileCard:
-	var template := GameManager.get_tile_card_by_id(data.get("card_id", ""))
+	var template := CardCatalog.get_tile_card_by_id(data.get("card_id", ""))
 	if template == null:
 		return null
 

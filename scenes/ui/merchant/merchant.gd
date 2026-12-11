@@ -32,9 +32,9 @@ var _selected_condiment_ui: CondimentShopItem = null
 var _selected_pack_ui: PackShopItem = null
 ## Shown over the shelf while a bought pack waits for its keep-one pick.
 var _pack_opening: PackOpening = null
-## The opened pack awaiting a pick: {"kind": pack id, "slot": shelf slot, "cards": saved cards}.
-## Empty when no pack is open. Saved, because the gold is spent when the pack opens.
-var _pending_pack: Dictionary = {}
+## The opened pack awaiting a pick. Inactive when no pack is open. Saved, because the gold is spent
+## when the pack opens.
+var _pending_pack := PendingPack.new()
 var _stock_reroll_count := 0
 ## Gold cost for the next merchant reroll. Climbs per reroll from difficulty Level 4. Resets when the shop opens.
 var _reroll_cost := BASE_REROLL_COST
@@ -92,7 +92,7 @@ func open() -> void:
 	var restored_condiments: Array[Condiment] = []
 	var restored_packs: Array[int] = []
 	var sold_pack_indices: Array = []
-	var pending_pack: Dictionary = {}
+	var pending_pack := PendingPack.new()
 	_session_open = true
 	_set_board_view(false)
 	if restoring:
@@ -114,7 +114,7 @@ func open() -> void:
 			var pack_kind := MerchantPacks.kind_from_id(str(entry))
 			if pack_kind >= 0:
 				restored_packs.append(pack_kind)
-		pending_pack = _restore_state.get("pending_pack", {})
+		pending_pack = PendingPack.from_dict(_restore_state.get("pending_pack", {}) as Dictionary)
 		_bin_its_bought = int(_restore_state.get("bin_its_bought", 0))
 		_restore_state.clear()
 	else:
@@ -596,30 +596,30 @@ func _complete_pack_purchase() -> void:
 
 ## Shows an opened pack and records it, so quitting before the pick does not lose the gold.
 func _open_pack(kind: MerchantPacks.Kind, slot: int, contents: Array[Card]) -> void:
-	var saved_cards: Array = []
+	var saved_cards: Array[Dictionary] = []
 	for card in contents:
 		saved_cards.append(_card_to_save(card))
-	_pending_pack = {"kind": MerchantPacks.id_of(kind), "slot": slot, "cards": saved_cards}
+	_pending_pack = PendingPack.create(MerchantPacks.id_of(kind), slot, saved_cards)
 	_pack_opening.present(kind, contents)
 
 
 ## A save made mid-pick reopens the same pack.
-func _resume_pending_pack(entry: Dictionary) -> void:
-	if entry.is_empty():
+func _resume_pending_pack(pending: PendingPack) -> void:
+	if not pending.is_active():
 		return
-	var pack_kind := MerchantPacks.kind_from_id(str(entry.get("kind", "")))
+	var pack_kind := MerchantPacks.kind_from_id(pending.kind_id)
 	var contents: Array[Card] = []
-	for card_entry: Dictionary in entry.get("cards", []):
+	for card_entry: Dictionary in pending.cards:
 		var card := _card_from_save(card_entry)
 		if card != null:
 			contents.append(card)
 	if pack_kind < 0 or contents.is_empty():
 		return
-	_open_pack(pack_kind as MerchantPacks.Kind, int(entry.get("slot", -1)), contents)
+	_open_pack(pack_kind as MerchantPacks.Kind, pending.slot, contents)
 
 
 func _on_pack_card_kept(card: Card, shelf_rect: Rect2) -> void:
-	_pending_pack.clear()
+	_pending_pack = PendingPack.new()
 	if card is TileCard:
 		DeckManager.gain_card(card as TileCard, DeckManager.Source.PACK)
 	elif card is TechniqueCard:
@@ -629,7 +629,7 @@ func _on_pack_card_kept(card: Card, shelf_rect: Rect2) -> void:
 
 
 func _on_pack_skipped() -> void:
-	_pending_pack.clear()
+	_pending_pack = PendingPack.new()
 	AudioManager.play_sfx(UISounds.CLICK)
 	_after_pack_closed()
 
@@ -872,7 +872,7 @@ func capture_shop_state() -> Dictionary:
 		"locked_cards": locked_cards,
 		"locked_condiments": locked_condiments,
 		"locked_packs": locked_packs,
-		"pending_pack": _pending_pack.duplicate(true),
+		"pending_pack": _pending_pack.to_dict(),
 		"bin_its_bought": _bin_its_bought,
 	}
 
@@ -882,7 +882,7 @@ func apply_shop_state(state: Dictionary) -> void:
 	_locked_cards.clear()
 	_locked_condiments.clear()
 	_locked_packs.clear()
-	_pending_pack.clear()
+	_pending_pack = PendingPack.new()
 	if state.is_empty():
 		_restore_state.clear()
 		return
@@ -917,7 +917,7 @@ static func _card_from_save(entry: Dictionary) -> Card:
 	var source: Card = (
 		TechniqueCatalog.get_by_id(card_id)
 		if kind == SavedCardKind.TECHNIQUE
-		else GameManager.get_tile_card_by_id(card_id)
+		else CardCatalog.get_tile_card_by_id(card_id)
 	)
 	return source.duplicate(true) if source != null else null
 

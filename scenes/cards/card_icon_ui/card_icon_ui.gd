@@ -339,8 +339,8 @@ func play_placement_animation() -> void:
 	_anim_target.modulate = Color(1.0, 1.0, 1.0, 0.9)
 	z_index = 10
 
-	var slam_duration := PLACEMENT_SLAM_DURATION / GameManager.game_speed
-	var recover_duration := PLACEMENT_RECOVER_DURATION / GameManager.game_speed
+	var slam_duration := PLACEMENT_SLAM_DURATION / GameClock.game_speed
+	var recover_duration := PLACEMENT_RECOVER_DURATION / GameClock.game_speed
 
 	var placement_tween := create_tween()
 	placement_tween.set_parallel(true)
@@ -415,8 +415,8 @@ func play_drag_seat_animation() -> void:
 	_center_anim_pivot()
 	modulate = Color.WHITE
 
-	var squash_duration := DRAG_SEAT_SQUASH_DURATION / GameManager.game_speed
-	var settle_duration := DRAG_SEAT_SETTLE_DURATION / GameManager.game_speed
+	var squash_duration := DRAG_SEAT_SQUASH_DURATION / GameClock.game_speed
+	var settle_duration := DRAG_SEAT_SETTLE_DURATION / GameClock.game_speed
 	var seat_tween := create_tween()
 	seat_tween.tween_property(
 		_anim_target,
@@ -519,7 +519,7 @@ func play_inspect_hover_in() -> void:
 	_stop_inspect_hover_tween()
 	_inspect_hover_active = true
 	_center_anim_pivot()
-	var duration := INSPECT_HOVER_DURATION / GameManager.game_speed
+	var duration := INSPECT_HOVER_DURATION / GameClock.game_speed
 	_inspect_hover_tween = create_tween()
 	_inspect_hover_tween.set_ease(Tween.EASE_OUT)
 	_inspect_hover_tween.set_trans(Tween.TRANS_QUAD)
@@ -538,7 +538,7 @@ func play_inspect_hover_out() -> void:
 	if _anim_target == null:
 		return
 	_center_anim_pivot()
-	var duration := INSPECT_HOVER_DURATION / GameManager.game_speed
+	var duration := INSPECT_HOVER_DURATION / GameClock.game_speed
 	_inspect_hover_tween = create_tween()
 	_inspect_hover_tween.set_ease(Tween.EASE_OUT)
 	_inspect_hover_tween.set_trans(Tween.TRANS_QUAD)
@@ -614,9 +614,9 @@ func _play_activation_pop(peak_scale: Vector2, highlight: Color, tint: bool) -> 
 	peak_scale += Vector2.ONE * (POP_PEAK_MAX - ACTIVATION_PEAK_SCALE.x) * heat
 	var squash_scale := Vector2.ONE * lerpf(ACTIVATION_SQUASH_SCALE.x, POP_SQUASH_MIN, heat)
 
-	var pop_duration := ACTIVATION_POP_DURATION / GameManager.game_speed
-	var squash_duration := ACTIVATION_SQUASH_DURATION / GameManager.game_speed
-	var settle_duration := ACTIVATION_SETTLE_DURATION / GameManager.game_speed
+	var pop_duration := ACTIVATION_POP_DURATION / GameClock.game_speed
+	var squash_duration := ACTIVATION_SQUASH_DURATION / GameClock.game_speed
+	var settle_duration := ACTIVATION_SETTLE_DURATION / GameClock.game_speed
 
 	_activation_tween = create_tween()
 
@@ -681,7 +681,7 @@ func play_serve_burst(retriggered: bool = false) -> void:
 
 
 ## Returns the unscaled duration of either activation pop sequence.
-## Callers that wait for presentation should divide this by [member GameManager.game_speed].
+## Callers that wait for presentation should divide this by [member GameClock.game_speed].
 static func activation_animation_duration() -> float:
 	return ACTIVATION_POP_DURATION + ACTIVATION_SQUASH_DURATION + ACTIVATION_SETTLE_DURATION
 

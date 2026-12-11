@@ -718,7 +718,7 @@ func _tile_map() -> Board:
 
 
 func _await_consume_animation() -> void:
-	if GameManager.skip_presentation:
+	if PlaytestContext.skip_presentation:
 		return
 	var state := {"done": false}
 	var on_done := func() -> void:

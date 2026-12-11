@@ -24,7 +24,7 @@ func allows_card(card: TileCard) -> bool:
 	if TileCard.TAG_SEAFOOD in excluded_tags and meal.recipe_seafood_count > 0:
 		return false
 	for card_id: String in meal.recipe_required_card_ids:
-		var template := GameManager.get_tile_card_by_id(card_id)
+		var template := CardCatalog.get_tile_card_by_id(card_id)
 		if template != null and not allows_card(template):
 			return false
 	return true

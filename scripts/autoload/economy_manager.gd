@@ -75,14 +75,14 @@ func set_run_starting_gold(difficulty: Difficulty.Level) -> void:
 	_earned_this_turn = 0
 	_spent_this_round = 0
 	_last_speed_reward = {}
-	GameManager.record_peak_gold_held(_amount)
+	RunLedger.record_peak_gold_held(_amount)
 	EventBus.gold_changed.emit(_amount)
 
 
 ## Debug helper. Replaces the current gold wallet without counting it as earned or spent.
 func set_amount(new_amount: int) -> void:
 	_amount = maxi(0, new_amount)
-	GameManager.record_peak_gold_held(_amount)
+	RunLedger.record_peak_gold_held(_amount)
 	EventBus.gold_changed.emit(_amount)
 
 
@@ -94,7 +94,7 @@ func _credit(amount_to_add: int) -> void:
 	_amount += amount_to_add
 	_earned_this_turn += amount_to_add
 	_total_earned_this_run += maxi(0, amount_to_add)
-	GameManager.record_peak_gold_held(_amount)
+	RunLedger.record_peak_gold_held(_amount)
 	EventBus.gold_changed.emit(_amount)
 
 

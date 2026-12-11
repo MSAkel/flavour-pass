@@ -150,8 +150,8 @@ static func after_station_card_triggered(tile: BoardCell, card: TileCard) -> voi
 ## Tapenade). Read for the rating panel and the Station chip before it cooks. Not yet applied only.
 static func waiting_station_mult(map: Board, segment: int) -> float:
 	var total := 0.0
-	for gift: Dictionary in RunLedger.get_next_station_gifts_of_kind(segment, RunLedger.GiftKind.STATION):
-		if bool(gift.get("applied", false)):
+	for gift: NextStationGift in RunLedger.get_next_station_gifts_of_kind(segment, NextStationGift.Kind.STATION):
+		if gift.applied:
 			continue
 		total += _station_gift_amount(map, segment, gift)
 	return total
@@ -162,17 +162,17 @@ static func waiting_station_mult(map: Board, segment: int) -> float:
 static func apply_next_station_gifts(map: Board, segment: int) -> void:
 	if map == null or segment < 0:
 		return
-	for gift: Dictionary in RunLedger.get_next_station_gifts(segment):
-		if bool(gift.get("applied", false)):
+	for gift: NextStationGift in RunLedger.get_next_station_gifts(segment):
+		if gift.applied:
 			continue
-		match int(gift.get("kind", -1)):
-			RunLedger.GiftKind.STATION:
-				gift["applied"] = true
+		match gift.kind:
+			NextStationGift.Kind.STATION:
+				gift.applied = true
 				var amount := _station_gift_amount(map, segment, gift)
 				if not is_zero_approx(amount):
 					map.add_turn_additive_mult_for_segment(segment, amount)
-			RunLedger.GiftKind.GARNISH:
-				gift["applied"] = true
+			NextStationGift.Kind.GARNISH:
+				gift.applied = true
 				var giver := _giver(gift)
 				if giver == null:
 					continue
@@ -183,13 +183,13 @@ static func apply_next_station_gifts(map: Board, segment: int) -> void:
 	EventBus.next_station_gifts_changed.emit()
 
 
-static func _station_gift_amount(map: Board, segment: int, gift: Dictionary) -> float:
+static func _station_gift_amount(map: Board, segment: int, gift: NextStationGift) -> float:
 	var giver := _giver(gift)
 	if giver == null:
 		return 0.0
-	return giver.next_station_mult(map, segment) * float(gift.get("scale", 1.0))
+	return giver.next_station_mult(map, segment) * gift.scale
 
 
-static func _giver(gift: Dictionary) -> MealCard:
-	return GameManager.get_tile_card_by_id(str(gift.get("id", ""))) as MealCard
+static func _giver(gift: NextStationGift) -> MealCard:
+	return CardCatalog.get_tile_card_by_id(gift.giver_id) as MealCard
 #endregion --- Next Station gifts ---

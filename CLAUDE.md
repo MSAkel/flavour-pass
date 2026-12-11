@@ -251,7 +251,7 @@ and played pile. Design: the project doc `claude/deck-and-draw-design.md`. All n
   no guaranteed Technique slot. Ingredients and Kitchenware cost 1 Gold, Meals 3 (`TileCard.SHOP_PRICE`,
   `MEAL_SHOP_PRICE`); packs 3/3/4/4 (`MerchantPacks.PRICES`), pack kinds by `KIND_WEIGHTS`.
 - Stars have no cap and add `TileCard.STAR_SCALE_STEP` (+15%) each.
-- Saves (version 8) store every pile in order. `RunSaveManager` rejects any other version, so older runs
+- Saves (version 9) store every pile in order. `RunSaveManager` rejects any other version, so older runs
   can't be continued. Run-scoped autoloads extend `RunStateOwner` (`run_state_key`, `capture_run_state`,
   `apply_run_state`) and are listed once, in restore order, in `RunSaveManager.run_state_owners()`.
 
@@ -262,12 +262,12 @@ name, selection portrait (`icon`), in-game portrait (shown above the gold panel)
 a starting deck (`deck_stations`, `kit_swaps`) and a `perk`. The perk is a script in `resources/chefs/perks/` extending `ChefPerk`;
 its tunable numbers are `@export` fields set in the chef's `.tres`. Game systems call the bound chef
 through `GameManager.chef` (`ChefRuntime`), which forwards to the perk's hooks: starting gold, card
-pool filter (`GameManager.get_draw_pool()`), output scale, after-trigger, Meal +Mult, Meal served,
+pool filter (`CardCatalog.get_draw_pool()`), output scale, after-trigger, Meal +Mult, Meal served,
 Hour/Day start, station level thresholds, taking every station pick, merchant slots and free rerolls.
 Add a hook to `ChefPerk` + `ChefRuntime` when a new chef needs one.
 
 Starting decks hold one copy of every Ingredient and Kitchenware the chef can see
-(`GameManager.get_draw_pool`) plus `ChefRegistry.STARTING_MEAL_COUNT` (5) different Meals:
+(`CardCatalog.get_draw_pool`) plus `ChefRegistry.STARTING_MEAL_COUNT` (5) different Meals:
 `SPECIALITY_MEAL_COUNT` (2) from the home Station's kit (kit order, swaps applied) and the rest random
 from the chef's pool. Chefs whose home Station is rolled (Restaurateur, Chef de Cuisine) get all 5
 random. The kits' Ingredient, Kitchenware and random entries are no longer dealt. Station kits (`resources/station_kits/*.tres`, `StationKit`): one ordered
@@ -282,7 +282,7 @@ deals the same deck. An empty `deck_stations` deals the full set with no Meals.
 
 Design: the project doc "Flavour Pass: Chef Unlocks Design". Only the Sous Chef is open on a new
 profile. Every other chef unlocks on a won run (any chef, any difficulty) that meets its rule in
-`ChefProgression.CHEF_UNLOCKS`: Sommelier, Forager, Fishmonger, Pitmaster and Pastry Chef need a Bar,
+`ChefProgression.chef_unlocks()` (`ChefUnlockRule`): Sommelier, Forager, Fishmonger, Pitmaster and Pastry Chef need a Bar,
 Cold, Fish, Grilling or Pastry Station on the board at the win; Restaurateur 100+ Gold held at the win
 (`EconomyManager.amount`, after the last Day's completion Gold); Chef de Cuisine a win with each of
 the other 7. One win can unlock several. The same table gives the chef selection screen's condition
@@ -312,7 +312,7 @@ run save: Picked (Merchant buys, pack picks, card picks), Wins with (in the fina
 / board at a win), Times served, Station Times set, Chef runs, wins, best Day and top level won.
 A run's counts gather in memory, ride in the run save (`collection_stats` key) and merge into the
 file once when the run ends (`RunHistoryManager.archive_finished_run`, or
-`finish_abandoned_run` from the save). Headless runs, seeded runs and `skip_presentation` (bot, fuzz, CI) never
+`finish_abandoned_run` from the save). Headless runs, seeded runs and `PlaytestContext.skip_presentation` (bot, fuzz, CI) never
 count or write. Story unlocks at 30 lifetime serves, Fun facts at 50 (`STORY_UNLOCK_SERVES`,
 `FACTS_UNLOCK_SERVES`). Unlocks are stored, so they never lock again. A Meal with
 `hidden_until_discovered` shows as "???" until it has been in the deck (none are hidden now).
@@ -391,7 +391,23 @@ and rich presence wait for a real app ID.
 
 ## Conventions
 
-- Autoloads live in `scripts/autoload/` (registered in `project.godot`).
+- Autoloads live in `scripts/autoload/` (registered in `project.godot`). `GameManager` keeps round
+  and Turn flow, score counters, the selected chef and difficulty, the `ChefRuntime` binding (`chef`),
+  `compute_hour_turn_contribution`, TileCard activation tracking (`turn_stamp`) and the debug round
+  jumps. Split out of it, all loaded before it: `CardCatalog` (every TileCard by id,
+  `get_tile_card_by_id`, `tile_cards_pool`, `get_draw_pool`), `GameClock` (`game_speed`,
+  `game_speed_changed`, `set_game_speed`, `create_pauseable_timer`) and `PlaytestContext`
+  (`skip_presentation`, `playtest_real_day_flow`, `playtest_play_full_day`,
+  `playtest_simulating_hour`; shipped UI reads `skip_presentation`, so it is not under
+  `scripts/debug/`). The run peaks behind lifetime stats (`peak_*`, `record_peak_gold_held`,
+  `record_turn_segment_peaks`) live on `RunLedger` and are saved there (save version 9).
+- Data classes live in `scripts/data/` (`class_name X extends RefCounted`, typed fields, `from_dict`,
+  and `to_dict` only when saved): `NextStationGift`, `PendingPack`, `RunSnapshot`, `ChefUnlockRule`,
+  `ChefWinInfo`, `ChefSignatureCard`, `ChefBioPart`, `ChefOutfit`. Rule: a record with fixed named
+  fields that crosses function or file boundaries is a typed class, converted to and from a
+  Dictionary only at the save or file boundary. A plain `Dictionary` stays for free-form data and
+  serialized output (save sections at the boundary, JSON read from disk, playtest report JSON, run
+  history entries). Never put shipped code's classes in `scripts/debug/` (the export presets exclude it).
 - Card definitions: `resources/cards/**` (`.tres` + optional `.gd` behaviour); Meals sit by course in
   `resources/cards/meals/<course>/<meal_id>/` and their icons in `assets/icons/food/meals/<course>/`
   (`appetizers`, `mains`, `sides`, `desserts`, `beverages`); the card loader walks folders recursively. Techniques in `resources/techniques/`,

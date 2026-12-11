@@ -83,7 +83,7 @@ func _on_round_changed(new_round: int) -> void:
 
 func _on_day_intro_landed(day: int) -> void:
 	_round_counter.snap_to(day)
-	if GameManager.skip_presentation:
+	if PlaytestContext.skip_presentation:
 		return
 	_punch(round_label, DAY_MERGE_PUNCH_SCALE)
 	ScoreLandFx.play_panel_pulse(self, self)
@@ -94,7 +94,7 @@ func _on_day_intro_landed(day: int) -> void:
 		_flash_tween.kill()
 	modulate = DAY_MERGE_FLASH
 	_flash_tween = create_tween()
-	_flash_tween.tween_property(self, "modulate", Color.WHITE, DAY_MERGE_FLASH_DURATION / GameManager.game_speed)
+	_flash_tween.tween_property(self, "modulate", Color.WHITE, DAY_MERGE_FLASH_DURATION / GameClock.game_speed)
 
 
 func _on_turn_changed() -> void:
@@ -118,7 +118,7 @@ func _punch(control: Control, punch_scale: float = PUNCH_SCALE) -> void:
 	control.pivot_offset = control.size * 0.5
 	control.scale = Vector2.ONE
 
-	var duration := PUNCH_DURATION / GameManager.game_speed
+	var duration := PUNCH_DURATION / GameClock.game_speed
 	var tween := create_tween()
 	tween.tween_property(control, "scale", Vector2(punch_scale, punch_scale), duration * 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_property(control, "scale", Vector2.ONE, duration * 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
