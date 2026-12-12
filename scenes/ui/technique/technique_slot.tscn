@@ -111,6 +111,7 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="NameTag" type="Label" parent="Token" unique_id=773554974]
+theme_type_variation = &"SmallLabel"
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 12
@@ -126,7 +127,6 @@ grow_vertical = 0
 theme_override_colors/font_color = Color(1, 0.97, 0.88, 1)
 theme_override_colors/font_outline_color = Color(0.1, 0.07, 0.14, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 13
 horizontal_alignment = 1
 vertical_alignment = 1
 clip_text = true

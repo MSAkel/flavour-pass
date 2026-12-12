@@ -2,7 +2,6 @@
 
 [ext_resource type="Texture2D" uid="uid://8qge5btjbib0" path="res://assets/gui/panels/tooltip.png" id="1_panel"]
 [ext_resource type="Script" path="res://scenes/ui/tooltip/recipe_tooltip.gd" id="2_script"]
-[ext_resource type="Theme" uid="uid://d4kymlgb3fxc4" path="res://themes/main_theme.tres" id="3_theme"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_recipe"]
 content_margin_left = 18.0
@@ -19,7 +18,6 @@ axis_stretch_vertical = 2
 [node name="RecipeTooltip" type="PanelContainer"]
 z_index = 100
 mouse_filter = 2
-theme = ExtResource("3_theme")
 theme_override_styles/panel = SubResource("StyleBoxTexture_recipe")
 script = ExtResource("2_script")
 

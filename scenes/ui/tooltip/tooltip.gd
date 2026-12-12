@@ -7,8 +7,9 @@ const offset: Vector2 = Vector2(10, 10)
 
 const BODY_COLOR := Color(0.21230483, 0.21230483, 0.21230483, 1)
 const HEADER_COLOR := Color(0.36923152, 0.31425732, 0.21094128, 1)
-const BODY_FONT_SIZE := 14
-const HEADER_FONT_SIZE := 17
+## Sizes at 100%. UiText scales them.
+const BODY_FONT_SIZE := UiText.BODY_SIZE
+const HEADER_FONT_SIZE := 22
 const DEFAULT_MIN_WIDTH := 180.0
 
 # Card keyword panels reuse this scene without listening to the global tooltip bus.
@@ -122,7 +123,7 @@ static func format_tooltip_bbcode(plain: String) -> String:
 
 static func _header_bbcode(text: String) -> String:
 	return "[font_size=%d][color=#%s]%s[/color][/font_size]" % [
-		HEADER_FONT_SIZE,
+		UiText.size(HEADER_FONT_SIZE),
 		HEADER_COLOR.to_html(false),
 		_escape_bbcode(text),
 	]
@@ -130,7 +131,7 @@ static func _header_bbcode(text: String) -> String:
 
 static func _body_bbcode(text: String) -> String:
 	return "[font_size=%d][color=#%s]%s[/color][/font_size]" % [
-		BODY_FONT_SIZE,
+		UiText.size(BODY_FONT_SIZE),
 		BODY_COLOR.to_html(false),
 		_escape_bbcode(text),
 	]

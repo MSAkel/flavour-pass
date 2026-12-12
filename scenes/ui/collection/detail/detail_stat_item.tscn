@@ -10,7 +10,7 @@ theme_override_font_sizes/font_size = 28
 text = "0"
 
 [node name="Caption" type="Label" parent="."]
+theme_type_variation = &"SmallLabel"
 layout_mode = 2
 theme_override_colors/font_color = Color(0.4784, 0.3529, 0.1647, 1)
-theme_override_font_sizes/font_size = 12
 text = "PICKED"

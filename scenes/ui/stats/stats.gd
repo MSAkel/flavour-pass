@@ -74,6 +74,6 @@ func _make_stat_row(label_text: String, value_text: String) -> HBoxContainer:
 func _make_label(text: String, font_size: int, color: Color) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", font_size)
+	UiText.set_font_size(label, &"font_size", font_size)
 	label.add_theme_color_override("font_color", color)
 	return label

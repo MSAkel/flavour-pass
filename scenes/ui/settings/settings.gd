@@ -11,6 +11,7 @@ signal closed
 @onready var resolution_option_button: OptionButton = $Parchment/VBoxContainer/ScrollContainer/SettingsContainer/ResolutionContainer/ResolutionOptionButton
 @onready var v_sync_check_box: CheckBox = $Parchment/VBoxContainer/ScrollContainer/SettingsContainer/VSyncContainer/VSyncCheckBox
 @onready var frame_rate_option_button: OptionButton = $Parchment/VBoxContainer/ScrollContainer/SettingsContainer/FrameRateContainer/FrameRateOptionButton
+@onready var text_size_option_button: OptionButton = $Parchment/VBoxContainer/ScrollContainer/SettingsContainer/TextSizeContainer/TextSizeOptionButton
 @onready var hints_check_box: CheckBox = $Parchment/VBoxContainer/ScrollContainer/SettingsContainer/TutorialContainer/HintsCheckBox
 @onready var back_button: Button = $Parchment/VBoxContainer/BackButton
 
@@ -23,6 +24,7 @@ func _ready() -> void:
 	sfx_volume_slider.value = AudioManager.sfx_volume
 	_populate_resolution_options()
 	_populate_frame_rate_options()
+	_populate_text_size_options()
 	_sync_settings_controls()
 	PadMenu.register(self, focus_default)
 	# Keeps the focused row on screen while a controller walks down the list.
@@ -34,6 +36,7 @@ func _ready() -> void:
 	music_volume_slider.value_changed.connect(_on_music_volume_changed)
 	sfx_volume_slider.value_changed.connect(_on_sfx_volume_changed)
 	frame_rate_option_button.item_selected.connect(_on_frame_rate_option_button_item_selected)
+	text_size_option_button.item_selected.connect(_on_text_size_option_button_item_selected)
 
 
 func _on_visibility_changed() -> void:
@@ -80,6 +83,12 @@ func _populate_frame_rate_options() -> void:
 		frame_rate_option_button.add_item("Unlimited" if limit <= 0 else "%d FPS" % limit)
 
 
+func _populate_text_size_options() -> void:
+	text_size_option_button.clear()
+	for text_scale in GameSettings.TEXT_SCALES:
+		text_size_option_button.add_item("%d%%" % roundi(text_scale * 100.0))
+
+
 func _sync_settings_controls() -> void:
 	GameSettings.ensure_loaded()
 	game_speed_option_button.select(GameSettings.preset_index_for_speed(GameSettings.game_speed))
@@ -87,6 +96,7 @@ func _sync_settings_controls() -> void:
 	v_sync_check_box.set_pressed_no_signal(GameSettings.vsync_enabled)
 	var frame_rate_index := GameSettings.FRAME_RATE_LIMITS.find(GameSettings.frame_rate_limit)
 	frame_rate_option_button.select(maxi(frame_rate_index, 0))
+	text_size_option_button.select(maxi(GameSettings.TEXT_SCALES.find(GameSettings.text_scale), 0))
 	display_mode_option_button.select(GameSettings.display_mode)
 	var resolution_index := _resolution_options.find(GameSettings.resolution)
 	resolution_option_button.select(resolution_index if resolution_index >= 0 else 0)
@@ -126,6 +136,12 @@ func _on_frame_rate_option_button_item_selected(index: int) -> void:
 	var limits := GameSettings.FRAME_RATE_LIMITS
 	if index >= 0 and index < limits.size():
 		GameSettings.set_frame_rate_limit(limits[index])
+
+
+func _on_text_size_option_button_item_selected(index: int) -> void:
+	var scales := GameSettings.TEXT_SCALES
+	if index >= 0 and index < scales.size():
+		GameSettings.set_text_scale(scales[index])
 
 
 func _on_screen_shake_check_box_toggled(toggled_on: bool) -> void:

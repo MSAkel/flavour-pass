@@ -57,5 +57,4 @@ stretch_mode = 5
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2431, 0.2039, 0.149, 1)
-theme_override_font_sizes/font_size = 15
 text = "Chef level 4"

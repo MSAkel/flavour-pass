@@ -1,6 +1,5 @@
 [gd_scene format=3 uid="uid://dt0t3awb0mejg"]
 
-[ext_resource type="Theme" uid="uid://d4kymlgb3fxc4" path="res://themes/main_theme.tres" id="1_o6pyt"]
 [ext_resource type="Script" uid="uid://3b06xp4p5bgb" path="res://scenes/cards/card_ui/card_ui.gd" id="2_usd0r"]
 [ext_resource type="PackedScene" path="res://scenes/cards/card_face/card_face.tscn" id="3_face"]
 [ext_resource type="PackedScene" uid="uid://dwveidib2jxhc" path="res://scenes/ui/merchant/merchant_purchase_tray.tscn" id="9_tray"]
@@ -32,7 +31,6 @@ anchors_preset = 0
 offset_right = 214.0
 offset_bottom = 317.0
 offset_transform_pivot_ratio = Vector2(0.5, 1)
-theme = ExtResource("1_o6pyt")
 script = ExtResource("2_usd0r")
 
 [node name="CardFace" parent="." unique_id=877198386 instance=ExtResource("3_face")]
@@ -78,7 +76,6 @@ stretch_mode = 5
 [node name="PriceChipLabel" type="Label" parent="MerchantPriceRow/PriceCenter/PriceChip/PriceChipRow" unique_id=1732701792]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.78, 0.58, 0.12, 1)
-theme_override_font_sizes/font_size = 16
 text = "$100"
 horizontal_alignment = 1
 

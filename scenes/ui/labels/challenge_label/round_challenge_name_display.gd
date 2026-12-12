@@ -41,6 +41,7 @@ var _reveal_id := 0
 var _event_name := ""
 var _tween: Tween
 var _name_font_size := float(CENTER_NAME_SIZE)
+var _kicker_font_size := float(CENTER_KICKER_SIZE)
 var _wave_amp := CENTER_WAVE_AMP
 
 
@@ -50,6 +51,12 @@ func _ready() -> void:
 	PadMenu.register(self, focus_default, is_gamepad_menu_active)
 	EventBus.event_banner_shown.connect(_on_event_banner_shown)
 	EventBus.event_banner_hidden.connect(_on_event_banner_hidden)
+	EventBus.text_scale_changed.connect(_on_text_scale_changed)
+
+
+func _on_text_scale_changed(_scale: float) -> void:
+	_set_name_font_size(_name_font_size)
+	_set_kicker_font_size(_kicker_font_size)
 
 
 ## InputManager menu hook. Gameplay input waits until the banner has docked.
@@ -235,11 +242,12 @@ func _get_dock_target_global_rect() -> Rect2:
 
 func _set_name_font_size(value: float) -> void:
 	_name_font_size = value
-	event_label.add_theme_font_size_override("normal_font_size", int(round(value)))
+	event_label.add_theme_font_size_override("normal_font_size", int(round(UiText.sizef(value))))
 
 
 func _set_kicker_font_size(value: float) -> void:
-	kicker_label.add_theme_font_size_override("font_size", int(round(value)))
+	_kicker_font_size = value
+	kicker_label.add_theme_font_size_override("font_size", int(round(UiText.sizef(value))))
 
 
 func _set_wave_amp(value: float) -> void:

@@ -109,7 +109,6 @@ text = "Grilling Station"
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.478, 0.29, 0.157, 1)
-theme_override_font_sizes/font_size = 15
 text = "Level 2"
 horizontal_alignment = 1
 
@@ -122,7 +121,6 @@ theme_override_constants/separation = 6
 [node name="Label" type="Label" parent="Page/Rule/Column/ServedRow" unique_id=1483346463]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.212, 0.149, 0.125, 1)
-theme_override_font_sizes/font_size = 15
 text = "Meals served"
 
 [node name="Leader" type="TextureRect" parent="Page/Rule/Column/ServedRow" unique_id=1293666863]
@@ -141,7 +139,6 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.478, 0.29, 0.157, 1)
 theme_override_fonts/font = ExtResource("2_font")
-theme_override_font_sizes/font_size = 16
 text = "1/2"
 
 [node name="Status" type="Label" parent="Page/Rule/Column"]
@@ -150,7 +147,6 @@ visible = false
 custom_minimum_size = Vector2(480, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.62, 0.16, 0.12, 1)
-theme_override_font_sizes/font_size = 15
 text = "Setup broken: perks are off until it is rebuilt."
 horizontal_alignment = 1
 autowrap_mode = 3
@@ -182,7 +178,6 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.36, 0.27, 0.2, 1)
-theme_override_font_sizes/font_size = 15
 text = "Nothing extra right now."
 horizontal_alignment = 1
 
@@ -191,7 +186,6 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.36, 0.27, 0.2, 1)
-theme_override_font_sizes/font_size = 15
 text = "No specialty yet."
 horizontal_alignment = 1
 

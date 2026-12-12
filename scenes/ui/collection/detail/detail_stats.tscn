@@ -28,9 +28,9 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="Heading" type="Label" parent="Column"]
+theme_type_variation = &"SmallLabel"
 layout_mode = 2
 theme_override_colors/font_color = Color(0.4784, 0.3529, 0.1647, 1)
-theme_override_font_sizes/font_size = 13
 text = "YOUR STATS"
 
 [node name="Items" type="HBoxContainer" parent="Column"]

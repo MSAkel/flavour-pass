@@ -271,6 +271,24 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_1m5ku")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_8e5ad")
 theme_override_styles/hover = SubResource("StyleBoxFlat_7e8uy")
 
+[node name="TextSizeContainer" type="HBoxContainer" parent="Parchment/VBoxContainer/ScrollContainer/SettingsContainer" unique_id=1739204521]
+layout_mode = 2
+theme_override_constants/separation = 50
+
+[node name="TextSizeLabel" type="Label" parent="Parchment/VBoxContainer/ScrollContainer/SettingsContainer/TextSizeContainer" unique_id=1739204522]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Text Size"
+
+[node name="TextSizeOptionButton" type="OptionButton" parent="Parchment/VBoxContainer/ScrollContainer/SettingsContainer/TextSizeContainer" unique_id=1739204523]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+size_flags_stretch_ratio = 2.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_1m5ku")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_8e5ad")
+theme_override_styles/hover = SubResource("StyleBoxFlat_7e8uy")
+
 [node name="TutorialContainer" type="HBoxContainer" parent="Parchment/VBoxContainer/ScrollContainer/SettingsContainer" unique_id=1844229101]
 layout_mode = 2
 theme_override_constants/separation = 50

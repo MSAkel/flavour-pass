@@ -130,7 +130,8 @@ func _apply_label_style(
 		font_size = _card_font_size_for_text(label.text)
 	else:
 		font_size = float(ScoreReadoutStyle.font_size_for_score(amount_for_size))
-	_set_font_size(font_size * font_scale)
+	# Card floats and score readouts follow the Text size setting too.
+	_set_font_size(UiText.sizef(font_size * font_scale))
 
 
 ## Shorter numbers stay at CARD_FONT_SIZE. Longer phrases step down toward CARD_MIN_FONT_SIZE.

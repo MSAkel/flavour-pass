@@ -14,11 +14,13 @@ const RARITY_NAME_COLORS := {
 }
 # Warm highlight so the selected card reads clearly above its neighbors.
 const SELECTED_TINT := Color(1.15, 1.1, 0.75, 1.0)
-# Text starts at the size authored in the scene and shrinks toward these until it fits.
-const NAME_MIN_FONT_SIZE := 11
+# Text starts at the size authored in the scene (scaled by Text size) and shrinks toward these until
+# it fits. The face can't grow, so the floor stays at the 14 minimum at every Text size; the card's
+# tooltip shows the full text at the scaled size.
+const NAME_MIN_FONT_SIZE := UiText.MIN_SIZE
 const NAME_MAX_WIDTH := 150.0
-const TYPE_LABEL_MIN_FONT_SIZE := 12
-const DESCRIPTION_MIN_FONT_SIZE := 10
+const TYPE_LABEL_MIN_FONT_SIZE := UiText.MIN_SIZE
+const DESCRIPTION_MIN_FONT_SIZE := UiText.MIN_SIZE
 # Meal requirement row above the rules text. Kind slots ("any Vegetable") sit on a round
 # backdrop so they read apart from named cards, which show their own icon bare.
 const REQUIREMENT_ICON_SIZE := 18.0
@@ -47,18 +49,31 @@ const BANNER_DARKEN := 0.12
 @onready var _selection_glow: Panel = %SelectionGlow
 @onready var _sold_overlay: Panel = %SoldOverlay
 
-# Largest text sizes, read from the scene so the look is tuned in one place.
-@onready var _name_font_size := _name_label.get_theme_font_size("font_size")
-@onready var _type_label_font_size := _type_label.get_theme_font_size("font_size")
-@onready var _description_font_size := _description.get_theme_font_size("normal_font_size")
+# Largest text sizes at 100%, read from the scene so the look is tuned in one place.
+@onready var _name_font_size := UiText.base_size(_name_label, &"font_size")
+@onready var _type_label_font_size := UiText.base_size(_type_label, &"font_size")
+@onready var _description_font_size := UiText.base_size(_description, &"normal_font_size")
 
 var _keyword_color := CardKeywordGlossary.COLOR
+var _card: Card = null
+
+
+func _ready() -> void:
+	EventBus.text_scale_changed.connect(_on_text_scale_changed)
+
+
+func _on_text_scale_changed(_scale: float) -> void:
+	if _card != null:
+		_apply_name(_card)
+		_apply_type_label(_card)
+		_apply_description(_card)
 
 
 ## Binds every printed field from the shared Card resource.
 func set_card(card: Card) -> void:
 	if not is_node_ready():
 		await ready
+	_card = card
 	_apply_design(card)
 	_icon.setup(card)
 	_apply_name(card)
@@ -90,7 +105,7 @@ func _apply_name(card: Card) -> void:
 		_name_label.get_theme_font("font"),
 		card.name,
 		NAME_MAX_WIDTH,
-		_name_font_size,
+		maxi(UiText.size(_name_font_size), NAME_MIN_FONT_SIZE),
 		NAME_MIN_FONT_SIZE
 	))
 	_name_label.add_theme_color_override(
@@ -112,8 +127,9 @@ func _apply_type_label(card: Card) -> void:
 	_type_label.add_theme_font_size_override("font_size", _fitted_font_size(
 		_type_label.get_theme_font("font"),
 		label,
-		_type_label.size.x,
-		_type_label_font_size,
+		# Width from the anchors: the label itself grows with long text, so its size can't be trusted.
+		size.x - _type_label.offset_left + _type_label.offset_right,
+		maxi(UiText.size(_type_label_font_size), TYPE_LABEL_MIN_FONT_SIZE),
 		TYPE_LABEL_MIN_FONT_SIZE
 	))
 
@@ -203,7 +219,7 @@ func _text_width(font: Font, text: String, font_size: int) -> float:
 func _fitted_description_font_size(plain_text: String) -> int:
 	var font := _description.get_theme_font("normal_font")
 	var box := _description.size
-	var font_size := _description_font_size
+	var font_size := maxi(UiText.size(_description_font_size), DESCRIPTION_MIN_FONT_SIZE)
 	while font_size > DESCRIPTION_MIN_FONT_SIZE:
 		var text_size := font.get_multiline_string_size(
 			plain_text,

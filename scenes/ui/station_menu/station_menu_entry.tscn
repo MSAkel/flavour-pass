@@ -41,7 +41,6 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.212, 0.149, 0.125, 1)
 theme_override_fonts/font = ExtResource("2_font")
-theme_override_font_sizes/font_size = 16
 text = "Grilling Station"
 
 [node name="Leader" type="TextureRect" parent="Column/TitleRow"]
@@ -61,7 +60,6 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.478, 0.29, 0.157, 1)
 theme_override_fonts/font = ExtResource("2_font")
-theme_override_font_sizes/font_size = 16
 text = "2/4"
 
 [node name="CompleteCount" type="Label" parent="Column/TitleRow"]
@@ -71,7 +69,6 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.12, 0.42, 0.14, 1)
 theme_override_fonts/font = ExtResource("2_font")
-theme_override_font_sizes/font_size = 16
 text = "4/4"
 
 [node name="IngredientMargin" type="MarginContainer" parent="Column"]

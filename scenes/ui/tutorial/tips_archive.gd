@@ -77,7 +77,7 @@ func _rebuild_list() -> void:
 	for category: String in TutorialHints.CATEGORIES:
 		var header := Label.new()
 		header.text = category.to_upper()
-		header.add_theme_font_size_override("font_size", 16)
+		UiText.set_font_size(header, &"font_size", UiText.BODY_SIZE)
 		header.add_theme_color_override("font_color", BORDER_COLOR)
 		_list.add_child(header)
 		for id: StringName in TutorialHints.all_ids():
@@ -94,7 +94,7 @@ func _rebuild_list() -> void:
 			button.text = String(def.get("title", "")) if seen else LOCKED_TEXT
 			button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			button.flat = true
-			button.add_theme_font_size_override("font_size", 20)
+			UiText.set_font_size(button, &"font_size", 20)
 			if id == _selected_id:
 				button.add_theme_color_override("font_color", TITLE_COLOR)
 			elif not seen:
@@ -170,12 +170,12 @@ func _build_ui() -> void:
 	var title := Label.new()
 	title.text = "Tips"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 40)
+	UiText.set_font_size(title, &"font_size", 40)
 	title.add_theme_color_override("font_color", TITLE_COLOR)
 	header.add_child(title)
 	_count_label = Label.new()
 	_count_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_count_label.add_theme_font_size_override("font_size", 18)
+	UiText.set_font_size(_count_label, &"font_size", 18)
 	_count_label.add_theme_color_override("font_color", MUTED_COLOR)
 	header.add_child(_count_label)
 
@@ -201,7 +201,7 @@ func _build_ui() -> void:
 	detail.add_theme_constant_override("separation", 14)
 	body.add_child(detail)
 	_detail_title = Label.new()
-	_detail_title.add_theme_font_size_override("font_size", 30)
+	UiText.set_font_size(_detail_title, &"font_size", 30)
 	_detail_title.add_theme_color_override("font_color", TITLE_COLOR)
 	detail.add_child(_detail_title)
 	_detail_body = RichTextLabel.new()
@@ -209,7 +209,7 @@ func _build_ui() -> void:
 	_detail_body.fit_content = true
 	_detail_body.scroll_active = false
 	_detail_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_detail_body.add_theme_font_size_override("normal_font_size", 24)
+	UiText.set_font_size(_detail_body, &"normal_font_size", 24)
 	detail.add_child(_detail_body)
 
 	_close_button = Button.new()

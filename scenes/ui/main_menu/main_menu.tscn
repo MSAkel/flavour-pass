@@ -301,7 +301,6 @@ horizontal_alignment = 2
 
 [node name="DeveloperMenuButton" type="Button" parent="TopRightContainer" unique_id=495361848]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
 theme_override_styles/normal = SubResource("StyleBoxEmpty_7pmlo")
 theme_override_styles/pressed = SubResource("StyleBoxEmpty_ftetl")
 theme_override_styles/hover = SubResource("StyleBoxEmpty_7nsra")
