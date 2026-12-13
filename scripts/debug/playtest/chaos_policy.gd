@@ -61,6 +61,15 @@ func choose_hand_action(hand: Array[TileCard]) -> Dictionary:
 	return {"card": card, "cell": cells[_rng().randi_range(0, cells.size() - 1)]}
 
 
+## Random locks: any number up to the limit, on random occupied spots.
+func choose_locks(limit: int) -> Array[Vector2i]:
+	var occupied: Array[Vector2i] = []
+	for cell: BoardCell in runner.map.get_all_cells_with_cards():
+		occupied.append(cell.coordinates)
+	RunRng.shuffle_with(_rng(), occupied)
+	return occupied.slice(0, _rng().randi_range(0, mini(limit, occupied.size())))
+
+
 func before_resolve() -> void:
 	if not runner.use_condiments:
 		return

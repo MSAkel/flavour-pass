@@ -27,6 +27,10 @@ signal prep_ended
 ## The Night screen opened (after the Day's last cook), and closed.
 signal night_started
 signal night_ended
+## The Night was confirmed: the board was cleared. The board-clear animation flies the cards that left
+## (detached, still alive; it frees them) and flashes the kept ones, then reports back.
+signal board_clear_requested(cards: Array[CardIconUI], kept: Array[CardIconUI])
+signal board_clear_finished
 ## Emitted once a fresh or restored run has replaced last run's autoload state.
 ## HUD readouts snap to the new values instead of counting from the old ones.
 signal run_state_loaded

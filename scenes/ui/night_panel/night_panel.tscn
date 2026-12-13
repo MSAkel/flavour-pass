@@ -64,8 +64,16 @@ theme_type_variation = &"BodyLabel"
 custom_minimum_size = Vector2(320, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.28235295, 0.18431373, 0.05882353, 1)
-text = "The kitchen is closed. Unlocked cards leave the board for tomorrow."
+text = "Click cards on the board to lock them. Locked cards stay for tomorrow; the rest go back to your deck."
 autowrap_mode = 3
+
+[node name="LocksLabel" type="Label" parent="Card/Stack"]
+unique_name_in_owner = true
+theme_type_variation = &"HeaderLabel"
+layout_mode = 2
+theme_override_colors/font_color = Color(0.29, 0.32, 0.17, 1)
+text = "Locks: 0 of 1"
+horizontal_alignment = 1
 
 [node name="ConfirmButton" type="Button" parent="Card/Stack"]
 unique_name_in_owner = true

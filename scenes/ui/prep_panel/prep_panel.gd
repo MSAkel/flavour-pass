@@ -18,6 +18,10 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if not visible:
 		return
+	# Prep can also end another way (a debug Day completion): never outlive it.
+	if not RoundFlow.is_in_prep():
+		hide()
+		return
 	var hand := _find_hand()
 	_confirm_button.disabled = hand == null or not hand.can_end_hour()
 

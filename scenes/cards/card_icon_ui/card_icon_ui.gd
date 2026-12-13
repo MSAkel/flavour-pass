@@ -33,6 +33,7 @@ extends Control
 @onready var _star_label: Label = $Container/StarLabel
 
 @onready var cell_stroke: CellStroke = $CellStroke
+@onready var _lock_badge: TextureRect = %LockBadge
 @onready var output_chip: PanelContainer = $Container/OutputChip
 @onready var output_chip_icon: TextureRect = %OutputChipIcon
 @onready var output_chip_label: Label = %OutputChipLabel
@@ -209,6 +210,12 @@ func _silence_emitter(emitter: GPUParticles2D) -> void:
 
 
 ## Hides both output chips without changing their cached content.
+## The Night's lock marker (NightManager). Shown only while locks are being picked or kept.
+func set_locked(locked: bool) -> void:
+	if _lock_badge != null:
+		_lock_badge.visible = locked
+
+
 func hide_output_chip() -> void:
 	if output_chip != null:
 		output_chip.hide()

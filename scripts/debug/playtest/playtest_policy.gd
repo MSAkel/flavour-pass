@@ -64,6 +64,28 @@ func choose_station_type(_segment_index: int) -> int:
 	return 0
 
 
+## The Night: board spots to lock (NightManager.lock_limit() at most). Locked cards stay on the
+## board for the next Day; the rest go back to the deck. Default: the cards with the most stars,
+## then the top Stations' cards (they cook first), in trigger order. Untuned.
+func choose_locks(limit: int) -> Array[Vector2i]:
+	var cells: Array[BoardCell] = []
+	for cell: BoardCell in runner.map.get_cells_in_trigger_order():
+		if cell.active_tile_card != null:
+			cells.append(cell)
+	var order := {}
+	for index in cells.size():
+		order[cells[index]] = index
+	cells.sort_custom(func(a: BoardCell, b: BoardCell) -> bool:
+		if a.active_tile_card.star_level != b.active_tile_card.star_level:
+			return a.active_tile_card.star_level > b.active_tile_card.star_level
+		return int(order[a]) < int(order[b])
+	)
+	var locks: Array[Vector2i] = []
+	for cell: BoardCell in cells.slice(0, limit):
+		locks.append(cell.coordinates)
+	return locks
+
+
 ## Level 3 station pick. Called mid-Hour, so it must not await.
 func choose_station_perk(_segment_index: int) -> int:
 	return 0

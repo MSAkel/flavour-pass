@@ -126,8 +126,27 @@ func _run() -> void:
 	_check(meal_gold == expected_meal_gold,
 		"the Day paid %d Gold for %d different Meals (got %d)" % [expected_meal_gold, unique_meals, meal_gold])
 	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.NIGHT, "the Night")
+	# Night 1: one lock. Locking a card keeps it; confirming clears every other card off the board.
+	var map := get_tree().get_first_node_in_group("board_group") as Board
+	var occupied := map.get_all_cells_with_cards()
+	_check(NightManager.lock_limit() == NightManager.START_LOCK_LIMIT, "Night 1 allows %d lock (got %d)" % [NightManager.START_LOCK_LIMIT, NightManager.lock_limit()])
+	_check(occupied.size() >= 2, "the board holds cards at the Night")
+	var locked_coords := Vector2i(-1, -1)
+	var locked_id := ""
+	if occupied.size() >= 2:
+		locked_coords = occupied[0].coordinates
+		locked_id = String(occupied[0].active_tile_card.id)
+		_check(NightManager.toggle_lock(map, locked_coords), "a card can be locked at the Night")
+		_check(not NightManager.toggle_lock(map, occupied[1].coordinates), "no lock past the limit")
+	var deck_before_clear := DeckManager.deck_size()
 	await _confirm_night()
+	_check(map.get_all_cells_with_cards().size() == 1, "the Night cleared every card but the locked one (%d left)" % map.get_all_cells_with_cards().size())
+	var kept_cell := map.map_data.get(locked_coords) as BoardCell
+	_check(kept_cell != null and kept_cell.active_tile_card != null and String(kept_cell.active_tile_card.id) == locked_id, "the locked card stayed on its spot")
+	_check(DeckManager.deck_size() == deck_before_clear, "the clear kept every deck card")
 	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.SUMMARY, "the Day summary")
+	await _wait_until(func() -> bool: return UiManager.active_panel != null and UiManager.active_panel.visible, "the summary to open after the clear")
+	_check(_orphan_clear_cards() == 0, "the board-clear animation freed every card it flew")
 	RoundFlow.notify_summary_confirmed()
 	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.MERCHANT, "the Merchant")
 	var merchant := get_tree().get_first_node_in_group("run_merchant")
@@ -155,6 +174,7 @@ func _run() -> void:
 	_check(DeckManager.played_pile.is_empty(), "the new Day shuffled the played pile back in")
 	_check(DeckManager.discard_pile.is_empty(), "the new Day shuffled the discard pile back in")
 	_check(DeckManager.hand.size() == DeckManager.PREP_DRAW, "Day 2 Prep hand holds %d cards" % DeckManager.hand.size())
+	_check(map.get_all_cells_with_cards().size() == 1, "Day 2 starts with only the locked card on the board")
 
 	# Save mid-Prep, leave, and Continue: the deck, hand and Prep must come back as they were.
 	RunSaveManager.save_current_run()
@@ -360,6 +380,18 @@ func _set_piles(draw: Array[TileCard], discard: Array[TileCard], played: Array[T
 	DeckManager.hand.clear()
 	DeckManager._day_reshuffle_pending = false
 	DeckManager._meal_dry_hands = 1 if armed else 0
+
+
+## Cards still held by the board-clear animation once it should have finished.
+func _orphan_clear_cards() -> int:
+	var animator := _main.find_child("BoardClearAnimation", true, false) as Control
+	if animator == null:
+		return 0
+	var count := 0
+	for child in animator.get_children():
+		if child is CardIconUI and not child.is_queued_for_deletion():
+			count += 1
+	return count
 
 
 ## Presses the Night screen's confirm button once the Night overlay has handed over to it.

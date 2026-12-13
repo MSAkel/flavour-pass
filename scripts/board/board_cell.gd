@@ -183,6 +183,17 @@ func remove_tile_card() -> void:
 		map.refresh_dish_output_chips()
 
 
+## Takes the placed card off this tile like remove_tile_card, but hands its map UI back alive
+## instead of freeing it (the Night's board-clear animation flies it, then frees it).
+func detach_tile_card() -> CardIconUI:
+	if active_tile_card == null:
+		return null
+	var card_ui := card_icon_ui
+	card_icon_ui = null
+	remove_tile_card()
+	return card_ui
+
+
 # Play the card trigger animation without applying the effect.
 func play_tile_card_activation_animation() -> void:
 	if active_tile_card == null or card_icon_ui == null:

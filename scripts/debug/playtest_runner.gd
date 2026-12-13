@@ -435,7 +435,13 @@ func _drive_run() -> void:
 				await _play_hour()
 				hours += 1
 			RoundFlow.Step.NIGHT:
+				await _play_night()
+				# The Day's record reads the board (Stations), so it closes before the board clears.
+				_close_day()
+				var kept := NightManager.locked_coords.size()
 				RoundFlow.notify_night_confirmed()
+				if map.get_all_cells_with_cards().size() != kept:
+					_note_invariant("the Night kept %d cards with %d locks" % [map.get_all_cells_with_cards().size(), kept])
 			RoundFlow.Step.SUMMARY:
 				if trace_enabled:
 					_trace_node_owners()
@@ -612,6 +618,26 @@ func _play_hour() -> void:
 		})
 	for reason: String in _collect_invariant_failures(score_before):
 		_note_invariant(reason)
+
+
+## The Night: the bot picks its locks, then the board clears (RoundFlow).
+func _play_night() -> void:
+	var locks: Array[Vector2i] = await policy.choose_locks(NightManager.lock_limit())
+	NightManager.set_locks(map, locks)
+	if not _day.is_empty():
+		_day["locks"] = NightManager.locked_coords.size()
+	var invariant := _check_night_locks(locks)
+	if not invariant.is_empty():
+		_note_invariant(invariant)
+
+
+## A lock pick past the limit or on an empty spot is a bot bug; the game drops it, so say so.
+func _check_night_locks(locks: Array[Vector2i]) -> String:
+	if locks.size() > NightManager.lock_limit():
+		return "bot picked %d locks with a limit of %d" % [locks.size(), NightManager.lock_limit()]
+	if NightManager.locked_coords.size() != locks.size():
+		return "bot locked an empty spot (%d picked, %d kept)" % [locks.size(), NightManager.locked_coords.size()]
+	return ""
 
 
 ## Prep: plays the prep hand (DeckManager.PREP_PLAYS, no cook) with the Hour's play valuation.

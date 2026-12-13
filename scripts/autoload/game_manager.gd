@@ -305,6 +305,7 @@ func reset_for_new_run() -> void:
 	DeckManager.reset_for_new_run()
 	TechniqueManager.reset_for_new_run()
 	StationManager.reset_for_new_run()
+	NightManager.reset_for_new_run()
 	RunLedger.reset_for_new_run()
 	CollectionStats.reset_for_new_run()
 	EconomyManager.set_run_starting_gold(selected_difficulty)

@@ -245,6 +245,22 @@ func _on_event_reveal_closed() -> void:
 	_event_reveal_open = false
 
 
+## The Night: clicking a placed card locks or unlocks it (NightManager). Read in _input because
+## the card UI's button sits over the spot and takes the click first.
+func _input(event: InputEvent) -> void:
+	if not RoundFlow.is_in_night():
+		return
+	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
+		return
+	var coords := _mouse_map_coords()
+	var cell := map_data.get(coords) as BoardCell
+	if cell == null or cell.active_tile_card == null:
+		return
+	if NightManager.toggle_lock(self, coords):
+		AudioManager.play_sfx(UISounds.CLICK)
+	get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if GameManager.is_processing_turn or _event_reveal_open:
 		dismiss_hover_feedback()

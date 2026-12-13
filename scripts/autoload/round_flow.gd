@@ -35,6 +35,8 @@ const EVENT_REVEAL_TIMEOUT := 120.0
 const DAY_INTRO_TIMEOUT := 6.0
 ## Same failsafe for the Service and Night overlays.
 const PHASE_INTRO_TIMEOUT := 6.0
+## Same failsafe for the Night's board-clear animation, which runs well under a second.
+const BOARD_CLEAR_TIMEOUT := 4.0
 ## Overlay titles. Player-facing text.
 const PREP_TITLE := "Prep"
 const SERVICE_TITLE := "Service"
@@ -56,6 +58,10 @@ var _reveal_timeout_token: SceneTreeTimer = null
 var _night_leads_to_victory := false
 ## True while the Night overlay plays, before the Night screen opens.
 var _night_intro_playing := false
+## True while the board-clear animation plays after the Night. The next step is already set.
+var _awaiting_board_clear := false
+## The board cards in that animation, freed by the failsafe if the animation never reports back.
+var _clearing_cards: Array[CardIconUI] = []
 
 
 func _ready() -> void:
@@ -63,6 +69,7 @@ func _ready() -> void:
 	EventBus.event_reveal_finished.connect(_on_event_reveal_finished)
 	EventBus.day_intro_finished.connect(_on_day_intro_finished)
 	EventBus.phase_intro_finished.connect(_on_phase_intro_finished)
+	EventBus.board_clear_finished.connect(_on_board_clear_finished)
 
 
 ## True between Days: no Turn is being played and nothing can be played from the hand.
@@ -138,12 +145,26 @@ func begin_victory_transition() -> void:
 
 #region Step completion callbacks
 
-## The Night screen was confirmed. The board resets, then the reward screen (or victory) opens.
+## The Night screen was confirmed. The board resets (NightManager.clear_board) at once, then the
+## board-clear animation plays and the reward screen (or victory) opens. A save during the
+## animation already sits on the next step.
 func notify_night_confirmed() -> void:
 	if _step != Step.NIGHT or _night_intro_playing:
 		return
+	var board := _find_board()
+	var flying := NightManager.clear_board(board)
+	var kept := NightManager.kept_card_uis(board)
 	EventBus.night_ended.emit()
-	_enter_step(Step.VICTORY if _night_leads_to_victory else Step.SUMMARY)
+	var next := Step.VICTORY if _night_leads_to_victory else Step.SUMMARY
+	if PlaytestContext.skip_presentation or (flying.is_empty() and kept.is_empty()):
+		_enter_step(next)
+		return
+	_step = next
+	_awaiting_board_clear = true
+	_clearing_cards = flying
+	RunSaveManager.request_autosave()
+	EventBus.board_clear_requested.emit(flying, kept)
+	_start_board_clear_timeout()
 
 
 ## Prep's plays are used up: the rest of the prep hand goes to the discard pile. Prep stays open
@@ -241,6 +262,35 @@ func _on_event_reveal_finished() -> void:
 	_begin_prep()
 
 
+func _on_board_clear_finished() -> void:
+	if not _awaiting_board_clear:
+		return
+	_awaiting_board_clear = false
+	_clearing_cards.clear()
+	_enter_step(_step)
+
+
+func _start_board_clear_timeout() -> void:
+	var timer := get_tree().create_timer(BOARD_CLEAR_TIMEOUT, false)
+	_reveal_timeout_token = timer
+	await timer.timeout
+	if _reveal_timeout_token != timer or not _awaiting_board_clear:
+		return
+	push_warning("RoundFlow: board clear never reported back, continuing.")
+	for card_ui: CardIconUI in _clearing_cards:
+		if is_instance_valid(card_ui):
+			card_ui.queue_free()
+	_on_board_clear_finished()
+
+
+## The board StationManager is bound to (the playtest board isn't in board_group), else the run's.
+func _find_board() -> Board:
+	var bound := StationManager.get_board()
+	if bound != null and is_instance_valid(bound):
+		return bound
+	return get_tree().get_first_node_in_group("board_group") as Board
+
+
 func _on_phase_intro_finished() -> void:
 	_reveal_timeout_token = null
 	match _step:
@@ -292,6 +342,7 @@ func _enter_step(step: Step) -> void:
 ## Opens the Night: its overlay first (with_intro), then the Night screen.
 func _enter_night(with_intro: bool) -> void:
 	_step = Step.NIGHT
+	NightManager.on_night_started(_find_board())
 	EventBus.night_started.emit()
 	if with_intro and not PlaytestContext.skip_presentation:
 		_night_intro_playing = true
@@ -308,6 +359,7 @@ func _begin_prep() -> void:
 	_reveal_timeout_token = null
 	# The new Day's first draw shuffles every pile back together.
 	DeckManager.start_day()
+	NightManager.hide_badges(_find_board())
 	_step = Step.PREP
 	DeckManager.begin_prep()
 	_enter_step(Step.PREP)
@@ -404,6 +456,8 @@ func _abort_transition() -> void:
 	_transition_card_pick_round = 1
 	_night_leads_to_victory = false
 	_night_intro_playing = false
+	_awaiting_board_clear = false
+	_clearing_cards.clear()
 
 
 func run_state_key() -> String:
