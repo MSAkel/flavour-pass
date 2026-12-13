@@ -36,6 +36,11 @@ var _progress_tween: Tween
 @onready var _progress: ProgressBar = %Progress
 @onready var _progress_label: Label = %ProgressLabel
 @onready var _chip: NextStationChip = %NextStationChip
+@onready var _phase_row: HBoxContainer = %PhaseRow
+@onready var _prev_type_button: Button = %PrevTypeButton
+@onready var _next_type_button: Button = %NextTypeButton
+@onready var _type_hint: Label = %TypeHint
+@onready var _level_up_button: Button = %LevelUpButton
 
 
 ## Call after the badge is in the tree.
@@ -49,7 +54,40 @@ func setup(map: Board, index: int) -> void:
 	EventBus.station_type_changed.connect(_on_station_type_changed)
 	EventBus.station_leveled_up.connect(_on_station_leveled_up)
 	StationManager.choice_resolved.connect(_on_choice_resolved)
+	_prev_type_button.pressed.connect(_cycle_type.bind(-1))
+	_next_type_button.pressed.connect(_cycle_type.bind(1))
+	_level_up_button.pressed.connect(_on_level_up_pressed)
 	refresh(false)
+
+
+## Prep: arrows set this row's type (Fresh Board Each Day). Night: +1 Level spends a free level on
+## this row's type. Hidden otherwise.
+func _process(_delta: float) -> void:
+	if segment_index < 0 or PlaytestContext.skip_presentation:
+		return
+	var prep := RoundFlow.is_in_prep()
+	var night := RoundFlow.is_in_night() and NightManager.free_levels_left > 0 \
+		and StationManager.get_station_type(segment_index) != null
+	_phase_row.visible = prep or night
+	_prev_type_button.visible = prep
+	_next_type_button.visible = prep
+	_type_hint.visible = prep
+	_level_up_button.visible = night
+
+
+func _cycle_type(step: int) -> void:
+	var ids: Array[String] = [""]
+	for station_type: StationType in StationManager.get_station_types():
+		ids.append(station_type.id)
+	var at := ids.find(StationManager.get_station_type_id(segment_index))
+	var next := ids[posmod(at + step, ids.size())]
+	if StationManager.set_station_type(segment_index, next):
+		AudioManager.play_sfx(UISounds.CLICK)
+
+
+func _on_level_up_pressed() -> void:
+	if NightManager.assign_free_level(segment_index):
+		AudioManager.play_sfx(UISounds.CLICK)
 
 
 ## Redraws from StationManager. animate_progress tweens the serving bar instead of snapping.

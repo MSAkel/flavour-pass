@@ -102,6 +102,25 @@ func choose_upgrade() -> Vector2i:
 	return options[_rng().randi_range(0, options.size() - 1)]
 
 
+## Random Station types, or none, per row.
+func choose_station_types() -> Array[String]:
+	var ids: Array[String] = [""]
+	for station_type: StationType in StationManager.get_station_types():
+		ids.append(station_type.id)
+	var picks: Array[String] = []
+	for _seg in runner.map.get_segment_count():
+		picks.append(ids[_rng().randi_range(0, ids.size() - 1)])
+	return picks
+
+
+## Random rows for the free levels, sometimes fewer than offered.
+func choose_free_levels(count: int) -> Array[int]:
+	var picks: Array[int] = []
+	for _i in _rng().randi_range(0, count):
+		picks.append(_rng().randi_range(0, runner.map.get_segment_count() - 1))
+	return picks
+
+
 ## Random locks: any number up to the limit, on random occupied spots.
 func choose_locks(limit: int) -> Array[Vector2i]:
 	var occupied: Array[Vector2i] = []

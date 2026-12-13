@@ -28,6 +28,8 @@ var locked_coords: Array[Vector2i] = []
 ## NO_UPGRADE. One a Night (UPGRADES_PER_NIGHT).
 var upgrade_coords := NO_UPGRADE
 var mode := Mode.LOCK
+## Free Station levels left to assign tonight (StationManager.FREE_LEVELS_PER_NIGHT each Night).
+var free_levels_left := StationManager.FREE_LEVELS_PER_NIGHT
 
 const NO_UPGRADE := Vector2i(-1, -1)
 const UPGRADES_PER_NIGHT := 1
@@ -38,6 +40,7 @@ func reset_for_new_run() -> void:
 	locked_coords.clear()
 	upgrade_coords = NO_UPGRADE
 	mode = Mode.LOCK
+	free_levels_left = StationManager.FREE_LEVELS_PER_NIGHT
 	locks_changed.emit()
 	upgrade_changed.emit()
 	MealManager.reset_for_new_run()
@@ -122,6 +125,17 @@ func click_card(board: Board, coords: Vector2i) -> bool:
 	return toggle_lock(board, coords)
 
 
+## Spends one of tonight's free levels on the type of the Station on row segment_index.
+func assign_free_level(segment_index: int) -> bool:
+	var type_id := StationManager.get_station_type_id(segment_index)
+	if free_levels_left <= 0 or type_id.is_empty():
+		return false
+	free_levels_left -= 1
+	StationManager.add_free_level(type_id)
+	locks_changed.emit()
+	return true
+
+
 ## Drops the lock on a spot whose card left another way (Prep Meal moves, selling a Meal).
 func forget_lock(coords: Vector2i) -> void:
 	if locked_coords.has(coords):
@@ -155,6 +169,8 @@ func clear_board(board: Board) -> Array[CardIconUI]:
 	if upgraded != null and can_upgrade(upgraded):
 		CondimentBoardEffects.make_premium_at(upgraded)
 	upgrade_coords = NO_UPGRADE
+	# Free levels not given tonight are lost; the next Night brings new ones.
+	free_levels_left = StationManager.FREE_LEVELS_PER_NIGHT
 	for cell: BoardCell in board.get_all_cells_with_cards():
 		if is_locked(cell.coordinates):
 			continue
@@ -228,6 +244,7 @@ func capture_run_state() -> Dictionary:
 		"bonus_locks": bonus_locks,
 		"locked": coords,
 		"upgrade": [upgrade_coords.x, upgrade_coords.y],
+		"free_levels_left": free_levels_left,
 	}
 
 
@@ -240,6 +257,7 @@ func apply_run_state(state: Dictionary) -> void:
 			locked_coords.append(Vector2i(int(pair[0]), int(pair[1])))
 	var upgrade: Array = state.get("upgrade", [-1, -1])
 	upgrade_coords = Vector2i(int(upgrade[0]), int(upgrade[1])) if upgrade.size() == 2 else NO_UPGRADE
+	free_levels_left = int(state.get("free_levels_left", StationManager.FREE_LEVELS_PER_NIGHT))
 	locks_changed.emit()
 	upgrade_changed.emit()
 

@@ -110,6 +110,16 @@ text = "Upgrade: none picked"
 horizontal_alignment = 1
 autowrap_mode = 3
 
+[node name="LevelsLabel" type="Label" parent="Card/Stack"]
+unique_name_in_owner = true
+theme_type_variation = &"BodyLabel"
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.29, 0.32, 0.17, 1)
+text = "Free Station levels: 2 left"
+horizontal_alignment = 1
+autowrap_mode = 3
+
 [node name="ConfirmButton" type="Button" parent="Card/Stack"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 56)

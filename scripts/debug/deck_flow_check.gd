@@ -144,6 +144,13 @@ func _run() -> void:
 		_check(not NightManager.toggle_lock(map, occupied[1].coordinates), "no lock past the limit")
 		_check(NightManager.toggle_upgrade(map, occupied[1].coordinates), "an unlocked card can take the Night's upgrade")
 	var upgraded_id := String(occupied[1].active_tile_card.id) if occupied.size() >= 2 else ""
+	_check(NightManager.free_levels_left == StationManager.FREE_LEVELS_PER_NIGHT, "the Night has %d free levels" % StationManager.FREE_LEVELS_PER_NIGHT)
+	var grill_level := StationManager.get_type_level("grilling_station")
+	_check(NightManager.assign_free_level(0), "a free level goes to a typed Station")
+	_check(StationManager.get_type_level("grilling_station") == grill_level + 1, "the free level raised the type's level")
+	StationManager.set_station_type(1, "grilling_station")
+	_check(StationManager.get_level(1) == grill_level + 1, "levels belong to the type, on any row")
+	StationManager.set_station_type(1, "")
 	var deck_before_clear := DeckManager.deck_size()
 	await _confirm_night()
 	_check(map.get_all_cells_with_cards().size() == 1, "the Night cleared every card but the locked one (%d left)" % map.get_all_cells_with_cards().size())
@@ -207,6 +214,7 @@ func _run() -> void:
 	_check(DeckManager.deck_size() == deck_before, "Continue restored %d of %d deck cards" % [DeckManager.deck_size(), deck_before])
 	_check(_hand_ids() == hand_before, "Continue restored the hand")
 	_check(MealManager.offer_ids == day_2_offer, "Continue kept today's Meal offer")
+	_check(StationManager.get_type_level("grilling_station") == grill_level + 1 and StationManager.get_station_type_id(0) == "grilling_station", "Continue kept Station types and levels")
 	_check(MealManager.free_rerolls_left == day_2_free and MealManager.owned_ids.size() == 1, "Continue kept the owned Meals and rerolls")
 	_check(_hand_ui_count(hand) == hand_before.size(), "the continued hand shows %d cards" % _hand_ui_count(hand))
 
@@ -301,6 +309,12 @@ func _check_prep_meals() -> void:
 	_check(slot.active_tile_card is MealCard and MealManager.is_placed(meal_id), "the Meal sits on its slot")
 	_check(MealManager.unplace(map, slot) and slot.active_tile_card == null, "a placed Meal goes back to the list")
 	_check(MealManager.place(map, meal_id, slot), "the Meal is placed again")
+	# Station types are set in Prep; cards never form or switch one.
+	_check(StationManager.get_station_type(0) == null, "Day 1 rows start with no type")
+	_check(StationManager.set_station_type(0, "grilling_station"), "Prep sets a row's type")
+	_check(StationManager.get_station_type_id(0) == "grilling_station" and StationManager.get_level(0) == StationManager.START_LEVEL, "the new type starts at level 1")
+	var rules := StationManager.family_rules_for(0)
+	_check(rules.size() >= 1 and (rules[0] as FamilyRule).family == MealCard.Family.GRAIN, "Grain's rule works on every row")
 
 
 ## Stacking on hand-built cards: two duplicates take a card from 1 to 3 stars, which turns it premium

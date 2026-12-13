@@ -30,8 +30,14 @@ const INGREDIENT_KIND_TAGS: Array[StringName] = [
 ## each"); the pool counts those cards too. 0 for no pool.
 @export var pooled_tags: Array[StringName] = []
 @export var pooled_count: int = 0
-## Works from the moment the Station forms, on top of the level perk and the picks (Stations PR 1).
+## Unused since Fresh Board Each Day (home_families replaced it); removed in the clean-up.
 @export var default_perk: StationPerk
+## Meal families (MealCard.Family values) whose rules this Station switches on once its setup is
+## met (FamilyRule). Grain's rule works on every Station, so it is never listed. Proposed table from
+## the "Agreed plan" tab of the project doc "Fresh Board Each Day".
+@export var home_families: Array[int] = []
+## How strong this Station's family rules are: 1.0, or 0.5 for Fry (every family at half strength).
+@export var family_strength: float = 1.0
 ## Perk active at levels 1 to 6. Index 0 is level 1. Each one replaces the previous level's perk.
 @export var level_perks: Array[StationPerk] = []
 ## Two options offered at level 3. The pick stays for the rest of the run, on top of the level perk.
@@ -175,10 +181,29 @@ func get_requirements_text(separator: String = " · ") -> String:
 
 
 ## Perk for a level, or null below level 1.
+## Levels have no cap (Fresh Board Each Day): past the last authored level the flat Flavour keeps
+## climbing by the last step (at least LEVEL_FLAVOUR_STEP_MIN), on a copy of the last level's perk.
 func perk_for_level(level: int) -> StationPerk:
 	if level <= 0 or level_perks.is_empty():
 		return null
-	return level_perks[mini(level, level_perks.size()) - 1]
+	if level <= level_perks.size():
+		return level_perks[level - 1]
+	if _extended_perks.has(level):
+		return _extended_perks[level] as StationPerk
+	var last := level_perks[level_perks.size() - 1]
+	var step := LEVEL_FLAVOUR_STEP_MIN
+	if level_perks.size() >= 2:
+		step = maxi(step, last.flat_flavour - level_perks[level_perks.size() - 2].flat_flavour)
+	var extended := last.duplicate() as StationPerk
+	extended.flat_flavour = last.flat_flavour + step * (level - level_perks.size())
+	extended.description = last.description.replace(str(last.flat_flavour), str(extended.flat_flavour))
+	_extended_perks[level] = extended
+	return extended
+
+
+## The smallest flat Flavour step per level past the authored ladder. Untuned.
+const LEVEL_FLAVOUR_STEP_MIN := 5
+var _extended_perks: Dictionary = {}
 
 
 ## What a level's perk adds to the level before: its sentences that are new, with {tokens} intact.

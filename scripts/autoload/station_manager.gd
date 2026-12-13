@@ -1,16 +1,17 @@
 extends RunStateOwner
 
-## Run-long station state: type, Meals served, level, the level 3 and level 6 picks, and per-station
-## perk state. Stations start at level 1. Forming and switching (Stations PR 1, Dec 2026):
-## - A base station takes a type when its regular spots meet that type's setup. When two or more
-##   setups are met at once the player chooses (a type choice, queued with the level picks).
-## - A typed station keeps its type for good. A broken setup switches its default perk, level perk
-##   and picks off at once (setup_met); rebuilding the same setup turns them back on at no cost.
-## - When another type's setup becomes met, the player may switch (keep current is the default).
-##   Switching costs 1 level, the level 3 and 6 picks for the levels kept are made again, and the
-##   new type's perks wait until the next Day (perks_from_day). The Station still cooks meanwhile.
-## Only a station whose setup is met counts served Meals and levels up.
-## Level 3 unlocks the second Meal slot and offers a perk choice. Level 6 offers a second choice.
+## Run-long station state (Fresh Board Each Day, design: the "Agreed plan" tab of the project doc
+## "Fresh Board Each Day"):
+## - Each row's type is set by the player in Prep (set_station_type); the board's cards never form or
+##   switch a type. A type's Meal family rules (FamilyRule, StationType.home_families) and its level
+##   perk work only while the row's regular spots meet its setup (setup_met). Grain's rule works on
+##   every row. The old default perks, switching rules and level 3 and 6 picks are gone (the picks
+##   moved to the perk pool).
+## - Levels belong to the Station type, not the row: a type keeps its level when it moves rows, and
+##   two rows of one type share it. A level comes from Meals served on that type (LEVEL_THRESHOLDS,
+##   then one more level every step past the last) plus the free levels given at Night
+##   (add_free_level). Levels have no cap; each adds flat Flavour (the type's level perks, extended
+##   past the last) and +LEVEL_MULT_STEP Mult to the Station when it cooks.
 ## Every change emits EventBus.station_state_changed. The board, badges and chips redraw from it.
 ## Perks live on StationPerk resources; this manager calls their hooks (see station_perk.gd).
 
@@ -26,11 +27,16 @@ const STATION_TYPE_PATHS: Array[String] = [
 	# (see evaluate_station_types).
 	"res://resources/stations/fry_station.tres",
 ]
-## Total Meals served (a running total after gaining a type) to reach levels 2 to 6.
-## Some chefs change these per station type (get_level_thresholds).
-const LEVEL_THRESHOLDS: Array[int] = [2, 5, 8, 12, 16]
+## Total Meals served on a type to reach levels 2 to 6 (about 1 per 3 Meals); past the last, one more
+## level every (last - previous) Meals. Some chefs change these per type (get_level_thresholds).
+const LEVEL_THRESHOLDS: Array[int] = [3, 6, 9, 12, 15]
 const START_LEVEL := 1
+## The last level with an authored level perk. Levels go past it (no cap).
 const MAX_LEVEL := START_LEVEL + 5
+## +Mult a Station gets when it cooks for each level above 1. Untuned.
+const LEVEL_MULT_STEP := 1.0
+## Free levels the player assigns each Night. Untuned.
+const FREE_LEVELS_PER_NIGHT := 2
 const CHOICE_LEVEL := 3
 const CAPSTONE_LEVEL := 6
 const MEAL_SLOT_UNLOCK_LEVEL := 3
@@ -88,6 +94,10 @@ class Station:
 
 
 var _types: Array[StationType] = []
+## Station type id -> {"served": int, "bonus": int}: Meals served on that type and free levels.
+var _type_progress: Dictionary = {}
+## FamilyRule perks by "family:strength", built once.
+var _family_rules: Dictionary = {}
 var _types_by_id: Dictionary = {}
 var _stations: Array[Station] = []
 ## Stations waiting on a pick, oldest first.
@@ -126,6 +136,7 @@ func get_board() -> Board:
 
 func reset_for_new_run() -> void:
 	_reset_stations()
+	_type_progress.clear()
 	_roll_meal_slot_locks()
 	_pending_choices.clear()
 	_emit_all_changed()
@@ -169,8 +180,51 @@ func get_station_name(segment_index: int) -> String:
 
 
 func get_level(segment_index: int) -> int:
-	var station := _station(segment_index)
-	return station.level if station != null else START_LEVEL
+	return get_type_level(get_station_type_id(segment_index))
+
+
+## A Station type's level: from Meals served on it (get_level_thresholds, extended past the last)
+## plus its free levels. START_LEVEL for "" (a base row).
+func get_type_level(type_id: String) -> int:
+	if type_id.is_empty():
+		return START_LEVEL
+	var progress: Dictionary = _type_progress.get(type_id, {})
+	return _level_for_served(get_station_type_by_id(type_id), int(progress.get("served", 0))) + int(progress.get("bonus", 0))
+
+
+func get_type_served(type_id: String) -> int:
+	return int((_type_progress.get(type_id, {}) as Dictionary).get("served", 0))
+
+
+func _level_for_served(station_type: StationType, served: int) -> int:
+	var thresholds := get_level_thresholds(station_type)
+	var level := START_LEVEL
+	for threshold: int in thresholds:
+		if served >= threshold:
+			level += 1
+	if not thresholds.is_empty() and served > thresholds[thresholds.size() - 1]:
+		var step := _past_step(thresholds)
+		level += (served - thresholds[thresholds.size() - 1]) / step
+	return level
+
+
+static func _past_step(thresholds: Array[int]) -> int:
+	if thresholds.size() < 2:
+		return 3
+	return maxi(1, thresholds[thresholds.size() - 1] - thresholds[thresholds.size() - 2])
+
+
+## One free level for a type (the Night's free levels, perks).
+func add_free_level(type_id: String, levels: int = 1) -> void:
+	if type_id.is_empty() or levels <= 0:
+		return
+	var progress: Dictionary = _type_progress.get(type_id, {"served": 0, "bonus": 0})
+	progress["bonus"] = int(progress.get("bonus", 0)) + levels
+	_type_progress[type_id] = progress
+	for seg in _stations.size():
+		if get_station_type_id(seg) == type_id:
+			EventBus.station_leveled_up.emit(seg, get_level(seg))
+			EventBus.station_state_changed.emit(seg)
 
 
 ## True when the station has a type and its regular spots still meet that type's setup.
@@ -179,10 +233,9 @@ func is_setup_met(segment_index: int) -> bool:
 	return station != null and station.type != null and station.setup_met
 
 
-## True when the station switched type today: its perks start next Day.
-func are_perks_waiting(segment_index: int) -> bool:
-	var station := _station(segment_index)
-	return station != null and station.type != null and GameManager.current_round < station.perks_from_day
+## Never true since types are set in Prep (no switching delay). Kept for the Station menu.
+func are_perks_waiting(_segment_index: int) -> bool:
+	return false
 
 
 ## True when the station's perks work right now: typed, setup met, not waiting after a switch.
@@ -191,8 +244,7 @@ func are_perks_on(segment_index: int) -> bool:
 
 
 func get_served(segment_index: int) -> int:
-	var station := _station(segment_index)
-	return station.served if station != null else 0
+	return get_type_served(get_station_type_id(segment_index))
 
 
 func get_station_count() -> int:
@@ -215,19 +267,34 @@ func get_level_thresholds(station_type: StationType) -> Array[int]:
 
 
 ## Meals served needed for the next level, or -1 at max level.
+## Free levels count as levels, so this is the served count the next served-Meal level needs.
 func get_next_threshold(segment_index: int) -> int:
-	var level := get_level(segment_index)
-	if level >= MAX_LEVEL:
+	var station_type := get_station_type(segment_index)
+	if station_type == null:
 		return -1
-	return get_level_thresholds(get_station_type(segment_index))[level - START_LEVEL]
+	var served := get_served(segment_index)
+	var thresholds := get_level_thresholds(station_type)
+	for threshold: int in thresholds:
+		if served < threshold:
+			return threshold
+	var step := _past_step(thresholds)
+	var last := thresholds[thresholds.size() - 1] if not thresholds.is_empty() else 0
+	return last + step * ((served - last) / step + 1)
 
 
 ## Meals served needed for the current level. 0 at the starting level.
 func get_current_threshold(segment_index: int) -> int:
-	var level := get_level(segment_index)
-	if level <= START_LEVEL:
+	var next := get_next_threshold(segment_index)
+	if next < 0:
 		return 0
-	return get_level_thresholds(get_station_type(segment_index))[level - START_LEVEL - 1]
+	var station_type := get_station_type(segment_index)
+	var thresholds := get_level_thresholds(station_type)
+	var previous := 0
+	for threshold: int in thresholds:
+		if threshold >= next:
+			return previous
+		previous = threshold
+	return next - _past_step(thresholds)
 
 
 ## Index into the type's choice_options, or -1 when nothing was picked.
@@ -277,7 +344,13 @@ func get_station_types() -> Array[StationType]:
 
 ## Level 3 and level 6 perks this station has: the picks, or every option when the chef
 ## takes every pick (Chef de Cuisine). Station tooltips list these.
-func get_picked_perks(segment_index: int) -> Array[StationPerk]:
+func get_picked_perks(_segment_index: int) -> Array[StationPerk]:
+	# Fresh Board Each Day: no level 3 and 6 picks; those perks moved to the perk pool.
+	var perks: Array[StationPerk] = []
+	return perks
+
+
+func _old_picked_perks(segment_index: int) -> Array[StationPerk]:
 	var perks: Array[StationPerk] = []
 	var station_type := get_station_type(segment_index)
 	if station_type == null:
@@ -350,17 +423,43 @@ func is_type_choice_keep(segment_index: int) -> bool:
 ## Perks active on a station right now: the default perk, the level perk and the level 3 and level 6
 ## picks. None while its setup is broken or its perks wait after a switch.
 func get_active_perks(segment_index: int) -> Array[StationPerk]:
-	var perks: Array[StationPerk] = []
+	var perks := family_rules_for(segment_index)
 	var station_type := get_station_type(segment_index)
 	if station_type == null or not are_perks_on(segment_index):
 		return perks
-	if station_type.default_perk != null:
-		perks.append(station_type.default_perk)
 	var level_perk := station_type.perk_for_level(get_level(segment_index))
 	if level_perk != null:
 		perks.append(level_perk)
 	perks.append_array(get_picked_perks(segment_index))
 	return perks
+
+
+## The Meal family rules on a row: Grain's on every row, plus the type's home families while its
+## setup is met (at the type's family_strength).
+func family_rules_for(segment_index: int) -> Array[StationPerk]:
+	var rules: Array[StationPerk] = [_family_rule(MealCard.Family.GRAIN, 1.0)]
+	var station_type := get_station_type(segment_index)
+	if station_type == null or not is_setup_met(segment_index):
+		return rules
+	for family: int in station_type.home_families:
+		if family != MealCard.Family.GRAIN:
+			rules.append(_family_rule(family, station_type.family_strength))
+	return rules
+
+
+func _family_rule(family: int, strength: float) -> FamilyRule:
+	var key := "%d:%.2f" % [family, strength]
+	if not _family_rules.has(key):
+		_family_rules[key] = FamilyRule.make(family, strength)
+	return _family_rules[key] as FamilyRule
+
+
+## +Mult the row's level gives the Station when it cooks (LEVEL_MULT_STEP per level above 1), while
+## its setup is met.
+func get_level_station_mult(segment_index: int) -> float:
+	if get_station_type(segment_index) == null or not are_perks_on(segment_index):
+		return 0.0
+	return LEVEL_MULT_STEP * float(get_level(segment_index) - START_LEVEL)
 
 
 ## Flat Flavour of this station's current level perk. Spill-over perks (Charred Vegetables) lend it.
@@ -653,6 +752,9 @@ func on_hour_started() -> void:
 	for seg in _stations.size():
 		for perk: StationPerk in get_active_perks(seg):
 			perk.on_hour_started(seg)
+	# The cooking Station's level +Mult (not Garnished).
+	if _board != null and _board.cooking_segment >= 0:
+		_board.add_turn_additive_mult_for_segment(_board.cooking_segment, get_level_station_mult(_board.cooking_segment))
 
 
 ## Stations that switched type yesterday get their perks back now (current_round moved on).
@@ -709,45 +811,45 @@ func _run_queued_evaluation() -> void:
 	evaluate_station_types()
 
 
-## Judges every row on its regular-spot cards. A base row takes the one type it meets, or asks the
-## player when it meets several. A typed row turns its perks off while its setup is broken and back
-## on when it is met again. When a type it did not meet before becomes met, the player is offered a
-## switch, with keeping the current type first (the default).
+## Judges every typed row on its regular-spot cards: its family rules and level perk work only
+## while its setup is met. Types never form or switch from cards (set_station_type sets them in Prep).
 func evaluate_station_types() -> void:
 	if _board == null:
 		return
 	for segment_index in _stations.size():
 		var station := _stations[segment_index]
-		var valid := _satisfied_type_ids(_board.get_regular_tile_cards(segment_index))
-		var changed := false
-		if station.type != null:
-			var met := station.type.id in valid
-			if met != station.setup_met:
-				station.setup_met = met
-				changed = true
-		if not station.type_options.is_empty():
-			changed = _refresh_type_offer(segment_index, valid) or changed
-		elif station.type == null:
-			if valid.size() == 1:
-				_form(segment_index, _types_by_id[valid[0]] as StationType)
-				changed = true
-			elif valid.size() > 1:
-				_offer_types(segment_index, valid, false)
-				changed = true
-		else:
-			var offers: Array[String] = [station.type.id]
-			for type_id: String in valid:
-				if type_id != station.type.id and not type_id in station.known_valid:
-					offers.append(type_id)
-			if offers.size() > 1:
-				for type_id: String in valid:
-					if type_id != station.type.id and not type_id in offers:
-						offers.append(type_id)
-				_offer_types(segment_index, offers, true)
-				changed = true
-		station.known_valid = valid
-		if changed:
+		if station.type == null:
+			continue
+		var met := station.type.is_satisfied_by(_board.get_regular_tile_cards(segment_index))
+		if met != station.setup_met:
+			station.setup_met = met
 			EventBus.station_state_changed.emit(segment_index)
+
+
+## Sets a row's type ("" for a base row). The player does this in Prep; the type's level comes with
+## it (levels belong to the type). Returns false for an unknown id.
+func set_station_type(segment_index: int, type_id: String) -> bool:
+	var station := _station(segment_index)
+	if station == null:
+		return false
+	var station_type: StationType = null
+	if not type_id.is_empty():
+		station_type = _types_by_id.get(type_id) as StationType
+		if station_type == null:
+			return false
+	if station.type == station_type:
+		return true
+	station.type = station_type
+	station.state = {}
+	station.type_options = []
+	station.type_keep = false
+	station.setup_met = station_type != null and _board != null \
+		and station_type.is_satisfied_by(_board.get_regular_tile_cards(segment_index))
+	EventBus.station_type_changed.emit(segment_index, type_id)
+	EventBus.station_state_changed.emit(segment_index)
+	if _board != null:
+		_board.refresh_board_output_chips()
+	return true
 
 
 ## Ids of the types these regular-spot cards meet. Types that name a specific card (Fry's Deep Fryer)
@@ -877,24 +979,25 @@ func resolve_type_choice(segment_index: int, option_index: int) -> void:
 		EventBus.station_choice_requested.emit(get_pending_choice_segment())
 
 
-## One served Meal. Levels the station when it crosses a threshold. Base stations and stations with
-## a broken setup do not progress.
+## One served Meal. Counts toward the row's type level (only while its setup is met).
 func record_serving(segment_index: int) -> void:
 	var station := _station(segment_index)
 	if station == null or station.type == null or not station.setup_met:
 		return
+	var type_id := station.type.id
+	var before := get_type_level(type_id)
+	var progress: Dictionary = _type_progress.get(type_id, {"served": 0, "bonus": 0})
+	progress["served"] = int(progress.get("served", 0)) + 1
+	_type_progress[type_id] = progress
 	station.served += 1
 	if not LEVELING_ENABLED:
 		EventBus.station_state_changed.emit(segment_index)
 		return
-	var thresholds := get_level_thresholds(station.type)
-	while station.level < MAX_LEVEL and station.served >= thresholds[station.level - START_LEVEL]:
-		station.level += 1
-		EventBus.station_leveled_up.emit(segment_index, station.level)
-		if station.level == MEAL_SLOT_UNLOCK_LEVEL and station.meal_slot_locked:
+	var after := get_type_level(type_id)
+	for level in range(before + 1, after + 1):
+		EventBus.station_leveled_up.emit(segment_index, level)
+		if level == MEAL_SLOT_UNLOCK_LEVEL and station.meal_slot_locked:
 			EventBus.meal_slot_unlocked.emit(segment_index)
-		if station.level == CHOICE_LEVEL or station.level == CAPSTONE_LEVEL:
-			_queue_choice(segment_index)
 	EventBus.station_state_changed.emit(segment_index)
 
 #endregion --- Type and level changes ---
@@ -957,7 +1060,11 @@ func capture_run_state() -> Dictionary:
 	var stations: Array = []
 	for station: Station in _stations:
 		stations.append(station.to_dict())
-	return {"stations": stations, "pending_choices": _pending_choices.duplicate()}
+	return {
+		"stations": stations,
+		"pending_choices": _pending_choices.duplicate(),
+		"type_progress": _type_progress.duplicate(true),
+	}
 
 
 func apply_run_state(state: Dictionary) -> void:
@@ -970,7 +1077,7 @@ func apply_run_state(state: Dictionary) -> void:
 		var type_id := String(entry.get("type_id", ""))
 		station.type = _types_by_id.get(type_id) as StationType
 		station.served = int(entry.get("served", 0))
-		station.level = clampi(int(entry.get("level", START_LEVEL)), START_LEVEL, MAX_LEVEL)
+		station.level = maxi(int(entry.get("level", START_LEVEL)), START_LEVEL)
 		station.choice = int(entry.get("choice", -1))
 		station.capstone = int(entry.get("capstone", -1))
 		var saved_state: Variant = entry.get("state", {})
@@ -981,6 +1088,16 @@ func apply_run_state(state: Dictionary) -> void:
 		station.known_valid = _string_array(entry.get("known_valid", []))
 		station.type_options = _string_array(entry.get("type_options", []))
 		station.type_keep = bool(entry.get("type_keep", false))
+	_type_progress.clear()
+	var progress: Variant = state.get("type_progress", {})
+	if progress is Dictionary:
+		for type_id: Variant in progress:
+			var entry: Variant = progress[type_id]
+			if entry is Dictionary:
+				_type_progress[String(type_id)] = {
+					"served": int((entry as Dictionary).get("served", 0)),
+					"bonus": int((entry as Dictionary).get("bonus", 0)),
+				}
 	if saved.is_empty():
 		_roll_meal_slot_locks()
 	for segment_index: Variant in state.get("pending_choices", []):

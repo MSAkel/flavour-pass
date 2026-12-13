@@ -80,6 +80,46 @@ func place_meals() -> void:
 				break
 
 
+## Prep: a Station type id per row ("" for none), after the Prep plays. Default: the type whose setup
+## the row's regular cards meet (2 points) and whose home families hold the row's Meals (1 point
+## each, half for Fry); the row keeps its type when nothing scores. Untuned placeholder.
+func choose_station_types() -> Array[String]:
+	var picks: Array[String] = []
+	var map: Board = runner.map
+	for seg in map.get_segment_count():
+		var cards: Array[TileCard] = map.get_regular_tile_cards(seg)
+		var best := StationManager.get_station_type_id(seg)
+		var best_score := 0.0
+		for station_type: StationType in StationManager.get_station_types():
+			var score := 2.0 if station_type.is_satisfied_by(cards) else 0.0
+			for cell: BoardCell in map.get_cells_in_segment(seg):
+				var meal := cell.active_tile_card as MealCard
+				if meal != null and int(meal.family) in station_type.home_families:
+					score += station_type.family_strength
+			if score > best_score:
+				best_score = score
+				best = station_type.id
+		picks.append(best)
+	return picks
+
+
+## The Night: rows whose type takes each free level, in order. Default: the rows whose setup is met,
+## top first, one level each, then the top typed row again. Untuned placeholder.
+func choose_free_levels(count: int) -> Array[int]:
+	var rows: Array[int] = []
+	for seg in runner.map.get_segment_count():
+		if StationManager.is_setup_met(seg):
+			rows.append(seg)
+	if rows.is_empty():
+		for seg in runner.map.get_segment_count():
+			if StationManager.get_station_type(seg) != null:
+				rows.append(seg)
+	var picks: Array[int] = []
+	while not rows.is_empty() and picks.size() < count:
+		picks.append(rows[picks.size() % rows.size()])
+	return picks
+
+
 ## The Night: board spots to lock (NightManager.lock_limit() at most). Locked cards stay on the
 ## board for the next Day; the rest go back to the deck. Default: the cards with the most stars,
 ## then the top Stations' cards (they cook first), in trigger order. Untuned.

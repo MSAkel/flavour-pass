@@ -9,6 +9,7 @@ const LOCKS_FORMAT := "Locks: %d of %d"
 @onready var _confirm_button: Button = %ConfirmButton
 @onready var _locks_label: Label = %LocksLabel
 @onready var _upgrade_label: Label = %UpgradeLabel
+@onready var _levels_label: Label = %LevelsLabel
 @onready var _lock_mode_button: Button = %LockModeButton
 @onready var _upgrade_mode_button: Button = %UpgradeModeButton
 
@@ -52,6 +53,16 @@ func _on_confirm_pressed() -> void:
 
 func _refresh_locks() -> void:
 	_locks_label.text = LOCKS_FORMAT % [NightManager.locked_coords.size(), NightManager.lock_limit()]
+	var typed := false
+	for seg in StationManager.get_station_count():
+		typed = typed or StationManager.get_station_type(seg) != null
+	if not typed:
+		_levels_label.text = "Free Station levels: set a Station's type in Prep to give it levels"
+	elif NightManager.free_levels_left > 0:
+		_levels_label.text = "Free Station levels: %d left (+1 Level under a Station)" % NightManager.free_levels_left
+	else:
+		_levels_label.text = "Free Station levels: all given"
+
 
 
 func _refresh_upgrade() -> void:

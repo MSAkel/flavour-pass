@@ -618,6 +618,14 @@ func _play_hour() -> void:
 func _play_night() -> void:
 	var locks: Array[Vector2i] = await policy.choose_locks(NightManager.lock_limit())
 	NightManager.set_locks(map, locks)
+	var level_rows: Array[int] = await policy.choose_free_levels(NightManager.free_levels_left)
+	var levels_given: Array[String] = []
+	for seg: int in level_rows:
+		var type_id := StationManager.get_station_type_id(seg)
+		if NightManager.assign_free_level(seg):
+			levels_given.append(type_id)
+	if not _day.is_empty():
+		_day["free_levels"] = levels_given
 	var upgrade: Vector2i = await policy.choose_upgrade()
 	var upgraded := ""
 	if upgrade != NightManager.NO_UPGRADE and NightManager.toggle_upgrade(map, upgrade):
@@ -655,6 +663,14 @@ func _play_prep() -> void:
 	if not invariant.is_empty():
 		_note_invariant(invariant)
 	await _play_hand()
+	var types: Array[String] = await policy.choose_station_types()
+	for seg in mini(types.size(), map.get_segment_count()):
+		StationManager.set_station_type(seg, types[seg])
+	if not _day.is_empty():
+		var type_ids: Array[String] = []
+		for seg in map.get_segment_count():
+			type_ids.append(StationManager.get_station_type_id(seg))
+		_day["prep_types"] = type_ids
 
 
 ## Meals on the board are owned, at most one copy each, only on Meal slots.
