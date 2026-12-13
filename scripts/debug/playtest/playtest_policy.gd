@@ -64,6 +64,22 @@ func choose_station_type(_segment_index: int) -> int:
 	return 0
 
 
+## Prep: today's Meal offer. Returns the offer index to take, or -1 to skip. Default: the first
+## Meal offered (Day 1 lists the chef's signature Meals first). Untuned placeholder.
+func choose_meal_offer(offer_ids: Array[String]) -> int:
+	return 0 if not offer_ids.is_empty() else -1
+
+
+## Prep: places owned Meals on the board (MealManager.place). Default: every Meal not on the board
+## goes on the first open Meal slot, top Station first. Untuned placeholder.
+func place_meals() -> void:
+	for meal_id: String in MealManager.unplaced_ids():
+		for cell: BoardCell in runner.map.get_cells_in_trigger_order():
+			if cell.active_tile_card == null and MealManager.can_place(runner.map, meal_id, cell):
+				MealManager.place(runner.map, meal_id, cell)
+				break
+
+
 ## The Night: board spots to lock (NightManager.lock_limit() at most). Locked cards stay on the
 ## board for the next Day; the rest go back to the deck. Default: the cards with the most stars,
 ## then the top Stations' cards (they cook first), in trigger order. Untuned.

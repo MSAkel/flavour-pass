@@ -49,6 +49,7 @@ func _run() -> void:
 	_check(DeckManager.hand.size() == DeckManager.PREP_DRAW, "Prep hand holds %d cards" % DeckManager.hand.size())
 	await _wait_until(func() -> bool: return _hand_ui_count(hand) == DeckManager.PREP_DRAW and hand.can_end_hour(), "the Prep hand to be dealt")
 	_check(not hand.can_discard_hand(), "no Discard in Prep")
+	await _check_prep_meals()
 
 	# Prep: its plays put the rest of the hand away. Nothing cooks; Prep waits for Start Service.
 	for _play in DeckManager.PREP_PLAYS:
@@ -67,7 +68,6 @@ func _run() -> void:
 	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.IDLE and not hand.is_hand_hidden(), "Turn 1's hand to show")
 	await _wait_until(func() -> bool: return _hand_ui_count(hand) == DeckManager.HOUR_DRAW and hand.can_discard_hand(), "Turn 1's hand to be dealt")
 	_check(DeckManager.hand.size() == DeckManager.HOUR_DRAW, "Turn 1 hand holds %d cards" % DeckManager.hand.size())
-	_check_meal_pity()
 	var played_before := DeckManager.played_pile.size()
 	var discarded_before := DeckManager.discard_pile.size()
 
@@ -128,7 +128,11 @@ func _run() -> void:
 	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.NIGHT, "the Night")
 	# Night 1: one lock. Locking a card keeps it; confirming clears every other card off the board.
 	var map := get_tree().get_first_node_in_group("board_group") as Board
-	var occupied := map.get_all_cells_with_cards()
+	var occupied: Array[BoardCell] = []
+	for occupied_cell: BoardCell in map.get_all_cells_with_cards():
+		# Lock Ingredients and Kitchenware here, so the Meal's return to the list is checked too.
+		if not (occupied_cell.active_tile_card is MealCard):
+			occupied.append(occupied_cell)
 	_check(NightManager.lock_limit() == NightManager.START_LOCK_LIMIT, "Night 1 allows %d lock (got %d)" % [NightManager.START_LOCK_LIMIT, NightManager.lock_limit()])
 	_check(occupied.size() >= 2, "the board holds cards at the Night")
 	var locked_coords := Vector2i(-1, -1)
@@ -141,6 +145,7 @@ func _run() -> void:
 	var deck_before_clear := DeckManager.deck_size()
 	await _confirm_night()
 	_check(map.get_all_cells_with_cards().size() == 1, "the Night cleared every card but the locked one (%d left)" % map.get_all_cells_with_cards().size())
+	_check(MealManager.owned_ids.size() == 1 and MealManager.unplaced_ids().size() == 1, "the Night took the Meal back to the owned Meals")
 	var kept_cell := map.map_data.get(locked_coords) as BoardCell
 	_check(kept_cell != null and kept_cell.active_tile_card != null and String(kept_cell.active_tile_card.id) == locked_id, "the locked card stayed on its spot")
 	_check(DeckManager.deck_size() == deck_before_clear, "the clear kept every deck card")
@@ -175,11 +180,14 @@ func _run() -> void:
 	_check(DeckManager.discard_pile.is_empty(), "the new Day shuffled the discard pile back in")
 	_check(DeckManager.hand.size() == DeckManager.PREP_DRAW, "Day 2 Prep hand holds %d cards" % DeckManager.hand.size())
 	_check(map.get_all_cells_with_cards().size() == 1, "Day 2 starts with only the locked card on the board")
+	_check(MealManager.offer_ids.size() == MealManager.OFFER_SIZE and MealManager.can_pick(), "Day 2's Prep offers %d new Meals" % MealManager.offer_ids.size())
+	_check(not MealManager.offer_ids.has(MealManager.owned_ids[0]) if not MealManager.owned_ids.is_empty() else true, "the offer leaves out owned Meals")
+	var day_2_offer := MealManager.offer_ids.duplicate()
+	var day_2_free := MealManager.free_rerolls_left
 
 	# Save mid-Prep, leave, and Continue: the deck, hand and Prep must come back as they were.
 	RunSaveManager.save_current_run()
 	var hand_before := _hand_ids()
-	var pity_before := DeckManager.meal_dry_hands()
 	var deck_before := DeckManager.deck_size()
 	_main.queue_free()
 	await get_tree().process_frame
@@ -194,7 +202,8 @@ func _run() -> void:
 	_check(RoundFlow.is_in_prep(), "Continue resumed in Prep")
 	_check(DeckManager.deck_size() == deck_before, "Continue restored %d of %d deck cards" % [DeckManager.deck_size(), deck_before])
 	_check(_hand_ids() == hand_before, "Continue restored the hand")
-	_check(DeckManager.meal_dry_hands() == pity_before, "Continue restored the Meal pity dry count")
+	_check(MealManager.offer_ids == day_2_offer, "Continue kept today's Meal offer")
+	_check(MealManager.free_rerolls_left == day_2_free and MealManager.owned_ids.size() == 1, "Continue kept the owned Meals and rerolls")
 	_check(_hand_ui_count(hand) == hand_before.size(), "the continued hand shows %d cards" % _hand_ui_count(hand))
 
 	# End Day 2: the summary leads straight to the Merchant again.
@@ -258,128 +267,36 @@ func _run() -> void:
 		_check_no_hand_at_merchant(hand, "in the Merchant's board view")
 
 
-## Meal pity rule on hand-built piles: a hand with no Meal arms it, the next hand (an Hour's draw, a
-## Discard redraw or the next Day's first hand) gets the first drawable Meal in the draw pile in place
-## of its last card, and with no Meal in the draw pile it waits. DeckManager's signals are blocked so
-## the Hand scene doesn't deal these test hands, and every pile is put back afterwards.
-func _check_meal_pity() -> void:
-	var meals: Array[TileCard] = []
-	var others: Array[TileCard] = []
+## Day 1's Prep Meals: an offer of OFFER_SIZE with the chef's signature Meals first, no Meal in the
+## deck, a free reroll, the pick, placing it on a Meal slot (and back), selling refused nothing.
+func _check_prep_meals() -> void:
+	var map := get_tree().get_first_node_in_group("board_group") as Board
+	_check(MealManager.owned_ids.is_empty(), "a run starts with no Meals")
+	_check(MealManager.offer_ids.size() == MealManager.OFFER_SIZE, "Prep offers %d Meals" % MealManager.offer_ids.size())
+	var signature := ChefRegistry.get_signature_meal_ids(GameManager.selected_chef)
+	_check(signature.is_empty() or MealManager.offer_ids.slice(0, signature.size()) == signature, "Day 1's offer starts with the signature Meals")
 	for card: TileCard in DeckManager.all_cards():
 		if card is MealCard:
-			meals.append(card)
-		else:
-			others.append(card)
-	if meals.size() < 3 or others.size() < 22:
-		_fail("Meal pity check needs 3 Meals and 22 other cards (deck has %d and %d)" % [meals.size(), others.size()])
+			_fail("Meal %s is in the deck" % card.id)
+			return
+	var gold := EconomyManager.amount
+	_check(MealManager.reroll_price() == 0 and MealManager.reroll(), "the first reroll is free")
+	_check(EconomyManager.amount == gold and MealManager.free_rerolls_left == MealManager.FREE_REROLLS - 1, "a free reroll costs nothing")
+	_check(MealManager.pick_offer(0), "a Meal can be picked")
+	_check(MealManager.owned_ids.size() == 1 and not MealManager.can_pick(), "one pick a Day")
+	var meal_id := MealManager.owned_ids[0]
+	var slot: BoardCell = null
+	for cell: BoardCell in map.get_cells_in_trigger_order():
+		if map.is_meal_slot(cell.coordinates) and MealManager.can_place(map, meal_id, cell):
+			slot = cell
+			break
+	_check(slot != null, "an open Meal slot takes the Meal")
+	if slot == null:
 		return
-	var snapshot := DeckManager.capture_snapshot()
-	var discards_before := DeckManager.discards_left
-	var chances_before := DeckManager.meal_pity_chances.duplicate()
-	var rolls_before := DeckManager._meal_pity_rolls
-	DeckManager.set_block_signals(true)
-	# A sure swap after one dry hand, so the cases below don't depend on a roll.
-	DeckManager.meal_pity_chances.assign([0.0, 1.0])
-
-	# A hand with no Meal arms the flag and gets no Meal.
-	_set_piles(_join(others.slice(0, 6), [meals[0]]), others.slice(6), meals.slice(1), false)
-	DeckManager.begin_hour()
-	_check(not _holds_meal(DeckManager.hand), "pity: an unarmed hand of non-Meals gets no Meal")
-	_check(DeckManager.meal_dry_hands() == 1, "pity: a hand with no Meal counts as dry")
-	_check(DeckManager.last_pity_meal == null, "pity: no Meal was swapped in unarmed")
-
-	# Armed: the last card drawn swaps places with the first Meal in the draw pile.
-	var pile: Array[TileCard] = others.slice(0, 5)
-	pile.append_array([others[5], meals[1], others[6], meals[2]])
-	_set_piles(pile, others.slice(7), _join([meals[0]], []), true)
-	DeckManager.begin_hour()
-	_check(DeckManager.hand.size() == DeckManager.HOUR_DRAW, "pity: the armed hand holds %d cards" % DeckManager.hand.size())
-	_check(DeckManager.hand.back() == meals[1], "pity: the first Meal in the draw pile replaced the last card drawn")
-	_check(DeckManager.draw_pile == _join([others[5], others[4], others[6], meals[2]], []),
-		"pity: the swapped-out card took the Meal's spot, the rest of the pile kept its order")
-	_check(DeckManager.last_pity_meal == meals[1], "pity: the swapped-in Meal is reported")
-	_check(DeckManager.meal_dry_hands() == 0, "pity: the swap resets the dry count")
-
-	# A hand holding a Meal leaves the flag clear.
-	_set_piles(_join([meals[0]], others.slice(0, 8)), others.slice(8), meals.slice(1), false)
-	DeckManager.begin_hour()
-	_check(DeckManager.meal_dry_hands() == 0, "pity: a hand with a Meal resets the dry count")
-
-	# Discard redraws count as hands: a dry redraw arms it, the next redraw gets a Meal.
-	_set_piles(_join(others.slice(0, 17), [meals[0]]), others.slice(17), meals.slice(1), false)
-	DeckManager.discards_left = 2
-	DeckManager.begin_hour()
-	DeckManager._meal_dry_hands = 0
-	_check(DeckManager.discard_hand(), "pity: Discard runs")
-	_check(DeckManager.meal_dry_hands() == 1 and not _holds_meal(DeckManager.hand), "pity: a Discard redraw with no Meal counts as dry")
-	_check(DeckManager.discard_hand(), "pity: a second Discard runs")
-	_check(DeckManager.hand.back() == meals[0], "pity: the next Discard redraw gets the Meal")
-	_check(DeckManager.meal_dry_hands() == 0, "pity: the Discard swap resets the dry count")
-
-	# The flag survives the new Day's reshuffle and guarantees that Day's first hand.
-	_set_piles(others.slice(0, 10), others.slice(10), meals, true)
-	DeckManager.start_day()
-	DeckManager.begin_hour()
-	_check(_holds_meal(DeckManager.hand), "pity: the next Day's first hand holds a Meal")
-	_check(DeckManager.meal_dry_hands() == 0, "pity: the next Day's swap resets the dry count")
-
-	# No Meal in the draw pile: nothing happens and the flag waits.
-	_set_piles(others.slice(0, 10), others.slice(10), meals, true)
-	DeckManager.begin_hour()
-	_check(not _holds_meal(DeckManager.hand), "pity: no Meal in the draw pile, no Meal in hand")
-	_check(DeckManager.meal_dry_hands() == 2, "pity: no Meal in the draw pile counts as dry")
-
-	# The save keeps the flag.
-	var state := DeckManager.capture_run_state()
-	_check(int(state.get("meal_dry_hands", 0)) == 2, "pity: the save holds the dry count")
-	DeckManager._meal_dry_hands = 0
-	DeckManager.apply_run_state(state)
-	_check(DeckManager.meal_dry_hands() == 2, "pity: loading the save restores the dry count")
-
-	# The ramp: no help until the chance for this many dry hands comes up.
-	DeckManager.meal_pity_chances.assign([0.0, 0.0, 0.0, 1.0])
-	_set_piles(others.slice(0, 20), others.slice(20), meals, false)
-	DeckManager.draw_pile.append(meals[0])
-	DeckManager.played_pile.erase(meals[0])
-	for hand_index in 3:
-		DeckManager.hand.clear()
-		DeckManager.begin_hour()
-		_check(not _holds_meal(DeckManager.hand), "pity ramp: dry hand %d gets no Meal at 0%%" % (hand_index + 1))
-	_check(DeckManager.meal_dry_hands() == 3, "pity ramp: three dry hands in a row counted")
-	DeckManager.hand.clear()
-	DeckManager.begin_hour()
-	_check(DeckManager.last_pity_meal == meals[0], "pity ramp: the fourth hand rolls the 100%% step and gets the Meal")
-
-	DeckManager.restore_snapshot(snapshot)
-	DeckManager.meal_pity_chances.assign(chances_before)
-	DeckManager._meal_pity_rolls = rolls_before
-	DeckManager.discards_left = discards_before
-	DeckManager.set_block_signals(false)
-
-
-func _join(a: Array, b: Array) -> Array[TileCard]:
-	var cards: Array[TileCard] = []
-	cards.assign(a + b)
-	return cards
-
-
-func _holds_meal(cards: Array[TileCard]) -> bool:
-	for card: TileCard in cards:
-		if card is MealCard:
-			return true
-	return false
-
-
-## Lays out the deck for a pity case: draw pile in order (top first), the rest in the discard pile
-## (the played pile holds extra Meals kept out of the draw), an empty hand.
-func _set_piles(draw: Array[TileCard], discard: Array[TileCard], played: Array[TileCard], armed: bool) -> void:
-	DeckManager._top_queue.clear()
-	DeckManager.draw_pile.assign(draw)
-	DeckManager.discard_pile.assign(discard)
-	DeckManager.played_pile.assign(played)
-	DeckManager.hand.clear()
-	DeckManager._day_reshuffle_pending = false
-	DeckManager._meal_dry_hands = 1 if armed else 0
+	_check(MealManager.place(map, meal_id, slot), "the Meal is placed")
+	_check(slot.active_tile_card is MealCard and MealManager.is_placed(meal_id), "the Meal sits on its slot")
+	_check(MealManager.unplace(map, slot) and slot.active_tile_card == null, "a placed Meal goes back to the list")
+	_check(MealManager.place(map, meal_id, slot), "the Meal is placed again")
 
 
 ## Cards still held by the board-clear animation once it should have finished.

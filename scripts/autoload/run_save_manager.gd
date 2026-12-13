@@ -279,6 +279,8 @@ func run_state_owners() -> Array[RunStateOwner]:
 		CondimentManager,
 		# Locked board spots: after the map.
 		NightManager,
+		# Owned Meals and today's Meal offer.
+		MealManager,
 		RunLedger,
 		# This run's pending Collection stats, merged into the lifetime file when the run ends.
 		CollectionStats,

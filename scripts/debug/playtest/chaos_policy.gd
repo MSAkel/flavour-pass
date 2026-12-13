@@ -61,6 +61,36 @@ func choose_hand_action(hand: Array[TileCard]) -> Dictionary:
 	return {"card": card, "cell": cells[_rng().randi_range(0, cells.size() - 1)]}
 
 
+## Random Meal offer choices: reroll now and then, sometimes sell an owned Meal, pick at random or
+## skip.
+func choose_meal_offer(offer_ids: Array[String]) -> int:
+	while MealManager.can_reroll() and _rng().randf() < 0.25:
+		MealManager.reroll()
+	offer_ids = MealManager.offer_ids
+	if not MealManager.owned_ids.is_empty() and _rng().randf() < 0.1:
+		MealManager.sell(MealManager.owned_ids[_rng().randi_range(0, MealManager.owned_ids.size() - 1)])
+	if offer_ids.is_empty() or _rng().randf() < 0.1:
+		return -1
+	return _rng().randi_range(0, offer_ids.size() - 1)
+
+
+## Random Meal placement: random owned Meals on random Meal slots, with moves and swaps and returns.
+func place_meals() -> void:
+	var slots: Array[BoardCell] = []
+	for cell: BoardCell in runner.map.get_cells_in_trigger_order():
+		if runner.map.is_meal_slot(cell.coordinates):
+			slots.append(cell)
+	if slots.is_empty() or MealManager.owned_ids.is_empty():
+		return
+	for _attempt in _rng().randi_range(0, 12):
+		var meal_id: String = MealManager.owned_ids[_rng().randi_range(0, MealManager.owned_ids.size() - 1)]
+		var cell: BoardCell = slots[_rng().randi_range(0, slots.size() - 1)]
+		if MealManager.placed_cell(runner.map, meal_id) == cell:
+			MealManager.unplace(runner.map, cell)
+		else:
+			MealManager.place(runner.map, meal_id, cell)
+
+
 ## Random locks: any number up to the limit, on random occupied spots.
 func choose_locks(limit: int) -> Array[Vector2i]:
 	var occupied: Array[Vector2i] = []

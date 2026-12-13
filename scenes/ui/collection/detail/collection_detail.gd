@@ -335,10 +335,9 @@ func _starting_deck_bbcode(chef: ChefDefinition) -> String:
 	if not chef.has_station_deck():
 		return "Every %s and %s." % [GameTerms.INGREDIENT, GameTerms.KITCHENWARE]
 	var signature := ChefRegistry.get_signature_meal_ids(chef).size()
-	var random := ChefRegistry.STARTING_MEAL_COUNT - signature
-	var meals := "%d random Meals" % random
+	var meals := "no Meals (Day 1's Meal offer is random)"
 	if signature > 0:
-		meals = "%d signature Meals and %d random Meals" % [signature, random]
+		meals = "no Meals (Day 1's Meal offer holds %d signature Meals)" % signature
 	var stations: PackedStringArray = []
 	for entry: String in chef.deck_stations:
 		stations.append(_deck_station_label(entry))

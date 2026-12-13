@@ -14,12 +14,10 @@ const CHEF_PATHS: Array[String] = [
 	"res://resources/chefs/chef_de_cuisine.tres",
 ]
 
-## Meals in every starting deck (user, Nov 24: raised from the 3 most kits gave, since Meals were
-## too hard to get without the end-of-Day card pick; Nov 26: 4 -> 5, the extra one random). Untuned.
-const STARTING_MEAL_COUNT := 5
-## Of those, how many come from the chef's speciality (the home Station's kit, kit order). The rest
-## are random Meals from the chef's pool. A chef whose home Station is rolled ("any" or "a|b"), such
-## as Restaurateur and Chef de Cuisine, has no speciality and gets all random (user, Nov 24).
+## Fresh Board Each Day (Dec 13): starting decks hold no Meals. Meals are owned (MealManager) and
+## offered in Prep. Day 1's offer holds this many speciality Meals (the home Station's kit, kit order);
+## the rest of the offer is random. A chef whose home Station is rolled ("any" or "a|b"), such as
+## Restaurateur and Chef de Cuisine, has no speciality and gets a random offer. Untuned.
 const SPECIALITY_MEAL_COUNT := 2
 
 const STATION_KIT_DIR := "res://resources/station_kits/"
@@ -61,9 +59,7 @@ static func get_chef_by_id(chef_id: String) -> ChefDefinition:
 
 
 ## Builds the chef's starting deck: one copy of every Ingredient and Kitchenware the chef can see
-## (CardCatalog.get_draw_pool, sorted by id), plus STARTING_MEAL_COUNT different Meals:
-## SPECIALITY_MEAL_COUNT from the home Station's kit and the rest random (see _starting_meal_ids). Kits no longer deal their Ingredients, Kitchenware or random entries: those are all
-## in the deck already. More copies come from the Merchant. Untuned.
+## (CardCatalog.get_draw_pool, sorted by id). No Meals (MealManager owns them). Kits deal nothing. More copies come from the Merchant. Untuned.
 ## Call inside a fresh RunRng stream ("starting_deck:<chef id>") so a seed always deals the same
 ## deck (an "any" or "a|b" Station choice rolls). Returns {"cards": Array[TileCard],
 ## "stations": Array[String]}, where stations are the kit Station ids in order (home first).
@@ -73,8 +69,8 @@ static func build_starting_deck(chef: ChefDefinition) -> Dictionary:
 	if chef == null:
 		return {"cards": cards, "stations": stations}
 	if chef.has_station_deck():
-		for meal_id: String in _starting_meal_ids(chef, stations):
-			cards.append(DeckManager.make_deck_card(CardCatalog.get_tile_card_by_id(meal_id)))
+		# Rolls the kit Stations (stations lists them). Their Meals are not dealt.
+		_kit_meal_ids(chef, stations)
 	for template: TileCard in _full_set_templates():
 		cards.append(DeckManager.make_deck_card(template))
 	return {"cards": cards, "stations": stations}
@@ -83,10 +79,7 @@ static func build_starting_deck(chef: ChefDefinition) -> Dictionary:
 ## Starting deck size for the deal check. stations are the kit Station ids the deck was built
 ## from (rolled choices differ by seed, and so does their Meal count).
 static func get_expected_deck_size(chef: ChefDefinition, _stations: Array[String]) -> int:
-	var total := _full_set_templates().size()
-	if chef == null or not chef.has_station_deck():
-		return total
-	return total + mini(STARTING_MEAL_COUNT, _meal_pool_ids().size())
+	return _full_set_templates().size()
 
 
 ## Every Ingredient and Kitchenware the chef can see, one each, sorted by id so a seed deals the same.
@@ -99,32 +92,8 @@ static func _full_set_templates() -> Array[TileCard]:
 	return templates
 
 
-## STARTING_MEAL_COUNT different Meal ids: SPECIALITY_MEAL_COUNT from the home Station's kit (kit
-## order, kit_swaps applied) when the chef has a fixed home Station, then random Meals from the pool.
-## Still rolls every deck_stations entry, so stations lists the kit Stations as before.
-static func _starting_meal_ids(chef: ChefDefinition, stations: Array[String]) -> Array[String]:
-	var pool := _meal_pool_ids()
-	var picked: Array[String] = []
-	_kit_meal_ids(chef, stations)
-	if _has_meal_speciality(chef) and not stations.is_empty():
-		var home := stations[0]
-		for meal_id: String in _meal_entries("%s:full" % home, home, _parse_swaps(chef)):
-			if picked.size() >= mini(SPECIALITY_MEAL_COUNT, STARTING_MEAL_COUNT):
-				break
-			if meal_id in pool and meal_id not in picked:
-				picked.append(meal_id)
-	var rest: Array[String] = []
-	for meal_id: String in pool:
-		if meal_id not in picked:
-			rest.append(meal_id)
-	while picked.size() < STARTING_MEAL_COUNT and not rest.is_empty():
-		picked.append(rest.pop_at(RunRng.randi_range(0, rest.size() - 1)))
-	return picked
-
-
-## The Meals every starting deck of this chef holds: the first SPECIALITY_MEAL_COUNT Meals of the
-## home Station's kit, with kit_swaps applied. Empty for chefs whose home Station is rolled, since
-## all their starting Meals are random. Rolls nothing, so it is safe outside a run (Collection).
+## The chef's signature Meals, in Day 1's Meal offer: the first SPECIALITY_MEAL_COUNT Meals of the
+## home Station's kit, with kit_swaps applied. Empty for chefs whose home Station is rolled. Rolls nothing, so it is safe outside a run (Collection).
 static func get_signature_meal_ids(chef: ChefDefinition) -> Array[String]:
 	var picked: Array[String] = []
 	if not _has_meal_speciality(chef):
@@ -132,7 +101,7 @@ static func get_signature_meal_ids(chef: ChefDefinition) -> Array[String]:
 	# Not filtered by CardCatalog.get_draw_pool, which follows the chef bound for the run.
 	var home := chef.deck_stations[0].split(":")[0].strip_edges()
 	for meal_id: String in _meal_entries("%s:full" % home, home, _parse_swaps(chef)):
-		if picked.size() >= mini(SPECIALITY_MEAL_COUNT, STARTING_MEAL_COUNT):
+		if picked.size() >= SPECIALITY_MEAL_COUNT:
 			break
 		if meal_id not in picked:
 			picked.append(meal_id)
@@ -152,8 +121,9 @@ static func _has_meal_speciality(chef: ChefDefinition) -> bool:
 	return choice != ChefDefinition.ANY_STATION and not choice.contains("|")
 
 
-## Meal ids the chef can see (CardCatalog.get_draw_pool), sorted so a seed rolls the same.
-static func _meal_pool_ids() -> Array[String]:
+## Meal ids the chef can see (CardCatalog.get_draw_pool), sorted so a seed rolls the same. Meal offers
+## (MealManager) draw from these.
+static func meal_pool_ids() -> Array[String]:
 	var ids: Array[String] = []
 	for card: TileCard in CardCatalog.get_draw_pool():
 		if card.type == TileCard.TileCardType.MEAL and card.id not in ids:

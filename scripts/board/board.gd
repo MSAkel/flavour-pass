@@ -248,6 +248,9 @@ func _on_event_reveal_closed() -> void:
 ## The Night: clicking a placed card locks or unlocks it (NightManager). Read in _input because
 ## the card UI's button sits over the spot and takes the click first.
 func _input(event: InputEvent) -> void:
+	if RoundFlow.is_in_prep():
+		_prep_meal_input(event)
+		return
 	if not RoundFlow.is_in_night():
 		return
 	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
@@ -258,6 +261,34 @@ func _input(event: InputEvent) -> void:
 		return
 	if NightManager.toggle_lock(self, coords):
 		AudioManager.play_sfx(UISounds.CLICK)
+	get_viewport().set_input_as_handled()
+
+
+## Prep: Meals go on Meal slots by clicks. With a Meal picked (the Prep panel's list, or a click on a
+## placed Meal) a click on a Meal slot places it there, swapping with the Meal already there; a click
+## on the picked Meal's own spot takes it back to the list. A hand card held for placement wins.
+func _prep_meal_input(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
+		return
+	if card_placement_handler != null and card_placement_handler.is_card_selected:
+		return
+	var coords := _mouse_map_coords()
+	var cell := map_data.get(coords) as BoardCell
+	if cell == null or not is_meal_slot(coords):
+		return
+	var picked := MealManager.selected_meal_id
+	if picked.is_empty():
+		if cell.active_tile_card is MealCard:
+			MealManager.select(cell.active_tile_card.id)
+			AudioManager.play_sfx(UISounds.CLICK)
+			get_viewport().set_input_as_handled()
+		return
+	if MealManager.placed_cell(self, picked) == cell:
+		MealManager.unplace(self, cell)
+	elif not MealManager.place(self, picked, cell):
+		return
+	MealManager.select("")
+	AudioManager.play_sfx(UISounds.CLICK)
 	get_viewport().set_input_as_handled()
 
 

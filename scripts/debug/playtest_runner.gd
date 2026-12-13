@@ -14,8 +14,6 @@ extends Node
 ##   --fuzz            Chaos bot: random legal actions. Fails on invariants and script errors.
 ##   --no-condiments   The bot never buys or drinks condiments.
 ##   --no-overplay     Cards only go on empty spots (no merging or replacing). A/B baseline.
-##   --no-meal-pity    No Meal pity rule (DeckManager.meal_pity_enabled). A/B baseline. Each run's
-##                     details.meal_hands counts hands, hands with no Meal, the longest dry run, pity swaps.
 ##   --after-goal=<rule>  What the bot does once a Day's goal is met with Hours to spare: stop (default,
 ##                     ends the Day for the early-finish gold), continue (plays every Hour of every Day)
 ##                     or continue:<N> (plays on through Day N, then stops). Each Day records
@@ -103,8 +101,6 @@ var _failed := 0
 ## True while --extra-hours plays out the Hours after the goal. Everything is rolled back after.
 var _probing := false
 var _run_over := false
-## Hands in a row with no Meal so far this run (details.meal_hands).
-var _dry_streak := 0
 var _won := false
 ## Actions and day results for the run in progress. Becomes the report's details.
 var _log: Dictionary = {}
@@ -187,8 +183,6 @@ func _parse_args() -> void:
 			use_condiments = false
 		elif arg == "--no-overplay":
 			TileCard.overplay_enabled = false
-		elif arg == "--no-meal-pity":
-			DeckManager.meal_pity_enabled = false
 		elif arg == "--check-sim":
 			_check_sim = true
 		elif arg == "--ledger":
@@ -512,7 +506,6 @@ func _begin_run(chef_id: String, seed_text: String) -> void:
 	_clear_board()
 	map.generate_terrain()
 	_run_over = false
-	_dry_streak = 0
 	_won = false
 	_day = {}
 	_log = {
@@ -546,12 +539,13 @@ func _begin_run(chef_id: String, seed_text: String) -> void:
 		"perks": [],
 		# Meal id -> [times served, times Failed], real Hours only.
 		"meal_fires": {},
-		# Hands drawn (Hour draws and Discard redraws), hands with no Meal, the longest run of hands in
-		# a row with no Meal, and the Meal pity swaps (DeckManager._finish_hand_draw).
-		"meal_hands": {"hands": 0, "dry": 0, "longest_dry": 0, "pity": 0},
+		# Hands drawn (Hour draws and Discard redraws).
+		"hands": 0,
 		"technique_moves": 0,
 		"days": [],
 		"invariants": [],
+		# Prep Meal picks, as "day:meal_id".
+		"meal_picks": [],
 	}
 	var deck := _build_starting_deck()
 	DeckManager.start_run(deck["cards"], deck["stations"])
@@ -643,7 +637,39 @@ func _check_night_locks(locks: Array[Vector2i]) -> String:
 ## Prep: plays the prep hand (DeckManager.PREP_PLAYS, no cook) with the Hour's play valuation.
 func _play_prep() -> void:
 	trace("prep")
+	if MealManager.can_pick():
+		var index: int = await policy.choose_meal_offer(MealManager.offer_ids.duplicate())
+		if index >= 0 and MealManager.pick_offer(index):
+			if not _probing:
+				_log["meal_picks"].append("%d:%s" % [GameManager.current_round, MealManager.owned_ids.back()])
+		elif not MealManager.picked_today:
+			MealManager.skip_offer()
+	await policy.place_meals()
+	var invariant := _check_meal_board()
+	if not invariant.is_empty():
+		_note_invariant(invariant)
 	await _play_hand()
+
+
+## Meals on the board are owned, at most one copy each, only on Meal slots.
+func _check_meal_board() -> String:
+	var seen: Array[String] = []
+	for cell: BoardCell in map.get_all_cells_with_cards():
+		var card := cell.active_tile_card
+		if card is MealCard:
+			if not map.is_meal_slot(cell.coordinates):
+				return "Meal %s off a Meal slot" % card.id
+			if not MealManager.owns(card.id):
+				return "Meal %s on the board is not owned" % card.id
+			if card.id in seen:
+				return "Meal %s placed twice" % card.id
+			seen.append(card.id)
+	if MealManager.owned_ids.size() > MealManager.MAX_OWNED:
+		return "%d Meals owned" % MealManager.owned_ids.size()
+	for card: TileCard in DeckManager.all_cards():
+		if card is MealCard:
+			return "Meal %s in the deck" % card.id
+	return ""
 
 
 ## Plays from hand until the Hour ends: after DeckManager.PLAYS_PER_HOUR plays, an empty hand,
@@ -972,21 +998,11 @@ func trace(message: String) -> void:
 		])
 
 
-## Counts a new hand for details.meal_hands. The dry streak carries across Days, like the pity flag.
+## Counts a new hand (details.hands).
 func _note_hand_drawn() -> void:
 	if _probing:
 		return
-	var stats: Dictionary = _log["meal_hands"]
-	stats["hands"] = int(stats["hands"]) + 1
-	if DeckManager.last_pity_meal != null:
-		stats["pity"] = int(stats["pity"]) + 1
-	for card: TileCard in DeckManager.hand:
-		if card is MealCard:
-			_dry_streak = 0
-			return
-	stats["dry"] = int(stats["dry"]) + 1
-	_dry_streak += 1
-	stats["longest_dry"] = maxi(int(stats["longest_dry"]), _dry_streak)
+	_log["hands"] = int(_log["hands"]) + 1
 
 
 ## A policy's hand discard taken to look for cards its Meal plans lack (details.search_discards).

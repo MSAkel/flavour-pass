@@ -1,6 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/prep_panel/prep_panel.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/ui/prep_panel/meal_offer_button.tscn" id="2_offer"]
+[ext_resource type="PackedScene" path="res://scenes/ui/prep_panel/owned_meal_row.tscn" id="3_row"]
 
 [sub_resource type="StyleBoxFlat" id="Card"]
 content_margin_left = 28.0
@@ -33,13 +35,15 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_script")
+offer_button_scene = ExtResource("2_offer")
+owned_row_scene = ExtResource("3_row")
 
 [node name="Card" type="PanelContainer" parent="."]
 layout_mode = 1
 offset_left = 36.0
-offset_top = 170.0
-offset_right = 436.0
-offset_bottom = 470.0
+offset_top = 130.0
+offset_right = 456.0
+offset_bottom = 430.0
 theme_override_styles/panel = SubResource("Card")
 
 [node name="Stack" type="VBoxContainer" parent="Card"]
@@ -59,12 +63,57 @@ custom_minimum_size = Vector2(0, 4)
 layout_mode = 2
 theme_override_styles/separator = SubResource("Rule")
 
-[node name="Body" type="Label" parent="Card/Stack"]
-theme_type_variation = &"BodyLabel"
-custom_minimum_size = Vector2(320, 0)
+[node name="OfferHeader" type="Label" parent="Card/Stack"]
+unique_name_in_owner = true
+theme_type_variation = &"HeaderLabel"
 layout_mode = 2
 theme_override_colors/font_color = Color(0.28235295, 0.18431373, 0.05882353, 1)
-text = "Place up to 3 cards. Cards you locked last Night are already on the board."
+text = "Pick today's Meal"
+
+[node name="OfferGrid" type="GridContainer" parent="Card/Stack"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="OfferButtons" type="HBoxContainer" parent="Card/Stack"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="RerollButton" type="Button" parent="Card/Stack/OfferButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Reroll"
+
+[node name="SkipButton" type="Button" parent="Card/Stack/OfferButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Skip"
+
+[node name="OwnedHeader" type="Label" parent="Card/Stack"]
+unique_name_in_owner = true
+theme_type_variation = &"HeaderLabel"
+layout_mode = 2
+theme_override_colors/font_color = Color(0.28235295, 0.18431373, 0.05882353, 1)
+text = "Your Meals"
+
+[node name="OwnedList" type="VBoxContainer" parent="Card/Stack"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Body" type="Label" parent="Card/Stack"]
+theme_type_variation = &"BodyLabel"
+custom_minimum_size = Vector2(344, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.28235295, 0.18431373, 0.05882353, 1)
+text = "Click a Meal, then a Meal slot, to place it there. Place up to 3 cards from your hand. Cards you locked last Night are already on the board."
 autowrap_mode = 3
 
 [node name="ConfirmButton" type="Button" parent="Card/Stack"]

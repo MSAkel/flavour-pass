@@ -306,6 +306,9 @@ func _tile_drop_failure_message_at_coords(tile_map: Board, coords: Vector2i) -> 
 		return "Needs an occupied spot"
 	if _pending_target_cell != null and cell == _pending_target_cell:
 		return "Pick a different spot"
+	var targeting := get_targeting_condiment()
+	if targeting != null and targeting.effect_type == Condiment.EffectType.DUPLICATE_ORDER and cell.active_tile_card is MealCard:
+		return "Meals can't be copied"
 	return "Can't use here"
 
 
@@ -673,8 +676,12 @@ func _tick_two_turn_fuses() -> void:
 
 
 ## condiment defaults to the one being aimed.
-func _is_valid_tile_target(cell: BoardCell, _condiment: Condiment = null) -> bool:
+func _is_valid_tile_target(cell: BoardCell, condiment: Condiment = null) -> bool:
 	if cell == null or cell.active_tile_card == null:
+		return false
+	# Meals are owned, not in the deck: there is nothing to copy (Fresh Board Each Day).
+	var used: Condiment = condiment if condiment != null else get_targeting_condiment()
+	if used != null and used.effect_type == Condiment.EffectType.DUPLICATE_ORDER and cell.active_tile_card is MealCard:
 		return false
 	var tile_map := cell.map
 	if tile_map == null:

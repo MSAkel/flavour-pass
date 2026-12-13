@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[node name="OwnedMealRow" type="HBoxContainer"]
+theme_override_constants/separation = 8
+
+[node name="MealButton" type="Button" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/icon_max_width = 32
+theme_override_constants/h_separation = 8
+toggle_mode = true
+text = "Meal"
+alignment = 0
+text_overrun_behavior = 3
+expand_icon = true
+
+[node name="SellButton" type="Button" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 44)
+layout_mode = 2
+text = "Sell +2"

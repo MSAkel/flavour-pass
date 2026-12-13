@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[node name="MealOfferButton" type="Button"]
+custom_minimum_size = Vector2(168, 64)
+size_flags_horizontal = 3
+theme_override_constants/icon_max_width = 44
+theme_override_constants/h_separation = 8
+text = "Meal"
+alignment = 0
+autowrap_mode = 3
+expand_icon = true

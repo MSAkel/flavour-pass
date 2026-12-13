@@ -47,6 +47,8 @@ var map: Board
 var tile: BoardCell
 ## Board coordinates used to look up location-specific condiment fuses.
 var center_coordinates: Vector2i
+## The card this icon shows (set by setup).
+var shown_card: TileCard
 
 #endregion
 
@@ -140,7 +142,7 @@ func setup(card: TileCard) -> void:
 	if not is_node_ready():
 		call_deferred("setup", card)
 		return
-	
+	shown_card = card
 	_show_type_frame(card)
 	card_icon.setup(card)
 	refresh_output_chip(card)

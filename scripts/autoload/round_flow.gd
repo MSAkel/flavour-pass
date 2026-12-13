@@ -362,6 +362,7 @@ func _begin_prep() -> void:
 	NightManager.hide_badges(_find_board())
 	_step = Step.PREP
 	DeckManager.begin_prep()
+	MealManager.on_prep_started()
 	_enter_step(Step.PREP)
 
 

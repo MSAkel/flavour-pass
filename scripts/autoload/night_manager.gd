@@ -25,6 +25,7 @@ func reset_for_new_run() -> void:
 	bonus_locks = 0
 	locked_coords.clear()
 	locks_changed.emit()
+	MealManager.reset_for_new_run()
 
 
 ## Locks allowed tonight (the Night that ends the current Day).
@@ -67,6 +68,13 @@ func toggle_lock(board: Board, coords: Vector2i) -> bool:
 	_refresh_badges(board)
 	locks_changed.emit()
 	return true
+
+
+## Drops the lock on a spot whose card left another way (Prep Meal moves, selling a Meal).
+func forget_lock(coords: Vector2i) -> void:
+	if locked_coords.has(coords):
+		locked_coords.erase(coords)
+		locks_changed.emit()
 
 
 ## Sets every lock at once (the bots, debug tools). Spots past the limit or without a card are dropped.

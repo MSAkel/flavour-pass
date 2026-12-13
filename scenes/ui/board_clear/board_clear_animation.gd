@@ -2,6 +2,7 @@ extends Control
 
 ## The Night's board clear (Fresh Board Each Day): every card that left the board lifts off, shrinks
 ## and arcs into the draw pile, row by row with a short stagger, and the pile pulses as each lands.
+## Meals go back to the owned Meals instead: they rise a little and fade where they stood.
 ## Locked cards stay put and flash once. Visual only: NightManager.clear_board already reset the
 ## board, and RoundFlow moves on when this reports back (EventBus.board_clear_finished).
 ## Respects game speed, a click skips it, and it frees every card it holds if it leaves the tree.
@@ -14,6 +15,8 @@ const FLIGHT_DURATION := 0.3
 const LIFT_SCALE := 1.08
 const END_SCALE := 0.35
 const ARC_HEIGHT := 90.0
+const MEAL_RISE := 36.0
+const MEAL_FADE_DURATION := 0.3
 const KEPT_FLASH := Color(1.45, 1.35, 0.95, 1.0)
 const KEPT_FLASH_DURATION := 0.18
 
@@ -56,6 +59,12 @@ func _on_board_clear_requested(cards: Array[CardIconUI], kept: Array[CardIconUI]
 		var lift := LIFT_DURATION / speed
 		var flight := FLIGHT_DURATION / speed
 		var start := card_ui.position
+		if card_ui.shown_card is MealCard:
+			var fade := MEAL_FADE_DURATION / speed
+			_tween.tween_property(card_ui, "position:y", start.y - MEAL_RISE, fade).set_delay(delay)
+			_tween.tween_property(card_ui, "modulate:a", 0.0, fade).set_delay(delay)
+			longest = maxf(longest, delay + fade)
+			continue
 		var end := pile_center - pivot
 		_tween.tween_property(card_ui, "scale", start_scale * LIFT_SCALE, lift).set_delay(delay)
 		_tween.tween_method(
