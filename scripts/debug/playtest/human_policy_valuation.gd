@@ -47,6 +47,32 @@ const MAX_CELLES_PER_STATION := 2
 const MAX_REPLACE_CANDIDATES := 3
 ## Moving a base station one card closer to a type is worth this share of a typical pick.
 const STATION_PROGRESS_SHARE := 0.15
+## Fresh board: share of each later Day a placed card still counts for (the chance it is locked and
+## kept). Untuned.
+const BOARD_CARRY_SHARE := 0.1
+## Fresh board decisions (human_policy.gd, "Fresh board" region). All untuned.
+## Share of the market value a Meal gains on a row whose type is home to its family.
+const FAMILY_FIT_SHARE := 0.25
+## A full Meal list sells its weakest Meal when it is worth less than this share of the best offer.
+const MEAL_SELL_BELOW := 0.5
+## Meals held before an offer worth nothing is skipped (the board has 8 Meal slots).
+const MEAL_SLOTS_WORTH_FILLING := 8
+## Station type scores: setup progress, each Meal the type is home to, each type level above 1,
+## each other row already given the type (negative: the deck holds about 4 cards of a kind, so two rows
+## of one type compete for its setup cards), each perk owned for the type.
+const TYPE_SETUP_WEIGHT := 3.0
+const TYPE_FAMILY_WEIGHT := 1.5
+const TYPE_LEVEL_WEIGHT := 0.4
+const TYPE_SHARED_WEIGHT := -1.5
+const TYPE_PERK_WEIGHT := 1.0
+## Locks: each star raises a card's lock value by this share; a row whose setup is met multiplies it.
+const LOCK_STAR_WEIGHT := 0.5
+const LOCK_SETUP_FACTOR := 1.5
+## Perk picks: a level 6 Station perk counts this many level 3 ones per row of its type; flat values
+## for the global perks, in rows.
+const PERK_CAPSTONE_WEIGHT := 1.5
+const PERK_DOUBLE_BATCH_WEIGHT := 1.2
+const PERK_ALL_OR_NOTHING_WEIGHT := 0.6
 ## Meal plans (untuned). A plan is a Meal on a Station plus the cards its recipe still needs. Its
 ## worth = what the Station scores with the recipe complete (a what-if Hour) x the chance those
 ## cards are drawn and played before the Station cooks (from the deck the player can see) x the
@@ -150,9 +176,12 @@ func _cooks_today(segment: int) -> bool:
 
 
 ## Times the Station still cooks this run: today if it has not cooked yet, then once each later Day.
-func _cooks_left(segment: int) -> float:
+## board_card: the board resets each Day, so a placed card (or a Meal plan) pays today, plus
+## BOARD_CARRY_SHARE of each later Day for the chance it is locked and kept.
+func _cooks_left(segment: int, board_card := false) -> float:
 	var later_days := maxi(0, ScoreProgression.RUN_LENGTH_ROUNDS - GameManager.current_round)
-	return float(later_days) + (1.0 if _cooks_today(segment) else 0.0)
+	var later := float(later_days) * (BOARD_CARRY_SHARE if board_card else 1.0)
+	return later + (1.0 if _cooks_today(segment) else 0.0)
 
 
 func _all_segments() -> Array[int]:
@@ -214,20 +243,22 @@ func _baseline_for(segment: int) -> Dictionary:
 ## Value of a change over the rest of the run. segments are the Stations it can touch (a placement:
 ## its own Station); empty means every Station (technique, swaps). Each is resolved as its own Hour and
 ## counted once for every time that Station still cooks.
+## A change on given segments is a board change (a placement): it pays today, plus a small carry for
+## the chance it is locked (_cooks_left).
 func _evaluate(change: Callable, segments: Array[int] = []) -> float:
 	var targets := segments if not segments.is_empty() else _all_segments()
 	var total := 0.0
 	for segment: int in targets:
 		var result: Dictionary = await runner.sim.evaluate(change, segment)
-		total += _value_of(result, segment)
+		total += _value_of(result, segment, not segments.is_empty())
 	return total
 
 
-func _value_of(result: Dictionary, segment: int) -> float:
+func _value_of(result: Dictionary, segment: int, board_card := false) -> float:
 	var base := _baseline_for(segment)
 	var score_delta := float(int(result["score"]) - int(base["score"]))
 	var gold_delta := float(int(result["gold"]) - int(base["gold"]))
-	var cooks := _cooks_left(segment)
+	var cooks := _cooks_left(segment, board_card)
 	var urgency := _urgency(score_delta) if _cooks_today(segment) else 0.0
 	_urgency_seen += urgency
 	return score_delta * cooks + gold_delta * cooks * _gold_value() + urgency
@@ -337,15 +368,34 @@ func _spread_by_station(cells_in_order: Array[BoardCell]) -> Array[BoardCell]:
 		if not by_segment.has(segment_index):
 			by_segment[segment_index] = [] as Array[BoardCell]
 		by_segment[segment_index].append(cell)
+	# Fresh board: a card on a Station that has already cooked today pays only if it is locked, so
+	# those Stations are skipped while another still cooks.
+	var cooking: Array = by_segment.keys().filter(func(segment_index: int) -> bool: return _cooks_today(segment_index))
+	var segments: Array = cooking if not cooking.is_empty() else by_segment.keys()
 	var picked: Array[BoardCell] = []
-	for segment_index: int in by_segment:
+	for segment_index: int in segments:
 		var cells: Array[BoardCell] = by_segment[segment_index]
 		if cells.size() <= MAX_CELLES_PER_STATION:
 			picked.append_array(cells)
 		else:
-			picked.append(cells[0])
-			picked.append(cells[cells.size() - 1])
+			# A mostly empty Station: its spots differ only by neighbours, so try the one beside most cards.
+			picked.append(_most_neighboured(cells))
 	return picked
+
+
+func _most_neighboured(cells: Array[BoardCell]) -> BoardCell:
+	var best := cells[0]
+	var best_count := -1
+	for cell: BoardCell in cells:
+		var count := 0
+		for offset: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var other := runner.map.map_data.get(cell.coordinates + offset) as BoardCell
+			if other != null and other.active_tile_card != null:
+				count += 1
+		if count > best_count:
+			best_count = count
+			best = cell
+	return best
 
 
 #region Meal plans
@@ -375,6 +425,13 @@ func _plan_bonus(card: TileCard, cell: BoardCell) -> float:
 
 
 ## Meals on the board still short of their recipe.
+## Drops the cached plans of one Station (its board changed).
+func _forget_plans(segment: int) -> void:
+	for key: String in _plans.keys():
+		if key.begins_with("%d|" % segment):
+			_plans.erase(key)
+
+
 func _open_plan_count() -> int:
 	var count := 0
 	for cell: BoardCell in runner.map.get_cells_in_trigger_order():
@@ -532,9 +589,11 @@ func _plan_ev(plan: Dictionary, scenario: Dictionary, placed_now: Array) -> floa
 			if _fills(card, needs[i]):
 				needs.remove_at(i)
 				break
-	var meal_play := 0 if bool(plan["placed"]) else 1
+	# Meals are placed in Prep from the owned list: placing one uses no play and needs no draw.
+	var meal_play := 0
 	var today := _cooks_today(segment)
-	var cooks := _cooks_left(segment)
+	# The Meal goes back to the owned Meals at Night: a plan is mostly today's.
+	var cooks := _cooks_left(segment, true)
 	var p_today := 0.0
 	if today:
 		p_today = _p_complete_today(plan, needs, meal_play, segment, scenario, placed_now.size())
@@ -668,15 +727,25 @@ func _station_progress_bonus(card: TileCard, cell: BoardCell) -> float:
 	if card.type == TileCard.TileCardType.MEAL or runner.map.is_meal_slot(cell.coordinates):
 		return 0.0
 	var segment_index: int = runner.map.get_segment_index(cell.coordinates)
-	if StationManager.get_station_type(segment_index) != null:
+	# A row's type is set in Prep: progress counts toward that type's setup until it is met.
+	var station_type := StationManager.get_station_type(segment_index)
+	if station_type != null and StationManager.is_setup_met(segment_index):
 		return 0.0
 	var cards: Array[TileCard] = runner.map.get_regular_tile_cards(segment_index)
-	var before := _closest_type_missing(cards)
+	var before := _type_missing(station_type, cards) if station_type != null else _closest_type_missing(cards)
 	cards.append(card)
-	var after := _closest_type_missing(cards)
+	var after := _type_missing(station_type, cards) if station_type != null else _closest_type_missing(cards)
 	if after >= before:
 		return 0.0
 	return _market * STATION_PROGRESS_SHARE / float(1 + after)
+
+
+func _type_missing(station_type: StationType, cards: Array[TileCard]) -> int:
+	var missing := 0
+	var counts: Dictionary = station_type.missing_counts(cards)
+	for tag: StringName in counts:
+		missing += int(counts[tag])
+	return missing
 
 
 func _closest_type_missing(cards: Array[TileCard]) -> int:

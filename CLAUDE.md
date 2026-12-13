@@ -45,24 +45,39 @@ godot --headless --path . res://scenes/debug/playtest_runner.tscn -- [flags]
   `details.hour_ledger` (`HourLedger`, `scripts/helpers/hour_ledger.gd`): the card that paid it and its
   scales `[garnish, star, chef, station, queued]`. Replaying the events rebuilds the Hour score exactly.
   Off by default, since it makes reports much larger. It does not change gameplay.
-- `--events=<name,name,name>` replaces the Day 3, 6 and 9 events, by `EventManager.Type` name
-  (`--events=reverse_service,shift_swap,full_service`). A test hook: legality per Day isn't checked.
+- `--events=<name,name,name,name>` replaces the Day 3, 6, 9 and 12 events, by `EventManager.Type` name
+  (`--events=reverse_service,shift_swap,full_service,blackout`). A test hook: legality per Day isn't checked.
   Each Day records `event` and `event_text` (the event's text with today's picks).
 - `--technique=<id,id,...>` seats those Techniques (ids in `resources/techniques/`) from the left at the
-  start of every run, up to 4. A test hook: the bot may still sell or replace them.
-- `--no-meal-pity` turns the Meal pity rule off (A/B baseline). Each run's `details.meal_hands` has
-  `hands` (Hour draws and Discard redraws), `dry` (hands with no Meal), `longest_dry` (most dry hands in
-  a row, across Days) and `pity` (pity swaps).
+  start of every run, up to 5. A test hook: the bot may still sell or replace them.
 - `--no-condiments`, `--no-overplay`, `--check-sim`, `--verbose`
 - `--out=<path>` report path (default `user://playtest_report.json`)
 
+**Fresh board decisions** (every Day, see Fresh Board Each Day below). The `human` bot makes each one
+with its what-if eyes (`human_policy.gd`, "Fresh board" region; weights in `human_policy_valuation.gd`,
+all untuned): the Prep Meal offer (the offered Meal whose best Meal plan on today's board is worth most;
+with 10 owned it first sells the weakest when it is worth under half the best offer), Meal placement
+(one at a time, on the free Meal slot where its plan is worth most, plus a bonus where the row's type is
+home to its family), Station types after the Prep plays (setup progress, Meals the type is home to, type
+level, rows already of that type, perks owned for it), Night locks (what each card added, raised for
+stars and a met setup; never Meals), the Night upgrade (the card whose premium version adds most, a
+what-if), free levels (the type whose extra level adds most to tonight's board) and the event-Day perk
+(a Station perk counts per row of its type, a level 6 one 1.5x; flat weights for Double Batch and All
+or Nothing). The novice-family bots use the simple versions (`_simple_*` in `playtest_policy.gd`:
+first offer, first free slots, most-starred locks) until their discovery Day for `meals`,
+`station_types`, `locks`, `upgrade` and `levels`. `--fuzz` picks each at random.
+The board resets each Day, so a placed card (or a Meal plan) counts for today plus `BOARD_CARRY_SHARE`
+(0.1) of each later Day, the chance it is locked; Techniques and condiments keep the run horizon. Hand
+plays only try Stations that still cook today, and one spot (the one beside most cards) on a Station
+with more than 2 empty spots.
+Per Day: `meals_owned`, `meals_placed`, `prep_types` (each row's type), `setups_met` (rows at the
+Night), `locks`, `upgrade` (card id), `premium` (premium cards held, counting tonight's upgrade), `free_levels` (types given
+one), `perks` (held at the Night). Per run: `meal_picks` (`day:id`), `meal_sales`, `perk_picks`
+(`day:offered|offered>taken`) and `hands` (Hour and Discard hands drawn).
 Each run's `details.meal_fires` maps a Meal id to `[times served, times Failed]` from real Hours
 (what-if Hours are not counted), so you can see which Meals the bot completes, not just picks.
-`details.station_picks` has every Level 3 and 6 station perk pick (station, level, all options, what was
-taken) and each Day's `stations` now carry the perk index held. `scripts/debug/analyze_station_picks.py
-report.json [--vs=other.json]` reads them, with a second report beside it to compare bots. The `human`
-bot values a perk only by flat Flavour or output scale, so behavioural perks tie at zero and it takes
-option #0 every time; read its pick rates with that in mind.
+`details.station_picks` is empty now: the Level 3 and 6 picks moved into the event-Day perk pool
+(`perk_picks`). `scripts/debug/analyze_station_picks.py` still reads old reports.
 Deck fields: `details.starting_deck` (card ids) and `kitchen` (Station kits it was built from),
 `passes` (Hours ended with plays left), `skips` (card picks skipped) and `removals` (removal service,
 `round:id@price`), `paid_rerolls` (`round@price`). The bot values a pick by playing it on the next
@@ -78,7 +93,7 @@ One Station cooks per Hour, so the bots value a play by resolving a what-if Hour
 sits on (`PlaytestSim.evaluate(change, segment)`, via `Board.playtest_cooking_override`) and count it once for
 every time that Station still cooks (today if it hasn't yet, then once a Day); today's shortfall weighs
 `URGENCY_WEIGHT` (4) times. They also value a new Meal's Day-end Gold and build **Meal plans**: a Meal on a Station
-(placed, or in hand with a free slot there) plus the cards its recipe still lacks. A plan is worth what that
+(placed in Prep; placing one uses no play) plus the cards its recipe still lacks. A plan is worth what that
 Station scores with the recipe complete (a what-if Hour) x the chance the missing cards are drawn and played
 before it cooks, from the draw pile today and the whole deck on later Days, x the times it then cooks.
 A Meal or Ingredient is credited with how much likelier it makes a plan, so the bots set up Stations that
@@ -104,7 +119,7 @@ After gameplay or balance changes, run at least `--runs=2` and a `--fuzz` pass b
 ## Push checks (CI)
 
 `.github/workflows/checks.yml` runs on every push to `main` and every pull request:
-import, boot, a content check (`scenes/debug/content_check.tscn`: fails when the Technique or condiment catalog or a card category loads empty, which raises no error, or when a Station kit or chef `kit_swaps` names a card id that doesn't exist, which deck building skips silently, or when a Station type has no default perk or Bin It fails to load, or when the Text size rules break (see Text size)), a deck flow check on the real run screen (`scenes/debug/deck_flow_check.tscn`: draw, plays, picks, End Hour, Skip, the Day reshuffle, the removal service, save and Continue), 1 bot playtest per chef and 8 fuzz runs per chef (8 chefs, ~8 min). It fails on any
+import, boot, a content check (`scenes/debug/content_check.tscn`: fails when the Technique or condiment catalog or a card category loads empty, which raises no error, or when a Station kit or chef `kit_swaps` names a card id that doesn't exist, which deck building skips silently, or when a Station type has no default perk or Bin It fails to load, or when the Text size rules break (see Text size)), a deck flow check on the real run screen (`scenes/debug/deck_flow_check.tscn`: draw, plays, picks, End Hour, Skip, the Day reshuffle, the removal service, save and Continue), 1 bot playtest per chef (one process per chef, in parallel) and 8 fuzz runs per chef (8 chefs). It fails on any
 `SCRIPT ERROR` / `Parse Error` / `ERROR:` line, since Godot often exits 0 when scripts fail to
 compile. Run the same checks locally (Git Bash on Windows) with:
 

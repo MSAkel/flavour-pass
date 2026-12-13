@@ -97,7 +97,35 @@ run_playtest() {  # $1 = name, rest = runner flags
   endstep
 }
 
-run_playtest bot --runs="$RUNS"
+# One process per chef, up to one per core: the bot values every play and Prep/Night decision with
+# what-if Turns, so a run takes minutes and the chefs one after another would not fit the job.
+run_playtest_per_chef() {  # $1 = name, rest = runner flags
+  local name="$1"; shift
+  step "Playtest: $name (per chef, parallel)"
+  local jobs; jobs=$(nproc 2>/dev/null || echo 2)
+  local chefs=() pids=() chef
+  for chef in resources/chefs/*.tres; do chefs+=("$(basename "$chef" .tres)"); done
+  for chef in "${chefs[@]}"; do
+    while [ "$(jobs -rp | wc -l)" -ge "$jobs" ]; do wait -n; done
+    timeout 1500 "$GODOT" --headless --path . res://scenes/debug/playtest_runner.tscn -- \
+      --chef="$chef" --out="$LOG_ABS/report-$name-$chef.json" "$@" > "$LOG_DIR/playtest-$name-$chef.log" 2>&1 &
+    pids+=($!)
+  done
+  local index code
+  for index in "${!pids[@]}"; do
+    chef="${chefs[$index]}"
+    wait "${pids[$index]}"; code=$?
+    grep -E '^\[playtest\]' "$LOG_DIR/playtest-$name-$chef.log"
+    if [ $code -ne 0 ]; then
+      echo "::error title=Playtest $name $chef::Runner exited with $code (failed cases or crash)"
+      grep -E 'FAIL|SCRIPT ERROR|ERROR:' "$LOG_DIR/playtest-$name-$chef.log" | head -40
+      failed=1
+    fi
+  done
+  endstep
+}
+
+run_playtest_per_chef bot --runs="$RUNS"
 run_playtest fuzz --fuzz --runs="$FUZZ_RUNS"
 
 echo

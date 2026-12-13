@@ -67,12 +67,27 @@ func choose_station_type(_segment_index: int) -> int:
 ## Prep: today's Meal offer. Returns the offer index to take, or -1 to skip. Default: the first
 ## Meal offered (Day 1 lists the chef's signature Meals first). Untuned placeholder.
 func choose_meal_offer(offer_ids: Array[String]) -> int:
+	return _simple_meal_offer(offer_ids)
+
+
+## The simple version (the default; novices use it until they discover the decision).
+func _simple_meal_offer(offer_ids: Array[String]) -> int:
 	return 0 if not offer_ids.is_empty() else -1
+
+
+## Prep: an owned Meal to sell before the offer (MealManager.sell), or "" for none. Default: none.
+func choose_meal_sale() -> String:
+	return ""
 
 
 ## Prep: places owned Meals on the board (MealManager.place). Default: every Meal not on the board
 ## goes on the first open Meal slot, top Station first. Untuned placeholder.
 func place_meals() -> void:
+	_simple_meal_placement()
+
+
+## The simple version (the default; novices use it until they discover the decision).
+func _simple_meal_placement() -> void:
 	for meal_id: String in MealManager.unplaced_ids():
 		for cell: BoardCell in runner.map.get_cells_in_trigger_order():
 			if cell.active_tile_card == null and MealManager.can_place(runner.map, meal_id, cell):
@@ -84,6 +99,11 @@ func place_meals() -> void:
 ## the row's regular cards meet (2 points) and whose home families hold the row's Meals (1 point
 ## each, half for Fry); the row keeps its type when nothing scores. Untuned placeholder.
 func choose_station_types() -> Array[String]:
+	return _simple_station_types()
+
+
+## The simple version (the default; novices use it until they discover the decision).
+func _simple_station_types() -> Array[String]:
 	var picks: Array[String] = []
 	var map: Board = runner.map
 	for seg in map.get_segment_count():
@@ -106,6 +126,11 @@ func choose_station_types() -> Array[String]:
 ## The Night: rows whose type takes each free level, in order. Default: the rows whose setup is met,
 ## top first, one level each, then the top typed row again. Untuned placeholder.
 func choose_free_levels(count: int) -> Array[int]:
+	return _simple_free_levels(count)
+
+
+## The simple version (the default; novices use it until they discover the decision).
+func _simple_free_levels(count: int) -> Array[int]:
 	var rows: Array[int] = []
 	for seg in runner.map.get_segment_count():
 		if StationManager.is_setup_met(seg):
@@ -137,6 +162,11 @@ func choose_perk(offer_ids: Array[String]) -> int:
 ## board for the next Day; the rest go back to the deck. Default: the cards with the most stars,
 ## then the top Stations' cards (they cook first), in trigger order. Untuned.
 func choose_locks(limit: int) -> Array[Vector2i]:
+	return _simple_locks(limit)
+
+
+## The simple version (the default; novices use it until they discover the decision).
+func _simple_locks(limit: int) -> Array[Vector2i]:
 	var cells: Array[BoardCell] = []
 	for cell: BoardCell in runner.map.get_cells_in_trigger_order():
 		if cell.active_tile_card != null:
@@ -158,6 +188,11 @@ func choose_locks(limit: int) -> Array[Vector2i]:
 ## The Night: the board spot whose card turns premium, or NightManager.NO_UPGRADE. Default: the
 ## regular card with the most stars, then the first in trigger order. Untuned placeholder.
 func choose_upgrade() -> Vector2i:
+	return _simple_upgrade()
+
+
+## The simple version (the default; novices use it until they discover the decision).
+func _simple_upgrade() -> Vector2i:
 	var best: BoardCell = null
 	for cell: BoardCell in runner.map.get_cells_in_trigger_order():
 		if not NightManager.can_upgrade(cell):

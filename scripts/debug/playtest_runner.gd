@@ -551,6 +551,8 @@ func _begin_run(chef_id: String, seed_text: String) -> void:
 		"technique_moves": 0,
 		"days": [],
 		"invariants": [],
+		# Meals sold in Prep, as "day:meal_id".
+		"meal_sales": [],
 		# Event-Day perk picks, as "day:offered|offered>taken".
 		"perk_picks": [],
 		# Prep Meal picks, as "day:meal_id".
@@ -625,6 +627,13 @@ func _play_hour() -> void:
 
 ## The Night: the bot picks its locks, then the board clears (RoundFlow).
 func _play_night() -> void:
+	if not _day.is_empty():
+		var setups := 0
+		for seg in map.get_segment_count():
+			if StationManager.is_setup_met(seg):
+				setups += 1
+		_day["setups_met"] = setups
+		_day["perks"] = PerkManager.owned_ids.duplicate()
 	var locks: Array[Vector2i] = await policy.choose_locks(NightManager.lock_limit())
 	NightManager.set_locks(map, locks)
 	var level_rows: Array[int] = await policy.choose_free_levels(NightManager.free_levels_left)
@@ -660,6 +669,9 @@ func _check_night_locks(locks: Array[Vector2i]) -> String:
 ## Prep: plays the prep hand (DeckManager.PREP_PLAYS, no cook) with the Hour's play valuation.
 func _play_prep() -> void:
 	trace("prep")
+	var sale: String = await policy.choose_meal_sale()
+	if not sale.is_empty() and MealManager.sell(sale) and not _probing:
+		_log["meal_sales"].append("%d:%s" % [GameManager.current_round, sale])
 	if MealManager.can_pick():
 		var index: int = await policy.choose_meal_offer(MealManager.offer_ids.duplicate())
 		if index >= 0 and MealManager.pick_offer(index):
@@ -668,6 +680,9 @@ func _play_prep() -> void:
 		elif not MealManager.picked_today:
 			MealManager.skip_offer()
 	await policy.place_meals()
+	if not _day.is_empty():
+		_day["meals_owned"] = MealManager.owned_ids.size()
+		_day["meals_placed"] = MealManager.owned_ids.size() - MealManager.unplaced_ids().size()
 	var invariant := _check_meal_board()
 	if not invariant.is_empty():
 		_note_invariant(invariant)
