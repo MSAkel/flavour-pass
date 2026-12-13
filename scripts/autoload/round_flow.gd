@@ -25,6 +25,8 @@ enum Step {
 	NIGHT,
 	## The Service overlay between Prep and Turn 1.
 	SERVICE_INTRO,
+	## The reward screen's perk pick after an event Day (PerkManager), before the Merchant.
+	PERK_PICK,
 }
 
 ## Force-completes the reveal step when the banner never reports back, so a missing or
@@ -191,8 +193,20 @@ func notify_summary_confirmed() -> void:
 		return
 
 	# The round bonus has to land before the merchant so the player can spend it there.
+	var finished_day := GameManager.current_round
 	GameManager.advance_round()
 	_arm_event_reveal()
+	if PerkManager.offers_after_day(finished_day):
+		PerkManager.roll_offer()
+		_enter_step(Step.PERK_PICK)
+		return
+	_enter_step(Step.CARD_PICK if CARD_PICK_ENABLED else Step.MERCHANT)
+
+
+## The reward screen's perk was picked (or skipped): on to the Merchant.
+func notify_perk_picked() -> void:
+	if _step != Step.PERK_PICK:
+		return
 	_enter_step(Step.CARD_PICK if CARD_PICK_ENABLED else Step.MERCHANT)
 
 
@@ -324,6 +338,8 @@ func _enter_step(step: Step) -> void:
 			UiManager.show_cards_choice_panel.emit()
 		Step.MERCHANT:
 			UiManager.show_merchant_panel.emit()
+		Step.PERK_PICK:
+			UiManager.show_perk_panel.emit()
 		Step.EVENT_REVEAL:
 			_start_reveal_timeout()
 		Step.DAY_INTRO:

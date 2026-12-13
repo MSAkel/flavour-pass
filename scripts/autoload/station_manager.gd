@@ -430,7 +430,8 @@ func get_active_perks(segment_index: int) -> Array[StationPerk]:
 	var level_perk := station_type.perk_for_level(get_level(segment_index))
 	if level_perk != null:
 		perks.append(level_perk)
-	perks.append_array(get_picked_perks(segment_index))
+	# Station perks taken from the perk pool for this type.
+	perks.append_array(PerkManager.station_perks_for_type(station_type.id))
 	return perks
 
 

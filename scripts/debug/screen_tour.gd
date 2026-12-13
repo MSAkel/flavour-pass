@@ -200,6 +200,16 @@ func _run_screens() -> void:
 	await _shot("17c_board_clear", 0.18)
 	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.SUMMARY)
 	await _shot("18_day_summary", 2.0)
+	if _wants("18b_perk"):
+		# The summary opens with a delay: let it, so it doesn't cover the perk panel.
+		await get_tree().create_timer(2.0).timeout
+		PerkManager.roll_offer()
+		UiManager.show_perk_panel.emit()
+		await _shot("18b_perk")
+		var perk_panel := get_tree().get_first_node_in_group("run_perk_panel") as Control
+		if perk_panel != null:
+			perk_panel.hide()
+		PerkManager.offer_ids.clear()
 	RoundFlow.notify_summary_confirmed()
 	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.MERCHANT)
 	EconomyManager.add(40)

@@ -444,6 +444,13 @@ func _drive_run() -> void:
 			RoundFlow.Step.CARD_PICK:
 				await _draft(true, RoundFlow.get_transition_card_pick_round(), GameManager.remaining_turns)
 				RoundFlow.notify_card_picked()
+			RoundFlow.Step.PERK_PICK:
+				var offered := PerkManager.offer_ids.duplicate()
+				var perk_index: int = await policy.choose_perk(offered)
+				PerkManager.pick(perk_index)
+				if perk_index >= 0 and perk_index < offered.size():
+					_log["perk_picks"].append("%d:%s>%s" % [GameManager.current_round - 1, "|".join(offered), offered[perk_index]])
+				RoundFlow.notify_perk_picked()
 			RoundFlow.Step.MERCHANT:
 				await policy.shop(MERCHANT_VISIT.new(self))
 				EventBus.merchant_closed.emit()
@@ -544,6 +551,8 @@ func _begin_run(chef_id: String, seed_text: String) -> void:
 		"technique_moves": 0,
 		"days": [],
 		"invariants": [],
+		# Event-Day perk picks, as "day:offered|offered>taken".
+		"perk_picks": [],
 		# Prep Meal picks, as "day:meal_id".
 		"meal_picks": [],
 	}

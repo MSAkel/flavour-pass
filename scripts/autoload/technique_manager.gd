@@ -3,7 +3,8 @@ extends RunStateOwner
 ## Run-long technique column. Owns the seated technique and fans engine events out to their hooks.
 
 ## One slot per station on the shared board.
-const SLOT_COUNT := 4
+## Fresh Board Each Day: 5 seats, up from 4.
+const SLOT_COUNT := 5
 
 ## Seated technique by slot. Null means empty. Slot index equals the linked station index.
 var slots: Array[TechniqueCard] = []

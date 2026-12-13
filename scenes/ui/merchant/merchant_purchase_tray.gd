@@ -18,9 +18,10 @@ func _on_lock_button_toggled(locked: bool) -> void:
 	lock_toggled.emit(locked)
 
 
-## Items that cannot be locked (Bin It) hide the lock button.
+## Items that cannot be locked (Bin It) hide the lock button. Fresh Board Each Day: the Merchant has
+## no locks (Merchant.STOCK_LOCKS_ENABLED), so the button stays hidden (hidden in the scene).
 func set_lock_visible(lock_visible: bool) -> void:
-	_lock_button.visible = lock_visible
+	_lock_button.visible = lock_visible and Merchant.STOCK_LOCKS_ENABLED
 
 
 ## Mirrors the shelf item's lock state without re-emitting lock_toggled.

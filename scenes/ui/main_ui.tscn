@@ -28,6 +28,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/prep_panel/prep_panel.tscn" id="28_prep_panel"]
 [ext_resource type="PackedScene" path="res://scenes/ui/night_panel/night_panel.tscn" id="29_night_panel"]
 [ext_resource type="PackedScene" path="res://scenes/ui/board_clear/board_clear_animation.tscn" id="30_board_clear"]
+[ext_resource type="PackedScene" path="res://scenes/ui/perk_panel/perk_panel.tscn" id="31_perk_panel"]
 
 [node name="MainUI" type="CanvasLayer" unique_id=1523912879]
 script = ExtResource("1_l8t6x")
@@ -100,6 +101,9 @@ visible = false
 visible = false
 
 [node name="NightPanel" parent="." instance=ExtResource("29_night_panel")]
+visible = false
+
+[node name="PerkPanel" parent="." instance=ExtResource("31_perk_panel")]
 visible = false
 
 [node name="BoardClearAnimation" parent="." instance=ExtResource("30_board_clear")]

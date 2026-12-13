@@ -20,9 +20,9 @@ layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -224.0
+offset_left = -281.0
 offset_top = 24.0
-offset_right = 224.0
+offset_right = 281.0
 offset_bottom = 128.0
 grow_horizontal = 2
 mouse_filter = 2
@@ -47,6 +47,11 @@ slot_index = 2
 custom_minimum_size = Vector2(104, 104)
 layout_mode = 2
 slot_index = 3
+
+[node name="Slot4" parent="Slots" instance=ExtResource("2_slot")]
+custom_minimum_size = Vector2(104, 104)
+layout_mode = 2
+slot_index = 4
 
 [node name="Ghost" parent="." unique_id=654884756 instance=ExtResource("2_slot")]
 unique_name_in_owner = true

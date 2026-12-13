@@ -271,6 +271,8 @@ func run_state_owners() -> Array[RunStateOwner]:
 		RunRng,
 		# Technique first. Dish chips read the recipe discount while the map restores.
 		TechniqueManager,
+		# Run perks before Stations: Station perks from the pool join a Station's active perks.
+		PerkManager,
 		# Stations before the map. Meal slot locks and station perks read them while cards restore.
 		StationManager,
 		# The deck before the hand, which shows DeckManager's hand.

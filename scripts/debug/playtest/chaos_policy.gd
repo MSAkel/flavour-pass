@@ -121,6 +121,13 @@ func choose_free_levels(count: int) -> Array[int]:
 	return picks
 
 
+## A random perk, or none now and then.
+func choose_perk(offer_ids: Array[String]) -> int:
+	if offer_ids.is_empty() or _rng().randf() < 0.1:
+		return -1
+	return _rng().randi_range(0, offer_ids.size() - 1)
+
+
 ## Random locks: any number up to the limit, on random occupied spots.
 func choose_locks(limit: int) -> Array[Vector2i]:
 	var occupied: Array[Vector2i] = []

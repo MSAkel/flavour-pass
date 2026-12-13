@@ -44,6 +44,9 @@ var _free_rerolls_left := 0
 var _restore_state: Dictionary = {}
 ## True from open() until Leave. Independent of board-peek visibility.
 var _session_open := false
+## Fresh Board Each Day: the Merchant has no locks. The lock code stays for now, unreachable.
+const STOCK_LOCKS_ENABLED := false
+
 ## Shelf slot -> locked Card. Locked items keep their slot through rerolls and later days.
 var _locked_cards: Dictionary = {}
 ## Condiment shelf slot -> locked Condiment.
@@ -483,6 +486,8 @@ func _on_stock_pack_gold_purchase_requested(item: PackShopItem) -> void:
 
 
 func _on_stock_pack_lock_toggled(item: PackShopItem, locked: bool) -> void:
+	if not STOCK_LOCKS_ENABLED:
+		return
 	var slot := _displayed_packs.find(item)
 	if slot < 0 or item.is_sold():
 		return
@@ -496,6 +501,8 @@ func _on_stock_pack_lock_toggled(item: PackShopItem, locked: bool) -> void:
 
 
 func _on_stock_card_lock_toggled(card_ui: CardUI, locked: bool) -> void:
+	if not STOCK_LOCKS_ENABLED:
+		return
 	var slot := _displayed_cards.find(card_ui)
 	if slot < 0 or card_ui.is_sold():
 		return
@@ -509,6 +516,8 @@ func _on_stock_card_lock_toggled(card_ui: CardUI, locked: bool) -> void:
 
 
 func _on_stock_condiment_lock_toggled(item: CondimentShopItem, locked: bool) -> void:
+	if not STOCK_LOCKS_ENABLED:
+		return
 	var slot := _displayed_condiments.find(item)
 	if slot < 0 or item.is_sold():
 		return

@@ -58,7 +58,10 @@ static func star_up_placed_at(tile: BoardCell, stars: int = 1) -> int:
 	var target := tile.active_tile_card
 	if target == null or not target.can_take_stars():
 		return 0
-	var added := maxi(stars, 1)
+	# All or Nothing (perk): premium at once, or destroyed and out of the deck.
+	if PerkManager.all_or_nothing_applies(target):
+		return _all_or_nothing(tile, target)
+	var added := PerkManager.stars_for_starring(maxi(stars, 1))
 	if target is MealCard:
 		added = mini(added, TileCard.PREMIUM_STAR_LEVEL - 1 - target.star_level)
 		if added <= 0:
@@ -78,6 +81,26 @@ static func star_up_placed_at(tile: BoardCell, stars: int = 1) -> int:
 	else:
 		_show_text(tile, "%s!" % TileCard.star_text(target.star_level), Color(1.0, 0.85, 0.2, 1.0))
 	return added
+
+
+static func _all_or_nothing(tile: BoardCell, target: TileCard) -> int:
+	if PerkManager.all_or_nothing_destroys():
+		var card_id := target.id
+		if destroy_placed_at(tile, target):
+			for deck_card: TileCard in DeckManager.all_cards():
+				if deck_card.id == card_id:
+					DeckManager.remove_card(deck_card)
+					break
+			_show_text(tile, "Lost!", Color(1.0, 0.45, 0.45, 1.0))
+		return 0
+	var added := TileCard.PREMIUM_STAR_LEVEL - target.star_level
+	RunLedger.record_stars_added(maxi(added, 0))
+	make_premium_at(tile)
+	tile.refresh_tile_card_visual_state()
+	if not PlaytestContext.skip_presentation:
+		tile.play_star_gain()
+		_show_text(tile, "Premium!", Color(1.0, 0.84, 0.25, 1.0))
+	return maxi(added, 0)
 
 
 ## Turns the placed card premium for the run (its id, DeckManager.premium_ids) and resets its stars.

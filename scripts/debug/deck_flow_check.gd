@@ -160,6 +160,7 @@ func _run() -> void:
 	_check(DeckManager.deck_size() == deck_before_clear, "the clear kept every deck card")
 	_check(upgraded_id.is_empty() or DeckManager.is_premium_id(upgraded_id), "the Night's upgrade turned %s premium" % upgraded_id)
 	_check_stacking_to_premium(map)
+	_check_perks(map)
 	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.SUMMARY, "the Day summary")
 	await _wait_until(func() -> bool: return UiManager.active_panel != null and UiManager.active_panel.visible, "the summary to open after the clear")
 	_check(_orphan_clear_cards() == 0, "the board-clear animation freed every card it flew")
@@ -342,6 +343,45 @@ func _check_stacking_to_premium(map: Board) -> void:
 	_check(is_equal_approx(cell.active_tile_card.star_output_scale(), TileCard.PREMIUM_INGREDIENT_SCALE), "a premium Ingredient scales its output")
 	DeckManager.premium_ids.erase(template.id)
 	cell.remove_tile_card()
+
+
+## Perks: offered after event Days but the last, an offer of PerkManager.OFFER_SIZE, a pick, and
+## All or Nothing turning a starred card premium or destroying it (and one deck copy).
+func _check_perks(map: Board) -> void:
+	_check(PerkManager.offers_after_day(3) and not PerkManager.offers_after_day(2) and not PerkManager.offers_after_day(12), "perks follow event Days, not the last Day")
+	var owned_before := PerkManager.owned_ids.duplicate()
+	PerkManager.roll_offer()
+	_check(PerkManager.offer_ids.size() == PerkManager.OFFER_SIZE, "the reward screen offers %d perks" % PerkManager.OFFER_SIZE)
+	var first := PerkManager.offer_ids[0] if not PerkManager.offer_ids.is_empty() else ""
+	PerkManager.pick(0)
+	_check(PerkManager.has(first) and PerkManager.offer_ids.is_empty(), "a perk can be kept")
+	_check(PerkManager.title(first) != "" and PerkManager.description(first) != "", "a perk has a name and text")
+	PerkManager.owned_ids.assign([PerkManager.ALL_OR_NOTHING])
+	var cell: BoardCell = null
+	for candidate: BoardCell in map.get_cells_in_trigger_order():
+		if candidate.active_tile_card == null and not map.is_meal_slot(candidate.coordinates) and not candidate.is_placement_blocked():
+			cell = candidate
+			break
+	var template: TileCard = null
+	for card: TileCard in DeckManager.all_cards():
+		if card.type == TileCard.TileCardType.INGREDIENT and not card.is_premium() and cell != null and card.can_place_on_tile(cell):
+			template = card
+			break
+	if cell != null and template != null:
+		var deck_size := DeckManager.deck_size()
+		DeckManager.make_deck_card(template).play_on(cell, false)
+		CondimentBoardEffects.star_up_placed_at(cell)
+		var premium := cell.active_tile_card != null and cell.active_tile_card.is_premium()
+		var destroyed := cell.active_tile_card == null and DeckManager.deck_size() == deck_size - 1
+		_check(premium or destroyed, "All or Nothing turns a card premium or destroys it and a deck copy")
+		DeckManager.premium_ids.erase(template.id)
+		if cell.active_tile_card != null:
+			cell.remove_tile_card()
+		if destroyed:
+			DeckManager.gain_card(template, DeckManager.Source.DEBUG)
+			DeckManager.discard_pile.append_array(DeckManager.hand)
+			DeckManager.hand.clear()
+	PerkManager.owned_ids.assign(owned_before)
 
 
 ## Cards still held by the board-clear animation once it should have finished.

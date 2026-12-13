@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[sub_resource type="StyleBoxFlat" id="Option"]
+content_margin_left = 16.0
+content_margin_top = 14.0
+content_margin_right = 16.0
+content_margin_bottom = 14.0
+bg_color = Color(0.99, 0.95, 0.83, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.35, 0.38, 0.18, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[node name="PerkOption" type="PanelContainer"]
+custom_minimum_size = Vector2(320, 0)
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("Option")
+
+[node name="Stack" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="NameLabel" type="Label" parent="Stack"]
+unique_name_in_owner = true
+theme_type_variation = &"HeaderLabel"
+layout_mode = 2
+theme_override_colors/font_color = Color(0.28235295, 0.18431373, 0.05882353, 1)
+text = "Perk"
+autowrap_mode = 3
+
+[node name="TextLabel" type="Label" parent="Stack"]
+unique_name_in_owner = true
+theme_type_variation = &"BodyLabel"
+custom_minimum_size = Vector2(280, 0)
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.28235295, 0.18431373, 0.05882353, 1)
+text = "What it does."
+autowrap_mode = 3
+
+[node name="TakeButton" type="Button" parent="Stack"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "Take"

@@ -120,6 +120,19 @@ func choose_free_levels(count: int) -> Array[int]:
 	return picks
 
 
+## The reward screen after an event Day: the offered perk to keep (index), -1 for none. Default: a
+## Station perk for a type on the board, else the first. Untuned placeholder.
+func choose_perk(offer_ids: Array[String]) -> int:
+	for i in offer_ids.size():
+		var type_id := PerkManager.station_type_of(offer_ids[i])
+		if type_id.is_empty():
+			continue
+		for seg in runner.map.get_segment_count():
+			if StationManager.get_station_type_id(seg) == type_id:
+				return i
+	return 0 if not offer_ids.is_empty() else -1
+
+
 ## The Night: board spots to lock (NightManager.lock_limit() at most). Locked cards stay on the
 ## board for the next Day; the rest go back to the deck. Default: the cards with the most stars,
 ## then the top Stations' cards (they cook first), in trigger order. Untuned.
