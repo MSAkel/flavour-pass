@@ -2,6 +2,8 @@ extends Control
 
 ## Brief center-screen day announcement after the merchant. Flies into the run HUD's day label,
 ## which only shows the new day once this lands. RoundFlow holds the first Hour until it finishes.
+## The Day's Prep shows under the day (PhaseLabel). The same overlay announces the other phases
+## (RoundFlow: Service, Night): the title shows, holds, and fades out in place.
 
 const IN_DURATION := 0.24
 const HOLD_DURATION := 0.5
@@ -10,9 +12,13 @@ const FLY_DURATION := 0.5
 const SETTLE_DURATION := 0.16
 const INTRO_SCALE := Vector2(0.7, 0.7)
 const FLY_ARC_HEIGHT := 70.0
+## Phase overlays (Service, Night): shorter hold, then a fade in place. Untuned.
+const PHASE_HOLD_DURATION := 0.35
+const PHASE_OUT_DURATION := 0.25
 
 @onready var _band: TextureRect = %Band
 @onready var _day_label: Label = %DayLabel
+@onready var _phase_label: Label = %PhaseLabel
 
 var _day := 0
 var _tween: Tween
@@ -22,6 +28,7 @@ func _ready() -> void:
 	hide()
 	PadMenu.register(self, focus_default, is_gamepad_menu_active)
 	EventBus.day_intro_requested.connect(_on_day_intro_requested)
+	EventBus.phase_intro_requested.connect(_on_phase_intro_requested)
 
 
 ## InputManager menu hook. Gameplay input waits until the day has landed.
@@ -43,6 +50,8 @@ func _on_day_intro_requested(day: int) -> void:
 	_day_label.modulate.a = 0.0
 	_day_label.show()
 	_band.modulate.a = 0.0
+	_phase_label.modulate.a = 0.0
+	_phase_label.show()
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	show()
 	AudioManager.play_sfx(UISounds.CARD_REVEAL)
@@ -52,6 +61,7 @@ func _on_day_intro_requested(day: int) -> void:
 	_tween = create_tween()
 	_tween.set_parallel(true)
 	_tween.tween_property(_band, "modulate:a", 1.0, intro_in)
+	_tween.tween_property(_phase_label, "modulate:a", 1.0, intro_in)
 	_tween.tween_property(_day_label, "modulate:a", 1.0, intro_in)
 	_tween.tween_property(_day_label, "scale", Vector2.ONE, intro_in).set_trans(Tween.TRANS_BACK).set_ease(
 		Tween.EASE_OUT
@@ -82,11 +92,51 @@ func _fly_to_hud() -> void:
 		0.0, 1.0, duration
 	).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	_tween.tween_property(_band, "modulate:a", 0.0, duration * 0.7)
+	_tween.tween_property(_phase_label, "modulate:a", 0.0, duration * 0.5)
 	_tween.chain().tween_callback(_land)
+
+
+## Service and Night: the phase name in the day's style, faded out in place (no fly to the HUD).
+func _on_phase_intro_requested(title: String) -> void:
+	_day = 0
+	_kill_tween()
+	_day_label.text = title
+	_day_label.pivot_offset = _day_label.size * 0.5
+	_day_label.position = (size - _day_label.size) * 0.5
+	_day_label.scale = INTRO_SCALE
+	_day_label.modulate.a = 0.0
+	_day_label.show()
+	_phase_label.hide()
+	_band.modulate.a = 0.0
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	show()
+	AudioManager.play_sfx(UISounds.CARD_REVEAL)
+
+	var intro_in := IN_DURATION / GameClock.game_speed
+	var intro_out := PHASE_OUT_DURATION / GameClock.game_speed
+	_tween = create_tween()
+	_tween.set_parallel(true)
+	_tween.tween_property(_band, "modulate:a", 1.0, intro_in)
+	_tween.tween_property(_day_label, "modulate:a", 1.0, intro_in)
+	_tween.tween_property(_day_label, "scale", Vector2.ONE, intro_in).set_trans(Tween.TRANS_BACK).set_ease(
+		Tween.EASE_OUT
+	)
+	_tween.chain().tween_interval(PHASE_HOLD_DURATION / GameClock.game_speed)
+	_tween.chain().tween_property(_day_label, "modulate:a", 0.0, intro_out)
+	_tween.tween_property(_band, "modulate:a", 0.0, intro_out)
+	_tween.chain().tween_callback(_finish_phase)
+
+
+func _finish_phase() -> void:
+	_day_label.hide()
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hide()
+	EventBus.phase_intro_finished.emit()
 
 
 func _land() -> void:
 	_day_label.hide()
+	_phase_label.hide()
 	EventBus.day_intro_landed.emit(_day)
 	_kill_tween()
 	_tween = create_tween()

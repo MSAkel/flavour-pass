@@ -15,6 +15,18 @@ signal day_intro_requested(day: int)
 ## The announcement merged into the HUD. The HUD shows the new day from here.
 signal day_intro_landed(day: int)
 signal day_intro_finished
+## RoundFlow asks the same overlay to announce a phase ("Service", "Night"). No fly to the HUD.
+signal phase_intro_requested(title: String)
+signal phase_intro_finished
+## Prep (before Turn 1) began: the prep hand is drawn and can be played. Restores emit it too.
+signal prep_started
+## Prep's card plays are used up (or Service is starting): the prep hand was discarded.
+signal prep_hand_put_away
+## Prep ended. Service (Turn 1) starts after its overlay.
+signal prep_ended
+## The Night screen opened (after the Day's last cook), and closed.
+signal night_started
+signal night_ended
 ## Emitted once a fresh or restored run has replaced last run's autoload state.
 ## HUD readouts snap to the new values instead of counting from the old ones.
 signal run_state_loaded

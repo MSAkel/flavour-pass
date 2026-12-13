@@ -25,6 +25,8 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/station_upgrade_choice/station_upgrade_choice.tscn" id="25_station_choice"]
 [ext_resource type="PackedScene" path="res://scenes/ui/tutorial/tips_archive.tscn" id="26_tips_archive"]
 [ext_resource type="PackedScene" path="res://scenes/ui/day_intro/day_intro.tscn" id="27_day_intro"]
+[ext_resource type="PackedScene" path="res://scenes/ui/prep_panel/prep_panel.tscn" id="28_prep_panel"]
+[ext_resource type="PackedScene" path="res://scenes/ui/night_panel/night_panel.tscn" id="29_night_panel"]
 
 [node name="MainUI" type="CanvasLayer" unique_id=1523912879]
 script = ExtResource("1_l8t6x")
@@ -91,6 +93,12 @@ visible = false
 z_index = 90
 
 [node name="RoundCompleteScreen" parent="." unique_id=142012728 instance=ExtResource("13_m82f4")]
+visible = false
+
+[node name="PrepPanel" parent="." instance=ExtResource("28_prep_panel")]
+visible = false
+
+[node name="NightPanel" parent="." instance=ExtResource("29_night_panel")]
 visible = false
 
 [node name="CondimentEdgeGlow" parent="." unique_id=449245889 instance=ExtResource("21_condiment_glow")]

@@ -114,6 +114,9 @@ func _ready() -> void:
 	EventBus.card_drag_ended.connect(_on_card_drag_ended)
 	EventBus.turn_ended.connect(_hide_hand)
 	EventBus.turn_started.connect(_show_hand)
+	# Prep plays its own hand before Turn 1 (RoundFlow).
+	EventBus.prep_started.connect(_show_hand)
+	EventBus.prep_hand_put_away.connect(_hide_hand)
 	add_to_group("run_hand")
 
 
@@ -225,6 +228,9 @@ func get_hand_card_count() -> int:
 ## True after a play that should auto-end the turn, before resolve starts.
 ## Saving here would persist a finished hand with no draft and no resolve.
 func has_pending_auto_end() -> bool:
+	if RoundFlow.is_in_prep():
+		# Prep's last play puts the rest of the hand away (no cook). Once it's away, nothing is owed.
+		return not DeckManager.hand.is_empty() and DeckManager.is_hour_finished()
 	return DeckManager.plays_this_hour > 0 and DeckManager.is_hour_finished()
 
 
@@ -506,12 +512,21 @@ func _on_card_played(card_ui: CardUI) -> void:
 func _check_auto_end_turn_after_card_removed() -> void:
 	# Let the played card's queue_free() and landing settle first.
 	await get_tree().create_timer(0.1).timeout
-	if DeckManager.is_hour_finished() and not GameManager.is_processing_turn:
-		end_hour()
+	if not DeckManager.is_hour_finished() or GameManager.is_processing_turn:
+		return
+	if RoundFlow.is_in_prep():
+		# Prep's plays are used up. Prep itself ends on Start Service.
+		RoundFlow.notify_prep_cards_done()
+		return
+	end_hour()
 
 
-## The End Hour button and the last play of an Hour both land here.
+## The End Hour button and the last play of an Hour both land here. In Prep it is Start Service.
 func end_hour() -> void:
+	if RoundFlow.is_in_prep():
+		if can_end_hour():
+			RoundFlow.notify_prep_finished()
+		return
 	if GameManager.is_processing_turn or RoundFlow.is_transitioning() or _hand_hidden \
 			or not _redraw_pending.is_empty():
 		return
@@ -532,7 +547,17 @@ func can_discard_hand() -> bool:
 
 
 ## True while the player can end the Hour: the hand is up and nothing is resolving.
+## In Prep: Start Service, allowed once the hand's intro is over and no card is mid-placement, even
+## with the hand put away.
 func can_end_hour() -> bool:
+	if RoundFlow.is_in_prep():
+		return (
+			not _awaiting_intro
+			and not GameManager.is_processing_turn
+			and _placement_focus_card == null
+			and _redraw_pending.is_empty()
+			and _deal_queue.is_empty()
+		)
 	return (
 		not _awaiting_intro
 		and not _hand_hidden

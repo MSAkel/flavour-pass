@@ -1,7 +1,7 @@
 extends RunStateOwner
 
 
-# Manages Day events on Days 3, 6 and 9, then every 3 Days in Endless Mode. The Day 3, 6 and 9
+# Manages Day events on Days 3, 6, 9 and 12, then every 3 Days in Endless Mode. The standard
 # events are picked at run start, all different. Endless Mode Days roll from the Day 9 pool.
 # Design: the project doc claude/event-rework-design.md (Nov 26, 2026). Numbers untuned unless noted.
 
@@ -23,12 +23,13 @@ enum Type {
 	BAD_REVIEW = 15,
 }
 
-const EVENT_ROUNDS: Array[int] = [3, 6, ScoreProgression.RUN_LENGTH_ROUNDS]
-const ANY_EVENT_ROUND: Array[int] = [3, 6, ScoreProgression.RUN_LENGTH_ROUNDS]
+## Fresh Board Each Day (Dec 13): events on Days 3, 6, 9 and 12. Day 12 rolls from the Day 9 pool.
+const EVENT_ROUNDS: Array[int] = [3, 6, 9, 12]
+const ANY_EVENT_ROUND: Array[int] = [3, 6, 9, 12]
 const EARLY_EVENT_ROUNDS: Array[int] = [3, 6]
-const LATE_EVENT_ROUNDS: Array[int] = [6, ScoreProgression.RUN_LENGTH_ROUNDS]
+const LATE_EVENT_ROUNDS: Array[int] = [6, 9, 12]
 const FIRST_EVENT_ROUND: Array[int] = [3]
-const FINAL_EVENT_ROUND: Array[int] = [ScoreProgression.RUN_LENGTH_ROUNDS]
+const FINAL_EVENT_ROUND: Array[int] = [9, 12]
 ## Endless Mode: an event every this many Days after the last standard event Day (12, 15, ...),
 ## rolled from the Day 9 pool, never the same event twice in a row (user, Nov 26: any Day 9 event).
 const ENDLESS_EVENT_EVERY := 3
@@ -155,7 +156,7 @@ func _ready() -> void:
 	EventBus.meal_fired.connect(_on_meal_fired)
 
 
-# Pick three unique events that are legal for rounds 3, 6, and 9.
+# Pick one unique legal event for each of EVENT_ROUNDS.
 func init_run() -> void:
 	scheduled_events.clear()
 	active_event = -1

@@ -2,9 +2,15 @@ extends Button
 
 ## End Hour, under the chef portrait. Ends the Hour now and discards the cards left in hand.
 ## Disabled while the hand can't end the Hour (mid-play, between Hours, in menus).
+## In Prep it starts Service (Hand.end_hour) and reads prep_text.
+
+## Label during Service (the scene's text) and during Prep.
+@export var prep_text := "Start Service"
+var _service_text := ""
 
 
 func _ready() -> void:
+	_service_text = text
 	pressed.connect(_on_pressed)
 	# On a pad, X in the hand area asks to end the Turn (GamepadGameplayController).
 	PadPrompt.attach(self, InputManager.ACTION_SELL, PadPrompt.Side.LEFT)
@@ -13,6 +19,9 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var hand := _find_hand()
 	disabled = hand == null or not hand.can_end_hour()
+	var label := prep_text if RoundFlow.is_in_prep() else _service_text
+	if text != label:
+		text = label
 
 
 func _on_pressed() -> void:

@@ -5,10 +5,11 @@ extends Node
 ##
 ## godot --headless --path . res://scenes/debug/deck_flow_check.tscn
 ##
-## Plays Pitmaster on a fixed seed: draws 4, plays 2 (the Hour ends, no pick between Hours), ends
-## an Hour early with End Hour, saves, finishes the Day (no card pick: the summary leads to the
+## Plays Pitmaster on a fixed seed: Day 1 opens at Prep (draw PREP_DRAW, play PREP_PLAYS, the rest is
+## put away, no Discard), Start Service, then an Hour's plays end it (no pick between Hours), ends an
+## Hour early with End Hour, saves, finishes the Day (the Night screen, then the summary leads to the
 ## Merchant, and the Day pays Gold per different Meal on the board), uses the removal service, checks
-## the new Day reshuffled every pile, continues the saved run, then ends Day 2.
+## the new Day's Prep reshuffled every pile, continues the saved run mid-Prep, then ends Day 2.
 
 const CHEF_ID := "pitmaster"
 const WAIT_LIMIT := 60.0
@@ -41,13 +42,34 @@ func _run() -> void:
 	if hand == null or selection == null:
 		_fail("run screen did not load")
 		return
-	await _wait_until(func() -> bool: return not hand.is_hand_hidden(), "the opening hand to show")
+	await _wait_until(func() -> bool: return RoundFlow.is_in_prep() and not hand.is_hand_hidden(), "Day 1's Prep hand to show")
 
 	_check(DeckManager.deck_size() == ChefRegistry.get_expected_deck_size(GameManager.selected_chef, DeckManager.kitchen_station_ids),
 		"starting deck has %d cards" % DeckManager.deck_size())
-	_check(DeckManager.hand.size() == DeckManager.HOUR_DRAW, "opening hand holds %d cards" % DeckManager.hand.size())
-	_check(_hand_ui_count(hand) == DeckManager.HOUR_DRAW, "opening hand shows %d cards" % _hand_ui_count(hand))
+	_check(DeckManager.hand.size() == DeckManager.PREP_DRAW, "Prep hand holds %d cards" % DeckManager.hand.size())
+	await _wait_until(func() -> bool: return _hand_ui_count(hand) == DeckManager.PREP_DRAW and hand.can_end_hour(), "the Prep hand to be dealt")
+	_check(not hand.can_discard_hand(), "no Discard in Prep")
+
+	# Prep: its plays put the rest of the hand away. Nothing cooks; Prep waits for Start Service.
+	for _play in DeckManager.PREP_PLAYS:
+		if not await _play_one(hand):
+			return
+	await _wait_until(func() -> bool: return DeckManager.hand.is_empty() and hand.is_hand_hidden(), "the Prep hand to be put away")
+	_check(RoundFlow.is_in_prep(), "Prep stays open after its plays")
+	_check(GameManager.remaining_turns == GameManager.get_max_turns_per_round(), "Prep used no Turn")
+	_check(DeckManager.played_pile.size() == DeckManager.PREP_PLAYS, "played pile holds Prep's plays")
+	_check(DeckManager.discard_pile.size() == DeckManager.PREP_DRAW - DeckManager.PREP_PLAYS, "Prep's unplayed cards were discarded")
+	RunSaveManager.save_current_run()
+	var prep_payload: Dictionary = preload("res://scripts/helpers/save/atomic_save_file.gd").read_json_dictionary(RunSaveManager.save_path())
+	_check(int((prep_payload.get("round_flow", {}) as Dictionary).get("step", -1)) == RoundFlow.Step.PREP, "a save in Prep records the Prep step")
+	_check(hand.can_end_hour(), "Start Service is available in Prep")
+	hand.end_hour()
+	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.IDLE and not hand.is_hand_hidden(), "Turn 1's hand to show")
+	await _wait_until(func() -> bool: return _hand_ui_count(hand) == DeckManager.HOUR_DRAW and hand.can_discard_hand(), "Turn 1's hand to be dealt")
+	_check(DeckManager.hand.size() == DeckManager.HOUR_DRAW, "Turn 1 hand holds %d cards" % DeckManager.hand.size())
 	_check_meal_pity()
+	var played_before := DeckManager.played_pile.size()
+	var discarded_before := DeckManager.discard_pile.size()
 
 	# Hour 1: the Hour's plays end it. There is no card pick between Hours: the next hand is drawn.
 	for _play in DeckManager.PLAYS_PER_HOUR:
@@ -56,8 +78,8 @@ func _run() -> void:
 	await _wait_until(func() -> bool: return GameManager.is_processing_turn, "the Hour 1 to end")
 	await _wait_until(func() -> bool: return not GameManager.is_processing_turn and not hand.is_hand_hidden(), "the Hour 2 hand to show")
 	_check(not selection.visible, "no card pick between Hours")
-	_check(DeckManager.played_pile.size() == DeckManager.PLAYS_PER_HOUR, "played pile holds the Hour's plays")
-	_check(DeckManager.discard_pile.size() == DeckManager.HOUR_DRAW - DeckManager.PLAYS_PER_HOUR, "the Hour's unplayed cards were discarded")
+	_check(DeckManager.played_pile.size() == played_before + DeckManager.PLAYS_PER_HOUR, "played pile holds the Hour's plays")
+	_check(DeckManager.discard_pile.size() == discarded_before + DeckManager.HOUR_DRAW - DeckManager.PLAYS_PER_HOUR, "the Hour's unplayed cards were discarded")
 	_check(DeckManager.hand.size() == DeckManager.HOUR_DRAW, "Hour 2 hand holds %d cards" % DeckManager.hand.size())
 	_check(_hand_ui_count(hand) == DeckManager.HOUR_DRAW, "Hour 2 hand shows %d cards" % _hand_ui_count(hand))
 
@@ -103,6 +125,8 @@ func _run() -> void:
 	var expected_meal_gold := EconomyManager.get_unique_meal_day_gold(unique_meals)
 	_check(meal_gold == expected_meal_gold,
 		"the Day paid %d Gold for %d different Meals (got %d)" % [expected_meal_gold, unique_meals, meal_gold])
+	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.NIGHT, "the Night")
+	await _confirm_night()
 	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.SUMMARY, "the Day summary")
 	RoundFlow.notify_summary_confirmed()
 	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.MERCHANT, "the Merchant")
@@ -126,13 +150,13 @@ func _run() -> void:
 	_check(EconomyManager.amount == gold_before - price, "removal cost %d Gold" % price)
 	_check(DeckManager.removal_price() == price + DeckManager.REMOVAL_PRICE_STEP, "a second removal costs more")
 	merchant._on_leave_button_pressed()
-	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.IDLE and not hand.is_hand_hidden(), "Day 2 to start")
+	await _wait_until(func() -> bool: return RoundFlow.is_in_prep() and not hand.is_hand_hidden(), "Day 2's Prep to start")
 	_check(DeckManager.removal_price() == DeckManager.REMOVAL_BASE_PRICE, "removal price resets after the visit")
 	_check(DeckManager.played_pile.is_empty(), "the new Day shuffled the played pile back in")
 	_check(DeckManager.discard_pile.is_empty(), "the new Day shuffled the discard pile back in")
-	_check(DeckManager.hand.size() == DeckManager.HOUR_DRAW, "Day 2 hand holds %d cards" % DeckManager.hand.size())
+	_check(DeckManager.hand.size() == DeckManager.PREP_DRAW, "Day 2 Prep hand holds %d cards" % DeckManager.hand.size())
 
-	# Save, leave, and Continue: the deck and hand must come back as they were.
+	# Save mid-Prep, leave, and Continue: the deck, hand and Prep must come back as they were.
 	RunSaveManager.save_current_run()
 	var hand_before := _hand_ids()
 	var pity_before := DeckManager.meal_dry_hands()
@@ -147,6 +171,7 @@ func _run() -> void:
 	await get_tree().create_timer(1.0).timeout
 	hand = get_tree().get_first_node_in_group("run_hand") as Hand
 	await _wait_until(func() -> bool: return hand != null and not hand.is_hand_hidden(), "the continued run's hand to show")
+	_check(RoundFlow.is_in_prep(), "Continue resumed in Prep")
 	_check(DeckManager.deck_size() == deck_before, "Continue restored %d of %d deck cards" % [DeckManager.deck_size(), deck_before])
 	_check(_hand_ids() == hand_before, "Continue restored the hand")
 	_check(DeckManager.meal_dry_hands() == pity_before, "Continue restored the Meal pity dry count")
@@ -155,7 +180,24 @@ func _run() -> void:
 	# End Day 2: the summary leads straight to the Merchant again.
 	selection = get_tree().get_first_node_in_group("run_card_selection") as CardSelectionUI
 	var deck_before_day_2_end := DeckManager.deck_size()
+	await _wait_until(func() -> bool: return hand.can_end_hour(), "Start Service to be available")
+	hand.end_hour()
+	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.IDLE and not hand.is_hand_hidden(), "Day 2's Turn 1")
 	GameManager.debug_meet_round_goal_and_complete()
+	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.NIGHT, "the Day 2 Night")
+	# Continue mid-Night: the Night screen opens again.
+	RunSaveManager.save_current_run()
+	_main.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	DeckManager.reset_for_new_run()
+	RunSaveManager.continue_run_pending = true
+	_main = (load(ScenePaths.MAIN) as PackedScene).instantiate()
+	get_tree().root.add_child(_main)
+	await get_tree().create_timer(1.0).timeout
+	hand = get_tree().get_first_node_in_group("run_hand") as Hand
+	_check(RoundFlow.is_in_night(), "Continue resumed at the Night")
+	await _confirm_night()
 	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.SUMMARY, "the Day 2 summary")
 	RoundFlow.notify_summary_confirmed()
 	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.MERCHANT, "the Day 2 Merchant")
@@ -318,6 +360,16 @@ func _set_piles(draw: Array[TileCard], discard: Array[TileCard], played: Array[T
 	DeckManager.hand.clear()
 	DeckManager._day_reshuffle_pending = false
 	DeckManager._meal_dry_hands = 1 if armed else 0
+
+
+## Presses the Night screen's confirm button once the Night overlay has handed over to it.
+func _confirm_night() -> void:
+	var panel := get_tree().get_first_node_in_group("run_night_panel") as Control
+	await _wait_until(func() -> bool: return panel != null and panel.visible, "the Night screen to open")
+	if panel == null:
+		return
+	var button := panel.get_node("%ConfirmButton") as Button
+	button.pressed.emit()
 
 
 ## Between Days the hand is empty and down, so no card can be hovered, dragged or played.

@@ -54,6 +54,8 @@ func _ready() -> void:
 
 	if restored:
 		RunSaveManager.finish_restore_after_intro()
+	else:
+		RoundFlow.play_first_day_intro()
 
 	# Check if music is playing and play if it's not
 	if not AudioManager.music_player.playing:
@@ -86,6 +88,8 @@ func _begin_fresh_run() -> void:
 		# In-run restart and editor reloads keep the seed but must start streams over.
 		RunRng.restart_same_seed()
 	GameManager.reset_for_new_run()
+	# Day 1 opens with its intro and Prep once the scene's entrance has played (_ready).
+	RoundFlow.prepare_first_day()
 	RunHistoryManager.notify_run_started()
 	# HUD nodes read the autoloads in their own _ready, before this reset, so they still show last run.
 	EventBus.turn_changed.emit()

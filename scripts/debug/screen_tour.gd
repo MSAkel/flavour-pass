@@ -115,6 +115,10 @@ func _run_screens() -> void:
 	_hide_debug_overlay()
 	var hand := get_tree().get_first_node_in_group("run_hand") as Hand
 	await _wait_until(func() -> bool: return hand != null and not hand.is_hand_hidden())
+	await _shot("10b_prep")
+	# Start Service, then show the Day with Turn 1's hand.
+	hand.end_hour()
+	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.IDLE and not hand.is_hand_hidden())
 	await _fill_board()
 	await _wait(1.0)
 	await _shot("11_day")
@@ -182,6 +186,11 @@ func _run_screens() -> void:
 			await _wait(0.3)
 
 	GameManager.debug_meet_round_goal_and_complete()
+	await _wait_until(func() -> bool: return RoundFlow.is_in_night())
+	await _shot("17b_night", 2.0)
+	var night := get_tree().get_first_node_in_group("run_night_panel") as Control
+	if night != null:
+		(night.get_node("%ConfirmButton") as Button).pressed.emit()
 	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.SUMMARY)
 	await _shot("18_day_summary", 2.0)
 	RoundFlow.notify_summary_confirmed()

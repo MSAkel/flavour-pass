@@ -334,8 +334,8 @@ func _debug_apply_round_jump(target_round: int) -> void:
 	EconomyManager.reset_round_tracking()
 	current_round = target_round
 	_apply_round_state()
-	EventManager.on_day_started()
-	EventBus.turn_started.emit()
+	# The jumped-to Day opens at its Prep, like every Day.
+	RoundFlow.debug_begin_prep()
 	# No merchant visit precedes a debug jump, so the reveal plays right away.
 	EventManager.play_reveal()
 	RunSaveManager.request_autosave()

@@ -24,6 +24,10 @@ signal piles_changed
 
 const HOUR_DRAW := 5
 const PLAYS_PER_HOUR := 3
+## Prep (before Turn 1, Fresh Board Each Day): draw this many, place up to PREP_PLAYS, no cook.
+## Untuned. Hand Discards can't be used in Prep.
+const PREP_DRAW := 5
+const PREP_PLAYS := 3
 ## Hand discards per Day (reset each Day). One discard throws away the whole hand and draws as many
 ## new cards. It does not use a play. Untuned.
 const HAND_DISCARDS_PER_DAY := 4
@@ -120,7 +124,8 @@ func reset_for_new_run() -> void:
 	piles_changed.emit()
 
 
-## Deals a new run: shuffles the starting deck into the draw pile and draws the first hand.
+## Deals a new run: shuffles the starting deck into the draw pile. Day 1's Prep draws the first hand
+## (RoundFlow).
 func start_run(cards: Array[TileCard], station_ids: Array[String] = []) -> void:
 	reset_for_new_run()
 	kitchen_station_ids = station_ids.duplicate()
@@ -129,7 +134,7 @@ func start_run(cards: Array[TileCard], station_ids: Array[String] = []) -> void:
 			draw_pile.append(card)
 	_shuffle(draw_pile)
 	_run_active = true
-	begin_hour()
+	piles_changed.emit()
 
 
 ## Hand discards each Day: HAND_DISCARDS_PER_DAY less the difficulty's cut (Level 3 and up).
@@ -146,6 +151,20 @@ func start_day() -> void:
 
 ## Draws the Hour's hand.
 func begin_hour() -> void:
+	_draw_new_hand(HOUR_DRAW)
+
+
+## Draws Prep's hand (RoundFlow, after start_day). Plays are capped at PREP_PLAYS while in Prep.
+func begin_prep() -> void:
+	_draw_new_hand(PREP_DRAW)
+
+
+## Service is starting: the prep hand is gone and Turn 1's draw comes next (turn_started).
+func begin_service() -> void:
+	plays_this_hour = 0
+
+
+func _draw_new_hand(count: int) -> void:
 	if not _run_active:
 		return
 	plays_this_hour = 0
@@ -153,7 +172,7 @@ func begin_hour() -> void:
 		_reshuffle_for_day()
 	_apply_top_queue()
 	var drawn: Array[TileCard] = []
-	for _i in HOUR_DRAW:
+	for _i in count:
 		var card := _draw_one()
 		if card == null:
 			break
@@ -199,18 +218,23 @@ func play(card: TileCard) -> void:
 	piles_changed.emit()
 
 
-## True once the Hour's plays are used up or the hand is empty.
+## True once the Hour's (or Prep's) plays are used up or the hand is empty.
 func is_hour_finished() -> bool:
-	return plays_this_hour >= PLAYS_PER_HOUR or hand.is_empty()
+	return plays_this_hour >= plays_limit() or hand.is_empty()
+
+
+## Plays allowed with the current hand: PREP_PLAYS in Prep, else PLAYS_PER_HOUR.
+func plays_limit() -> int:
+	return PREP_PLAYS if RoundFlow.is_in_prep() else PLAYS_PER_HOUR
 
 
 func plays_left() -> int:
-	return maxi(0, PLAYS_PER_HOUR - plays_this_hour)
+	return maxi(0, plays_limit() - plays_this_hour)
 
 
-## True when a discard is left this Day and there is a hand to throw away.
+## True when a discard is left this Day and there is a hand to throw away. Not in Prep.
 func can_discard_hand() -> bool:
-	return _run_active and discards_left > 0 and not hand.is_empty()
+	return _run_active and discards_left > 0 and not hand.is_empty() and not RoundFlow.is_in_prep()
 
 
 ## Throws the whole hand on the discard pile and draws as many new cards (the draw pile reshuffles

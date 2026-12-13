@@ -1,7 +1,10 @@
 extends RunStateOwner
 
 ## Owns the ordered round-transition sequence so no single screen decides what comes next.
-## Round goal met -> summary -> merchant -> day intro -> event reveal -> first hour.
+## Fresh Board Each Day (Dec 13): the Day's last cook (or the goal met early) -> Night overlay and
+## Night screen -> reward screen (summary) -> merchant -> day intro ("Day N", "Prep") -> event reveal
+## -> Prep (draw PREP_DRAW, place up to PREP_PLAYS, no cook) -> Service overlay -> Turn 1.
+## A new run starts at the day intro (begin_first_day).
 ## There is no end-of-Day card pick any more (user, Nov 23): new cards come only from the Merchant
 ## and packs. CARD_PICK stays in Step so the code that reads it keeps compiling; nothing enters it,
 ## and a save sitting on it resumes at the Merchant. CARD_PICK_ENABLED brings the step back.
@@ -16,6 +19,12 @@ enum Step {
 	EVENT_REVEAL,
 	VICTORY,
 	DAY_INTRO,
+	## Before Turn 1. Cards can be played (no cook); is_transitioning() is false.
+	PREP,
+	## The Night screen, after the Day's last cook and before the reward screen.
+	NIGHT,
+	## The Service overlay between Prep and Turn 1.
+	SERVICE_INTRO,
 }
 
 ## Force-completes the reveal step when the banner never reports back, so a missing or
@@ -24,6 +33,12 @@ enum Step {
 const EVENT_REVEAL_TIMEOUT := 120.0
 ## Same failsafe for the day intro, which plays by itself in well under this.
 const DAY_INTRO_TIMEOUT := 6.0
+## Same failsafe for the Service and Night overlays.
+const PHASE_INTRO_TIMEOUT := 6.0
+## Overlay titles. Player-facing text.
+const PREP_TITLE := "Prep"
+const SERVICE_TITLE := "Service"
+const NIGHT_TITLE := "Night"
 
 var _step: Step = Step.IDLE
 ## Armed when a round advance lands on an event round. RoundFlow owns this, not EventManager.
@@ -37,16 +52,31 @@ var _outgoing_event := -1
 var _transition_card_pick_round := 1
 ## Identity check so a stale timeout cannot complete a newer reveal.
 var _reveal_timeout_token: SceneTreeTimer = null
+## The Night leads to the victory screen (the run's last Day) instead of the reward screen.
+var _night_leads_to_victory := false
+## True while the Night overlay plays, before the Night screen opens.
+var _night_intro_playing := false
 
 
 func _ready() -> void:
 	EventBus.merchant_closed.connect(_on_merchant_closed)
 	EventBus.event_reveal_finished.connect(_on_event_reveal_finished)
 	EventBus.day_intro_finished.connect(_on_day_intro_finished)
+	EventBus.phase_intro_finished.connect(_on_phase_intro_finished)
 
 
+## True between Days: no Turn is being played and nothing can be played from the hand.
+## Prep is not a transition: its hand can be played (DeckManager.PREP_PLAYS), with no cook.
 func is_transitioning() -> bool:
-	return _step != Step.IDLE
+	return _step != Step.IDLE and _step != Step.PREP
+
+
+func is_in_prep() -> bool:
+	return _step == Step.PREP
+
+
+func is_in_night() -> bool:
+	return _step == Step.NIGHT
 
 
 ## True while an event reveal is queued but has not played yet.
@@ -73,23 +103,67 @@ func get_step() -> Step:
 
 #region Entry points
 
+## A fresh run: parks the flow at the day intro so the hand stays down until Day 1's Prep.
+## main.gd calls play_first_day_intro once the scene's entrance has played.
+func prepare_first_day() -> void:
+	_abort_transition()
+	_step = Step.DAY_INTRO
+
+
+## Plays Day 1's intro (Day 1 + Prep), then Prep. Headless runs go straight to Prep.
+func play_first_day_intro() -> void:
+	if _step != Step.DAY_INTRO:
+		return
+	_arm_event_reveal()
+	_start_day_intro()
+
+
 ## Starts the transition for a completed round that still has rounds left to play.
 func begin_round_transition() -> void:
 	_advance_round_after_merchant = false
+	_night_leads_to_victory = false
 	_outgoing_event = EventManager.active_event
-	_enter_step(Step.SUMMARY)
+	_enter_night(true)
 
 
 ## Starts the transition for the run's final event round.
-## The card pick and merchant run before the next round begins.
+## The Night, then the victory screen; the merchant runs before the next round begins.
 func begin_victory_transition() -> void:
 	_advance_round_after_merchant = true
+	_night_leads_to_victory = true
 	_outgoing_event = EventManager.active_event
-	_enter_step(Step.VICTORY)
+	_enter_night(true)
 
 #endregion
 
 #region Step completion callbacks
+
+## The Night screen was confirmed. The board resets, then the reward screen (or victory) opens.
+func notify_night_confirmed() -> void:
+	if _step != Step.NIGHT or _night_intro_playing:
+		return
+	EventBus.night_ended.emit()
+	_enter_step(Step.VICTORY if _night_leads_to_victory else Step.SUMMARY)
+
+
+## Prep's plays are used up: the rest of the prep hand goes to the discard pile. Prep stays open
+## (Meals and Station types can still be set) until notify_prep_finished.
+func notify_prep_cards_done() -> void:
+	if _step != Step.PREP:
+		return
+	_put_prep_hand_away()
+
+
+## Start Service: Prep ends, the Service overlay plays, then Turn 1.
+func notify_prep_finished() -> void:
+	if _step != Step.PREP:
+		return
+	_put_prep_hand_away()
+	EventBus.prep_ended.emit()
+	if PlaytestContext.skip_presentation:
+		_finish_transition()
+		return
+	_enter_step(Step.SERVICE_INTRO)
 
 func notify_summary_confirmed() -> void:
 	if _step != Step.SUMMARY:
@@ -128,7 +202,12 @@ func _on_merchant_closed() -> void:
 	# The new Day starts here: the end-of-Day card pick and the merchant are behind us.
 	EconomyManager.reset_rerolls()
 
+	_start_day_intro()
+
+
+func _start_day_intro() -> void:
 	if PlaytestContext.skip_presentation:
+		_step = Step.DAY_INTRO
 		EventBus.day_intro_landed.emit(GameManager.current_round)
 		_continue_after_day_intro()
 		return
@@ -152,14 +231,26 @@ func _continue_after_day_intro() -> void:
 			_enter_step(Step.EVENT_REVEAL)
 			return
 
-	_finish_transition()
+	_begin_prep()
 
 
 func _on_event_reveal_finished() -> void:
 	if _step != Step.EVENT_REVEAL:
 		return
 
-	_finish_transition()
+	_begin_prep()
+
+
+func _on_phase_intro_finished() -> void:
+	_reveal_timeout_token = null
+	match _step:
+		Step.SERVICE_INTRO:
+			_finish_transition()
+		Step.NIGHT:
+			if _night_intro_playing:
+				_night_intro_playing = false
+				UiManager.show_night_panel.emit()
+				RunSaveManager.request_autosave()
 
 #endregion
 
@@ -188,8 +279,45 @@ func _enter_step(step: Step) -> void:
 		Step.DAY_INTRO:
 			EventBus.day_intro_requested.emit(GameManager.current_round)
 			_start_day_intro_timeout()
+		Step.PREP:
+			EventBus.prep_started.emit()
+			UiManager.show_prep_panel.emit()
+		Step.SERVICE_INTRO:
+			EventBus.phase_intro_requested.emit(SERVICE_TITLE)
+			_start_phase_intro_timeout(Step.SERVICE_INTRO)
 
 	RunSaveManager.request_autosave()
+
+
+## Opens the Night: its overlay first (with_intro), then the Night screen.
+func _enter_night(with_intro: bool) -> void:
+	_step = Step.NIGHT
+	EventBus.night_started.emit()
+	if with_intro and not PlaytestContext.skip_presentation:
+		_night_intro_playing = true
+		EventBus.phase_intro_requested.emit(NIGHT_TITLE)
+		_start_phase_intro_timeout(Step.NIGHT)
+	else:
+		_night_intro_playing = false
+		UiManager.show_night_panel.emit()
+	RunSaveManager.request_autosave()
+
+
+## The new Day's Prep: every pile reshuffles, the prep hand is drawn and Prep opens.
+func _begin_prep() -> void:
+	_reveal_timeout_token = null
+	# The new Day's first draw shuffles every pile back together.
+	DeckManager.start_day()
+	_step = Step.PREP
+	DeckManager.begin_prep()
+	_enter_step(Step.PREP)
+
+
+func _put_prep_hand_away() -> void:
+	if DeckManager.hand.is_empty():
+		return
+	DeckManager.end_hour()
+	EventBus.prep_hand_put_away.emit()
 
 
 ## The single place a transition ends and play resumes.
@@ -205,8 +333,8 @@ func _finish_transition() -> void:
 	TechniqueManager.on_day_started()
 	StationManager.on_day_started()
 	GameManager.chef.on_day_started()
-	# The new Day's first draw shuffles every pile back together.
-	DeckManager.start_day()
+	# Prep already reshuffled the piles (DeckManager.start_day) and drew its own hand.
+	DeckManager.begin_service()
 	EventBus.turn_started.emit()
 	RunSaveManager.request_autosave()
 
@@ -223,6 +351,16 @@ func _start_reveal_timeout() -> void:
 	if _reveal_timeout_token == timer and _step == Step.EVENT_REVEAL:
 		push_warning("RoundFlow: event reveal never reported back, continuing the round.")
 		_finish_transition()
+
+
+func _start_phase_intro_timeout(step: Step) -> void:
+	var timer := get_tree().create_timer(PHASE_INTRO_TIMEOUT, false)
+	_reveal_timeout_token = timer
+	await timer.timeout
+
+	if _reveal_timeout_token == timer and _step == step:
+		push_warning("RoundFlow: phase overlay never reported back, continuing.")
+		_on_phase_intro_finished()
 
 
 func _start_day_intro_timeout() -> void:
@@ -248,6 +386,15 @@ func debug_abort_transition() -> void:
 	_abort_transition()
 
 
+## Sandbox round jumps: open the jumped-to Day's Prep straight away (no intro, no event reveal).
+func debug_begin_prep() -> void:
+	_abort_transition()
+	# A jump mid-Turn still holds a hand: it goes to the discard pile, which the reshuffle takes back.
+	if not DeckManager.hand.is_empty():
+		DeckManager.end_hour()
+	_begin_prep()
+
+
 func _abort_transition() -> void:
 	_reveal_timeout_token = null
 	_step = Step.IDLE
@@ -255,6 +402,8 @@ func _abort_transition() -> void:
 	_advance_round_after_merchant = false
 	_outgoing_event = -1
 	_transition_card_pick_round = 1
+	_night_leads_to_victory = false
+	_night_intro_playing = false
 
 
 func run_state_key() -> String:
@@ -268,6 +417,7 @@ func capture_run_state() -> Dictionary:
 		"advance_round_after_merchant": _advance_round_after_merchant,
 		"outgoing_event": _outgoing_event,
 		"transition_card_pick_round": _transition_card_pick_round,
+		"night_leads_to_victory": _night_leads_to_victory,
 	}
 
 
@@ -278,6 +428,8 @@ func apply_run_state(state: Dictionary) -> void:
 	_advance_round_after_merchant = bool(state.get("advance_round_after_merchant", false))
 	_outgoing_event = int(state.get("outgoing_event", -1))
 	_transition_card_pick_round = int(state.get("transition_card_pick_round", GameManager.current_round))
+	_night_leads_to_victory = bool(state.get("night_leads_to_victory", false))
+	_night_intro_playing = false
 
 
 ## Re-shows the panel the saved run was sitting on so a mid-transition save resumes in place.
@@ -286,14 +438,28 @@ func restore_after_load() -> void:
 		return
 
 	# A reveal cannot resume mid-animation. The event is already active and its banner
-	# was restored docked, so the only thing left owed is the round's first turn.
+	# was restored docked, so the only thing left owed is the Day's Prep.
 	if _step == Step.EVENT_REVEAL:
-		_finish_transition()
+		_begin_prep()
 		return
 
 	# The HUD restored on the new day, so only what follows the intro is left.
 	if _step == Step.DAY_INTRO:
 		_continue_after_day_intro()
+		return
+
+	# Mid-Prep: the prep hand and board came back with the save. Prep opens again as it was.
+	if _step == Step.PREP:
+		_enter_step(Step.PREP)
+		return
+
+	# The Service overlay can't resume either: Turn 1 starts.
+	if _step == Step.SERVICE_INTRO:
+		_finish_transition()
+		return
+
+	if _step == Step.NIGHT:
+		_enter_night(false)
 		return
 
 	if _step == Step.CARD_PICK and not CARD_PICK_ENABLED:

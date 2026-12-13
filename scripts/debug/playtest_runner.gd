@@ -51,7 +51,7 @@ const DEFAULT_RUN_COUNT := 8
 const PROBE_SKIPPED_EVENTS: Array[int] = [
 	EventManager.Type.BLACKOUT,
 ]
-## --events=<name,name,name>: the Day 3, 6 and 9 events, by EventManager.Type name.
+## --events=<name,name,...>: the Day 3, 6, 9 and 12 events, by EventManager.Type name.
 var _forced_events: Array[int] = []
 ## --technique: Technique ids seated in seat order at the start of every run (a test hook).
 var _forced_technique: Array[String] = []
@@ -152,7 +152,7 @@ func _seat_forced_technique() -> void:
 		TechniqueManager.add_technique_to_slot(TechniqueCatalog.get_by_id(_forced_technique[index]), index)
 
 
-## --events: replaces the Day 3, 6 and 9 events, in order (a test hook; legality is not checked).
+## --events: replaces the Day 3, 6, 9 and 12 events, in order (a test hook; legality is not checked).
 func _force_event_schedule() -> void:
 	if _forced_events.is_empty():
 		return
@@ -422,12 +422,20 @@ func _drive_run() -> void:
 			EconomyManager.amount,
 		])
 		match RoundFlow.get_step():
+			RoundFlow.Step.PREP:
+				if day_round != GameManager.current_round:
+					day_round = GameManager.current_round
+					await _start_day()
+				await _play_prep()
+				RoundFlow.notify_prep_finished()
 			RoundFlow.Step.IDLE:
 				if day_round != GameManager.current_round:
 					day_round = GameManager.current_round
 					await _start_day()
 				await _play_hour()
 				hours += 1
+			RoundFlow.Step.NIGHT:
+				RoundFlow.notify_night_confirmed()
 			RoundFlow.Step.SUMMARY:
 				if trace_enabled:
 					_trace_node_owners()
@@ -539,8 +547,6 @@ func _begin_run(chef_id: String, seed_text: String) -> void:
 		"days": [],
 		"invariants": [],
 	}
-	# DeckManager was reset with the run, so this turn signal draws nothing.
-	EventBus.turn_started.emit()
 	var deck := _build_starting_deck()
 	DeckManager.start_run(deck["cards"], deck["stations"])
 	var deck_ids: Array[String] = []
@@ -549,6 +555,9 @@ func _begin_run(chef_id: String, seed_text: String) -> void:
 	_log["starting_deck"] = deck_ids
 	_log["kitchen"] = deck["stations"]
 	_seat_forced_technique()
+	# Day 1 opens at its Prep (presentation is skipped, so straight there).
+	RoundFlow.prepare_first_day()
+	RoundFlow.play_first_day_intro()
 
 
 func _clear_board() -> void:
@@ -603,6 +612,12 @@ func _play_hour() -> void:
 		})
 	for reason: String in _collect_invariant_failures(score_before):
 		_note_invariant(reason)
+
+
+## Prep: plays the prep hand (DeckManager.PREP_PLAYS, no cook) with the Hour's play valuation.
+func _play_prep() -> void:
+	trace("prep")
+	await _play_hand()
 
 
 ## Plays from hand until the Hour ends: after DeckManager.PLAYS_PER_HOUR plays, an empty hand,

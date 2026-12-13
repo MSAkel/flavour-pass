@@ -9,7 +9,7 @@ const SAVE_FILE_NAME := "run_save.json"
 # 7: deck and draw piles (DeckManager). Older runs had no deck, so they can't be continued.
 # 9: run peaks (peak_*) moved from the "game_manager" section to "run_ledger".
 ## A save with any other version is rejected and deleted.
-const SAVE_VERSION := 9
+const SAVE_VERSION := 10
 const HAND_GROUP := "run_hand"
 const MERCHANT_GROUP := "run_merchant"
 const CARD_SELECTION_GROUP := "run_card_selection"
@@ -298,6 +298,9 @@ func finish_restore_after_intro() -> void:
 	if hand == null or not hand.has_pending_auto_end():
 		return
 	if RoundFlow.is_transitioning() or GameManager.is_processing_turn:
+		return
+	if RoundFlow.is_in_prep():
+		RoundFlow.notify_prep_cards_done()
 		return
 	EventBus.turn_ended.emit()
 
