@@ -46,23 +46,23 @@ flat_flavour = 12
 
 [sub_resource type="Resource" id="choice_0"]
 script = ExtResource("s_sauce_garnish")
-description = "Each Next Station Meal served here gives a {garnish} to a random Meat or Seafood Meal"
+description = "Each Meal served here that boosts the next Station gives a {garnish} to a random Meat or Seafood Meal"
 target_meal_families = Array[int]([1, 2])
 stacks = 1
 
 [sub_resource type="Resource" id="choice_1"]
 script = ExtResource("s_sauce_garnish")
-description = "Each Next Station Meal served here gives two {garnish} to a random Vegetable Meal"
+description = "Each Meal served here that boosts the next Station gives two {garnish} to a random Vegetable Meal"
 target_meal_families = Array[int]([3])
 stacks = 2
 
 [sub_resource type="Resource" id="capstone_0"]
 script = ExtResource("s_mother_sauce")
-description = "Mother Sauce: the first Next Station Meal served here each Turn gives a {garnish} to a Meal on each station either side"
+description = "Mother Sauce: the first Meal served here each Turn that boosts the next Station gives a {garnish} to a Meal on each station either side"
 
 [sub_resource type="Resource" id="capstone_1"]
 script = ExtResource("s_serve_bonus")
-description = "Reduction: Next Station Meals served here gain +2 {mult} for each Turn played today"
+description = "Reduction: Meals served here that boost the next Station gain +2 {mult} for each Turn played today"
 target_next_station_meals = true
 bonus_mult_per_hour = 2.0
 

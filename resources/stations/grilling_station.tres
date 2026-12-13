@@ -58,7 +58,7 @@ growth_per_day = 0.1
 
 [sub_resource type="Resource" id="capstone_0"]
 script = ExtResource("s_pan_drippings")
-description = "Pan Drippings: each Meat Meal served here gives a {garnish} to a Next Station Meal on an adjacent Sauce Station"
+description = "Pan Drippings: each Meat Meal served here gives a {garnish} to a Meal on an adjacent Sauce Station that boosts the next Station"
 
 [sub_resource type="Resource" id="capstone_1"]
 script = ExtResource("s_level_spill")

@@ -59,7 +59,7 @@ bonus_mult = 4.0
 
 [sub_resource type="Resource" id="capstone_0"]
 script = ExtResource("s_sunday_roast")
-description = "Sunday Roast: a {garnish} from a Next Station Meal on an adjacent Sauce Station counts twice on Meals here"
+description = "Sunday Roast: a {garnish} from a Meal on an adjacent Sauce Station counts twice on Meals here"
 extra_stacks = 1
 
 [sub_resource type="Resource" id="capstone_1"]
