@@ -206,10 +206,3 @@ func shop(visit: RefCounted) -> void:
 		visit.reroll()
 
 
-func choose_station_type(segment_index: int) -> int:
-	return _rng().randi_range(0, maxi(0, StationManager.get_type_options(segment_index).size() - 1))
-
-
-func choose_station_perk(segment_index: int) -> int:
-	var options := StationManager.get_choice_options(segment_index)
-	return _rng().randi_range(0, maxi(0, options.size() - 1))

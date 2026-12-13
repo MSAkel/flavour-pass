@@ -30,8 +30,6 @@ const INGREDIENT_KIND_TAGS: Array[StringName] = [
 ## each"); the pool counts those cards too. 0 for no pool.
 @export var pooled_tags: Array[StringName] = []
 @export var pooled_count: int = 0
-## Unused since Fresh Board Each Day (home_families replaced it); removed in the clean-up.
-@export var default_perk: StationPerk
 ## Meal families (MealCard.Family values) whose rules this Station switches on once its setup is
 ## met (FamilyRule). Grain's rule works on every Station, so it is never listed. Proposed table from
 ## the "Agreed plan" tab of the project doc "Fresh Board Each Day".

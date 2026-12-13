@@ -165,16 +165,6 @@ func _run_screens() -> void:
 			await _shot("14_deck_viewer")
 			viewer.close()
 
-	if _wants("15_station_pick"):
-		var grilling := StationManager.get_station_type_by_id("grilling_station")
-		if grilling != null:
-			StationManager.call("_form", 0, grilling)
-			StationManager.get("_stations")[0].level = 3
-			StationManager.call("_queue_choice", 0)
-			await _shot("15_station_pick", 1.5)
-			StationManager.resolve_choice(0, 0)
-			await _wait(1.0)
-
 	if _wants("16_pause"):
 		var pause := _find_by_script_name(get_tree().root, "pause_menu.gd")
 		if pause != null:

@@ -28,7 +28,7 @@ const ANCHOR_PATHS := {
 const CONTEXT_PANELS := {
 	TutorialHints.Context.CARD_PICK: "CardSelectionUI",
 	TutorialHints.Context.MERCHANT: "Merchant",
-	TutorialHints.Context.STATION_CHOICE: "StationUpgradeChoice",
+	TutorialHints.Context.PERK_PICK: "PerkPanel",
 }
 ## Card containers searched for a card the hint is about, in the order players see them.
 const CARD_CONTAINER_PATHS: Array[String] = [
@@ -41,7 +41,7 @@ const BLOCKING_PANELS: Array[String] = [
 	"CardSelectionUI",
 	"Merchant",
 	"RoundCompleteScreen",
-	"StationUpgradeChoice",
+	"PerkPanel",
 	"GameOverScreen",
 	"VictoryScreen",
 	"PauseMenu",

@@ -272,11 +272,4 @@ func shop(visit: RefCounted) -> void:
 	await super.shop(visit)
 
 
-func choose_station_perk(segment_index: int) -> int:
-	var options := StationManager.get_choice_options(segment_index)
-	# A what-if Hour asks too. It gets the careful answer, so only the real pick can slip.
-	if options.size() > 1 and not runner.sim.is_simulating and _slip("perk", 1.5):
-		return _rng().randi_range(0, options.size() - 1)
-	return super.choose_station_perk(segment_index)
-
 #endregion

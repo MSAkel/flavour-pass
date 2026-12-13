@@ -22,7 +22,6 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/condiments/condiment_edge_glow.tscn" id="21_condiment_glow"]
 [ext_resource type="PackedScene" uid="uid://c8sellpanel01" path="res://scenes/ui/sell_panel/card_sell_panel.tscn" id="22_sell_panel"]
 [ext_resource type="PackedScene" uid="uid://dn8pqhd1qm5sh" path="res://scenes/ui/technique/technique_rail.tscn" id="24_technique_rail"]
-[ext_resource type="PackedScene" path="res://scenes/ui/station_upgrade_choice/station_upgrade_choice.tscn" id="25_station_choice"]
 [ext_resource type="PackedScene" path="res://scenes/ui/tutorial/tips_archive.tscn" id="26_tips_archive"]
 [ext_resource type="PackedScene" path="res://scenes/ui/day_intro/day_intro.tscn" id="27_day_intro"]
 [ext_resource type="PackedScene" path="res://scenes/ui/prep_panel/prep_panel.tscn" id="28_prep_panel"]
@@ -45,10 +44,6 @@ rotation = 0.0016232448
 [node name="CardSellPanel" parent="." unique_id=1404687552 instance=ExtResource("22_sell_panel")]
 
 [node name="CardSelectionUI" parent="." unique_id=330773291 instance=ExtResource("6_aa6wj")]
-visible = false
-z_index = 60
-
-[node name="StationUpgradeChoice" parent="." unique_id=1256361101 instance=ExtResource("25_station_choice")]
 visible = false
 z_index = 60
 

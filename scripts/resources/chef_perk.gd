@@ -51,6 +51,11 @@ func on_hour_started(_state: Dictionary) -> void:
 
 
 ## A new Day begins (Day 2 onwards), after the station perks' own Day start.
+## A played card landed on the board (placed, or replacing a card; not a merge). Prep and Turn plays.
+func on_card_placed(_state: Dictionary, _tile: BoardCell, _card: TileCard) -> void:
+	pass
+
+
 func on_day_started(_state: Dictionary) -> void:
 	pass
 
@@ -64,7 +69,7 @@ func level_thresholds(_station_type: StationType, default_thresholds: Array[int]
 	return default_thresholds
 
 
-## True when every station gets both level 3 options and both level 6 options instead of a pick.
+## True when the chef keeps every perk offered after an event Day (PerkManager.pick) instead of one.
 func takes_every_station_pick() -> bool:
 	return false
 

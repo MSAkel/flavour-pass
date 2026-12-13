@@ -16,10 +16,15 @@ extends Control
 @onready var _skip_button: Button = %SkipButton
 @onready var _owned_header: Label = %OwnedHeader
 @onready var _owned_list: VBoxContainer = %OwnedList
+@onready var _board_button: Button = %BoardButton
+
+var _board_view := false
 
 
 func _ready() -> void:
 	hide()
+	PadMenu.register(self, focus_default, _is_pad_active, Callable(), is_board_view_active, set_board_view)
+	_board_button.pressed.connect(set_board_view.bind(true))
 	UiManager.show_prep_panel.connect(_on_show)
 	EventBus.prep_ended.connect(_on_prep_ended)
 	EventBus.run_state_loaded.connect(hide)
@@ -46,8 +51,22 @@ func _process(_delta: float) -> void:
 func _on_show() -> void:
 	if PlaytestContext.skip_presentation:
 		return
+	_board_view = false
+	_refresh_board_button()
 	_refresh()
 	show()
+	focus_default.call_deferred()
+
+
+## InputManager menu hook: the first offered Meal, else Start Service.
+func focus_default() -> void:
+	if not visible:
+		return
+	for child: Node in _offer_grid.get_children():
+		if child is Button and not (child as Button).disabled and not child.is_queued_for_deletion():
+			(child as Button).grab_focus()
+			return
+	_confirm_button.grab_focus()
 
 
 func _on_prep_ended() -> void:
@@ -129,6 +148,9 @@ func _on_skip_pressed() -> void:
 
 func _on_owned_pressed(meal_id: String) -> void:
 	MealManager.select(meal_id)
+	# With a controller, picking a Meal goes straight to the board to choose its slot.
+	if InputManager.is_using_gamepad() and not MealManager.selected_meal_id.is_empty():
+		set_board_view(true)
 
 
 func _on_sell_pressed(meal_id: String) -> void:
@@ -145,3 +167,31 @@ func _on_confirm_pressed() -> void:
 
 func _find_hand() -> Hand:
 	return get_tree().get_first_node_in_group("run_hand") as Hand
+
+
+#region Pad
+
+## With a controller the panel takes the pad first; "Go to the board" hands it to the board
+## (GamepadGameplayController: A clicks a spot, Y works the row), B brings it back. Like the
+## Merchant's board view.
+func _is_pad_active() -> bool:
+	return visible and not _board_view
+
+
+func is_board_view_active() -> bool:
+	return visible and _board_view
+
+
+func set_board_view(active: bool) -> void:
+	if not visible or active == _board_view:
+		return
+	_board_view = active
+	AudioManager.play_sfx(UISounds.CLICK)
+	if not active:
+		focus_default.call_deferred()
+
+
+func _refresh_board_button() -> void:
+	_board_button.visible = InputManager.is_using_gamepad()
+
+#endregion

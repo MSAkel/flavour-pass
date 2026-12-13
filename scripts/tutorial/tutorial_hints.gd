@@ -16,7 +16,8 @@ enum Context {
 	HOUR,
 	CARD_PICK,
 	MERCHANT,
-	STATION_CHOICE,
+	## The event-Day perk pick (PerkPanel).
+	PERK_PICK,
 	## Whichever of HOUR, CARD_PICK or MERCHANT is up. For hints about a card that can turn up anywhere.
 	ANY_CARD_SCREEN,
 }
@@ -143,18 +144,16 @@ static func _static_init() -> void:
 
 	# Stations.
 	_add(&"station_type", CATEGORY_KITCHEN, "Station type",
-		"This Station has a **type** and its **perks** work now. Break its setup and the perks switch off until you rebuild it. Complete another type's setup to **switch**: it costs **1 level** and the new perks start next Day.",
+		"In **Prep**, set each Station's **type** with the arrows under its badge. Once its setup is met, its **Meal family** rules and level perk work. Break the setup and they switch off until you rebuild it.",
 		Context.HOUR, [&"typed_station"], PRIORITY_NORMAL)
 	_add(&"station_level", CATEGORY_KITCHEN, "Station level",
-		"Serving **%ss** levels up a Station. At levels **%d** and **%d** you choose a **perk**." % [
-			GameTerms.MEAL, _StationManagerScript.CHOICE_LEVEL, _StationManagerScript.CAPSTONE_LEVEL,
+		"Serving **%ss** levels up a Station's type, and each **Night** gives **%d** free levels. Every level adds Flavour and Mult." % [
+			GameTerms.MEAL, _StationManagerScript.FREE_LEVELS_PER_NIGHT,
 		],
 		Context.HOUR, [&"leveled_station"], PRIORITY_NORMAL)
-	_add(&"station_perk", CATEGORY_KITCHEN, "Station perk",
-		"Pick a **perk** for this Station. At level %d, a locked **%s** opens too." % [
-			_StationManagerScript.CHOICE_LEVEL, GameTerms.MEAL_SLOT,
-		],
-		Context.STATION_CHOICE, [], PRIORITY_PANEL)
+	_add(&"station_perk", CATEGORY_KITCHEN, "Perks",
+		"Pick a **perk**. It lasts the whole run. A Station perk works on every Station of its type while its setup is met.",
+		Context.PERK_PICK, [], PRIORITY_PANEL)
 
 	# Events.
 	_add(&"event_preview", CATEGORY_EVENTS, "Events",

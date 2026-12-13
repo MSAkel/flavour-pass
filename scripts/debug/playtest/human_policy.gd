@@ -146,24 +146,6 @@ func _log_search_discard() -> void:
 	runner.note_search_discard()
 
 
-func choose_station_perk(segment_index: int) -> int:
-	var options := StationManager.get_choice_options(segment_index)
-	var best_index := 0
-	var best_value := -INF
-	for index in options.size():
-		var perk := options[index]
-		var value := 0.0
-		for cell: BoardCell in runner.map.get_cells_in_segment(segment_index):
-			var card := cell.active_tile_card
-			if card == null or not perk.matches(card):
-				continue
-			value += (perk.output_scale - 1.0) * _contribution(cell)
-			value += float(perk.flat_flavour) * float(_baseline_for(segment_index)["mult"])
-		if value > best_value:
-			best_value = value
-			best_index = index
-	return best_index
-
 #endregion
 
 #region Fresh board (Prep, Night, perks)

@@ -86,6 +86,12 @@ func on_hour_started() -> void:
 		perk.on_hour_started(_state)
 
 
+func on_card_placed(tile: BoardCell, card: TileCard) -> void:
+	var perk := _perk()
+	if perk != null:
+		perk.on_card_placed(_state, tile, card)
+
+
 func on_day_started() -> void:
 	var perk := _perk()
 	if perk != null:

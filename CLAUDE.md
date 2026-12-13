@@ -119,7 +119,7 @@ After gameplay or balance changes, run at least `--runs=2` and a `--fuzz` pass b
 ## Push checks (CI)
 
 `.github/workflows/checks.yml` runs on every push to `main` and every pull request:
-import, boot, a content check (`scenes/debug/content_check.tscn`: fails when the Technique or condiment catalog or a card category loads empty, which raises no error, or when a Station kit or chef `kit_swaps` names a card id that doesn't exist, which deck building skips silently, or when a Station type has no default perk or Bin It fails to load, or when the Text size rules break (see Text size)), a deck flow check on the real run screen (`scenes/debug/deck_flow_check.tscn`: draw, plays, picks, End Hour, Skip, the Day reshuffle, the removal service, save and Continue), 1 bot playtest per chef (one process per chef, in parallel) and 8 fuzz runs per chef (8 chefs). It fails on any
+import, boot, a content check (`scenes/debug/content_check.tscn`: fails when the Technique or condiment catalog or a card category loads empty, which raises no error, or when a Station kit or chef `kit_swaps` names a card id that doesn't exist, which deck building skips silently, or when a Station type has no home families or rule text, or Bin It fails to load, or when the Text size rules break (see Text size)), a deck flow check on the real run screen (`scenes/debug/deck_flow_check.tscn`: draw, Prep (Meal offer, placement, Station types), plays, stacking to premium, End Hour, Discard, the Night (locks, upgrade, free levels), the board reset, perks, the Day reshuffle, the removal service, save and Continue mid-Prep, mid-Night and at the Merchant), 1 bot playtest per chef (one process per chef, in parallel) and 8 fuzz runs per chef (8 chefs). It fails on any
 `SCRIPT ERROR` / `Parse Error` / `ERROR:` line, since Godot often exits 0 when scripts fail to
 compile. Run the same checks locally (Git Bash on Windows) with:
 
@@ -175,6 +175,46 @@ Collection screen reads the same file through `MealLore`) plus effect, category 
 - Baseline (Oct 2026, Level 1, 2 runs/chef): all chefs win; Sommelier's late-game
   score/goal ratio (3–4x on days 6–9) is much higher than the other chefs (1.1–2x) — worth watching.
 
+## Fresh Board Each Day
+
+Design: the "Agreed plan" tab of the Claude Doc "Fresh Board Each Day". All numbers untuned.
+
+- A run is 12 Days (`ScoreProgression.RUN_LENGTH_ROUNDS`), events on Days 3, 6, 9 and 12. Level 1
+  targets: 150, 300, 1250, 2375, 4500, 7800, 14000, 22000, 32000, then placeholders 48000, 60000, 75000.
+- A Day: **Prep** (`RoundFlow.Step.PREP`, `PrepPanel`), 4 Service Turns, the **Night**
+  (`Step.NIGHT`, `NightPanel`), the Day Complete screen, the event-Day perk pick (`Step.PERK_PICK`,
+  `PerkPanel`) and the Merchant. Phase overlays name Prep, Service and Night.
+- The board resets every Night: every card goes back to the deck except the locked ones
+  (`NightManager`, board-clear animation in `scenes/ui/board_clear/`). Locks are picked again each
+  Night: `START_LOCK_LIMIT` (1), +`LOCKS_PER_NIGHT` each Night through Day `LAST_LOCK_GAIN_DAY` (12).
+  Locked cards keep their stars. The Night also upgrades one Ingredient or Kitchenware on the board
+  to premium (`UPGRADES_PER_NIGHT`) and gives `StationManager.FREE_LEVELS_PER_NIGHT` (2) free levels
+  ("+1 Level" under a typed Station's badge; unused ones are lost).
+- Meals are owned, not in the deck (`MealManager`): start with none, hold up to `MAX_OWNED` (10),
+  sell one for `SELL_PRICE` (2). Prep offers `OFFER_SIZE` (4), keep 1 (`meal_offer:<n>` stream); 2
+  free rerolls a run, then 3 Gold rising by 1. Offers come from the chef's visible Meals minus owned
+  ones; Day 1's first offer lists the chef's signature Meals first. Owned Meals go on the 8 Meal slots
+  in Prep (click a Meal, then a slot; click two slots to swap) and come back each Night. Prep also
+  draws `DeckManager.PREP_DRAW` (5) and places `PREP_PLAYS` (3) with no cook, and sets each Station's
+  type (arrows under its badge; `StationManager.set_station_type`).
+- Stars and premium: a duplicate merged onto its board copy adds a star; at
+  `TileCard.PREMIUM_STAR_LEVEL` (3) the card turns **premium** for the run (`DeckManager.premium_ids`,
+  by card id) and its stars reset. Premium cards take no stars or merges. Premium Ingredients output
+  x1.5 (`PREMIUM_INGREDIENT_SCALE`); premium Kitchenware get +1 retrigger, target or Garnish
+  (`premium_bonus()`, each card's text says what); a Meal gets x1.5 Mult while every recipe
+  Ingredient filling it on its Station is premium (`MealCard.PREMIUM_MULT_SCALE`). Meals hold at most
+  2 stars. `EventBus.card_turned_premium`.
+- Replacing a placed card with a different one is on (`TileCard.REPLACE_ENABLED`).
+- Perks (`PerkManager`): after an event Day but the last, the perk pick offers 2 (`perk_offer:<n>`),
+  keep 1 (Chef de Cuisine keeps both). The pool: Double Batch (a starring has a 1 in 3 chance to add 2
+  stars), All or Nothing (a starring turns an Ingredient or Kitchenware premium at once, but half the
+  time destroys it and one deck copy) and every old Station level 3 and 6 pick, id
+  `<type id>:choice|capstone:<index>`, working on every Station of that type while its setup is met.
+- Techniques have 5 seats. The Merchant sells no regular Meals and has no stock locks
+  (`Merchant.STOCK_LOCKS_ENABLED`, `MerchantPacks.MEALS_SOLD` false, so no Recipe Box).
+- Saves (version 10) restore mid-Prep, mid-Night and the perk pick. `MealManager`, `NightManager`
+  and `PerkManager` are run-scoped (`RunStateOwner`).
+
 ## Deck and draw
 
 Player-facing text calls an Hour a **Turn** (`GameTerms.HOUR` is "Turn"; card, Technique, Station,
@@ -189,15 +229,6 @@ and played pile. Design: the project doc `claude/deck-and-draw-design.md`. All n
   using no play, `HAND_DISCARDS_PER_DAY` (4) times a Day. The bots send `{"discard": true}`. When the draw pile runs out mid-draw the discard pile
   is shuffled in. Each new Day (`RoundFlow._finish_transition` → `DeckManager.start_day`) shuffles
   every pile, including the played pile, back into the draw pile.
-- Meal pity ramp (Dec 2026, user): `DeckManager._meal_dry_hands` counts hands in a row with no Meal.
-  Hour draws and Discard redraws both count (`_finish_hand_draw`, called by `begin_hour` and
-  `discard_hand`), and the count carries into the next Day. A hand with no Meal rolls
-  `meal_pity_chances[dry count]` (0%, 30%, 50%, then 75%; untuned): on a hit its last drawn card swaps
-  places with the first drawable (not Out of Stock) Meal in the draw pile, the rest of the pile keeps its
-  order, and the count resets. No smart pick. Rolls use their own `meal_pity:<n>` RNG stream, so the
-  deck's shuffles keep their seeds. No drawable Meal in the draw pile, or one that can't be played on any
-  Meal slot (`can_play_on`), counts as a miss. Saved (`meal_dry_hands`, `meal_pity_rolls`) and in the
-  what-if snapshot. `last_pity_meal` is the Meal last swapped in.
 - One Station cooks per Hour, top to bottom (`Board.get_cooking_segment`, Hour N cooks
   Station N; a Day has 4 Hours and the board 4 Stations). While an Hour resolves,
   `Board.cooking_segment` makes every other Station's cards inactive: they don't fire, can't be
@@ -236,13 +267,13 @@ and played pile. Design: the project doc `claude/deck-and-draw-design.md`. All n
   brightens the star and the bar; 30%+ also throws star particles. Thresholds untuned. The bar's frame
   and flag are stand-in art (`target_rating_panel.png`, `target_flag_placeholder.png`).
 - A played card is placed on the board and its deck card goes to the played pile. The board copies
-  the card (`BoardCell.place_tile_card`), so board card and deck card are separate once played. A redraw on a
-  later Day can merge onto its own board copy or go on an empty spot. Playing a different card onto a
-  placed one (replacing it) is off (`TileCard.REPLACE_ENABLED` false), so the bots never replace.
+  the card (`BoardCell.place_tile_card`), so board card and deck card are separate once played. A redraw
+  can merge onto its own board copy (a star) or go on an empty spot. Playing a different card onto a
+  placed one replaces it (destroys the board card; a Ward blocks it).
 - A Station never holds two copies of one card (`TileCard.is_repeat_on_station`, message "This Station
   already has this card."); merging onto the card's own copy is still allowed.
 - Every card joining the deck goes through `DeckManager.gain_card(card, source)`, which copies the
-  card and picks the pile: card picks (off for now) go on top of the draw pile, Merchant buys, packs and Duplicate Order are shuffled in. It then emits `EventBus.tile_card_selected` (save and tutorial listeners).
+  card and picks the pile: card picks (off for now) go on top of the draw pile, Merchant buys, packs and Duplicate Order are shuffled in. A Meal goes to `MealManager.gain` (owned Meals) instead. It then emits `EventBus.tile_card_selected` (save and tutorial listeners).
 - There is no end-of-Day card pick: the Day summary leads straight to the Merchant
   (`RoundFlow.CARD_PICK_ENABLED` false; the CARD_PICK step and its reroll code are kept, unused). New
   cards come only from the Merchant and packs.
@@ -262,11 +293,11 @@ and played pile. Design: the project doc `claude/deck-and-draw-design.md`. All n
   `DeckViewer` (`deck_viewer.tscn`: the draw pile, or the whole deck for the removal service). End Hour
   and Discard sit under the chef portrait in `card_sell_panel.tscn`.
 - Merchant shelf: `Merchant.MERCHANT_SHELF_CARD_COUNT` (3) cards, each slot rolling its kind by
-  `MerchantPacks.SHELF_KIND_WEIGHTS` (Technique 50%, Meal 40%, Ingredient 5%, Kitchenware 5%); there is
-  no guaranteed Technique slot. Ingredients and Kitchenware cost 1 Gold, Meals 3 (`TileCard.SHOP_PRICE`,
-  `MEAL_SHOP_PRICE`); packs 3/3/4/4 (`MerchantPacks.PRICES`), pack kinds by `KIND_WEIGHTS`.
-- Stars have no cap and add `TileCard.STAR_SCALE_STEP` (+15%) each.
-- Saves (version 9) store every pile in order. `RunSaveManager` rejects any other version, so older runs
+  `MerchantPacks.SHELF_KIND_WEIGHTS`, Meals left out (no regular Meals); there is no guaranteed
+  Technique slot. Ingredients and Kitchenware cost 1 Gold (`TileCard.SHOP_PRICE`); packs 3/3/4/4
+  (`MerchantPacks.PRICES`), pack kinds by `KIND_WEIGHTS` (no Recipe Box).
+- Stars add `TileCard.STAR_SCALE_STEP` (+15%) each until 3, when the card turns premium (see Fresh Board).
+- Saves (version 10) store every pile in order. `RunSaveManager` rejects any other version, so older runs
   can't be continued. Run-scoped autoloads extend `RunStateOwner` (`run_state_key`, `capture_run_state`,
   `apply_run_state`) and are listed once, in restore order, in `RunSaveManager.run_state_owners()`.
 
@@ -278,14 +309,16 @@ a starting deck (`deck_stations`, `kit_swaps`) and a `perk`. The perk is a scrip
 its tunable numbers are `@export` fields set in the chef's `.tres`. Game systems call the bound chef
 through `GameManager.chef` (`ChefRuntime`), which forwards to the perk's hooks: starting gold, card
 pool filter (`CardCatalog.get_draw_pool()`), output scale, after-trigger, Meal +Mult, Meal served,
-Hour/Day start, station level thresholds, taking every station pick, merchant slots and free rerolls.
+Hour/Day start, a played card placed (`on_card_placed`: Fishmonger Garnishes each Seafood), station
+level thresholds (Pitmaster, Chef de Cuisine; they apply to type levels), keeping every offered perk
+(`takes_every_station_pick`, Chef de Cuisine), merchant slots and free rerolls.
 Add a hook to `ChefPerk` + `ChefRuntime` when a new chef needs one.
 
 Starting decks hold one copy of every Ingredient and Kitchenware the chef can see
-(`CardCatalog.get_draw_pool`) plus `ChefRegistry.STARTING_MEAL_COUNT` (5) different Meals:
-`SPECIALITY_MEAL_COUNT` (2) from the home Station's kit (kit order, swaps applied) and the rest random
-from the chef's pool. Chefs whose home Station is rolled (Restaurateur, Chef de Cuisine) get all 5
-random. The kits' Ingredient, Kitchenware and random entries are no longer dealt. Station kits (`resources/station_kits/*.tres`, `StationKit`): one ordered
+(`CardCatalog.get_draw_pool`) and no Meals (Meals are owned, see Fresh Board). The home Station's kit
+Meals (`SPECIALITY_MEAL_COUNT`, kit order, swaps applied) lead Day 1's Meal offer; chefs whose home
+Station is rolled (Restaurateur, Chef de Cuisine) get a random offer. The kits' Ingredient, Kitchenware
+and random entries are no longer dealt. Station kits (`resources/station_kits/*.tres`, `StationKit`): one ordered
 list of 9 card ids or random entries (`random:kitchenware`, `random:ingredient`, `random:<ingredient tag>`)
 per Station type, used as a mini (first 5), small (first 6) or full (all 9) kit. `deck_stations` lists
 `"<choice>:<size>"` entries, home Station first: a Station id, ids split by `|` to roll one, or `any`.
@@ -475,8 +508,8 @@ Meals rework player text doc and wins on wording. All numbers untuned unless the
 - Every Meal has a `course` (`MealCard.Course`: Appetizer, Main, Side, Dessert, Beverage) and a `family`
   (`MealCard.Family`: Meat, Seafood, Vegetable, Fruit, Sweet, Dairy, Grain). Course values are saved as
   ints in the `.tres`: append only (1, 2, 3, 4 and 7 are retired old categories).
-- Family rules were dropped in Stations PR 1: the family stays (labels, perks, chefs and Meal abilities
-  read it) but does nothing by itself. Course rules (`MealCard`, "Course rules and Station perks"
+- Family rules come from Stations (see Stations: a type switches on its home families' rules).
+  Course rules (`MealCard`, "Course rules and Station perks"
   region; text in `MealRules`) work on any Station. A Main's recipe Ingredients gain +10 Flavour, once per Main: Meals
   claim recipe cards in slot order (`MealCard.claimed_recipe_cards`). Beverages get x1.10 at serve.
   Side bonus: the other Meal on a Side's Station gains +2 Mult (+4 if it is a Main).
@@ -493,12 +526,12 @@ Meals rework player text doc and wins on wording. All numbers untuned unless the
   badge (trial).
 - Station perks target Meals by `target_meal_courses`, `target_meal_families` or
   `target_next_station_meals` (`StationPerk.matches_meal`).
-- The playtest bots don't know the course or Next Station rules yet.
+- The playtest bots don't know the course or Next Station rules yet (what-if Turns still see them).
 
 ## Stations
 
-Design: the project doc "Flavour Pass: Stations PR 1 Spec" (PR 2 will cover the level 3 and 6 choices
-and how they use courses). All numbers untuned.
+Design: the project doc "Flavour Pass: Stations PR 1 Spec", then the "Agreed plan" tab of "Fresh
+Board Each Day" (types set in Prep, family rules, type levels). All numbers untuned.
 
 - Setups (`StationType`: `required_counts`, `distinct_tags`, `required_card_ids`, and a pool
   `pooled_tags`/`pooled_count` for "N cards from these kinds"): Grilling 2 different Meats, 1 Seasoning,
@@ -506,42 +539,40 @@ and how they use courses). All numbers untuned.
   Roasting 1 Meat, 1 Vegetable, 1 Grain, 1 Seafood; Pastry 1 Sweet, 1 Dairy, Flour; Bar 4 from Fruit and
   Sweet, at least 1 of each; Sauce 2 different Seasonings, 1 Dairy, 1 Kitchenware; Fry Deep Fryer and 3
   different Ingredient kinds. Kitchenware is needed only where listed.
-- Default perks (`StationType.default_perk`, scripts in `resources/stations/perks/default/`) work as
-  soon as a Station forms, on top of the flat level perks and the level 3 and 6 picks: Grilling, Meals
-  gain half the Flavour of their recipe Ingredients; Cold, Meals +10 Flavour per different Ingredient
-  kind on the Station; Fish, Meals +1 Mult per Garnish stack on the Station; Pastry, +1 Gold per Meal
-  served; Sauce, the first Kitchenware to trigger each Turn Garnishes a Meal on the next Station; Roasting,
-  Meals +2 Mult per Turn before the Station cooks; Bar, on Turn 1 or 2 Fruit Ingredients trigger again;
-  Fry, each retrigger on the Station gives the Station +1 Mult. Meal Flavour and +Mult from perks go
-  through `StationPerk.meal_flavour` / `meal_additive_mult` (via `StationManager.meal_flavour_for`),
-  retriggers through `StationPerk.on_card_retriggered` (from `BoardTurnResolver`).
-- Forming and switching (`StationManager`): a base Station takes the one type it meets; when it meets
-  two or more at once the player chooses (a type choice, queued with the level picks in
-  `_pending_choices`, shown by `StationUpgradeChoice`; `resolve_type_choice`). A type is kept for good.
-  A broken setup turns all its perks off at once (`setup_met`; badge fades, Station menu says so) and
-  stops levelling; rebuilding the same setup costs nothing. When another type's setup becomes met (one
-  not met at the last evaluation, `known_valid`), the player is offered a switch with "keep current"
-  first (the default; bots and skipped presentation take option 0). Switching costs 1 level (served set
-  to that level's threshold), the picks for the levels kept are made again, and the new perks wait until
-  the next Day (`perks_from_day`); the Station still cooks. `segments_of_type` and `is_type_adjacent`
-  count only Stations whose setup is met.
-- Station menu (badge hover): default perk first in House Specials, a status line for a broken setup
-  or waiting perks, and "Extra Flavour and Mult": `StationManager.get_bonus_breakdown` lists each
-  source (default perk, level bonus, each pick, other Stations, the Station above) with its Flavour
-  (before multipliers), +Mult and output scales right now.
+- Types are set by the player in Prep (arrows under each badge, the pad's Y), never formed or switched
+  by cards. A type's rules work only while the row's regular spots meet its setup (`setup_met`; badge
+  fades, the Station menu says so). Two rows may share a type.
+- Meal family rules (`FamilyRule`, `resources/stations/perks/family/`) replace the old default perks: a
+  type switches on the rules of its `StationType.home_families` (Grilling Meat; Fish Seafood; Roasting
+  Meat and Vegetable; Cold Vegetable and Fruit; Bar Fruit and Sweet; Pastry Sweet and Dairy; Sauce Dairy
+  and Seafood; Fry every family at half strength, `family_strength` 0.5). Grain's rule works on every
+  row. Meat: half the Flavour of its recipe Ingredients; Seafood: +1 Mult per Garnish stack on its
+  Station; Vegetable: +10 Flavour per different Ingredient kind; Fruit: triggers again on Turn 1 or 2
+  (half: Turn 1); Sweet: +1 Gold when served (half: every second serve); Dairy: +1 Mult each time a
+  Kitchenware triggers a card on its Station this Turn (counted as retriggers there); Grain: +1 Mult per
+  premium card on its Station. Rule Flavour and +Mult go through `StationPerk.meal_flavour` /
+  `meal_additive_mult` (via `StationManager.meal_flavour_for`).
+- Levels belong to the type (`StationManager._type_progress`, saved as `type_progress`): Meals served on
+  it (`LEVEL_THRESHOLDS` 3/6/9/12/15, then one more level per step past the last; chef threshold hooks
+  apply) plus free levels (`add_free_level`). No cap. Each level keeps the type's flat Flavour ladder,
+  extended past level 6 by its last step (at least +5), and adds `LEVEL_MULT_STEP` (+1) Mult to the
+  Station when it cooks. Perks from the perk pool join `get_active_perks` for their type.
+- Station menu (badge hover): family rules, level perk and perks taken in House Specials, a status line
+  for an unmet setup, and "Extra Flavour and Mult": `StationManager.get_bonus_breakdown` lists each
+  source (each family rule, the level's +Mult, the level perk, each perk, other Stations, the Station
+  above) with its Flavour (before multipliers), +Mult and output scales right now.
 - Bin It (`CondimentManager`, `resources/bin_it/bin_it.tres`): a separate item, not a condiment. It
   destroys a board card, has no carry limit, each run starts with 2 (`BIN_IT_START_COUNT`), and sits in
   the belt's fourth slot (`BIN_IT_SLOT`, with a count). The Merchant always sells it after the
   condiments: 2 Gold, +1 for each one bought in the same visit. It never counts as a condiment use.
   Throw Out was removed. The bots buy one when they have none and gold to spare, and bin their weakest
-  card when the board is full. Type choices are logged in `details.type_choices`
-  (`day:segment:offered>chosen`).
+  card when the board is full.
 
 ## Events
 
-`EventManager` (`scripts/autoload/event_manager.gd`): one event on each of Days 3, 6 and 9, all
-different, picked at run start; in Endless Mode one every 3 Days after Day 9 (12, 15, ...) from the
-Day 9 pool, never the same twice in a row. Design: the project doc `claude/event-rework-design.md`.
+`EventManager` (`scripts/autoload/event_manager.gd`): one event on each of Days 3, 6, 9 and 12, all
+different, picked at run start; Day 12 draws from the Day 9 pool (the lists below say 9). In Endless
+Mode one every 3 Days after Day 12 (15, 18, ...) from the Day 9 pool, never the same twice in a row. Design: the project doc `claude/event-rework-design.md`.
 Numbers untuned unless the doc says the user set them.
 
 - Blackout (6, 9): each Turn, 2 cards on the Station that cooks that Turn are disabled.

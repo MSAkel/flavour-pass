@@ -155,6 +155,13 @@ func _condiments() -> Array:
 	return result
 
 
+func _family_rule_lines(station: StationType) -> PackedStringArray:
+	var lines: PackedStringArray = []
+	for family: int in station.home_families:
+		lines.append(FamilyRule.rule_text(family, station.family_strength))
+	return lines
+
+
 func _perks(perks: Array) -> Array:
 	var result: Array = []
 	for perk: StationPerk in perks:
@@ -206,7 +213,9 @@ func _stations() -> Array:
 			"needs": needs,
 			"setup": setup,
 			"setup_text": station.get_requirements_text(),
-			"default_perk": _text(station.default_perk.description) if station.default_perk != null else {},
+			# The Meal family rules it switches on once its setup is met (one text, a line per family).
+			"family_rules": _text("\n".join(_family_rule_lines(station))),
+			"home_families": station.home_families.map(func(family: int) -> String: return MealRules.family_label(family)),
 			"level_perks": _perks(station.level_perks),
 			"choices": _perks(station.choice_options),
 			"capstones": _perks(station.capstone_options),

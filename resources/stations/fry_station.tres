@@ -7,7 +7,6 @@
 [ext_resource type="Script" path="res://resources/stations/perks/tempura.gd" id="s_tempura"]
 [ext_resource type="Script" path="res://resources/stations/perks/fish_and_chips.gd" id="s_fish_and_chips"]
 [ext_resource type="Script" path="res://resources/stations/perks/pub_grub.gd" id="s_pub_grub"]
-[ext_resource type="Script" path="res://resources/stations/perks/default/fry_default.gd" id="s_default"]
 
 [sub_resource type="Resource" id="level_1"]
 script = ExtResource("2_perk")
@@ -63,10 +62,6 @@ script = ExtResource("s_pub_grub")
 description = "Pub Grub: each Ingredient {trigger} here gives every Beer on a Bar +0.5 {mult} for the rest of the Day"
 mult_per_trigger = 0.5
 
-[sub_resource type="Resource" id="default_perk"]
-script = ExtResource("s_default")
-description = "Each retrigger on this Station gives +1 {mult}."
-
 [resource]
 script = ExtResource("1_type")
 id = "fry_station"
@@ -78,7 +73,6 @@ required_counts = {
 }
 distinct_tags = Array[StringName]([&"ingredient"])
 required_card_ids = Array[String](["deep_fryer"])
-default_perk = SubResource("default_perk")
 home_families = Array[int]([1, 2, 3, 4, 5, 6])
 family_strength = 0.5
 level_perks = Array[ExtResource("2_perk")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4"), SubResource("level_5"), SubResource("level_6")])

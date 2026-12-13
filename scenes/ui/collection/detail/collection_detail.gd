@@ -113,8 +113,12 @@ func show_station(station_type: StationType) -> void:
 		var row := REQUIREMENT_ROW_SCENE.instantiate() as CollectionRequirementRow
 		requires.add_row(row)
 		row.setup(requirement["icon"] as Texture2D, String(requirement["text"]))
-	if station_type.default_perk != null:
-		_add_kitchen("Default perk", _effect_bbcode(station_type.default_perk.description), false)
+	_add_kitchen("Family rules", _effect_bbcode(_family_rules_text(station_type)), false)
+	var perk_lines: PackedStringArray = []
+	for perk: StationPerk in station_type.choice_options + station_type.capstone_options:
+		perk_lines.append("• %s" % perk.description)
+	if not perk_lines.is_empty():
+		_add_kitchen("Perks offered after event Days", _effect_bbcode("\n".join(perk_lines)), false)
 	var levels := _add_rows_section("Levels")
 	for level: int in range(StationManager.START_LEVEL, StationManager.MAX_LEVEL + 1):
 		var row := LEVEL_ROW_SCENE.instantiate() as CollectionLevelRow
@@ -309,6 +313,14 @@ func _station_requirements(station_type: StationType) -> Array[Dictionary]:
 	return rows
 
 
+## The rules this Station switches on once its setup is met, one line each (Grain's works anywhere).
+func _family_rules_text(station_type: StationType) -> String:
+	var lines: PackedStringArray = []
+	for family: int in station_type.home_families:
+		lines.append(FamilyRule.rule_text(family, station_type.family_strength))
+	return "\n".join(lines)
+
+
 ## Everything reaching a level gives a Station, one line each.
 func _station_level_lines(station_type: StationType, level: int) -> PackedStringArray:
 	var lines: PackedStringArray = []
@@ -317,15 +329,6 @@ func _station_level_lines(station_type: StationType, level: int) -> PackedString
 		lines.append(CardKeywordGlossary.to_plain(upgrade))
 	if level == StationManager.MEAL_SLOT_UNLOCK_LEVEL:
 		lines.append("Opens a locked second %s (higher difficulty levels)." % GameTerms.MEAL_SLOT)
-	var options: Array[StationPerk] = []
-	if level == StationManager.CHOICE_LEVEL:
-		options = station_type.choice_options
-	elif level == StationManager.CAPSTONE_LEVEL:
-		options = station_type.capstone_options
-	if not options.is_empty():
-		lines.append("Choose one perk:")
-	for perk: StationPerk in options:
-		lines.append("• %s" % CardKeywordGlossary.to_plain(perk.description))
 	if lines.is_empty():
 		lines.append("-")
 	return lines

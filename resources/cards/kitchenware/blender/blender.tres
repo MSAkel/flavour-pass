@@ -13,5 +13,6 @@ id = "blender"
 name = "Blender"
 icon = ExtResource("1_icon")
 description = "+10 {flavour}.
-The next 2 Ingredients on its Station share kinds."
+The next 2 Ingredients on its Station share kinds.
+Premium: also {garnishes} them."
 metadata/_custom_type_script = "uid://bxkqr45fqowe7"

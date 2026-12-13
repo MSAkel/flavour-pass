@@ -7,7 +7,9 @@ const MULT_PER_EXTRA_STAR := 1.0
 func on_station_finished(ctx: TechniqueContext) -> void:
 	var extra_stars := 0
 	for card: TileCard in ctx.station_cards():
-		extra_stars += maxi(card.star_level - 1, 0)
+		# A premium card gave up its stars for premium: it counts as TileCard.PREMIUM_STAR_LEVEL stars.
+		var stars := TileCard.PREMIUM_STAR_LEVEL if card.is_premium() else card.star_level
+		extra_stars += maxi(stars - 1, 0)
 	ctx.add_mult(MULT_PER_EXTRA_STAR * extra_stars)
 
 

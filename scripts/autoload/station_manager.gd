@@ -23,8 +23,6 @@ const STATION_TYPE_PATHS: Array[String] = [
 	"res://resources/stations/sauce_station.tres",
 	"res://resources/stations/roasting_station.tres",
 	"res://resources/stations/bar_station.tres",
-	# Fry takes any Ingredients, so it is tried last. Its Deep Fryer still wins a tie on a new row
-	# (see evaluate_station_types).
 	"res://resources/stations/fry_station.tres",
 ]
 ## Total Meals served on a type to reach levels 2 to 6 (about 1 per 3 Meals); past the last, one more
@@ -37,59 +35,35 @@ const MAX_LEVEL := START_LEVEL + 5
 const LEVEL_MULT_STEP := 1.0
 ## Free levels the player assigns each Night. Untuned.
 const FREE_LEVELS_PER_NIGHT := 2
-const CHOICE_LEVEL := 3
-const CAPSTONE_LEVEL := 6
 const MEAL_SLOT_UNLOCK_LEVEL := 3
 const BASE_STATION_NAME := "Station"
-## Station levelling. Off: Stations stay at level 1 (served Meals are still counted), there are no
-## level 3 and 6 picks, and a difficulty-locked second Meal slot is open.
+## Station levelling. Off: Stations stay at level 1 (served Meals are still counted) and a
+## difficulty-locked second Meal slot is open.
 const LEVELING_ENABLED := true  # Kept on purpose (user, Dec 8); revisit in a future cleanup.
 ## Station badges, type tints and Station info (Board, StationBoardOverlay). Off hides them;
 ## Meal slot fills stay and Station types still form.
 const SHOW_STATION_UI := true  # Kept on purpose (user, Dec 8); revisit in a future cleanup.
 
-## Fired when a pending pick (perk or type choice) is made or dropped.
-## BoardTurnResolver waits on this mid-Hour.
-signal choice_resolved(segment_index: int)
-
-
-## One station's run state. type is null for a base station. choice and capstone are -1 until picked.
-## state holds perk progress (counters, flags). It must stay JSON friendly and resets with the level.
+## One station's run state. type is null for a base station (the player sets it in Prep).
+## state holds perk progress (counters, flags). It must stay JSON friendly and resets with the type.
 class Station:
 	var type: StationType = null
 	var served := 0
 	var level := START_LEVEL
-	var choice := -1
-	var capstone := -1
 	var state: Dictionary = {}
 	## Difficulty lock: the second Meal slot stays shut until MEAL_SLOT_UNLOCK_LEVEL. Set per run.
 	var meal_slot_locked := false
 	## False while a typed station's regular spots no longer meet its setup: its perks are off.
 	var setup_met := true
-	## GameManager.current_round from which the perks work again, after a switch. 0 = now.
-	var perks_from_day := 0
-	## Type ids whose setup the regular spots met at the last evaluation. A type offer is made only
-	## for a type that was not in here, so declining does not ask again on every card.
-	var known_valid: Array[String] = []
-	## A type choice waiting on the player: type ids in offer order. Empty when none is waiting.
-	var type_options: Array[String] = []
-	## True when type_options[0] is the current type ("keep current", the default).
-	var type_keep := false
 
 	func to_dict() -> Dictionary:
 		return {
 			"type_id": type.id if type != null else "",
 			"served": served,
 			"level": level,
-			"choice": choice,
-			"capstone": capstone,
 			"state": state.duplicate(true),
 			"meal_slot_locked": meal_slot_locked,
 			"setup_met": setup_met,
-			"perks_from_day": perks_from_day,
-			"known_valid": known_valid.duplicate(),
-			"type_options": type_options.duplicate(),
-			"type_keep": type_keep,
 		}
 
 
@@ -100,8 +74,6 @@ var _type_progress: Dictionary = {}
 var _family_rules: Dictionary = {}
 var _types_by_id: Dictionary = {}
 var _stations: Array[Station] = []
-## Stations waiting on a pick, oldest first.
-var _pending_choices: Array[int] = []
 ## Live board. Board registers itself, so headless boards work without the main scene.
 var _board: Board = null
 ## True while a deferred evaluate_station_types is waiting for the end of the frame.
@@ -138,7 +110,6 @@ func reset_for_new_run() -> void:
 	_reset_stations()
 	_type_progress.clear()
 	_roll_meal_slot_locks()
-	_pending_choices.clear()
 	_emit_all_changed()
 
 
@@ -233,14 +204,9 @@ func is_setup_met(segment_index: int) -> bool:
 	return station != null and station.type != null and station.setup_met
 
 
-## Never true since types are set in Prep (no switching delay). Kept for the Station menu.
-func are_perks_waiting(_segment_index: int) -> bool:
-	return false
-
-
-## True when the station's perks work right now: typed, setup met, not waiting after a switch.
+## True when the station's perks work right now: typed and its setup met.
 func are_perks_on(segment_index: int) -> bool:
-	return is_setup_met(segment_index) and not are_perks_waiting(segment_index)
+	return is_setup_met(segment_index)
 
 
 func get_served(segment_index: int) -> int:
@@ -297,38 +263,6 @@ func get_current_threshold(segment_index: int) -> int:
 	return next - _past_step(thresholds)
 
 
-## Index into the type's choice_options, or -1 when nothing was picked.
-func get_choice(segment_index: int) -> int:
-	var station := _station(segment_index)
-	if station == null or GameManager.chef.takes_every_station_pick():
-		return -1
-	return station.choice
-
-
-## Index into the type's capstone_options, or -1 when nothing was picked.
-func get_capstone_choice(segment_index: int) -> int:
-	var station := _station(segment_index)
-	if station == null or GameManager.chef.takes_every_station_pick():
-		return -1
-	return station.capstone
-
-
-func get_chosen_perk(segment_index: int) -> StationPerk:
-	var station_type := get_station_type(segment_index)
-	var choice := get_choice(segment_index)
-	if station_type == null or choice < 0 or choice >= station_type.choice_options.size():
-		return null
-	return station_type.choice_options[choice]
-
-
-func get_capstone_perk(segment_index: int) -> StationPerk:
-	var station_type := get_station_type(segment_index)
-	var choice := get_capstone_choice(segment_index)
-	if station_type == null or choice < 0 or choice >= station_type.capstone_options.size():
-		return null
-	return station_type.capstone_options[choice]
-
-
 ## Every station type, in the order evaluate_station_types tries them.
 ## The Station type with this id ("fry_station"), or null.
 func get_station_type_by_id(station_id: String) -> StationType:
@@ -342,86 +276,8 @@ func get_station_types() -> Array[StationType]:
 	return _types
 
 
-## Level 3 and level 6 perks this station has: the picks, or every option when the chef
-## takes every pick (Chef de Cuisine). Station tooltips list these.
-func get_picked_perks(_segment_index: int) -> Array[StationPerk]:
-	# Fresh Board Each Day: no level 3 and 6 picks; those perks moved to the perk pool.
-	var perks: Array[StationPerk] = []
-	return perks
-
-
-func _old_picked_perks(segment_index: int) -> Array[StationPerk]:
-	var perks: Array[StationPerk] = []
-	var station_type := get_station_type(segment_index)
-	if station_type == null:
-		return perks
-	if GameManager.chef.takes_every_station_pick():
-		var level := get_level(segment_index)
-		if level >= CHOICE_LEVEL:
-			perks.append_array(station_type.choice_options)
-		if level >= CAPSTONE_LEVEL:
-			perks.append_array(station_type.capstone_options)
-		return perks
-	var chosen := get_chosen_perk(segment_index)
-	if chosen != null:
-		perks.append(chosen)
-	var capstone := get_capstone_perk(segment_index)
-	if capstone != null:
-		perks.append(capstone)
-	return perks
-
-
-## Level of the pick this station is waiting on (CHOICE_LEVEL or CAPSTONE_LEVEL), or 0. A chef who
-## takes every pick waits here too: the popup only announces the perks, and closing it marks the
-## level as seen (choice or capstone is set, but nothing reads it as a pick).
-func get_pending_choice_level(segment_index: int) -> int:
-	var station := _station(segment_index)
-	if station == null or station.type == null or not station.type_options.is_empty():
-		return 0
-	if station.level >= CHOICE_LEVEL and station.choice < 0 and not station.type.choice_options.is_empty():
-		return CHOICE_LEVEL
-	if station.level >= CAPSTONE_LEVEL and station.capstone < 0 and not station.type.capstone_options.is_empty():
-		return CAPSTONE_LEVEL
-	return 0
-
-
-## Options for the pick this station is waiting on (level 3 first, then level 6).
-func get_choice_options(segment_index: int) -> Array[StationPerk]:
-	var station_type := get_station_type(segment_index)
-	if station_type == null:
-		return []
-	if get_pending_choice_level(segment_index) == CAPSTONE_LEVEL:
-		return station_type.capstone_options
-	return station_type.choice_options
-
-
-## True while the station waits on a type choice.
-func is_type_choice_pending(segment_index: int) -> bool:
-	var station := _station(segment_index)
-	return station != null and not station.type_options.is_empty()
-
-
-## The types offered by the station's waiting type choice, in offer order.
-func get_type_options(segment_index: int) -> Array[StationType]:
-	var result: Array[StationType] = []
-	var station := _station(segment_index)
-	if station == null:
-		return result
-	for type_id: String in station.type_options:
-		var station_type := _types_by_id.get(type_id) as StationType
-		if station_type != null:
-			result.append(station_type)
-	return result
-
-
-## True when the waiting type choice's first option keeps the current type.
-func is_type_choice_keep(segment_index: int) -> bool:
-	var station := _station(segment_index)
-	return station != null and station.type_keep
-
-
-## Perks active on a station right now: the default perk, the level perk and the level 3 and level 6
-## picks. None while its setup is broken or its perks wait after a switch.
+## Perks active on a station right now: its Meal family rules, the level perk and the perks taken
+## from the perk pool for its type. Only Grain's rule while its setup is broken.
 func get_active_perks(segment_index: int) -> Array[StationPerk]:
 	var perks := family_rules_for(segment_index)
 	var station_type := get_station_type(segment_index)
@@ -827,6 +683,16 @@ func evaluate_station_types() -> void:
 			EventBus.station_state_changed.emit(segment_index)
 
 
+## Steps a row's type through "" (base) and every type, in STATION_TYPE_PATHS order (the Prep
+## arrows and the pad). Returns false when it didn't change.
+func cycle_station_type(segment_index: int, step: int) -> bool:
+	var ids: Array[String] = [""]
+	for station_type: StationType in _types:
+		ids.append(station_type.id)
+	var at := ids.find(get_station_type_id(segment_index))
+	return set_station_type(segment_index, ids[posmod(at + step, ids.size())])
+
+
 ## Sets a row's type ("" for a base row). The player does this in Prep; the type's level comes with
 ## it (levels belong to the type). Returns false for an unknown id.
 func set_station_type(segment_index: int, type_id: String) -> bool:
@@ -842,8 +708,6 @@ func set_station_type(segment_index: int, type_id: String) -> bool:
 		return true
 	station.type = station_type
 	station.state = {}
-	station.type_options = []
-	station.type_keep = false
 	station.setup_met = station_type != null and _board != null \
 		and station_type.is_satisfied_by(_board.get_regular_tile_cards(segment_index))
 	EventBus.station_type_changed.emit(segment_index, type_id)
@@ -851,133 +715,6 @@ func set_station_type(segment_index: int, type_id: String) -> bool:
 	if _board != null:
 		_board.refresh_board_output_chips()
 	return true
-
-
-## Ids of the types these regular-spot cards meet. Types that name a specific card (Fry's Deep Fryer)
-## come first, then the rest in STATION_TYPE_PATHS order, so the first is the default pick.
-func _satisfied_type_ids(cards: Array[TileCard]) -> Array[String]:
-	var named: Array[String] = []
-	var rest: Array[String] = []
-	for station_type: StationType in _types:
-		if not station_type.is_satisfied_by(cards):
-			continue
-		if not station_type.required_card_ids.is_empty():
-			named.append(station_type.id)
-		else:
-			rest.append(station_type.id)
-	named.append_array(rest)
-	return named
-
-
-## Keeps a waiting type offer in step with the board: options whose setup is no longer met leave it
-## (the kept type stays). Drops the offer when nothing is left to choose. True when it changed.
-func _refresh_type_offer(segment_index: int, valid: Array[String]) -> bool:
-	var station := _stations[segment_index]
-	var options: Array[String] = []
-	for i in station.type_options.size():
-		var type_id := station.type_options[i]
-		if (i == 0 and station.type_keep) or type_id in valid:
-			options.append(type_id)
-	if options == station.type_options:
-		return false
-	if options.size() >= 2:
-		station.type_options = options
-		if get_pending_choice_segment() == segment_index:
-			EventBus.station_choice_requested.emit(segment_index)
-		return true
-	var keep := station.type_keep
-	station.type_options = []
-	station.type_keep = false
-	var was_showing := get_pending_choice_segment() == segment_index
-	_pending_choices.erase(segment_index)
-	if not keep and options.size() == 1:
-		_form(segment_index, _types_by_id[options[0]] as StationType)
-	if was_showing:
-		choice_resolved.emit(segment_index)
-	if get_pending_choice_level(segment_index) != 0:
-		_queue_choice(segment_index)
-	elif was_showing and has_pending_choice():
-		EventBus.station_choice_requested.emit(get_pending_choice_segment())
-	return true
-
-
-## A base station takes its first type: level 1, no progress, perks on at once.
-func _form(segment_index: int, station_type: StationType) -> void:
-	var station := _stations[segment_index]
-	station.type = station_type
-	station.setup_met = true
-	station.perks_from_day = 0
-	station.served = 0
-	station.level = START_LEVEL
-	station.choice = -1
-	station.capstone = -1
-	station.state = {}
-	EventBus.station_type_changed.emit(segment_index, station_type.id)
-
-
-## A typed station changes type: it loses 1 level (served set to that level's threshold), its picks
-## and perk progress, and its perks wait until the next Day. The picks for the levels kept are asked
-## for again by the caller.
-func _switch(segment_index: int, station_type: StationType) -> void:
-	var station := _stations[segment_index]
-	var level := maxi(station.level - 1, START_LEVEL)
-	station.type = station_type
-	station.setup_met = true
-	station.level = level
-	station.served = 0
-	if level > START_LEVEL:
-		station.served = get_level_thresholds(station_type)[level - START_LEVEL - 1]
-	station.choice = -1
-	station.capstone = -1
-	station.state = {}
-	station.perks_from_day = GameManager.current_round + 1
-	EventBus.station_type_changed.emit(segment_index, station_type.id)
-
-
-## Queues a type choice for the station. With keep, type_ids[0] is the current type.
-func _offer_types(segment_index: int, type_ids: Array[String], keep: bool) -> void:
-	var station := _stations[segment_index]
-	station.type_options = type_ids.duplicate()
-	station.type_keep = keep
-	if _pending_choices.has(segment_index):
-		if get_pending_choice_segment() == segment_index:
-			EventBus.station_choice_requested.emit(segment_index)
-		return
-	_pending_choices.append(segment_index)
-	# Skipped presentation keeps the current type or takes the first one instead of waiting.
-	# The playtest bot answers station_choice_requested itself.
-	if PlaytestContext.skip_presentation and not PlaytestContext.playtest_real_day_flow:
-		resolve_type_choice(segment_index, 0)
-		return
-	if _pending_choices.size() == 1:
-		EventBus.station_choice_requested.emit(segment_index)
-
-
-## The player's answer to a type choice. index is into get_type_options. With keep, 0 keeps the
-## current type. A type whose setup is no longer met is ignored. Opens the next pending pick.
-func resolve_type_choice(segment_index: int, option_index: int) -> void:
-	var station := _station(segment_index)
-	if station == null or station.type_options.is_empty() or not _pending_choices.has(segment_index):
-		return
-	var options := station.type_options
-	var keep := station.type_keep
-	station.type_options = []
-	station.type_keep = false
-	_pending_choices.erase(segment_index)
-	if option_index >= 0 and option_index < options.size() and not (keep and option_index == 0):
-		var picked := _types_by_id.get(options[option_index]) as StationType
-		if picked != null and _board != null and picked.is_satisfied_by(_board.get_regular_tile_cards(segment_index)):
-			if station.type == null:
-				_form(segment_index, picked)
-			elif picked != station.type:
-				_switch(segment_index, picked)
-	EventBus.station_state_changed.emit(segment_index)
-	choice_resolved.emit(segment_index)
-	if get_pending_choice_level(segment_index) != 0:
-		_queue_choice(segment_index)
-		return
-	if has_pending_choice():
-		EventBus.station_choice_requested.emit(get_pending_choice_segment())
 
 
 ## One served Meal. Counts toward the row's type level (only while its setup is met).
@@ -1004,53 +741,6 @@ func record_serving(segment_index: int) -> void:
 #endregion --- Type and level changes ---
 
 
-#region --- Level 3 and level 6 choices ---
-
-func has_pending_choice() -> bool:
-	return not _pending_choices.is_empty()
-
-
-## Oldest station waiting on a pick, or -1.
-func get_pending_choice_segment() -> int:
-	return _pending_choices[0] if not _pending_choices.is_empty() else -1
-
-
-## Locks in the pick the station is waiting on. The popup calls this. Opens the next pending pick.
-## For a chef who takes every pick, option_index only marks the announcement as seen.
-func resolve_choice(segment_index: int, option_index: int) -> void:
-	if not _pending_choices.has(segment_index):
-		return
-	var station := _stations[segment_index]
-	if get_pending_choice_level(segment_index) == CAPSTONE_LEVEL:
-		station.capstone = option_index
-	else:
-		station.choice = option_index
-	_pending_choices.erase(segment_index)
-	EventBus.station_state_changed.emit(segment_index)
-	choice_resolved.emit(segment_index)
-	# A station that skipped past level 3 straight to 6 still owes its level 6 pick.
-	if get_pending_choice_level(segment_index) != 0:
-		_queue_choice(segment_index)
-		return
-	if has_pending_choice():
-		EventBus.station_choice_requested.emit(get_pending_choice_segment())
-
-
-func _queue_choice(segment_index: int) -> void:
-	if get_pending_choice_level(segment_index) == 0 or _pending_choices.has(segment_index):
-		return
-	_pending_choices.append(segment_index)
-	# Skipped presentation takes the first option instead of waiting on a popup.
-	# The playtest bot answers station_choice_requested itself.
-	if PlaytestContext.skip_presentation and not PlaytestContext.playtest_real_day_flow:
-		resolve_choice(segment_index, 0)
-		return
-	if _pending_choices.size() == 1:
-		EventBus.station_choice_requested.emit(segment_index)
-
-#endregion --- Level 3 and level 6 choices ---
-
-
 #region --- Save ---
 
 func run_state_key() -> String:
@@ -1063,14 +753,12 @@ func capture_run_state() -> Dictionary:
 		stations.append(station.to_dict())
 	return {
 		"stations": stations,
-		"pending_choices": _pending_choices.duplicate(),
 		"type_progress": _type_progress.duplicate(true),
 	}
 
 
 func apply_run_state(state: Dictionary) -> void:
 	_reset_stations()
-	_pending_choices.clear()
 	var saved: Array = state.get("stations", [])
 	for i in mini(saved.size(), _stations.size()):
 		var entry: Dictionary = saved[i]
@@ -1079,16 +767,10 @@ func apply_run_state(state: Dictionary) -> void:
 		station.type = _types_by_id.get(type_id) as StationType
 		station.served = int(entry.get("served", 0))
 		station.level = maxi(int(entry.get("level", START_LEVEL)), START_LEVEL)
-		station.choice = int(entry.get("choice", -1))
-		station.capstone = int(entry.get("capstone", -1))
 		var saved_state: Variant = entry.get("state", {})
 		station.state = (saved_state as Dictionary).duplicate(true) if saved_state is Dictionary else {}
 		station.meal_slot_locked = bool(entry.get("meal_slot_locked", false))
 		station.setup_met = bool(entry.get("setup_met", true))
-		station.perks_from_day = int(entry.get("perks_from_day", 0))
-		station.known_valid = _string_array(entry.get("known_valid", []))
-		station.type_options = _string_array(entry.get("type_options", []))
-		station.type_keep = bool(entry.get("type_keep", false))
 	_type_progress.clear()
 	var progress: Variant = state.get("type_progress", {})
 	if progress is Dictionary:
@@ -1101,26 +783,10 @@ func apply_run_state(state: Dictionary) -> void:
 				}
 	if saved.is_empty():
 		_roll_meal_slot_locks()
-	for segment_index: Variant in state.get("pending_choices", []):
-		if _station(int(segment_index)) != null:
-			_pending_choices.append(int(segment_index))
 	_emit_all_changed()
 
 
-## Re-opens a pick that was waiting when the run was saved.
-func restore_pending_choice_after_load() -> void:
-	if has_pending_choice():
-		EventBus.station_choice_requested.emit(get_pending_choice_segment())
-
 #endregion --- Save ---
-
-
-static func _string_array(value: Variant) -> Array[String]:
-	var result: Array[String] = []
-	if value is Array:
-		for item: Variant in value:
-			result.append(str(item))
-	return result
 
 
 func _station(segment_index: int) -> Station:

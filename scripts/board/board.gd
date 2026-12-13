@@ -259,9 +259,24 @@ func _input(event: InputEvent) -> void:
 	var cell := map_data.get(coords) as BoardCell
 	if cell == null or cell.active_tile_card == null:
 		return
-	if NightManager.click_card(self, coords):
-		AudioManager.play_sfx(UISounds.CLICK)
+	click_phase_cell(coords)
 	get_viewport().set_input_as_handled()
+
+
+## A click (or the pad's A) on a spot in Prep or at the Night: Prep places, swaps or returns the
+## picked Meal on a Meal slot; the Night locks or upgrades the card. True when it did something.
+func click_phase_cell(coords: Vector2i) -> bool:
+	var cell := map_data.get(coords) as BoardCell
+	if cell == null:
+		return false
+	var done := false
+	if RoundFlow.is_in_prep():
+		done = _prep_meal_click(cell)
+	elif RoundFlow.is_in_night() and cell.active_tile_card != null:
+		done = NightManager.click_card(self, coords)
+	if done:
+		AudioManager.play_sfx(UISounds.CLICK)
+	return done
 
 
 ## Prep: Meals go on Meal slots by clicks. With a Meal picked (the Prep panel's list, or a click on a
@@ -272,24 +287,27 @@ func _prep_meal_input(event: InputEvent) -> void:
 		return
 	if card_placement_handler != null and card_placement_handler.is_card_selected:
 		return
-	var coords := _mouse_map_coords()
-	var cell := map_data.get(coords) as BoardCell
-	if cell == null or not is_meal_slot(coords):
-		return
+	var cell := map_data.get(_mouse_map_coords()) as BoardCell
+	if cell != null and _prep_meal_click(cell):
+		AudioManager.play_sfx(UISounds.CLICK)
+		get_viewport().set_input_as_handled()
+
+
+func _prep_meal_click(cell: BoardCell) -> bool:
+	if not is_meal_slot(cell.coordinates):
+		return false
 	var picked := MealManager.selected_meal_id
 	if picked.is_empty():
 		if cell.active_tile_card is MealCard:
 			MealManager.select(cell.active_tile_card.id)
-			AudioManager.play_sfx(UISounds.CLICK)
-			get_viewport().set_input_as_handled()
-		return
+			return true
+		return false
 	if MealManager.placed_cell(self, picked) == cell:
 		MealManager.unplace(self, cell)
 	elif not MealManager.place(self, picked, cell):
-		return
+		return false
 	MealManager.select("")
-	AudioManager.play_sfx(UISounds.CLICK)
-	get_viewport().set_input_as_handled()
+	return true
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -252,7 +252,6 @@ func restore_run(hand: Hand, tile_map: Board) -> bool:
 	_queue_interrupted_turn_resume(hand)
 	# Re-show the panel the run was sitting on, after the HUD has caught up.
 	RoundFlow.restore_after_load()
-	StationManager.restore_pending_choice_after_load()
 	if not _pending_turn_resume:
 		_restore_idle_card_pick()
 	_is_restoring = false

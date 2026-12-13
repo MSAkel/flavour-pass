@@ -135,7 +135,6 @@ func _ready() -> void:
 		sim.trace = trace
 	EventBus.game_ended.connect(_on_game_ended)
 	EventBus.meal_fired.connect(_on_meal_fired)
-	EventBus.station_choice_requested.connect(_on_station_choice_requested)
 	await get_tree().process_frame
 	await _run_all()
 	_write_report()
@@ -534,15 +533,16 @@ func _begin_run(chef_id: String, seed_text: String) -> void:
 		# "round:id|id|id>chosen" for every card offer, rerolled ones included ("rerolled" if none taken).
 		"offers": [],
 		"hour_ledger": [],
-		# One record per Level 3 or 6 station pick: station, level, every option and what was taken.
+		# Old report fields, always empty now (the Level 3 and 6 picks moved to perk_picks, and types
+		# are set in Prep, see each Day's prep_types). Kept so older tools still read the report.
 		"station_picks": [],
-		# Station type choices (two setups met, or a switch offer): day:segment:offered>chosen.
 		"type_choices": [],
 		"rerolls": 0,
 		# "round@price" for each card-pick reroll paid with Gold.
 		"paid_rerolls": [],
 		"merchant_rerolls": 0,
 		"drinks": [],
+		# Old Station perk picks, always empty now (see perk_picks).
 		"perks": [],
 		# Meal id -> [times served, times Failed], real Hours only.
 		"meal_fires": {},
@@ -916,9 +916,7 @@ func _close_day() -> void:
 		stations.append({
 			"type": station_type.id if station_type != null else "",
 			"level": StationManager.get_level(segment_index),
-			# Index of the Level 3 and Level 6 perk this station holds, -1 when none yet.
-			"choice": StationManager.get_choice(segment_index),
-			"capstone": StationManager.get_capstone_choice(segment_index),
+			"setup_met": StationManager.is_setup_met(segment_index),
 		})
 	_day["stations"] = stations
 	# Techniques seated at the Day's end, by slot ("" for an empty slot).
@@ -957,61 +955,6 @@ func _on_game_ended() -> void:
 	_close_day()
 	_run_over = true
 
-
-func _on_station_choice_requested(segment_index: int) -> void:
-	if StationManager.is_type_choice_pending(segment_index):
-		_answer_type_choice(segment_index)
-		return
-	# Read the pick before it resolves: which station, which level, what was on offer and on the board.
-	# A chef who takes every pick only closes the announcement. There is nothing to choose or log.
-	if GameManager.chef.takes_every_station_pick():
-		StationManager.resolve_choice(segment_index, 0)
-		return
-	var level := StationManager.get_pending_choice_level(segment_index)
-	var station_id := StationManager.get_station_type_id(segment_index)
-	var options := StationManager.get_choice_options(segment_index)
-	var seated: Array[String] = []
-	for cell: BoardCell in map.get_cells_in_segment(segment_index):
-		if cell.active_tile_card != null:
-			seated.append(String(cell.active_tile_card.id))
-	var option_texts: Array[String] = []
-	var matching: Array[int] = []
-	for perk: StationPerk in options:
-		option_texts.append(perk.description)
-		var count := 0
-		for cell: BoardCell in map.get_cells_in_segment(segment_index):
-			if perk.matches(cell.active_tile_card):
-				count += 1
-		matching.append(count)
-	var choice: int = policy.choose_station_perk(segment_index) if policy != null else 0
-	StationManager.resolve_choice(segment_index, choice)
-	if not sim.is_simulating:
-		_log["perks"].append("%d:%d:%d" % [GameManager.current_round, segment_index, choice])
-		(_log["station_picks"] as Array).append({
-			"day": GameManager.current_round,
-			"hour": int(_day.get("hours", 0)) + 1,
-			"segment": segment_index,
-			"station": station_id,
-			"level": level,
-			"options": option_texts,
-			# Cards on the station each option applies to when it was offered.
-			"matching": matching,
-			"chosen": choice,
-			"cards": seated,
-		})
-
-
-## Type choice: the bot keeps the current type, or takes the first one offered (untuned).
-func _answer_type_choice(segment_index: int) -> void:
-	var offered: Array[String] = []
-	for station_type: StationType in StationManager.get_type_options(segment_index):
-		offered.append(station_type.id)
-	var choice: int = policy.choose_station_type(segment_index) if policy != null else 0
-	StationManager.resolve_type_choice(segment_index, choice)
-	if not sim.is_simulating:
-		(_log["type_choices"] as Array).append("%d:%d:%s>%d" % [
-			GameManager.current_round, segment_index, "|".join(offered), choice,
-		])
 
 #endregion
 

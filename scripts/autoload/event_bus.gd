@@ -126,8 +126,6 @@ signal station_type_changed(segment_index: int, type_id: String)
 signal station_leveled_up(segment_index: int, level: int)
 ## Level 3 opened the station's second Meal slot.
 signal meal_slot_unlocked(segment_index: int)
-## A typed station reached level 3 and waits on a perk pick.
-signal station_choice_requested(segment_index: int)
 
 ## Technique column contents or order changed.
 signal technique_roster_changed

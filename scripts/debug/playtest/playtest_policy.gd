@@ -58,12 +58,6 @@ func shop(_visit: RefCounted) -> void:
 	pass
 
 
-## Index into StationManager.get_type_options for a type choice. 0 keeps the current type, or takes
-## the first type offered (untuned).
-func choose_station_type(_segment_index: int) -> int:
-	return 0
-
-
 ## Prep: today's Meal offer. Returns the offer index to take, or -1 to skip. Default: the first
 ## Meal offered (Day 1 lists the chef's signature Meals first). Untuned placeholder.
 func choose_meal_offer(offer_ids: Array[String]) -> int:
@@ -202,6 +196,3 @@ func _simple_upgrade() -> Vector2i:
 	return best.coordinates if best != null else NightManager.NO_UPGRADE
 
 
-## Level 3 station pick. Called mid-Hour, so it must not await.
-func choose_station_perk(_segment_index: int) -> int:
-	return 0

@@ -53,7 +53,6 @@ func setup(map: Board, index: int) -> void:
 	EventBus.station_state_changed.connect(_on_station_state_changed)
 	EventBus.station_type_changed.connect(_on_station_type_changed)
 	EventBus.station_leveled_up.connect(_on_station_leveled_up)
-	StationManager.choice_resolved.connect(_on_choice_resolved)
 	_prev_type_button.pressed.connect(_cycle_type.bind(-1))
 	_next_type_button.pressed.connect(_cycle_type.bind(1))
 	_level_up_button.pressed.connect(_on_level_up_pressed)
@@ -76,12 +75,7 @@ func _process(_delta: float) -> void:
 
 
 func _cycle_type(step: int) -> void:
-	var ids: Array[String] = [""]
-	for station_type: StationType in StationManager.get_station_types():
-		ids.append(station_type.id)
-	var at := ids.find(StationManager.get_station_type_id(segment_index))
-	var next := ids[posmod(at + step, ids.size())]
-	if StationManager.set_station_type(segment_index, next):
+	if StationManager.cycle_station_type(segment_index, step):
 		AudioManager.play_sfx(UISounds.CLICK)
 
 
@@ -170,15 +164,6 @@ func _on_station_leveled_up(index: int, level: int) -> void:
 	_play_level_flash()
 	if level == StationManager.MEAL_SLOT_UNLOCK_LEVEL and StationManager.has_meal_slot_lock(index):
 		AudioManager.play_sfx(UISounds.MEAL_SLOT_UNLOCKED)
-
-
-## The level 3 and 6 popup covers the board as the Station levels up, so flash again once it closes.
-func _on_choice_resolved(index: int) -> void:
-	if index != segment_index or PlaytestContext.skip_presentation:
-		return
-	# A Station that lost its type also resolves its pick, back at the starting level.
-	if StationManager.get_level(index) >= StationManager.CHOICE_LEVEL:
-		_play_level_flash()
 
 
 ## Golden flash around the badge. It sits on the map, since this container would resize a child.

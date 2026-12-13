@@ -15,8 +15,7 @@ const GAP := 14.0
 @export var entry_scene: PackedScene
 @export var breakdown_row_scene: PackedScene
 
-const STATUS_BROKEN := "Setup broken: perks are off until it is rebuilt."
-const STATUS_WAITING := "New type: perks start next Day."
+const STATUS_BROKEN := "Setup not met: family rules and level perks are off until it is."
 
 @onready var _station_icon: TextureRect = %StationIcon
 @onready var _station_name: Label = %StationName
@@ -97,9 +96,6 @@ func _fill_header(segment_index: int, station_type: StationType) -> void:
 	if station_type != null and not StationManager.is_setup_met(segment_index):
 		_status.text = STATUS_BROKEN
 		_status.visible = true
-	elif station_type != null and StationManager.are_perks_waiting(segment_index):
-		_status.text = STATUS_WAITING
-		_status.visible = true
 
 
 func _fill_specials(segment_index: int, station_type: StationType) -> void:
@@ -111,13 +107,14 @@ func _fill_specials(segment_index: int, station_type: StationType) -> void:
 	_no_specialty.visible = station_type == null
 	if station_type == null:
 		return
+	# Family rules first (they work once the setup is met), then the level perk and perks taken.
 	var perks: Array[StationPerk] = []
-	if station_type.default_perk != null:
-		perks.append(station_type.default_perk)
+	for family: int in station_type.home_families:
+		perks.append(FamilyRule.make(family, station_type.family_strength))
 	var level_perk := station_type.perk_for_level(StationManager.get_level(segment_index))
 	if level_perk != null:
 		perks.append(level_perk)
-	perks.append_array(StationManager.get_picked_perks(segment_index))
+	perks.append_array(PerkManager.station_perks_for_type(station_type.id))
 	for perk: StationPerk in perks:
 		var special := special_scene.instantiate() as StationMenuSpecial
 		_specials.add_child(special)

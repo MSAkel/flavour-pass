@@ -119,10 +119,10 @@ const PREMIUM_INGREDIENT_SCALE := 1.5
 enum Overplay { NONE, PLACE, MERGE, REPLACE }
 ## Debug A/B switch for the playtest runner. False keeps cards to empty spots.
 static var overplay_enabled := true
-## Playing a different card onto a placed one used to destroy it and take the spot. Off (user, Nov 25):
-## a placed card can only be starred up by its own copy. REPLACE stays in Overplay so the code that
-## reads it keeps compiling; nothing returns it while this is false.
-const REPLACE_ENABLED := false  # Kept on purpose (user, Dec 8); revisit in a future cleanup.
+## Playing a different card onto a placed one destroys the board card (its deck card stays) and takes
+## the spot. On again with Fresh Board Each Day (the "Agreed plan" proposes it; it was off since the
+## user's Nov 25 call). A Ward still blocks it, and nothing replaces a Meal (Meal slots take Meals only).
+const REPLACE_ENABLED := true
 
 var activation_count: int = 0
 var is_active: bool = true
@@ -514,6 +514,8 @@ func play_on(cell: BoardCell, animate: bool = true) -> void:
 		if meal != null and meal.is_recipe_ready(meal_cell):
 			completed.append(meal_cell)
 	var merged := overplay == Overplay.MERGE
+	if not merged and cell.active_tile_card != null:
+		GameManager.chef.on_card_placed(cell, cell.active_tile_card)
 	RunLedger.record_card_played(self, cell, merged)
 	TechniqueManager.after_card_played(cell, merged, completed)
 

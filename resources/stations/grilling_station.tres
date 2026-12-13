@@ -7,7 +7,6 @@
 [ext_resource type="Script" path="res://resources/stations/perks/seasoned_grill.gd" id="s_seasoned_grill"]
 [ext_resource type="Script" path="res://resources/stations/perks/pan_drippings.gd" id="s_pan_drippings"]
 [ext_resource type="Script" path="res://resources/stations/perks/level_spill.gd" id="s_level_spill"]
-[ext_resource type="Script" path="res://resources/stations/perks/default/grilling_default.gd" id="s_default"]
 
 [sub_resource type="Resource" id="level_1"]
 script = ExtResource("2_perk")
@@ -66,10 +65,6 @@ description = "Charred Vegetables: Vegetables on an adjacent Cold Station also g
 target_tags = Array[StringName]([&"vegetable"])
 partner_type_id = "cold_station"
 
-[sub_resource type="Resource" id="default_perk"]
-script = ExtResource("s_default")
-description = "Meals here gain half the {flavour} of the Ingredients in their recipe."
-
 [resource]
 script = ExtResource("1_type")
 id = "grilling_station"
@@ -83,7 +78,6 @@ required_counts = {
 }
 distinct_tags = Array[StringName]([&"meat"])
 required_card_ids = Array[String]([])
-default_perk = SubResource("default_perk")
 home_families = Array[int]([1])
 level_perks = Array[ExtResource("2_perk")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4"), SubResource("level_5"), SubResource("level_6")])
 choice_options = Array[ExtResource("2_perk")]([SubResource("choice_0"), SubResource("choice_1")])

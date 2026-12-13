@@ -294,12 +294,8 @@ func _on_active_panel_changed(panel: Control) -> void:
 			request(&"card_pick")
 		"Merchant":
 			request(&"merchant")
-		"StationUpgradeChoice":
-			# The hint asks for a perk pick, which a chef who takes every perk never makes, and which
-			# a Station type choice is not.
-			var choosing_type := StationManager.is_type_choice_pending(StationManager.get_pending_choice_segment())
-			if not GameManager.chef.takes_every_station_pick() and not choosing_type:
-				request(&"station_perk")
+		"PerkPanel":
+			request(&"station_perk")
 
 
 ## Hints for a run that just opened, fresh or continued.

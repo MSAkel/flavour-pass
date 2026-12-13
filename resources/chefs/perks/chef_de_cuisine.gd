@@ -1,6 +1,6 @@
 extends ChefPerk
 
-## Chef de Cuisine: every station gets both level 3 options and both level 6 options, but every
+## Chef de Cuisine: keeps every perk offered after an event Day (PerkManager.pick), but every
 ## station type levels up on slow_thresholds.
 @export var slow_thresholds: Array[int] = [3, 7, 11, 16, 21]
 
