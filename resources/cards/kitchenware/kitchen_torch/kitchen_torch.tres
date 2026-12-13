@@ -14,5 +14,6 @@ id = "kitchen_torch"
 name = "Kitchen Torch"
 icon = ExtResource("1_icon")
 description = "+10 {flavour}.
-{garnishes} the Meal next to it."
+{garnishes} the Meal next to it.
+Premium: {garnishes} twice."
 metadata/_custom_type_script = "uid://bxkqr45fqowe7"

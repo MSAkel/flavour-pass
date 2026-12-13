@@ -618,8 +618,14 @@ func _play_hour() -> void:
 func _play_night() -> void:
 	var locks: Array[Vector2i] = await policy.choose_locks(NightManager.lock_limit())
 	NightManager.set_locks(map, locks)
+	var upgrade: Vector2i = await policy.choose_upgrade()
+	var upgraded := ""
+	if upgrade != NightManager.NO_UPGRADE and NightManager.toggle_upgrade(map, upgrade):
+		upgraded = String((map.map_data.get(upgrade) as BoardCell).active_tile_card.id)
 	if not _day.is_empty():
 		_day["locks"] = NightManager.locked_coords.size()
+		_day["upgrade"] = upgraded
+		_day["premium"] = DeckManager.premium_ids.size() + (1 if not upgraded.is_empty() else 0)
 	var invariant := _check_night_locks(locks)
 	if not invariant.is_empty():
 		_note_invariant(invariant)

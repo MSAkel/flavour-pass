@@ -259,7 +259,7 @@ func _input(event: InputEvent) -> void:
 	var cell := map_data.get(coords) as BoardCell
 	if cell == null or cell.active_tile_card == null:
 		return
-	if NightManager.toggle_lock(self, coords):
+	if NightManager.click_card(self, coords):
 		AudioManager.play_sfx(UISounds.CLICK)
 	get_viewport().set_input_as_handled()
 

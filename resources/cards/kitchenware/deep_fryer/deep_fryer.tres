@@ -13,5 +13,6 @@ id = "deep_fryer"
 name = "Deep Fryer"
 icon = ExtResource("1_0b2w3")
 description = "+10 {flavour}.
-{triggers} the Ingredients on both of its sides again."
+{triggers} the Ingredients on both of its sides again.
+Premium: once more each."
 metadata/_custom_type_script = "uid://bxkqr45fqowe7"

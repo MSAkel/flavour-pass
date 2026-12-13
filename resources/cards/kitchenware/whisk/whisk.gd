@@ -6,7 +6,11 @@ const TARGET_COUNT := 2
 
 
 func _on_activate_tile_card(tile: BoardCell) -> void:
-	_pay_kitchenware_output(tile, _garnish_targets(tile, _effect_preview_cards(tile)))
+	# Premium: Garnishes each target once more, within each card's Garnish cap.
+	var targets := _effect_preview_cards(tile)
+	for _round in premium_bonus():
+		targets.append_array(_effect_preview_cards(tile))
+	_pay_kitchenware_output(tile, _garnish_targets(tile, targets))
 
 
 func get_planned_preparations(tile: BoardCell) -> int:

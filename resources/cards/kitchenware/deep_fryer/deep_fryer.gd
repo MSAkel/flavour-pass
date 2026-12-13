@@ -35,7 +35,7 @@ func get_planned_preparations(tile: BoardCell) -> int:
 
 func _retriggers_for(tile: BoardCell, target: TileCard) -> int:
 	var extra := 1 if StationManager.gets_extra_fryer_trigger(_cell_for(tile, target), target) else 0
-	return RETRIGGERS + extra
+	return RETRIGGERS + extra + premium_bonus()
 
 
 ## The nearest Ingredient before it and the nearest after it, both on its own Station.

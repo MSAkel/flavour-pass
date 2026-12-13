@@ -80,6 +80,8 @@ var _day_reshuffle_pending := false
 var _run_active := false
 ## Removal service uses this visit. The price climbs within a visit and resets on the next.
 var removals_this_visit := 0
+## Card ids upgraded to premium quality this run (TileCard.is_premium). Every copy is premium.
+var premium_ids: Array[String] = []
 
 const REMOVAL_BASE_PRICE := 3
 const REMOVAL_PRICE_STEP := 1
@@ -106,6 +108,7 @@ func reset_for_new_run() -> void:
 	_day_reshuffle_pending = false
 	_run_active = false
 	removals_this_visit = 0
+	premium_ids.clear()
 	piles_changed.emit()
 
 
@@ -462,6 +465,7 @@ func capture_run_state() -> Dictionary:
 		"kitchen": kitchen_station_ids.duplicate(),
 		"removals_this_visit": removals_this_visit,
 		"run_active": _run_active,
+		"premium": premium_ids.duplicate(),
 	}
 
 
@@ -481,6 +485,7 @@ func apply_run_state(state: Dictionary) -> void:
 		begin_hour.call_deferred()
 	removals_this_visit = int(state.get("removals_this_visit", 0))
 	_run_active = bool(state.get("run_active", not state.is_empty()))
+	premium_ids.assign(state.get("premium", []))
 	# RoundFlow restores first. A save taken between Days (summary, Merchant) that still holds a
 	# hand would let those cards be played there: they go to the discard pile, which the next Day
 	# reshuffles anyway.
@@ -488,6 +493,19 @@ func apply_run_state(state: Dictionary) -> void:
 		discard_pile.append_array(hand)
 		hand.clear()
 	piles_changed.emit()
+
+
+func is_premium_id(card_id: String) -> bool:
+	return premium_ids.has(card_id)
+
+
+## Upgrades a card id to premium quality for the run. False if it already is.
+func make_premium(card_id: String) -> bool:
+	if card_id.is_empty() or premium_ids.has(card_id):
+		return false
+	premium_ids.append(card_id)
+	piles_changed.emit()
+	return true
 
 
 ## Shallow copy of every pile for the playtest bot's what-ifs. Cards are not copied.
@@ -502,6 +520,7 @@ func capture_snapshot() -> Dictionary:
 		"rng_ops": _rng_ops,
 		"day_reshuffle_pending": _day_reshuffle_pending,
 		"removals_this_visit": removals_this_visit,
+		"premium": premium_ids.duplicate(),
 	}
 
 
@@ -515,6 +534,7 @@ func restore_snapshot(state: Dictionary) -> void:
 	_rng_ops = int(state["rng_ops"])
 	_day_reshuffle_pending = bool(state["day_reshuffle_pending"])
 	removals_this_visit = int(state["removals_this_visit"])
+	premium_ids.assign(state["premium"])
 	piles_changed.emit()
 
 

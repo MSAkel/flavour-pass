@@ -31,6 +31,8 @@ signal night_ended
 ## (detached, still alive; it frees them) and flashes the kept ones, then reports back.
 signal board_clear_requested(cards: Array[CardIconUI], kept: Array[CardIconUI])
 signal board_clear_finished
+## A placed card turned premium (stars or the Night's upgrade). Fresh Board Each Day.
+signal card_turned_premium(tile: BoardCell, card: TileCard)
 ## Emitted once a fresh or restored run has replaced last run's autoload state.
 ## HUD readouts snap to the new values instead of counting from the old ones.
 signal run_state_loaded

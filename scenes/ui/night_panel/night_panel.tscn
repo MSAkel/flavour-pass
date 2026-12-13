@@ -23,6 +23,8 @@ shadow_offset = Vector2(0, 8)
 color = Color(0.35, 0.38, 0.18, 0.72)
 thickness = 3
 
+[sub_resource type="ButtonGroup" id="ModeGroup"]
+
 [node name="NightPanel" type="Control"]
 z_index = 50
 layout_mode = 3
@@ -64,8 +66,31 @@ theme_type_variation = &"BodyLabel"
 custom_minimum_size = Vector2(320, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.28235295, 0.18431373, 0.05882353, 1)
-text = "Click cards on the board to lock them. Locked cards stay for tomorrow; the rest go back to your deck."
+text = "Click cards on the board to lock them. Locked cards stay for tomorrow; the rest go back to your deck. Upgrade one Ingredient or Kitchenware to premium for the rest of the run."
 autowrap_mode = 3
+
+[node name="ModeRow" type="HBoxContainer" parent="Card/Stack"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="LockModeButton" type="Button" parent="Card/Stack/ModeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+button_group = SubResource("ModeGroup")
+text = "Lock cards"
+
+[node name="UpgradeModeButton" type="Button" parent="Card/Stack/ModeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_group = SubResource("ModeGroup")
+text = "Upgrade a card"
 
 [node name="LocksLabel" type="Label" parent="Card/Stack"]
 unique_name_in_owner = true
@@ -74,6 +99,16 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.29, 0.32, 0.17, 1)
 text = "Locks: 0 of 1"
 horizontal_alignment = 1
+
+[node name="UpgradeLabel" type="Label" parent="Card/Stack"]
+unique_name_in_owner = true
+theme_type_variation = &"BodyLabel"
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.29, 0.32, 0.17, 1)
+text = "Upgrade: none picked"
+horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="ConfirmButton" type="Button" parent="Card/Stack"]
 unique_name_in_owner = true

@@ -50,17 +50,47 @@ static func copy_placed_to_deck(source_card: TileCard) -> void:
 
 ## The one way a placed card gains stars: a merge, Star Anise (its effect_value, 2), Haute Cuisine,
 ## Flambé. The seated instance keeps its state and gains stars stars, with the shared star-gain effect.
-static func star_up_placed_at(tile: BoardCell, stars: int = 1) -> void:
+## Every star a placed card gains goes through here. Premium cards take none. An Ingredient or
+## Kitchenware that reaches TileCard.PREMIUM_STAR_LEVEL turns premium (its stars reset); a Meal's
+## stars stop one short, since a Meal is premium only through its recipe (MealCard.is_premium_at).
+## Returns the stars added.
+static func star_up_placed_at(tile: BoardCell, stars: int = 1) -> int:
 	var target := tile.active_tile_card
-	if target == null:
-		return
-	target.star_level += maxi(stars, 1)
-	RunLedger.record_stars_added(maxi(stars, 1))
+	if target == null or not target.can_take_stars():
+		return 0
+	var added := maxi(stars, 1)
+	if target is MealCard:
+		added = mini(added, TileCard.PREMIUM_STAR_LEVEL - 1 - target.star_level)
+		if added <= 0:
+			return 0
+	target.star_level += added
+	RunLedger.record_stars_added(added)
+	var turned_premium := false
+	if not (target is MealCard) and target.star_level >= TileCard.PREMIUM_STAR_LEVEL:
+		make_premium_at(tile)
+		turned_premium = true
 	tile.refresh_tile_card_visual_state()
 	if PlaytestContext.skip_presentation:
-		return
+		return added
 	tile.play_star_gain()
-	_show_text(tile, "%s!" % TileCard.star_text(target.star_level), Color(1.0, 0.85, 0.2, 1.0))
+	if turned_premium:
+		_show_text(tile, "Premium!", Color(1.0, 0.84, 0.25, 1.0))
+	else:
+		_show_text(tile, "%s!" % TileCard.star_text(target.star_level), Color(1.0, 0.85, 0.2, 1.0))
+	return added
+
+
+## Turns the placed card premium for the run (its id, DeckManager.premium_ids) and resets its stars.
+static func make_premium_at(tile: BoardCell) -> bool:
+	var target := tile.active_tile_card if tile != null else null
+	if target == null or target is MealCard or target.is_premium():
+		return false
+	DeckManager.make_premium(target.id)
+	target.star_level = 1
+	EventBus.card_turned_premium.emit(tile, target)
+	if tile.map != null:
+		tile.map.refresh_board_output_chips()
+	return true
 
 
 ## The one Destroy rule: a Ward stops it, otherwise the card is counted and removed.

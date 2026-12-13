@@ -213,6 +213,27 @@ func _silence_emitter(emitter: GPUParticles2D) -> void:
 
 ## Hides both output chips without changing their cached content.
 ## The Night's lock marker (NightManager). Shown only while locks are being picked or kept.
+## Premium quality (Fresh Board Each Day): a gold badge on the card. A Meal is premium only while
+## its recipe Ingredients on its Station all are (MealCard.is_premium_at).
+func _refresh_premium_badge(card: TileCard) -> void:
+	var badge := get_node_or_null("%PremiumBadge") as Label
+	if badge == null or card == null:
+		return
+	var meal := card as MealCard
+	badge.visible = meal.is_premium_at(tile) if meal != null else card.is_premium()
+
+
+## The Night's upgrade pick: shows the premium badge before the Night turns the card premium.
+func set_upgrade_preview(on: bool) -> void:
+	var badge := get_node_or_null("%PremiumBadge") as Label
+	if badge == null:
+		return
+	if on:
+		badge.visible = true
+	elif shown_card != null:
+		_refresh_premium_badge(shown_card)
+
+
 func set_locked(locked: bool) -> void:
 	if _lock_badge != null:
 		_lock_badge.visible = locked
@@ -232,6 +253,7 @@ func refresh_output_chip(card: TileCard) -> void:
 		return
 	_show_output_chip(card)
 	_refresh_star_label(card.star_level)
+	_refresh_premium_badge(card)
 	_refresh_main_badge(card)
 
 

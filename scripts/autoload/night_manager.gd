@@ -9,6 +9,11 @@ extends RunStateOwner
 ## LAST_LOCK_GAIN_DAY; after that only perks add locks (bonus_locks). All numbers untuned.
 
 signal locks_changed
+signal upgrade_changed
+signal mode_changed
+
+## What a click on a board card does at the Night (the Night panel's mode buttons). UI state.
+enum Mode { LOCK, UPGRADE }
 
 const START_LOCK_LIMIT := 1
 const LOCKS_PER_NIGHT := 1
@@ -19,12 +24,22 @@ const LAST_LOCK_GAIN_DAY := 12
 var bonus_locks := 0
 ## Board spots holding a locked card, in the order they were locked.
 var locked_coords: Array[Vector2i] = []
+## Tonight's upgrade: the board spot whose card turns premium when the Night is confirmed, or
+## NO_UPGRADE. One a Night (UPGRADES_PER_NIGHT).
+var upgrade_coords := NO_UPGRADE
+var mode := Mode.LOCK
+
+const NO_UPGRADE := Vector2i(-1, -1)
+const UPGRADES_PER_NIGHT := 1
 
 
 func reset_for_new_run() -> void:
 	bonus_locks = 0
 	locked_coords.clear()
+	upgrade_coords = NO_UPGRADE
+	mode = Mode.LOCK
 	locks_changed.emit()
+	upgrade_changed.emit()
 	MealManager.reset_for_new_run()
 
 
@@ -52,8 +67,11 @@ func on_night_started(board: Board) -> void:
 		if cell != null and cell.active_tile_card != null:
 			kept.append(coords)
 	locked_coords = kept
+	mode = Mode.LOCK
 	_refresh_badges(board)
 	locks_changed.emit()
+	upgrade_changed.emit()
+	mode_changed.emit()
 
 
 ## Locks or unlocks the card on a spot. False when the spot is empty or no lock is left.
@@ -68,6 +86,40 @@ func toggle_lock(board: Board, coords: Vector2i) -> bool:
 	_refresh_badges(board)
 	locks_changed.emit()
 	return true
+
+
+func set_mode(new_mode: Mode) -> void:
+	mode = new_mode
+	mode_changed.emit()
+
+
+## True when the card on cell can take tonight's upgrade: a regular Ingredient or Kitchenware.
+static func can_upgrade(cell: BoardCell) -> bool:
+	if cell == null or cell.active_tile_card == null:
+		return false
+	var card := cell.active_tile_card
+	return not (card is MealCard) and not card.is_premium()
+
+
+## Picks (or, on the same spot, drops) tonight's upgrade. False when the card can't take it.
+func toggle_upgrade(board: Board, coords: Vector2i) -> bool:
+	if upgrade_coords == coords:
+		upgrade_coords = NO_UPGRADE
+	else:
+		var cell: BoardCell = (board.map_data.get(coords) as BoardCell) if board != null else null
+		if not can_upgrade(cell):
+			return false
+		upgrade_coords = coords
+	_refresh_badges(board)
+	upgrade_changed.emit()
+	return true
+
+
+## A click on a board card at the Night, by mode.
+func click_card(board: Board, coords: Vector2i) -> bool:
+	if mode == Mode.UPGRADE:
+		return toggle_upgrade(board, coords)
+	return toggle_lock(board, coords)
 
 
 ## Drops the lock on a spot whose card left another way (Prep Meal moves, selling a Meal).
@@ -98,6 +150,11 @@ func clear_board(board: Board) -> Array[CardIconUI]:
 	var flying: Array[CardIconUI] = []
 	if board == null:
 		return flying
+	# Tonight's upgrade lands first: premium belongs to the card id, so it outlasts the clear.
+	var upgraded := board.map_data.get(upgrade_coords) as BoardCell
+	if upgraded != null and can_upgrade(upgraded):
+		CondimentBoardEffects.make_premium_at(upgraded)
+	upgrade_coords = NO_UPGRADE
 	for cell: BoardCell in board.get_all_cells_with_cards():
 		if is_locked(cell.coordinates):
 			continue
@@ -127,6 +184,7 @@ func _refresh_badges(board: Board) -> void:
 	for cell: BoardCell in board.get_all_cells_with_cards():
 		if cell.card_icon_ui != null:
 			cell.card_icon_ui.set_locked(is_locked(cell.coordinates) and RoundFlow.is_in_night())
+			cell.card_icon_ui.set_upgrade_preview(cell.coordinates == upgrade_coords and RoundFlow.is_in_night())
 
 
 ## The UIs of the locked cards still on the board (the board-clear animation flashes them).
@@ -148,6 +206,7 @@ func hide_badges(board: Board) -> void:
 	for cell: BoardCell in board.get_all_cells_with_cards():
 		if cell.card_icon_ui != null:
 			cell.card_icon_ui.set_locked(false)
+			cell.card_icon_ui.set_upgrade_preview(false)
 
 
 #region Run save
@@ -168,6 +227,7 @@ func capture_run_state() -> Dictionary:
 	return {
 		"bonus_locks": bonus_locks,
 		"locked": coords,
+		"upgrade": [upgrade_coords.x, upgrade_coords.y],
 	}
 
 
@@ -178,6 +238,9 @@ func apply_run_state(state: Dictionary) -> void:
 		var pair: Array = entry
 		if pair.size() == 2:
 			locked_coords.append(Vector2i(int(pair[0]), int(pair[1])))
+	var upgrade: Array = state.get("upgrade", [-1, -1])
+	upgrade_coords = Vector2i(int(upgrade[0]), int(upgrade[1])) if upgrade.size() == 2 else NO_UPGRADE
 	locks_changed.emit()
+	upgrade_changed.emit()
 
 #endregion

@@ -683,6 +683,13 @@ func _is_valid_tile_target(cell: BoardCell, condiment: Condiment = null) -> bool
 	var used: Condiment = condiment if condiment != null else get_targeting_condiment()
 	if used != null and used.effect_type == Condiment.EffectType.DUPLICATE_ORDER and cell.active_tile_card is MealCard:
 		return false
+	# Premium cards take no stars, and a Meal's stars stop one short of premium.
+	if used != null and used.effect_type == Condiment.EffectType.STAR_UP:
+		var star_target := cell.active_tile_card
+		if not star_target.can_take_stars():
+			return false
+		if star_target is MealCard and star_target.star_level >= TileCard.PREMIUM_STAR_LEVEL - 1:
+			return false
 	var tile_map := cell.map
 	if tile_map == null:
 		return false

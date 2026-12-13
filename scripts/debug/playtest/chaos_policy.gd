@@ -91,6 +91,17 @@ func place_meals() -> void:
 			MealManager.place(runner.map, meal_id, cell)
 
 
+## Random upgrade, or none now and then.
+func choose_upgrade() -> Vector2i:
+	var options: Array[Vector2i] = []
+	for cell: BoardCell in runner.map.get_all_cells_with_cards():
+		if NightManager.can_upgrade(cell):
+			options.append(cell.coordinates)
+	if options.is_empty() or _rng().randf() < 0.15:
+		return NightManager.NO_UPGRADE
+	return options[_rng().randi_range(0, options.size() - 1)]
+
+
 ## Random locks: any number up to the limit, on random occupied spots.
 func choose_locks(limit: int) -> Array[Vector2i]:
 	var occupied: Array[Vector2i] = []

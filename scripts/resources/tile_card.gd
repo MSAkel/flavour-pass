@@ -110,6 +110,10 @@ const MEAL_SHOP_PRICE := 3
 ## output scale: Flavour, Gold, +Mult, and xMult above x1 (see _activation_output_scale).
 ## Stars have no cap. Untuned.
 const STAR_SCALE_STEP := 0.15
+## Stars a regular card reaches to turn premium (the stars then reset). Untuned.
+const PREMIUM_STAR_LEVEL := 3
+## A premium Ingredient's output scale. Untuned.
+const PREMIUM_INGREDIENT_SCALE := 1.5
 
 ## What playing a hand card onto a cell would do.
 enum Overplay { NONE, PLACE, MERGE, REPLACE }
@@ -476,6 +480,9 @@ func get_overplay(cell: BoardCell) -> Overplay:
 		return Overplay.PLACE
 	if not overplay_enabled:
 		return Overplay.NONE
+	if occupant.id == id and not occupant.can_take_stars():
+		# Duplicates can't stack onto a premium card.
+		return Overplay.NONE
 	if occupant.id != id:
 		if not REPLACE_ENABLED:
 			return Overplay.NONE
@@ -523,8 +530,34 @@ func _meals_waiting_on_station(cell: BoardCell) -> Array[BoardCell]:
 	return waiting
 
 
+## A premium Ingredient's output scale replaces its star scale (premium cards hold no stars).
 func star_output_scale() -> float:
+	if type == TileCardType.INGREDIENT and is_premium():
+		return PREMIUM_INGREDIENT_SCALE
 	return 1.0 + STAR_SCALE_STEP * float(star_level - 1)
+
+
+#region Premium quality
+
+## Premium quality (Fresh Board Each Day): a card is upgraded once, from regular to premium, by
+## reaching PREMIUM_STAR_LEVEL stars on the board or by the Night's upgrade. It belongs to the card
+## id for the run (DeckManager.premium_ids), so every copy is premium and it survives the board reset.
+## Ingredients: output x PREMIUM_INGREDIENT_SCALE. Kitchenware: premium_bonus() more of its ability
+## (one more trigger, Garnish or target; Garnish stays within the cap). Meals: see MealCard.is_premium_at.
+func is_premium() -> bool:
+	return type != TileCardType.MEAL and DeckManager.is_premium_id(id)
+
+
+## 1 for a premium Kitchenware (its ability does one more), else 0.
+func premium_bonus() -> int:
+	return 1 if type == TileCardType.KITCHENWARE and is_premium() else 0
+
+
+## True when a duplicate can still stack onto this card (premium cards take no more stars).
+func can_take_stars() -> bool:
+	return not is_premium()
+
+#endregion
 
 
 ## What this card's stars add to one trigger right now, on tile (null off the board):

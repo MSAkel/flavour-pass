@@ -102,6 +102,18 @@ func choose_locks(limit: int) -> Array[Vector2i]:
 	return locks
 
 
+## The Night: the board spot whose card turns premium, or NightManager.NO_UPGRADE. Default: the
+## regular card with the most stars, then the first in trigger order. Untuned placeholder.
+func choose_upgrade() -> Vector2i:
+	var best: BoardCell = null
+	for cell: BoardCell in runner.map.get_cells_in_trigger_order():
+		if not NightManager.can_upgrade(cell):
+			continue
+		if best == null or cell.active_tile_card.star_level > best.active_tile_card.star_level:
+			best = cell
+	return best.coordinates if best != null else NightManager.NO_UPGRADE
+
+
 ## Level 3 station pick. Called mid-Hour, so it must not await.
 func choose_station_perk(_segment_index: int) -> int:
 	return 0

@@ -1,6 +1,6 @@
 extends TileCard
 
-## +10 Flavour. Triggers the Following Ingredient twice.
+## +10 Flavour. Triggers the Following Ingredient twice (3 times when premium).
 
 const TRIGGERS := 2
 
@@ -13,7 +13,7 @@ func _on_activate_tile_card(tile: BoardCell) -> void:
 		return
 	var queued: Array[TileCard] = []
 	for target: TileCard in next_cards:
-		for _i in TRIGGERS:
+		for _i in TRIGGERS + premium_bonus():
 			queued.append(target)
 	var given := 0
 	if _try_queue_tile_card_triggers(tile, queued):
@@ -24,7 +24,7 @@ func _on_activate_tile_card(tile: BoardCell) -> void:
 
 
 func get_planned_preparations(tile: BoardCell) -> int:
-	return TRIGGERS * _effect_preview_cards(tile).size()
+	return (TRIGGERS + premium_bonus()) * _effect_preview_cards(tile).size()
 
 
 func _effect_preview_cards(tile: BoardCell) -> Array[TileCard]:

@@ -13,5 +13,6 @@ id = "cutting_board"
 name = "Cutting Board"
 icon = ExtResource("1_icon")
 description = "+10 {flavour}.
-The next Ingredient on its Station also counts for Meals on the next Station."
+The next Ingredient on its Station also counts for Meals on the next Station.
+Premium: the next 2."
 metadata/_custom_type_script = "uid://bxkqr45fqowe7"

@@ -142,6 +142,8 @@ func _run() -> void:
 		locked_id = String(occupied[0].active_tile_card.id)
 		_check(NightManager.toggle_lock(map, locked_coords), "a card can be locked at the Night")
 		_check(not NightManager.toggle_lock(map, occupied[1].coordinates), "no lock past the limit")
+		_check(NightManager.toggle_upgrade(map, occupied[1].coordinates), "an unlocked card can take the Night's upgrade")
+	var upgraded_id := String(occupied[1].active_tile_card.id) if occupied.size() >= 2 else ""
 	var deck_before_clear := DeckManager.deck_size()
 	await _confirm_night()
 	_check(map.get_all_cells_with_cards().size() == 1, "the Night cleared every card but the locked one (%d left)" % map.get_all_cells_with_cards().size())
@@ -149,6 +151,8 @@ func _run() -> void:
 	var kept_cell := map.map_data.get(locked_coords) as BoardCell
 	_check(kept_cell != null and kept_cell.active_tile_card != null and String(kept_cell.active_tile_card.id) == locked_id, "the locked card stayed on its spot")
 	_check(DeckManager.deck_size() == deck_before_clear, "the clear kept every deck card")
+	_check(upgraded_id.is_empty() or DeckManager.is_premium_id(upgraded_id), "the Night's upgrade turned %s premium" % upgraded_id)
+	_check_stacking_to_premium(map)
 	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.SUMMARY, "the Day summary")
 	await _wait_until(func() -> bool: return UiManager.active_panel != null and UiManager.active_panel.visible, "the summary to open after the clear")
 	_check(_orphan_clear_cards() == 0, "the board-clear animation freed every card it flew")
@@ -297,6 +301,33 @@ func _check_prep_meals() -> void:
 	_check(slot.active_tile_card is MealCard and MealManager.is_placed(meal_id), "the Meal sits on its slot")
 	_check(MealManager.unplace(map, slot) and slot.active_tile_card == null, "a placed Meal goes back to the list")
 	_check(MealManager.place(map, meal_id, slot), "the Meal is placed again")
+
+
+## Stacking on hand-built cards: two duplicates take a card from 1 to 3 stars, which turns it premium
+## (stars reset), and a premium card takes no more duplicates.
+func _check_stacking_to_premium(map: Board) -> void:
+	var cell: BoardCell = null
+	for candidate: BoardCell in map.get_cells_in_trigger_order():
+		if candidate.active_tile_card == null and not map.is_meal_slot(candidate.coordinates) and not candidate.is_placement_blocked():
+			cell = candidate
+			break
+	var template: TileCard = null
+	for card: TileCard in CardCatalog.get_draw_pool():
+		if card.type == TileCard.TileCardType.INGREDIENT and not card.is_premium() and card.can_place_on_tile(cell):
+			template = card
+			break
+	_check(cell != null and template != null, "a spot and an Ingredient for the stacking check")
+	if cell == null or template == null:
+		return
+	DeckManager.make_deck_card(template).play_on(cell, false)
+	DeckManager.make_deck_card(template).play_on(cell, false)
+	_check(cell.active_tile_card.star_level == 2 and not cell.active_tile_card.is_premium(), "a duplicate adds a star")
+	DeckManager.make_deck_card(template).play_on(cell, false)
+	_check(cell.active_tile_card.is_premium() and cell.active_tile_card.star_level == 1, "3 stars turn the card premium")
+	_check(not DeckManager.make_deck_card(template).can_play_on(cell), "no stacking onto a premium card")
+	_check(is_equal_approx(cell.active_tile_card.star_output_scale(), TileCard.PREMIUM_INGREDIENT_SCALE), "a premium Ingredient scales its output")
+	DeckManager.premium_ids.erase(template.id)
+	cell.remove_tile_card()
 
 
 ## Cards still held by the board-clear animation once it should have finished.

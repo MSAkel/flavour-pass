@@ -8,6 +8,9 @@ const LOCKS_FORMAT := "Locks: %d of %d"
 
 @onready var _confirm_button: Button = %ConfirmButton
 @onready var _locks_label: Label = %LocksLabel
+@onready var _upgrade_label: Label = %UpgradeLabel
+@onready var _lock_mode_button: Button = %LockModeButton
+@onready var _upgrade_mode_button: Button = %UpgradeModeButton
 
 
 func _ready() -> void:
@@ -18,6 +21,10 @@ func _ready() -> void:
 	EventBus.run_state_loaded.connect(hide)
 	_confirm_button.pressed.connect(_on_confirm_pressed)
 	NightManager.locks_changed.connect(_refresh_locks)
+	NightManager.upgrade_changed.connect(_refresh_upgrade)
+	NightManager.mode_changed.connect(_refresh_mode)
+	_lock_mode_button.pressed.connect(NightManager.set_mode.bind(NightManager.Mode.LOCK))
+	_upgrade_mode_button.pressed.connect(NightManager.set_mode.bind(NightManager.Mode.UPGRADE))
 
 
 func _on_show() -> void:
@@ -25,6 +32,8 @@ func _on_show() -> void:
 		return
 	UiManager.show_panel(self)
 	_refresh_locks()
+	_refresh_upgrade()
+	_refresh_mode()
 	call_deferred("focus_default")
 
 
@@ -43,3 +52,17 @@ func _on_confirm_pressed() -> void:
 
 func _refresh_locks() -> void:
 	_locks_label.text = LOCKS_FORMAT % [NightManager.locked_coords.size(), NightManager.lock_limit()]
+
+
+func _refresh_upgrade() -> void:
+	var board := StationManager.get_board()
+	var cell: BoardCell = (board.map_data.get(NightManager.upgrade_coords) as BoardCell) if board != null else null
+	if cell == null or cell.active_tile_card == null:
+		_upgrade_label.text = "Upgrade: none picked"
+	else:
+		_upgrade_label.text = "Upgrade: %s turns premium" % cell.active_tile_card.name
+
+
+func _refresh_mode() -> void:
+	_lock_mode_button.set_pressed_no_signal(NightManager.mode == NightManager.Mode.LOCK)
+	_upgrade_mode_button.set_pressed_no_signal(NightManager.mode == NightManager.Mode.UPGRADE)

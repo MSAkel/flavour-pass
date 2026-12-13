@@ -13,5 +13,6 @@ id = "mortar_and_pestle"
 name = "Mortar & Pestle"
 icon = ExtResource("1_icon")
 description = "+10 {flavour}.
-The next Ingredient on its Station also counts as a Seasoning."
+The next Ingredient on its Station also counts as a Seasoning.
+Premium: the next 2."
 metadata/_custom_type_script = "uid://bxkqr45fqowe7"
