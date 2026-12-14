@@ -55,8 +55,16 @@ var _ghost_pickup_scale := 1.0
 var _pickup_tween: Tween
 # Flies the ghost back to the hand or into the sell panel after the pick-up has ended.
 var _ghost_exit_tween: Tween
+# Prep: the board spot whose card is dragged to another spot (Board.move_in_prep), or null.
+var _board_drag_from: BoardCell = null
+# The dragged card's own icon on the board, faded while it is lifted.
+var _board_drag_icon: CardIconUI = null
+# Bumped on every board drag, so a snap-back from an older drag doesn't hide a newer ghost.
+var _board_drag_generation := 0
 
 const NO_CELL := Vector2i(-1, -1)
+## Shown when a deck card is picked up in Prep after its plays are used. Player-facing.
+const NO_PREP_PLAYS_MESSAGE := "No Prep plays left"
 # Loaded at runtime, not preloaded. card_icon_ui.gd types its map as Board, which owns this
 # handler, so a preload forms a cycle and comes back empty when board.tscn loads first.
 const CARD_ICON_UI_PATH := "res://scenes/cards/card_icon_ui/card_icon_ui.tscn"
@@ -94,6 +102,8 @@ const DRAGGED_CARD_Z_INDEX := 40
 const DRAG_GHOST_CANVAS_LAYER := 2
 const TILE_LANDING_PREVIEW_Z_INDEX := 6
 const TILE_LANDING_PREVIEW_COLOR := Color(1.0, 1.0, 1.0, 0.4)
+## Alpha of a board card's own icon while it is dragged in Prep.
+const BOARD_DRAG_SOURCE_ALPHA := 0.35
 
 
 ## True while a drop is animating in. The card is not yet committed to the map.
@@ -150,12 +160,17 @@ func _make_ghost_card(scene: PackedScene, z: int, parent: Node) -> CardIconUI:
 
 ## _process only runs while a card is selected or its ghost is up.
 func _sync_processing() -> void:
-	set_process(selected_card != null or _card_preview.visible)
+	set_process(selected_card != null or _board_drag_from != null or _card_preview.visible)
 
 
 func _process(delta: float) -> void:
 	if _card_preview.visible:
 		_sync_drag_ghost_root(_drag_ghost_root)
+	if _board_drag_from != null:
+		_ghost_float_time += delta
+		_update_board_drag_preview()
+		_update_ghost_motion(delta)
+		return
 	if selected_card == null or _is_placing:
 		return
 	_ghost_float_time += delta
@@ -216,9 +231,44 @@ func begin_gamepad_placement(card: CardUI) -> void:
 	_begin_selection(card, true)
 
 
+## False when a hand card can't be picked up now: the prep hand waits under the Meal offer (its board
+## view shows the hand but can't play it). Once Prep's plays are used a deck card can still be picked
+## up, but it only swaps with a card placed this Prep (see is_prep_swap_only).
+func can_pick_up(_card: CardUI) -> bool:
+	return not RoundFlow.is_choosing_meal()
+
+
+## Prep with its plays used up: a deck card dropped on a card placed this Prep swaps with it (that card
+## goes back to the hand and gives its play back, which the drop then uses). A drop anywhere else
+## fails and the card goes back to the hand. Meals use no play, so they never get here.
+static func is_prep_swap_only(tile_card: TileCard) -> bool:
+	return tile_card != null and RoundFlow.is_in_prep() and not DeckManager.can_play_from_hand(tile_card)
+
+
+## True when tile_card may swap with the card on cell (see is_prep_swap_only): a card placed this
+## Prep, not a Meal and not locked (Board.can_move_in_prep), that tile_card may replace there.
+func can_prep_swap_onto(tile_card: TileCard, cell: BoardCell) -> bool:
+	if tile_card == null or cell == null or cell.is_placement_blocked():
+		return false
+	var occupant := cell.active_tile_card
+	if occupant == null or occupant is MealCard or not tile_map.can_move_in_prep(cell):
+		return false
+	return tile_card.can_place_on_tile(cell)
+
+
+## Takes the card on cell back to the hand for a Prep swap, a copy merged onto it this Prep too, each
+## giving its play back (Board.return_prep_card_to_hand). True when cell is empty after.
+func swap_out_prep_card(cell: BoardCell) -> bool:
+	while cell.active_tile_card != null:
+		if not tile_map.return_prep_card_to_hand(cell):
+			return false
+	return true
+
+
 func _begin_selection(card: CardUI, use_gamepad: bool) -> void:
-	if _is_placing:
+	if _is_placing or not can_pick_up(card):
 		return
+	cancel_board_drag()
 	if selected_card != null:
 		_end_selection(DragOutcome.CANCELLED)
 
@@ -356,6 +406,12 @@ func _place_card_on_cell(cell: BoardCell) -> void:
 	if selected_card != card or not is_instance_valid(card) or card.card == null:
 		_is_placing = false
 		return
+	var tile_card := card.card as TileCard
+	if is_prep_swap_only(tile_card):
+		if not can_prep_swap_onto(tile_card, cell) or not swap_out_prep_card(cell):
+			_show_placement_failed_feedback(cell, NO_PREP_PLAYS_MESSAGE)
+			_cancel_selection()
+			return
 	_hide_ghost()
 	card.card.play_on(cell, false)
 	# Ghost hide would kill in-flight particles. Burst on the seated card instead.
@@ -387,6 +443,8 @@ func _placement_failure_message(cell: BoardCell) -> String:
 	var tile_card := _get_selected_tile_card()
 	if tile_card == null:
 		return "Can't place here"
+	if is_prep_swap_only(tile_card) and (cell.active_tile_card == null or tile_card.can_place_on_tile(cell)):
+		return NO_PREP_PLAYS_MESSAGE
 	if tile_card.is_repeat_on_station(cell):
 		return "This %s already has this card." % GameTerms.STATION
 	if not tile_card.can_place_on_tile(cell):
@@ -419,7 +477,10 @@ func _show_placement_failed_feedback(cell: BoardCell, message: String) -> void:
 #region Aiming preview
 
 func _update_preview_texture() -> void:
-	var tile_card := _get_selected_tile_card()
+	_setup_ghosts(_get_selected_tile_card())
+
+
+func _setup_ghosts(tile_card: TileCard) -> void:
 	if tile_card == null:
 		return
 	_card_preview.prepare_placement_ghost()
@@ -659,6 +720,107 @@ func _kill_ghost_tweens() -> void:
 
 #endregion
 
+#region Prep board drag
+
+## True while a board card is dragged in Prep.
+func is_board_dragging() -> bool:
+	return _board_drag_from != null
+
+
+## Prep: lifts the card on from (Board's drag input). A ghost follows the cursor, the card's own icon
+## fades, and the spot it would land on shows a landing preview until end_board_drag.
+func begin_board_drag(from: BoardCell) -> void:
+	if selected_card != null or _is_placing or from == null or from.active_tile_card == null:
+		return
+	cancel_board_drag()
+	_board_drag_generation += 1
+	_board_drag_from = from
+	_board_drag_icon = from.card_icon_ui
+	if _board_drag_icon != null:
+		_board_drag_icon.modulate.a = BOARD_DRAG_SOURCE_ALPHA
+	if tile_map.hover_ui != null:
+		tile_map.hover_ui.hide_tile_panel()
+	_use_gamepad_preview = false
+	_previewed_cell = NO_CELL
+	_setup_ghosts(from.active_tile_card)
+	_show_ghost_for_pickup()
+	_update_board_drag_preview()
+
+
+## Drops the dragged card on the spot under the cursor (Board.move_in_prep). A drop anywhere it can't
+## go puts it back. True when it moved.
+func end_board_drag() -> bool:
+	var from := _board_drag_from
+	if from == null:
+		return false
+	var target := _board_drag_target()
+	_finish_board_drag()
+	if target != null and tile_map.move_in_prep(from, target):
+		_hide_ghost()
+		if not PlaytestContext.skip_presentation:
+			AudioManager.play_sfx(UISounds.GROUND_IMPACT)
+		return true
+	_snap_ghost_back(from)
+	return false
+
+
+## Puts a dragged board card back on its spot.
+func cancel_board_drag() -> void:
+	var from := _board_drag_from
+	if from == null:
+		return
+	_finish_board_drag()
+	_snap_ghost_back(from)
+
+
+func _finish_board_drag() -> void:
+	_board_drag_from = null
+	if is_instance_valid(_board_drag_icon):
+		_board_drag_icon.modulate.a = 1.0
+	_board_drag_icon = null
+	_hide_tile_landing_preview()
+	_previewed_cell = NO_CELL
+	_sync_processing()
+
+
+func _snap_ghost_back(cell: BoardCell) -> void:
+	if PlaytestContext.skip_presentation or not _card_preview.visible or not is_instance_valid(cell):
+		_hide_ghost()
+		return
+	var generation := _board_drag_generation
+	_kill_ghost_tweens()
+	await _card_preview.animate_ghost_snap_to(_cell_ghost_target_position(cell), GHOST_SNAP_DURATION)
+	if generation == _board_drag_generation and _board_drag_from == null and selected_card == null:
+		_hide_ghost()
+
+
+## The spot under the cursor the dragged card can move to, or null.
+func _board_drag_target() -> BoardCell:
+	if _board_drag_from == null:
+		return null
+	var cell := tile_map.map_data.get(_get_mouse_map_coords()) as BoardCell
+	if cell == null or not tile_map.can_move_in_prep_to(_board_drag_from, cell):
+		return null
+	return cell
+
+
+func _update_board_drag_preview() -> void:
+	var target := _board_drag_target()
+	var coords := _get_mouse_map_coords()
+	var over_other_spot: bool = tile_map.is_in_map(coords) and tile_map.is_tile_interactable(coords) \
+			and tile_map.map_data[coords] != _board_drag_from
+	_ghost_tint_target = INVALID_GHOST_TINT if target == null and over_other_spot else Color.WHITE
+	var target_coords := target.coordinates if target != null else NO_CELL
+	if target_coords == _previewed_cell:
+		return
+	_previewed_cell = target_coords
+	if target != null:
+		_show_tile_landing_preview(target)
+	else:
+		_hide_tile_landing_preview()
+
+#endregion
+
 #region Board overlays
 
 func _clear_placement_overlays() -> void:
@@ -733,7 +895,7 @@ func _update_placement_overlays() -> void:
 		if not _is_placement_candidate(cell):
 			continue
 		
-		var overplay := tile_card.get_overplay(cell)
+		var overplay := _get_overplay(cell)
 		if overplay == TileCard.Overplay.PLACE:
 			_stamp_valid_placement_highlight(coords)
 			_valid_restriction_coords.append(coords)
@@ -794,6 +956,9 @@ func _get_overplay(cell: BoardCell) -> TileCard.Overplay:
 	var tile_card := _get_selected_tile_card()
 	if tile_card == null:
 		return TileCard.Overplay.NONE
+	# A Prep swap lands on a spot it empties first, so it reads as a plain place.
+	if is_prep_swap_only(tile_card):
+		return TileCard.Overplay.PLACE if can_prep_swap_onto(tile_card, cell) else TileCard.Overplay.NONE
 	return tile_card.get_overplay(cell)
 
 
@@ -808,6 +973,9 @@ func _merge_preview_card(tile_card: TileCard, _seated: TileCard) -> TileCard:
 func _can_place_on_cell(cell: BoardCell) -> bool:
 	if selected_card == null or selected_card.card == null:
 		return false
+	var tile_card := _get_selected_tile_card()
+	if is_prep_swap_only(tile_card):
+		return can_prep_swap_onto(tile_card, cell)
 	return selected_card.card.can_play_on(cell)
 
 #endregion

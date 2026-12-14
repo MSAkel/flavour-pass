@@ -688,11 +688,11 @@ func _play_prep() -> void:
 				_log["meal_picks"].append("%d:%s" % [GameManager.current_round, MealManager.owned_ids.back()])
 		elif not MealManager.picked_today:
 			MealManager.skip_offer()
-	# The real flow: the offer closes and the Meals come to the hand. The bot places them on the board
-	# directly (MealManager.place); the Meals left in the hand go back when Prep's cards are drawn.
+	# The real flow: the offer closes and the picked Meal joins the prep hand. The bot places Meals on
+	# the board directly (MealManager.place) and plays the prep hand without them.
 	RoundFlow.notify_meal_offer_done()
 	await policy.place_meals()
-	RoundFlow.notify_prep_meals_done()
+	DeckManager.drop_meals_from_hand()
 	if not _day.is_empty():
 		_day["meals_owned"] = MealManager.owned_ids.size()
 		_day["meals_placed"] = MealManager.owned_ids.size() - MealManager.unplaced_ids().size()
@@ -701,6 +701,9 @@ func _play_prep() -> void:
 		_note_invariant(invariant)
 	await _play_hand()
 	var types: Array[String] = await policy.choose_station_types()
+	# One row per type: clear the rows first so a swap works, and a repeated pick stays base.
+	for seg in map.get_segment_count():
+		StationManager.set_station_type(seg, "")
 	for seg in mini(types.size(), map.get_segment_count()):
 		StationManager.set_station_type(seg, types[seg])
 	if not _day.is_empty():

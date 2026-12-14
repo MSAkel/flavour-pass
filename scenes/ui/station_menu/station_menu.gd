@@ -15,14 +15,11 @@ const GAP := 14.0
 @export var entry_scene: PackedScene
 @export var breakdown_row_scene: PackedScene
 
-const STATUS_BROKEN := "Setup not met: family rules and level perks are off until it is."
-
 @onready var _station_icon: TextureRect = %StationIcon
 @onready var _station_name: Label = %StationName
 @onready var _level: Label = %Level
 @onready var _served_row: HBoxContainer = %ServedRow
 @onready var _served: Label = %Served
-@onready var _status: Label = %Status
 @onready var _setup_divider: Control = %SetupDivider
 @onready var _setup_entry: StationMenuEntry = %SetupEntry
 @onready var _breakdown_divider: Control = %BreakdownDivider
@@ -98,10 +95,6 @@ func _fill_header(segment_index: int, station_type: StationType) -> void:
 	_served_row.visible = station_type != null and next >= 0
 	if _served_row.visible:
 		_served.text = "%d/%d" % [StationManager.get_served(segment_index), next]
-	_status.visible = false
-	if station_type != null and not StationManager.is_setup_met(segment_index):
-		_status.text = STATUS_BROKEN
-		_status.visible = true
 
 
 func _fill_specials(segment_index: int, station_type: StationType) -> void:
@@ -117,8 +110,9 @@ func _fill_specials(segment_index: int, station_type: StationType) -> void:
 	var perks: Array[StationPerk] = []
 	for family: int in station_type.home_families:
 		perks.append(FamilyRule.make(family, station_type.family_strength))
-	var level_perk := station_type.perk_for_level(StationManager.get_level(segment_index))
-	if level_perk != null:
+	var level := StationManager.get_level(segment_index)
+	var level_perk := station_type.perk_for_level(level)
+	if level_perk != null and level > StationManager.START_LEVEL:
 		perks.append(level_perk)
 	perks.append_array(PerkManager.station_perks_for_type(station_type.id))
 	for perk: StationPerk in perks:

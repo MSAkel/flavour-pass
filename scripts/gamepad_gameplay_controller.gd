@@ -336,7 +336,7 @@ func _handle_back() -> void:
 func _begin_placement(card: CardUI) -> void:
 	if _placement_handler == null:
 		_bind_placement_handler()
-	if _placement_handler == null:
+	if _placement_handler == null or not _placement_handler.can_pick_up(card):
 		return
 	_area = Area.BOARD
 	_clear_highlights_except(Area.BOARD, true)

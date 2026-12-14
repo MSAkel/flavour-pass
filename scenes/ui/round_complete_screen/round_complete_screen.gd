@@ -11,6 +11,20 @@ extends Panel
 @onready var meal_gold_label: Label = $PanelContainer/ContentMarginContainer/ContentBoxContainer/RemainingTurnsRewardsContainer/RewardBreakdownPanel/RewardBreakdownRows/MealGoldRow/MealGoldValue
 @onready var meal_gold_title: Label = $PanelContainer/ContentMarginContainer/ContentBoxContainer/RemainingTurnsRewardsContainer/RewardBreakdownPanel/RewardBreakdownRows/MealGoldRow/MealGoldTitle
 
+@onready var card: PanelContainer = $PanelContainer
+@onready var title_label: Label = $PanelContainer/Control/DayCompleteLabel
+@onready var score_row: Control = $PanelContainer/ContentMarginContainer/ContentBoxContainer/ScoreContainer
+@onready var base_gold_row: Control = $PanelContainer/ContentMarginContainer/ContentBoxContainer/RemainingTurnsRewardsContainer/RewardBreakdownPanel/RewardBreakdownRows/BaseGoldRow
+
+const CARD_POP_TIME := 0.18
+const ROW_STEP := 0.09
+const ROW_POP_TIME := 0.16
+const ROW_PEAK_SCALE := 1.05
+const STAMP_START_SCALE := 1.6
+const STAMP_TIME := 0.16
+
+var _intro_tween: Tween
+
 
 func _ready() -> void:
 	hide()
@@ -49,6 +63,69 @@ func _on_show_panel() -> void:
 
 	# Deferred so the panel is laid out and visible before the button takes focus.
 	call_deferred("_focus_continue")
+	_play_intro()
+
+
+## Card pops up, rows appear in order with a small overshoot, then the title is stamped on.
+func _play_intro() -> void:
+	if _intro_tween != null and _intro_tween.is_valid():
+		_intro_tween.kill()
+	var rows: Array[Control] = [score_row, base_gold_row]
+	if early_gold_row.visible:
+		rows.append(early_gold_row)
+	if meal_gold_row.visible:
+		rows.append(meal_gold_row)
+	if PlaytestContext.skip_presentation:
+		_reset_intro_state(rows)
+		return
+
+	card.scale = Vector2.ZERO
+	title_label.modulate.a = 0.0
+	for row: Control in rows:
+		row.modulate.a = 0.0
+	# Layout sizes are only known after a frame; pivots must sit at each control's centre.
+	await get_tree().process_frame
+	if not visible:
+		_reset_intro_state(rows)
+		return
+	card.pivot_offset = card.size / 2.0
+	title_label.pivot_offset = title_label.size / 2.0
+	for row: Control in rows:
+		row.pivot_offset = row.size / 2.0
+
+	var tween := create_tween()
+	_intro_tween = tween
+	tween.tween_property(card, "scale", Vector2.ONE, CARD_POP_TIME) \
+		.from(Vector2(0.6, 0.6)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(card, "modulate:a", 1.0, CARD_POP_TIME * 0.6).from(0.0)
+	for row: Control in rows:
+		tween.tween_callback(_pop_row.bind(row)).set_delay(ROW_STEP)
+	# Stamp: big and transparent, slams down to size, card gives a small thump.
+	tween.tween_interval(ROW_POP_TIME)
+	tween.tween_callback(func() -> void: title_label.scale = Vector2.ONE * STAMP_START_SCALE)
+	tween.tween_property(title_label, "modulate:a", 1.0, STAMP_TIME * 0.5)
+	tween.parallel().tween_property(title_label, "scale", Vector2.ONE, STAMP_TIME) \
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tween.tween_property(card, "scale", Vector2.ONE * 1.025, 0.05).set_ease(Tween.EASE_OUT)
+	tween.tween_property(card, "scale", Vector2.ONE, 0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _pop_row(row: Control) -> void:
+	row.modulate.a = 1.0
+	var tween := create_tween()
+	tween.tween_property(row, "scale", Vector2.ONE * ROW_PEAK_SCALE, ROW_POP_TIME * 0.5) \
+		.from(Vector2.ONE * 0.9).set_ease(Tween.EASE_OUT)
+	tween.tween_property(row, "scale", Vector2.ONE, ROW_POP_TIME * 0.5).set_ease(Tween.EASE_IN_OUT)
+
+
+func _reset_intro_state(rows: Array[Control]) -> void:
+	card.scale = Vector2.ONE
+	card.modulate.a = 1.0
+	title_label.scale = Vector2.ONE
+	title_label.modulate.a = 1.0
+	for row: Control in rows:
+		row.scale = Vector2.ONE
+		row.modulate.a = 1.0
 
 
 ## InputManager menu hook.

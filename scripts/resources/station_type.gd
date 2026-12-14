@@ -180,27 +180,25 @@ func get_requirements_text(separator: String = " · ") -> String:
 
 ## Perk for a level, or null below level 1.
 ## Levels have no cap (Fresh Board Each Day): past the last authored level the flat Flavour keeps
-## climbing by the last step (at least LEVEL_FLAVOUR_STEP_MIN), on a copy of the last level's perk.
+## climbing by LEVEL_FLAVOUR_PER_LEVEL, on a copy of the last level's perk.
 func perk_for_level(level: int) -> StationPerk:
 	if level <= 0 or level_perks.is_empty():
 		return null
-	if level <= level_perks.size():
-		return level_perks[level - 1]
 	if _extended_perks.has(level):
 		return _extended_perks[level] as StationPerk
-	var last := level_perks[level_perks.size() - 1]
-	var step := LEVEL_FLAVOUR_STEP_MIN
-	if level_perks.size() >= 2:
-		step = maxi(step, last.flat_flavour - level_perks[level_perks.size() - 2].flat_flavour)
-	var extended := last.duplicate() as StationPerk
-	extended.flat_flavour = last.flat_flavour + step * (level - level_perks.size())
-	extended.description = last.description.replace(str(last.flat_flavour), str(extended.flat_flavour))
-	_extended_perks[level] = extended
-	return extended
+	# For now every level gives the same flat Flavour (LEVEL_FLAVOUR_PER_LEVEL per level above 1, so
+	# level 1 gives none), whatever the authored ladder says. The authored perk supplies the target
+	# and text; levels past the last authored one reuse its perk.
+	var authored := level_perks[mini(level, level_perks.size()) - 1]
+	var perk := authored.duplicate() as StationPerk
+	perk.flat_flavour = LEVEL_FLAVOUR_PER_LEVEL * (level - 1)
+	perk.description = authored.description.replace("+%d" % authored.flat_flavour, "+%d" % perk.flat_flavour)
+	_extended_perks[level] = perk
+	return perk
 
 
-## The smallest flat Flavour step per level past the authored ladder. Untuned.
-const LEVEL_FLAVOUR_STEP_MIN := 5
+## Flat Flavour each level above 1 gives its Station's matching cards. Untuned.
+const LEVEL_FLAVOUR_PER_LEVEL := 15
 var _extended_perks: Dictionary = {}
 
 

@@ -157,6 +157,16 @@ func record_card_played(card: TileCard, cell: BoardCell, merged: bool) -> void:
 	})
 
 
+## A play was taken back (a Prep card returned to the hand): drops the latest logged play of card_id,
+## so the play it gives back is not counted twice.
+func forget_card_played(card_id: String) -> void:
+	for i in range(turn_plays.size() - 1, -1, -1):
+		var entry := turn_plays[i] as Dictionary
+		if String(entry.get("id", "")) == card_id:
+			turn_plays.remove_at(i)
+			return
+
+
 func record_dish_plated(meal: TileCard = null, segment: int = -1, appetizer_bonus: float = 0.0) -> void:
 	dishes_plated += 1
 	_sync_plated_day()

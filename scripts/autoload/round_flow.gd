@@ -3,9 +3,9 @@ extends RunStateOwner
 ## Owns the ordered round-transition sequence so no single screen decides what comes next.
 ## Fresh Board Each Day (Dec 13): the Day's last cook (or the goal met early) -> Night overlay and
 ## Night screen -> reward screen (summary) -> merchant -> day intro ("Day N", "Prep") -> event reveal
-## -> Prep -> Service overlay -> Turn 1. Prep runs in stages (PrepStage): the Meal offer overlay, then
-## the owned Meals not on the board come to the hand to be placed, then PREP_DRAW cards are drawn and
-## up to PREP_PLAYS placed (no cook).
+## -> Prep -> Service overlay -> Turn 1. Prep draws PREP_DRAW cards (and the owned Meals not on the
+## board) into the hand, then the Meal offer overlay opens once they are dealt (PrepStage.OFFER); the
+## picked Meal joins the same hand. Meals place with no play, up to PREP_PLAYS other cards (no cook).
 ## A new run starts at the day intro (begin_first_day).
 ## There is no end-of-Day card pick any more (user, Nov 23): new cards come only from the Merchant
 ## and packs. CARD_PICK stays in Step so the code that reads it keeps compiling; nothing enters it,
@@ -33,12 +33,11 @@ enum Step {
 
 ## Prep's stages, in order.
 enum PrepStage {
-	## The Meal offer overlay (MealOfferOverlay): pick 1 of the offered Meals, reroll or skip.
+	## The Meal offer overlay (MealOfferOverlay) over the prep hand: pick 1 of the offered Meals,
+	## reroll or skip. Nothing can be played yet.
 	OFFER,
-	## The hand holds the owned Meals not on the board. Placing them uses no play. Ends when the
-	## hand is empty or the player is done (notify_prep_meals_done).
-	MEALS,
-	## The hand holds PREP_DRAW deck cards, up to PREP_PLAYS placed. Start Service ends Prep.
+	## The hand holds Prep's deck cards and the owned Meals not on the board. Meals place with no
+	## play, up to PREP_PLAYS other cards. Start Service ends Prep.
 	CARDS,
 }
 
@@ -51,7 +50,7 @@ const DAY_INTRO_TIMEOUT := 6.0
 ## Same failsafe for the Service and Night overlays.
 const PHASE_INTRO_TIMEOUT := 6.0
 ## Same failsafe for the Night's board-clear animation, which runs well under a second.
-const BOARD_CLEAR_TIMEOUT := 4.0
+const BOARD_CLEAR_TIMEOUT := 6.0
 ## Overlay titles. Player-facing text.
 const PREP_TITLE := "Prep"
 const SERVICE_TITLE := "Service"
@@ -103,11 +102,6 @@ func is_in_prep() -> bool:
 
 func get_prep_stage() -> PrepStage:
 	return _prep_stage
-
-
-## True in Prep while the hand holds the owned Meals to place.
-func is_placing_meals() -> bool:
-	return _step == Step.PREP and _prep_stage == PrepStage.MEALS
 
 
 ## True in Prep while the Meal offer is open.
@@ -200,34 +194,19 @@ func notify_night_confirmed() -> void:
 	_start_board_clear_timeout()
 
 
-## The Meal offer was picked from or skipped: the owned Meals not on the board come to the hand.
+## The Meal offer was picked from or skipped: the picked Meal joins the prep hand.
 func notify_meal_offer_done() -> void:
 	if not is_choosing_meal():
 		return
-	_begin_prep_meals()
-	RunSaveManager.request_autosave()
-
-
-## The Meals are placed (or the player is done with them): Meals left in the hand go back to the
-## owned list and Prep's cards are drawn.
-func notify_prep_meals_done() -> void:
-	if not is_placing_meals():
-		return
 	_prep_stage = PrepStage.CARDS
-	DeckManager.begin_prep()
+	DeckManager.deal_meals(MealManager.unplaced_ids())
 	EventBus.prep_stage_changed.emit()
 	RunSaveManager.request_autosave()
 
 
-## Prep's plays are used up: the rest of the prep hand goes to the discard pile. Prep stays open
-## (Meals and Station types can still be set) until notify_prep_finished.
-func notify_prep_cards_done() -> void:
-	if _step != Step.PREP or _prep_stage != PrepStage.CARDS:
-		return
-	_put_prep_hand_away()
-
-
-## Start Service: Prep ends, the Service overlay plays, then Turn 1. Only once Prep's cards are out.
+## Start Service: Prep ends, the whole prep hand goes to the discard pile (Meals leave it, still
+## owned), the Service overlay plays, then Turn 1. Using Prep's plays puts nothing away: the player can
+## still place Meals and move cards around until then.
 func notify_prep_finished() -> void:
 	if _step != Step.PREP or _prep_stage != PrepStage.CARDS:
 		return
@@ -426,13 +405,14 @@ func _enter_night(with_intro: bool) -> void:
 	RunSaveManager.request_autosave()
 
 
-## The new Day's Prep: every pile reshuffles and Prep opens on the Meal offer, or
-## straight on the Meals when there is nothing to offer.
 func _play_next_night_intro() -> void:
 	EventBus.phase_intro_requested.emit(_night_intro_titles.pop_front())
 	_start_phase_intro_timeout(Step.NIGHT)
 
 
+## The new Day's Prep: every pile reshuffles, Prep's cards and the owned Meals not on the board are
+## drawn, and Prep opens on the Meal offer (MealOfferOverlay waits for the deal to land), or straight
+## on the hand when there is nothing to offer.
 func _begin_prep() -> void:
 	_reveal_timeout_token = null
 	# Every pile shuffles back together as the new Day opens.
@@ -441,19 +421,9 @@ func _begin_prep() -> void:
 	NightManager.hide_badges(_find_board())
 	_step = Step.PREP
 	MealManager.on_prep_started()
-	_prep_stage = PrepStage.OFFER
-	if not MealManager.can_pick():
-		_begin_prep_meals()
+	_prep_stage = PrepStage.OFFER if MealManager.can_pick() else PrepStage.CARDS
+	DeckManager.begin_prep(MealManager.unplaced_ids())
 	_enter_step(Step.PREP)
-
-
-## Deals the owned Meals not on the board into the hand. With none, Prep's cards come at once.
-func _begin_prep_meals() -> void:
-	_prep_stage = PrepStage.MEALS
-	if DeckManager.deal_meals(MealManager.unplaced_ids()) == 0:
-		_prep_stage = PrepStage.CARDS
-		DeckManager.begin_prep()
-	EventBus.prep_stage_changed.emit()
 
 
 func _put_prep_hand_away() -> void:

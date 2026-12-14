@@ -76,12 +76,12 @@ grow_horizontal = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_name_banner")
 
-[node name="NameLabel" type="Label" parent="NameBanner" unique_id=780871484]
+[node name="BannerLabel" type="Label" parent="NameBanner" unique_id=780871484]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_fonts/font = SubResource("SystemFont_face")
-text = "Name"
+text = "Type"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -112,20 +112,38 @@ grow_horizontal = 1
 grow_vertical = 1
 show_cell = false
 
-[node name="TypeLabel" type="Label" parent="." unique_id=1751951717]
+[node name="NameLabel" type="Label" parent="." unique_id=1751951717]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
 offset_left = 18.0
-offset_top = 146.0
+offset_top = 140.0
 offset_right = -18.0
-offset_bottom = 176.0
+offset_bottom = 166.0
 grow_horizontal = 2
 theme_override_colors/font_color = Color(0.93, 0.89, 0.82, 1)
 theme_override_colors/font_outline_color = Color(0.93, 0.89, 0.82, 1)
 theme_override_font_sizes/font_size = 20
-text = "Type"
+text = "Name"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SubLabel" type="Label" parent="." unique_id=1751951718]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 18.0
+offset_top = 164.0
+offset_right = -18.0
+offset_bottom = 182.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.93, 0.89, 0.82, 1)
+theme_override_font_sizes/font_size = 14
+text = "Family · Course"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -136,9 +154,9 @@ layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
 offset_left = 30.0
-offset_top = 180.0
+offset_top = 184.0
 offset_right = -30.0
-offset_bottom = 200.0
+offset_bottom = 204.0
 grow_horizontal = 2
 mouse_filter = 2
 theme_override_constants/separation = 3

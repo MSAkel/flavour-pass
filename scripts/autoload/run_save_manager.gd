@@ -304,10 +304,7 @@ func finish_restore_after_intro() -> void:
 	var hand := _find_hand()
 	if hand == null or not hand.has_pending_auto_end():
 		return
-	if RoundFlow.is_transitioning() or GameManager.is_processing_turn:
-		return
-	if RoundFlow.is_in_prep():
-		RoundFlow.notify_prep_cards_done()
+	if RoundFlow.is_transitioning() or GameManager.is_processing_turn or RoundFlow.is_in_prep():
 		return
 	EventBus.turn_ended.emit()
 

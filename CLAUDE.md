@@ -117,7 +117,7 @@ After gameplay or balance changes, run at least `--runs=2` and a `--fuzz` pass b
 ## Push checks (CI)
 
 `.github/workflows/checks.yml` runs on every push to `main` and every pull request:
-import, boot, a content check (`scenes/debug/content_check.tscn`: fails when the Technique or condiment catalog or a card category loads empty, which raises no error, or when a Station kit or chef `kit_swaps` names a card id that doesn't exist, which deck building skips silently, or when a Station type has no home families or rule text, or Bin It fails to load, or when the Text size rules break (see Text size)), a deck flow check on the real run screen (`scenes/debug/deck_flow_check.tscn`: draw, Prep (the Meal offer overlay, the Meal hand, Done with Meals, Station types), plays leaving the deck, a merge upgrading a card, a replaced card going to the discard pile, Bin It, End Hour, Discard, the Night (locks, no Meal locks, free levels), the board reset (cleared cards back in the deck, locked ones and Meals stay), taking a Meal off in Prep, perks, the Day reshuffle, the removal service, save and Continue while Prep's Meals are in the hand, mid-Night and at the Merchant), 1 bot playtest per chef (one process per chef, in parallel) and 8 fuzz runs per chef (8 chefs). It fails on any
+import, boot, a content check (`scenes/debug/content_check.tscn`: fails when the Technique or condiment catalog or a card category loads empty, which raises no error, or when a Station kit or chef `kit_swaps` names a card id that doesn't exist, which deck building skips silently, or when a Station type has no home families or rule text, or Bin It fails to load, or when the Text size rules break (see Text size)), a deck flow check on the real run screen (`scenes/debug/deck_flow_check.tscn`: draw, Prep (cards dealt before the Meal offer overlay, the picked Meal joining the prep hand, the hand staying after Prep's plays with only Meals playable, Station types), plays leaving the deck, a merge upgrading a card, a replaced card going to the discard pile, Bin It, End Hour, Discard, the Night (locks, no Meal locks, free levels), the board reset (cleared cards back in the deck, locked ones and Meals stay), taking a Meal off in Prep, perks, the Day reshuffle, the removal service, save and Continue while a Meal is in the prep hand, mid-Night and at the Merchant), 1 bot playtest per chef (one process per chef, in parallel) and 8 fuzz runs per chef (8 chefs). It fails on any
 `SCRIPT ERROR` / `Parse Error` / `ERROR:` line, since Godot often exits 0 when scripts fail to
 compile. Run the same checks locally (Git Bash on Windows) with:
 
@@ -192,24 +192,36 @@ Design: the "Agreed plan" tab of the Claude Doc "Fresh Board Each Day". All numb
   gives `StationManager.FREE_LEVELS_PER_NIGHT` (2) free levels
   ("+1 Level" under a typed Station's badge; unused ones are lost).
 - Meals are owned, not in the deck (`MealManager`): start with none, no limit on how many, and they
-  can't be sold. Prep runs in stages (`RoundFlow.PrepStage`, saved): **OFFER**, the Meal offer overlay
+  can't be sold. Prep runs in stages (`RoundFlow.PrepStage`, saved). As Prep opens it draws
+  `DeckManager.PREP_DRAW` (5) cards and deals every owned Meal not on the board into the same hand
+  (`DeckManager.begin_prep`, `deal_meals`; a Meal in the hand is in no pile and placing it uses no play).
+  **OFFER**: once that deal has landed (`Hand.is_dealing`), the Meal offer overlay opens over the hand
   (`MealOfferOverlay`, `scenes/ui/prep_panel/`, looks like the old card pick: `OFFER_SIZE` (4) Meal
-  cards, keep 1 or Skip; `meal_offer:<n>` stream; 2 free rerolls a run, then 3 Gold rising by 1).
-  Offers come from the chef's visible Meals minus owned ones; Day 1's first offer lists the chef's
-  signature Meals first. **MEALS**: every owned Meal not on the board comes to the hand
-  (`DeckManager.deal_meals`; a Meal in the hand is in no pile and placing it uses no play) and is
-  played onto the 8 Meal slots; a Meal it lands on goes back to the hand (not a destroy). Anywhere
-  in Prep (after the offer), a click on a placed card that isn't locked (a Meal or a card placed this
-  Prep) picks it and lights where it can go; a click on one of those spots moves it, swapping with
-  the card there (`Board.move_in_prep`, the pad's A too; no play used). Meals stay on Meal slots and
-  other cards off them; locked cards never move and nothing swaps onto them. A click on its own spot
-  or off the board drops the pick: a click never takes a card off the board (`MealManager.unplace`
-  is not a player action). When no Meal is to be dealt the MEALS stage is skipped. An empty hand or Done with Meals (the End
-  Turn button and the Prep panel) ends the stage; unplaced Meals leave the hand, still owned.
-  **CARDS**: Prep draws `DeckManager.PREP_DRAW` (5) and places `PREP_PLAYS` (3) with no cook, then
-  Start Service. Station types are set in Prep (arrows under each badge;
+  cards, keep 1 or Skip; `meal_offer:<n>` stream; 2 free rerolls a run, then 3 Gold rising by 1). Nothing
+  can be played while it is open. Offers come from the chef's visible Meals minus owned ones; Day 1's
+  first offer lists the chef's signature Meals first. The picked Meal flies from its offer card into the
+  hand (`Hand.deal_next_from`). With nothing to offer Prep opens straight on CARDS. **CARDS**: Meals are
+  played onto the 8 Meal slots (a Meal it lands on goes back to the hand, not a destroy) and up to
+  `PREP_PLAYS` (3) other cards, no cook. Using those plays puts nothing away: the hand stays until
+  Start Service and Meals still place. Its deck cards can still be picked up, but only swap
+  (`CardPlacementHandler.is_prep_swap_only`): dropped on a card placed this Prep (not a Meal, not
+  locked) they take its spot and it goes back to the hand, giving its play back; dropped anywhere
+  else they fail ("No Prep plays left") and return to the hand. Anywhere
+  in Prep (after the offer), a placed card that isn't locked (a Meal or a card placed this Prep)
+  moves by drag and drop (`CardPlacementHandler.begin_board_drag`) or by clicks: a press picks it and
+  lights where it can go; a click on one of those spots moves it, swapping with the card there
+  (`Board.move_in_prep`, the pad's A too; no play used). Meals stay on Meal slots and other cards off
+  them; locked cards never move and nothing swaps onto them. A click on its own spot or off the board
+  drops the pick. A right click takes back what Prep played there (`Board.return_prep_card_to_hand`):
+  a card upgraded by a merge this Prep (`TileCard.merged_in_prep`, saved, cleared at Start Service)
+  is unmerged, staying on the board regular (locked or not) while the copy goes back to the hand;
+  otherwise an unlocked card leaves for the hand. A deck card gets its Prep play back
+  (`DeckManager.take_back_to_hand`), a Meal rejoins the hand, still owned. Locked cards never leave.
+  The pad has no return yet. Start Service (the End Turn button and the Prep panel) ends Prep: the
+  hand's deck cards go to the discard pile and unplaced Meals leave it, still owned. Station types are set in Prep (arrows under each badge;
   `StationManager.set_station_type`). Placed Meals stay on the board through the Night. The bots place
-  Meals with `MealManager.place` and call `RoundFlow.notify_meal_offer_done` / `notify_prep_meals_done`.
+  Meals with `MealManager.place`, call `RoundFlow.notify_meal_offer_done` and take the Meals out of the
+  prep hand (`DeckManager.drop_meals_from_hand`) before playing it.
 - Upgrades (there are no stars): a copy merged onto its board copy is used up for good and **upgrades**
   the board card at once (`CondimentBoardEffects.upgrade_placed_at`, the one way to upgrade;
   Star Anise, Flambé, Haute Cuisine and Slow Prep use it too; `CardIconUI.play_upgrade_effect`).

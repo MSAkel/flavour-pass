@@ -3,12 +3,12 @@ extends RunStateOwner
 ## The Meals the player owns (Fresh Board Each Day, design: the "Agreed plan" tab of the project doc
 ## "Fresh Board Each Day"). Meals are not in the deck: each Prep offers OFFER_SIZE Meals to pick 1
 ## from (MealOfferOverlay). There is no limit to how many the player holds, and Meals can't be sold.
-## After the offer, the owned Meals not on the board come to the hand (RoundFlow.PrepStage.MEALS) and
-## are played onto the Meal slots like cards; a placed Meal can still be moved or swapped by clicks
-## (Board.move_in_prep). A placed Meal's board card is a copy. Placed Meals stay on their slots from
-## Day to Day (the Night doesn't clear them and can't lock them); in Prep they can be moved, swapped
-## or replaced by a hand Meal, and only the owned Meals not on the board come to the hand. unplace is
-## not a player action (a click never takes a Meal off); tests and tools use it.
+## In Prep the owned Meals not on the board sit in the prep hand (RoundFlow.PrepStage.CARDS) and
+## are played onto the Meal slots like cards; a placed Meal can still be moved or swapped by drag or
+## clicks (Board.move_in_prep). A placed Meal's board card is a copy. Placed Meals stay on their slots
+## from Day to Day (the Night doesn't clear them and can't lock them); in Prep they can be moved,
+## swapped, replaced by a hand Meal or taken back to the hand with a right click (unplace, through
+## Board.return_prep_card_to_hand), and only the owned Meals not on the board come to the hand.
 ##
 ## Rerolls: FREE_REROLLS per run, then REROLL_BASE_PRICE Gold rising by REROLL_PRICE_STEP each paid
 ## reroll (the climb carries over the run). Offers come from the Meals the chef can see
@@ -184,10 +184,11 @@ func unplaced_ids() -> Array[String]:
 	return ids
 
 
-## While Prep's Meals are being placed, a Meal that left the board (swapped out by a hand Meal, taken
-## back from its slot) or was gained comes back to the hand.
+## In Prep after the offer, a Meal that left the board (swapped out by a hand Meal, taken back from
+## its slot) or was gained comes back to the hand. Not for the bots: they place Meals straight on the
+## board (place) and play Prep's hand without them.
 func _return_unplaced_to_hand() -> void:
-	if RoundFlow.is_placing_meals():
+	if RoundFlow.is_in_prep() and not RoundFlow.is_choosing_meal() and not PlaytestContext.skip_presentation:
 		DeckManager.deal_meals(unplaced_ids())
 
 #endregion

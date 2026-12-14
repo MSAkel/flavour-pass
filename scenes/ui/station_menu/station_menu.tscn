@@ -141,29 +141,20 @@ theme_override_colors/font_color = Color(0.478, 0.29, 0.157, 1)
 theme_override_fonts/font = ExtResource("2_font")
 text = "1/2"
 
-[node name="Status" type="Label" parent="Page/Rule/Column"]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(480, 0)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.62, 0.16, 0.12, 1)
-text = "Setup broken: perks are off until it is rebuilt."
-horizontal_alignment = 1
-autowrap_mode = 3
-
-[node name="SetupDivider" parent="Page/Rule/Column" instance=ExtResource("4_divider")]
+[node name="SetupDivider" parent="Page/Rule/Column" unique_id=486311754 instance=ExtResource("4_divider")]
 unique_name_in_owner = true
 layout_mode = 2
 title = "Setup"
 
-[node name="SetupEntry" parent="Page/Rule/Column" instance=ExtResource("6_entry")]
+[node name="SetupEntry" parent="Page/Rule/Column" unique_id=949292006 instance=ExtResource("6_entry")]
 unique_name_in_owner = true
 layout_mode = 2
+show_title = false
 
 [node name="SpecialsDivider" parent="Page/Rule/Column" unique_id=1119088060 instance=ExtResource("4_divider")]
 unique_name_in_owner = true
 layout_mode = 2
-title = "House Specials"
+title = "Passive"
 
 [node name="Specials" type="VBoxContainer" parent="Page/Rule/Column" unique_id=1554452359]
 unique_name_in_owner = true
@@ -171,23 +162,23 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 6
 
-[node name="BreakdownDivider" parent="Page/Rule/Column" instance=ExtResource("4_divider")]
+[node name="BreakdownDivider" parent="Page/Rule/Column" unique_id=1156605365 instance=ExtResource("4_divider")]
 unique_name_in_owner = true
 layout_mode = 2
-title = "Extra Flavour and Mult"
+title = "Level Bonus"
 
-[node name="Breakdown" type="VBoxContainer" parent="Page/Rule/Column"]
+[node name="Breakdown" type="VBoxContainer" parent="Page/Rule/Column" unique_id=479639102]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 4
 
-[node name="NoBreakdown" type="Label" parent="Page/Rule/Column"]
+[node name="NoBreakdown" type="Label" parent="Page/Rule/Column" unique_id=947623631]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.36, 0.27, 0.2, 1)
-text = "1 x 1"
+text = "0"
 horizontal_alignment = 1
 
 [node name="NoSpecialty" type="Label" parent="Page/Rule/Column" unique_id=548941333]

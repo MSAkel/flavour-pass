@@ -124,6 +124,10 @@ var is_active: bool = true
 ## card upgraded, and it stays upgraded when it goes back to the deck. Not a stored property, so
 ## duplicate() drops it: BoardCell.place_tile_card and DeckManager.make_deck_card copy it.
 var upgraded: bool = false
+## Board card upgraded by a merge in this Prep: a right click undoes the merge (the copy goes back to
+## the hand, Board.return_prep_card_to_hand) instead of taking the card off. Cleared when Service
+## starts. Not a stored property: duplicate() drops it.
+var merged_in_prep: bool = false
 # Activations of this instance during the current run.
 var run_trigger_count: int = 0
 # Garnish stacks wait on the card until it next triggers (across Hours), then boost every trigger
@@ -497,7 +501,8 @@ func play_on(cell: BoardCell, animate: bool = true) -> void:
 		Overplay.PLACE:
 			cell.place_tile_card(self, animate)
 		Overplay.MERGE:
-			CondimentBoardEffects.upgrade_placed_at(cell)
+			if CondimentBoardEffects.upgrade_placed_at(cell) and RoundFlow.is_in_prep():
+				cell.active_tile_card.merged_in_prep = true
 		Overplay.REPLACE:
 			NightManager.forget_lock(cell.coordinates)
 			if type == TileCardType.MEAL and cell.active_tile_card is MealCard:

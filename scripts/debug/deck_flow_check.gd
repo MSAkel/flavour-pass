@@ -5,13 +5,15 @@ extends Node
 ##
 ## godot --headless --path . res://scenes/debug/deck_flow_check.tscn
 ##
-## Plays Pitmaster on a fixed seed: Day 1 opens at Prep (the Meal offer overlay, the picked Meal
-## comes to the hand and is played onto a Meal slot, then draw PREP_DRAW, play PREP_PLAYS, the rest
-## is put away, no Discard), Start Service, then an Hour's plays end it (no pick between Hours), ends an
-## Hour early with End Hour, saves, finishes the Day (the Night screen, then the summary leads to the
-## Merchant, and the Day pays Gold per different Meal on the board), uses the removal service, checks
-## the new Day's Prep reshuffled every pile, skips Day 2's offer, continues the saved run while the
-## Meals are in the hand, ends the Meals with Done with Meals, then ends Day 2.
+## Plays Pitmaster on a fixed seed: Day 1 opens at Prep (PREP_DRAW cards are dealt, then the Meal offer
+## overlay opens over them, the picked Meal joins the same hand and is played onto a Meal slot, then
+## PREP_PLAYS plays; the rest stays in the hand but can't be played, no Discard), Start Service puts
+## it in the discard pile, then an Hour's plays end it (no pick
+## between Hours), ends an Hour early with End Hour, saves, finishes the Day (the Night screen, then the
+## summary leads to the Merchant, and the Day pays Gold per different Meal on the board), uses the
+## removal service, checks the new Day's Prep reshuffled every pile, skips Day 2's offer, continues the
+## saved run while a Meal is in the prep hand, uses Prep's plays (the hand stays, the Meal can still be
+## placed), then ends Day 2.
 
 const CHEF_ID := "pitmaster"
 const WAIT_LIMIT := 60.0
@@ -50,29 +52,38 @@ func _run() -> void:
 	var deck_size := DeckManager.deck_size()
 	_check(deck_size == ChefRegistry.get_expected_deck_size(GameManager.selected_chef, DeckManager.kitchen_station_ids),
 		"starting deck has %d cards" % deck_size)
-	_check(DeckManager.hand.is_empty() and not hand.can_end_hour(), "nothing is drawn and Start Service waits while the offer is open")
+	_check(DeckManager.hand.size() == DeckManager.PREP_DRAW and _hand_ui_count(hand) == DeckManager.PREP_DRAW and not hand.is_dealing(),
+		"Prep's %d cards are dealt before the offer opens" % DeckManager.hand.size())
+	_check(not hand.can_end_hour(), "Start Service waits while the offer is open")
 	await _check_prep_meals(hand, overlay)
 	_check(DeckManager.deck_size() == deck_size, "the Meal joined no pile")
 	_check(DeckManager.hand.size() == DeckManager.PREP_DRAW, "Prep hand holds %d cards" % DeckManager.hand.size())
-	await _wait_until(func() -> bool: return _hand_ui_count(hand) == DeckManager.PREP_DRAW and hand.can_end_hour(), "the Prep hand to be dealt")
+	await _wait_until(func() -> bool: return _hand_ui_count(hand) == DeckManager.PREP_DRAW and hand.can_end_hour(), "the Prep hand to settle")
 	_check(not hand.can_discard_hand(), "no Discard in Prep")
 	_check_station_types()
 
-	# Prep: its plays put the rest of the hand away. Nothing cooks; Prep waits for Start Service.
+	# Prep: its plays leave the rest of the hand up, unplayable, until Start Service. Nothing cooks.
 	for _play in DeckManager.PREP_PLAYS:
 		if not await _play_one(hand):
 			return
-	await _wait_until(func() -> bool: return DeckManager.hand.is_empty() and hand.is_hand_hidden(), "the Prep hand to be put away")
+	await get_tree().create_timer(0.3).timeout
 	_check(RoundFlow.is_in_prep(), "Prep stays open after its plays")
+	_check(DeckManager.hand.size() == DeckManager.PREP_DRAW - DeckManager.PREP_PLAYS and not hand.is_hand_hidden()
+		and _hand_ui_count(hand) == DeckManager.hand.size(), "the rest of the prep hand stays up after its plays")
+	_check(DeckManager.discard_pile.is_empty(), "Prep's plays discard nothing")
+	_check(not hand.has_pending_auto_end(), "Prep's used plays owe no auto end")
+	var handler := (get_tree().get_first_node_in_group("board_group") as Board).card_placement_handler
+	await _check_prep_swap(hand, handler)
 	_check(GameManager.remaining_turns == GameManager.get_max_turns_per_round(), "Prep used no Turn")
 	_check(DeckManager.deck_size() == deck_size - DeckManager.PREP_PLAYS, "Prep's plays left the deck (a board card is the only copy)")
-	_check(DeckManager.discard_pile.size() == DeckManager.PREP_DRAW - DeckManager.PREP_PLAYS, "Prep's unplayed cards were discarded")
 	_check_prep_moves()
+	await _check_prep_return(hand)
 	RunSaveManager.save_current_run()
 	var prep_payload: Dictionary = preload("res://scripts/helpers/save/atomic_save_file.gd").read_json_dictionary(RunSaveManager.save_path())
 	_check(int((prep_payload.get("round_flow", {}) as Dictionary).get("step", -1)) == RoundFlow.Step.PREP, "a save in Prep records the Prep step")
 	_check(hand.can_end_hour(), "Start Service is available in Prep")
 	hand.end_hour()
+	_check(DeckManager.discard_pile.size() == DeckManager.PREP_DRAW - DeckManager.PREP_PLAYS, "Start Service discarded Prep's unplayed cards")
 	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.IDLE and not hand.is_hand_hidden(), "Turn 1's hand to show")
 	await _wait_until(func() -> bool: return _hand_ui_count(hand) == DeckManager.HOUR_DRAW and hand.can_discard_hand(), "Turn 1's hand to be dealt")
 	_check(DeckManager.hand.size() == DeckManager.HOUR_DRAW, "Turn 1 hand holds %d cards" % DeckManager.hand.size())
@@ -161,9 +172,8 @@ func _run() -> void:
 	var grill_level := StationManager.get_type_level("grilling_station")
 	_check(NightManager.assign_free_level(0), "a free level goes to a typed Station")
 	_check(StationManager.get_type_level("grilling_station") == grill_level + 1, "the free level raised the type's level")
-	StationManager.set_station_type(1, "grilling_station")
-	_check(StationManager.get_level(1) == grill_level + 1, "levels belong to the type, on any row")
-	StationManager.set_station_type(1, "")
+	_check(not StationManager.set_station_type(1, "grilling_station"), "a type can be on one row only")
+	_check(StationManager.get_station_type_id(1) != "grilling_station", "the refused type stayed off the second row")
 	var deck_before_clear := DeckManager.deck_size()
 	var leaving := occupied.size() - (1 if locked_coords != Vector2i(-1, -1) else 0)
 	await _confirm_night()
@@ -208,7 +218,7 @@ func _run() -> void:
 	_check(DeckManager.removal_price() == DeckManager.REMOVAL_BASE_PRICE, "removal price resets after the visit")
 	_check(not _deck_holds(locked_id), "the locked card stays out of the deck on the new Day")
 	_check(DeckManager.discard_pile.is_empty(), "the new Day shuffled the discard pile back in")
-	_check(RoundFlow.is_choosing_meal() and DeckManager.hand.is_empty(), "Day 2's Prep opens on the Meal offer")
+	_check(RoundFlow.is_choosing_meal() and DeckManager.hand.size() == DeckManager.PREP_DRAW, "Day 2's Prep draws its cards and opens on the Meal offer")
 	_check(map.get_all_cells_with_cards().size() == 2, "Day 2 starts with only the locked card and the Meal on the board")
 	_check(MealManager.offer_ids.size() == MealManager.OFFER_SIZE and MealManager.can_pick(), "Day 2's Prep offers %d new Meals" % MealManager.offer_ids.size())
 	_check(not MealManager.offer_ids.has(MealManager.owned_ids[0]) if not MealManager.owned_ids.is_empty() else true, "the offer leaves out owned Meals")
@@ -216,13 +226,15 @@ func _run() -> void:
 	# Take yesterday's Meal off the board, then skip the offer: the Meal comes back to the hand.
 	_check(MealManager.unplace(map, map.map_data.get(meal_coords) as BoardCell), "a placed Meal can be taken off the board in Prep")
 	_check(MealManager.unplaced_ids() == MealManager.owned_ids, "the Meal taken off stays owned")
+	_check(not DeckManager.hand_has_meals(), "a Meal taken off during the offer waits for it to close")
 	overlay = _find_meal_offer()
+	await _wait_until(func() -> bool: return overlay.visible, "Day 2's Meal offer to open")
 	overlay._on_skip_pressed()
-	_check(not overlay.visible and RoundFlow.is_placing_meals(), "Skip closes the offer and the Meals come to the hand")
-	_check(_hand_ids() == MealManager.owned_ids, "the hand holds the owned Meals")
-	await _wait_until(func() -> bool: return _hand_ui_count(hand) == MealManager.owned_ids.size(), "the Meals to be dealt (%s shown)" % [_hand_ids_shown(hand)])
+	_check(not overlay.visible and RoundFlow.get_prep_stage() == RoundFlow.PrepStage.CARDS, "Skip closes the offer")
+	_check(_hand_meal_ids() == MealManager.owned_ids and DeckManager.hand.size() == DeckManager.PREP_DRAW + 1, "the Meal taken off joins the prep hand")
+	await _wait_until(func() -> bool: return _hand_ui_count(hand) == DeckManager.PREP_DRAW + 1, "the Meal to be dealt (%s shown)" % [_hand_ids_shown(hand)])
 
-	# Save while the Meals are in the hand, leave, and Continue: the deck, hand and Prep come back.
+	# Save while a Meal is in the prep hand, leave, and Continue: the deck, hand and Prep come back.
 	RunSaveManager.save_current_run()
 	var hand_before := _hand_ids()
 	var deck_before := DeckManager.deck_size()
@@ -239,7 +251,7 @@ func _run() -> void:
 	_check(RoundFlow.is_in_prep(), "Continue resumed in Prep")
 	_check(DeckManager.deck_size() == deck_before, "Continue restored %d of %d deck cards" % [DeckManager.deck_size(), deck_before])
 	_check(_hand_ids() == hand_before, "Continue restored the hand")
-	_check(RoundFlow.is_placing_meals(), "Continue resumed with the Meals to place")
+	_check(RoundFlow.get_prep_stage() == RoundFlow.PrepStage.CARDS and DeckManager.hand_has_meals(), "Continue resumed with the Meal in the prep hand")
 	_check(MealManager.picked_today and MealManager.offer_ids.is_empty(), "Continue kept today's skipped offer")
 	_check(StationManager.get_type_level("grilling_station") == grill_level + 1 and StationManager.get_station_type_id(0) == "grilling_station", "Continue kept Station types and levels")
 	_check(MealManager.free_rerolls_left == day_2_free and MealManager.owned_ids.size() == 1, "Continue kept the owned Meals and rerolls")
@@ -248,15 +260,26 @@ func _run() -> void:
 	# End Day 2: the summary leads straight to the Merchant again.
 	selection = get_tree().get_first_node_in_group("run_card_selection") as CardSelectionUI
 	var deck_before_day_2_end := DeckManager.deck_size()
-	# Done with Meals: the unplaced Meal leaves the hand (still owned) and Prep's cards are drawn.
-	await _wait_until(func() -> bool: return hand.can_end_hour(), "Done with Meals to be available")
+	# Prep's plays used up: the hand stays and every card can still be picked up (deck cards only swap).
+	var discard_before_prep := DeckManager.discard_pile.size()
+	for _play in DeckManager.PREP_PLAYS:
+		if not await _play_one(hand, false):
+			return
+	await get_tree().create_timer(0.3).timeout
+	_check(DeckManager.hand.size() == DeckManager.PREP_DRAW - DeckManager.PREP_PLAYS + 1 and DeckManager.discard_pile.size() == discard_before_prep,
+		"Prep's hand stays whole after its plays (%s)" % [_hand_ids()])
+	_check(RoundFlow.is_in_prep() and not hand.is_hand_hidden(), "the hand stays up after Prep's plays")
+	var day_2_handler := (get_tree().get_first_node_in_group("board_group") as Board).card_placement_handler
+	for card_ui: CardUI in _hand_cards(hand):
+		var is_meal := card_ui.card is MealCard
+		_check(day_2_handler.can_pick_up(card_ui), "after Prep's plays %s can be picked up" % card_ui.card.id)
+		_check(CardPlacementHandler.is_prep_swap_only(card_ui.card as TileCard) != is_meal,
+			"after Prep's plays %s %s" % [card_ui.card.id, "places freely" if is_meal else "only swaps"])
+	await _wait_until(func() -> bool: return hand.can_end_hour(), "Start Service to be available")
 	hand.end_hour()
-	_check(RoundFlow.get_prep_stage() == RoundFlow.PrepStage.CARDS, "Done with Meals moves on to Prep's cards")
-	_check(DeckManager.hand.size() == DeckManager.PREP_DRAW, "Day 2 Prep hand holds %d cards" % DeckManager.hand.size())
+	_check(DeckManager.discard_pile.size() == discard_before_prep + DeckManager.PREP_DRAW - DeckManager.PREP_PLAYS, "Start Service discarded the prep hand's deck cards")
 	_check(MealManager.owned_ids.size() == 1 and MealManager.unplaced_ids().size() == 1, "the unplaced Meal stays owned")
-	_check(DeckManager.deck_size() == deck_before_day_2_end, "the Meal left no card in the deck")
-	await _wait_until(func() -> bool: return _hand_ui_count(hand) == DeckManager.PREP_DRAW and hand.can_end_hour(), "Start Service to be available")
-	hand.end_hour()
+	_check(DeckManager.deck_size() == deck_before_day_2_end - DeckManager.PREP_PLAYS, "the Meal left no card in the deck")
 	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.IDLE and not hand.is_hand_hidden(), "Day 2's Turn 1")
 	GameManager.debug_meet_round_goal_and_complete()
 	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.NIGHT, "the Day 2 Night")
@@ -314,8 +337,8 @@ func _run() -> void:
 
 
 ## Day 1's Prep Meals: an offer of OFFER_SIZE with the chef's signature Meals first, no Meal in the
-## deck, a free reroll, the pick on the overlay; the Meal comes to the hand, is played onto a Meal slot
-## with no play used, and Prep's cards are drawn once the hand is empty.
+## deck, a free reroll, the pick on the overlay; the Meal joins the prep hand and is played onto a Meal
+## slot with no play used.
 func _check_prep_meals(hand: Hand, overlay: MealOfferOverlay) -> void:
 	var map := get_tree().get_first_node_in_group("board_group") as Board
 	_check(MealManager.owned_ids.is_empty(), "a run starts with no Meals")
@@ -333,17 +356,18 @@ func _check_prep_meals(hand: Hand, overlay: MealOfferOverlay) -> void:
 	await _wait_until(func() -> bool: return _offer_card_count(overlay) == MealManager.OFFER_SIZE, "the rerolled offer's cards to show")
 	var meal_id := MealManager.offer_ids[0]
 	var first_slot := overlay.get_node("%ChoicesContainer").get_child(0) as Control
-	overlay._on_choice_selected(null, first_slot)
+	var first_card := first_slot.get_node("FloatWrapper").get_child(0) as CardUI
+	overlay._on_choice_selected(first_card, first_slot)
 	_check(MealManager.owned_ids == [meal_id] and not MealManager.can_pick(), "one pick a Day")
-	_check(not overlay.visible and RoundFlow.is_placing_meals(), "the pick closes the offer and the Meals come to the hand")
-	_check(DeckManager.hand.size() == 1 and DeckManager.hand[0] is MealCard and DeckManager.hand[0].id == meal_id, "the hand holds the picked Meal")
-	await _wait_until(func() -> bool: return _hand_ui_count(hand) == 1 and hand.can_end_hour(), "the Meal to be dealt")
-	_check(DeckManager.plays_left() == 1, "the Meal can be played")
-	if not await _play_one(hand):
+	_check(not overlay.visible and RoundFlow.get_prep_stage() == RoundFlow.PrepStage.CARDS, "the pick closes the offer")
+	var last: TileCard = DeckManager.hand.back() if not DeckManager.hand.is_empty() else null
+	_check(DeckManager.hand.size() == DeckManager.PREP_DRAW + 1 and last is MealCard and last.id == meal_id, "the picked Meal joins the prep hand")
+	await _wait_until(func() -> bool: return _hand_ui_count(hand) == DeckManager.PREP_DRAW + 1 and hand.can_end_hour(), "the Meal to fly into the hand")
+	_check(DeckManager.plays_left() == DeckManager.PREP_PLAYS, "the Meal's arrival used no play")
+	if not await _play_one(hand, true):
 		return
 	_check(MealManager.is_placed(meal_id) and map.is_meal_slot(MealManager.placed_cell(map, meal_id).coordinates), "the Meal sits on a Meal slot")
 	_check(DeckManager.plays_this_hour == 0, "placing the Meal used no play")
-	await _wait_until(func() -> bool: return RoundFlow.get_prep_stage() == RoundFlow.PrepStage.CARDS, "Prep's cards once the Meals are placed")
 
 
 ## Station types are set in Prep; cards never form or switch one.
@@ -432,6 +456,166 @@ func _check_prep_moves() -> void:
 	_check(not map.can_move_in_prep_to(card_b, card_a), "nothing swaps onto a locked card")
 	NightManager.locked_coords.erase(card_a.coordinates)
 	_check(map.get_all_cells_with_cards().size() == placed_before and String(card_a.active_tile_card.id) == id_a, "Prep moves kept every card on the board")
+
+
+## Prep returns (Board.return_prep_card_to_hand, a right click): a card placed this Prep goes back to
+## the hand and gives its play back; a placed Meal goes back to the hand, still owned; a locked card
+## stays. Both are played back onto their spots before returning.
+## Prep's plays are used: a deck card can still be picked up but only swaps with a card placed this
+## Prep, which goes back to the hand; an empty spot refuses it. Plays and hand size stay the same.
+func _check_prep_swap(hand: Hand, handler: CardPlacementHandler) -> void:
+	var map := handler.tile_map
+	var swap_ui: CardUI = null
+	for card_ui: CardUI in _hand_cards(hand):
+		if not (card_ui.card is MealCard):
+			swap_ui = card_ui
+			break
+	if swap_ui == null:
+		_fail("no deck card left in the prep hand to swap")
+		return
+	var card := swap_ui.card as TileCard
+	_check(handler.can_pick_up(swap_ui) and CardPlacementHandler.is_prep_swap_only(card),
+		"a deck card can still be picked up once Prep's plays are used, to swap")
+	var empty_cell: BoardCell = null
+	var swap_cell: BoardCell = null
+	for cell: BoardCell in map.get_cells_in_trigger_order():
+		if cell.active_tile_card == null and empty_cell == null and card.can_play_on(cell):
+			empty_cell = cell
+		elif swap_cell == null and handler.can_prep_swap_onto(card, cell):
+			swap_cell = cell
+	_check(empty_cell == null or not handler.can_prep_swap_onto(card, empty_cell), "with no Prep plays left an empty spot refuses a deck card")
+	if swap_cell == null:
+		_fail("no Prep card to swap with")
+		return
+	var old_id := String(swap_cell.active_tile_card.id)
+	var hand_before := DeckManager.hand.size()
+	_check(handler.swap_out_prep_card(swap_cell) and swap_cell.active_tile_card == null, "a swap takes the Prep card off its spot")
+	card.play_on(swap_cell, false)
+	EventBus.card_played.emit(swap_ui)
+	swap_ui.queue_free()
+	await get_tree().create_timer(0.3).timeout
+	_check(swap_cell.active_tile_card != null and String(swap_cell.active_tile_card.id) == String(card.id)
+		and old_id in _hand_ids() and DeckManager.hand.size() == hand_before and DeckManager.plays_left() == 0,
+		"a swap puts the hand card on the spot and the Prep card back in the hand, using no extra play")
+	await _wait_until(func() -> bool: return not hand.is_dealing(), "the swapped card to land in the hand")
+
+
+func _check_prep_return(hand: Hand) -> void:
+	var map := get_tree().get_first_node_in_group("board_group") as Board
+	var meal_cell: BoardCell = null
+	var card_cell: BoardCell = null
+	for cell: BoardCell in map.get_all_cells_with_cards():
+		if cell.active_tile_card is MealCard:
+			meal_cell = cell
+		elif card_cell == null:
+			card_cell = cell
+	if meal_cell == null or card_cell == null:
+		_fail("Prep's board holds no Meal or card to return")
+		return
+	var hand_before := DeckManager.hand.size()
+	var deck_before := DeckManager.deck_size()
+	var card_id := String(card_cell.active_tile_card.id)
+
+	NightManager.locked_coords.append(card_cell.coordinates)
+	_check(not map.return_prep_card_to_hand(card_cell) and card_cell.active_tile_card != null, "a locked card can't go back to the hand")
+	NightManager.locked_coords.erase(card_cell.coordinates)
+
+	_check(map.return_prep_card_to_hand(card_cell) and card_cell.active_tile_card == null, "a right click takes a Prep card off the board")
+	_check(DeckManager.hand.size() == hand_before + 1 and DeckManager.plays_left() == 1 and DeckManager.deck_size() == deck_before + 1,
+		"the returned card is back in the hand and its play is given back")
+	await _wait_until(func() -> bool: return not hand.is_dealing(), "the returned card to land in the hand")
+	var returned: CardUI = null
+	for card_ui: CardUI in _hand_cards(hand):
+		if card_ui.card is TileCard and String(card_ui.card.id) == card_id:
+			returned = card_ui
+	_check(returned != null and map.card_placement_handler.can_pick_up(returned), "the returned card shows in the hand and can be played again")
+	if returned != null:
+		(returned.card as TileCard).play_on(card_cell, false)
+		EventBus.card_played.emit(returned)
+		returned.queue_free()
+		await get_tree().create_timer(0.3).timeout
+	_check(card_cell.active_tile_card != null and DeckManager.plays_left() == 0 and DeckManager.hand.size() == hand_before,
+		"playing the returned card again uses the play")
+
+	await _check_prep_unmerge(map, hand, card_cell)
+
+	var meal_id := String(meal_cell.active_tile_card.id)
+	_check(map.return_prep_card_to_hand(meal_cell) and meal_cell.active_tile_card == null, "a right click takes a placed Meal off the board")
+	_check(MealManager.owns(meal_id) and meal_id in MealManager.unplaced_ids() and DeckManager.plays_left() == 0, "the returned Meal stays owned and uses no play")
+	await _wait_until(func() -> bool: return not hand.is_dealing(), "the returned Meal to land in the hand")
+	var meal_ui: CardUI = null
+	for card_ui: CardUI in _hand_cards(hand):
+		if card_ui.card is MealCard and String(card_ui.card.id) == meal_id:
+			meal_ui = card_ui
+	_check(meal_ui != null, "the returned Meal is back in the hand")
+	if meal_ui != null:
+		(meal_ui.card as TileCard).play_on(meal_cell, false)
+		EventBus.card_played.emit(meal_ui)
+		meal_ui.queue_free()
+		await get_tree().create_timer(0.3).timeout
+	_check(MealManager.placed_cell(map, meal_id) == meal_cell and DeckManager.hand.size() == hand_before, "the returned Meal goes back on its slot")
+
+
+## Prep unmerge: a copy merged onto a locked card this Prep comes back off it with a right click,
+## the locked card stays on the board, locked and regular again, and the play is given back. A second
+## right click does nothing. Plays, hand and board are as they were before returning.
+func _check_prep_unmerge(map: Board, hand: Hand, card_cell: BoardCell) -> void:
+	var hand_before := DeckManager.hand.size()
+	# Free a Prep play: card_cell's card goes back to the hand for the check, and is played again after.
+	var card_id := String(card_cell.active_tile_card.id)
+	map.return_prep_card_to_hand(card_cell)
+	var target: BoardCell = null
+	for cell: BoardCell in map.get_all_cells_with_cards():
+		if not (cell.active_tile_card is MealCard) and cell.active_tile_card.can_upgrade():
+			target = cell
+			break
+	if target == null:
+		_fail("Prep's board holds no card to merge onto")
+		return
+	var copy := DeckManager.gain_card(CardCatalog.get_tile_card_by_id(target.active_tile_card.id), DeckManager.Source.DEBUG)
+	await _wait_until(func() -> bool: return not hand.is_dealing(), "the merge copy to land in the hand")
+	var copy_ui := _hand_card_of(hand, copy)
+	NightManager.locked_coords.append(target.coordinates)
+	if copy_ui != null:
+		copy.play_on(target, false)
+		EventBus.card_played.emit(copy_ui)
+		copy_ui.queue_free()
+		await get_tree().create_timer(0.3).timeout
+	var seated := target.active_tile_card
+	_check(seated.upgraded and seated.merged_in_prep and DeckManager.plays_left() == 0, "a copy merged onto a locked card in Prep upgrades it")
+	_check(map.return_prep_card_to_hand(target), "a right click undoes a Prep merge")
+	_check(target.active_tile_card == seated and not seated.upgraded and not seated.merged_in_prep and NightManager.is_locked(target.coordinates),
+		"the locked card stays on the board, locked and regular again")
+	_check(DeckManager.plays_left() == 1, "undoing the merge gives the play back")
+	await _wait_until(func() -> bool: return not hand.is_dealing(), "the unmerged copy to land in the hand")
+	var back_ui: CardUI = null
+	for card_ui: CardUI in _hand_cards(hand):
+		if card_ui.card is TileCard and String(card_ui.card.id) == String(seated.id) and not (card_ui.card as TileCard).upgraded:
+			back_ui = card_ui
+	_check(back_ui != null, "the merged copy is back in the hand, regular")
+	_check(not map.return_prep_card_to_hand(target) and target.active_tile_card == seated, "a second right click leaves the locked card")
+	NightManager.locked_coords.erase(target.coordinates)
+	if back_ui != null:
+		DeckManager.remove_card(back_ui.card as TileCard)
+		back_ui.queue_free()
+	# Play the card taken back at the start onto its spot again.
+	await _wait_until(func() -> bool: return not hand.is_dealing(), "the returned card to land in the hand")
+	for card_ui: CardUI in _hand_cards(hand):
+		if card_ui.card is TileCard and String(card_ui.card.id) == card_id:
+			(card_ui.card as TileCard).play_on(card_cell, false)
+			EventBus.card_played.emit(card_ui)
+			card_ui.queue_free()
+			break
+	await get_tree().create_timer(0.3).timeout
+	_check(DeckManager.hand.size() == hand_before and DeckManager.plays_left() == 0 and card_cell.active_tile_card != null,
+		"the unmerge check left the hand and plays as they were")
+
+
+func _hand_card_of(hand: Hand, card: TileCard) -> CardUI:
+	for card_ui: CardUI in _hand_cards(hand):
+		if card_ui.card == card:
+			return card_ui
+	return null
 
 
 ## Merging on hand-built cards: one copy played onto its board copy upgrades it at once, a
@@ -552,13 +736,17 @@ func _check_no_hand_at_merchant(hand: Hand, when: String) -> void:
 	_check(not hand.can_end_hour(), "End Hour is available %s" % when)
 
 
-func _play_one(hand: Hand) -> bool:
+## Plays the first hand card with a legal spot. meal: true plays only a Meal, false only a deck card,
+## null either.
+func _play_one(hand: Hand, meal: Variant = null) -> bool:
 	var map := get_tree().get_first_node_in_group("board_group") as Board
 	# Empty spots first: a play onto a placed card would replace it (TileCard.REPLACE_ENABLED).
 	var cells := map.get_cells_in_trigger_order()
 	cells.sort_custom(func(a: BoardCell, b: BoardCell) -> bool: return a.active_tile_card == null and b.active_tile_card != null)
 	for card_ui: CardUI in _hand_cards(hand):
 		var card := card_ui.card as TileCard
+		if meal != null and (card is MealCard) != bool(meal):
+			continue
 		for cell: BoardCell in cells:
 			if card.can_play_on(cell):
 				card.play_on(cell, false)
@@ -586,6 +774,14 @@ func _hand_ids() -> Array[String]:
 	var ids: Array[String] = []
 	for card: TileCard in DeckManager.hand:
 		ids.append(String(card.id))
+	return ids
+
+
+func _hand_meal_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for card: TileCard in DeckManager.hand:
+		if card is MealCard:
+			ids.append(String(card.id))
 	return ids
 
 

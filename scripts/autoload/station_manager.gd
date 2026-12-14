@@ -690,7 +690,21 @@ func cycle_station_type(segment_index: int, step: int) -> bool:
 	for station_type: StationType in _types:
 		ids.append(station_type.id)
 	var at := ids.find(get_station_type_id(segment_index))
-	return set_station_type(segment_index, ids[posmod(at + step, ids.size())])
+	for _i in ids.size():
+		at = posmod(at + step, ids.size())
+		if not is_type_taken(ids[at], segment_index):
+			return set_station_type(segment_index, ids[at])
+	return false
+
+
+## True when another row already has this type: a type can be on one row only.
+func is_type_taken(type_id: String, except_segment: int = -1) -> bool:
+	if type_id.is_empty():
+		return false
+	for segment_index in _stations.size():
+		if segment_index != except_segment and get_station_type_id(segment_index) == type_id:
+			return true
+	return false
 
 
 ## Sets a row's type ("" for a base row). The player does this in Prep; the type's level comes with
@@ -706,6 +720,8 @@ func set_station_type(segment_index: int, type_id: String) -> bool:
 			return false
 	if station.type == station_type:
 		return true
+	if is_type_taken(type_id, segment_index):
+		return false
 	station.type = station_type
 	station.state = {}
 	station.setup_met = station_type != null and _board != null \

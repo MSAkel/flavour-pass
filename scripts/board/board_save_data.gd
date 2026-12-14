@@ -54,6 +54,7 @@ func serialize_placed_tile_card(tile_card: TileCard) -> Dictionary:
 		"activation_count": tile_card.activation_count,
 		"is_active": EventManager.get_saved_is_active(tile_card),
 		"upgraded": tile_card.upgraded,
+		"merged_in_prep": tile_card.merged_in_prep,
 		"run_trigger_count": tile_card.run_trigger_count,
 		"garnish_stacks": tile_card.garnish_stacks,
 		"garnish_hours_left": tile_card.garnish_hours_left,
@@ -70,6 +71,7 @@ func apply_placed_tile_card_state(tile_card: TileCard, data: Dictionary) -> void
 	tile_card.activation_count = int(data.get("activation_count", 0))
 	tile_card.is_active = bool(data.get("is_active", true))
 	tile_card.upgraded = bool(data.get("upgraded", false))
+	tile_card.merged_in_prep = bool(data.get("merged_in_prep", false))
 	tile_card.run_trigger_count = int(data.get("run_trigger_count", 0))
 	tile_card.garnish_stacks = int(data.get("garnish_stacks", 0))
 	tile_card.garnish_hours_left = int(data.get("garnish_hours_left", 0))

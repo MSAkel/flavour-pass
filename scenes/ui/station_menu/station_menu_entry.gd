@@ -5,12 +5,19 @@ extends PanelContainer
 ## holds (the "price"), and the requirements underneath.
 
 @export var ingredient_scene: PackedScene
+## False hides the name and count row, leaving only the requirements.
+@export var show_title := true
 
 @onready var _icon: TextureRect = %Icon
 @onready var _name: Label = %Name
 @onready var _count: Label = %Count
 @onready var _complete_count: Label = %CompleteCount
 @onready var _ingredients: HBoxContainer = %Ingredients
+@onready var _title_row: HBoxContainer = $Column/TitleRow
+
+
+func _ready() -> void:
+	_title_row.visible = show_title
 
 
 ## cards are the row's regular-spot cards. Call once the node is in the tree.

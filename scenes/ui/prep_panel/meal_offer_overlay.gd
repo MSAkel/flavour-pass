@@ -2,9 +2,10 @@ class_name MealOfferOverlay
 extends Control
 
 ## Prep's Meal offer (RoundFlow.PrepStage.OFFER): MealManager's offered Meals as cards with their
-## text, over a dimmed screen, like the old card pick. Picking one (or Skip) closes it and the owned
-## Meals not on the board come to the hand to be placed (RoundFlow.notify_meal_offer_done). Reroll
-## rolls a new offer (MealManager.reroll). Show Board hides it to look at the board.
+## text, over a dimmed screen, like the old card pick. It opens once Prep's cards have been dealt into
+## the hand. Picking one closes it and the picked card flies into that hand (Hand.deal_next_from,
+## RoundFlow.notify_meal_offer_done); Skip just closes it. Reroll rolls a new offer
+## (MealManager.reroll). Show Board hides it to look at the board.
 ## RoundFlow opens it (UiManager.show_meal_offer), also when a save made mid-offer is continued.
 
 const CARD_UI_SCENE := preload("uid://dt0t3awb0mejg")
@@ -15,7 +16,19 @@ const CARD_FLOAT_SWAY_WIDTH := 1.25
 const CARD_FLOAT_ROTATION := 0.0045
 const CARD_FLOAT_SPEED := 1.4
 const CARD_FLOAT_PHASE_OFFSET := 1.85
-const CHOICE_FADE_OUT := 0.3
+## Reroll: the old cards scale down quickly, a beat apart, before the new ones scale up. Untuned.
+## Size the cards shrink to on a reroll before the new ones grow back. Untuned.
+const REROLL_DIP_SCALE := 0.4
+const CARD_SCALE_OUT_TIME := 0.18
+const CARD_STAGGER_OUT := 0.04
+## Longest the offer waits for Prep's cards to land in the hand before opening anyway.
+const DEAL_WAIT_CAP := 4.0
+## Beat between the last card landing and the offer opening. Untuned.
+const OPEN_AFTER_DEAL_DELAY := 0.15
+## Intro: text and buttons fade in, then each card scales up, a short beat apart. Untuned.
+const INTRO_FADE_TIME := 0.2
+const CARD_SCALE_TIME := 0.3
+const CARD_STAGGER := 0.08
 
 @onready var _content_panel: Panel = %ContentPanel
 @onready var _choices: HBoxContainer = %ChoicesContainer
@@ -23,11 +36,18 @@ const CHOICE_FADE_OUT := 0.3
 @onready var _skip_button: Button = %SkipButton
 @onready var _show_board_button: Button = %ShowBoardButton
 @onready var _show_options_button: Button = %ShowOptionsButton
+@onready var _title: Label = $ContentPanel/VBoxContainer/Title
+@onready var _buttons: HBoxContainer = $ContentPanel/VBoxContainer/Buttons
+
+var _fade_tween: Tween
+var _cards_tween: Tween
+## Scale the next card intro starts from (0 on open, the reroll dip after a reroll).
+var _intro_start_scale := 0.0
 
 var _float_time := 0.0
 var _float_wrappers: Array[Control] = []
-## Drops a stale build if the offer changes again before the last one finished.
-var _build_token := 0
+## Drops a stale open (the offer settled, or Prep ended, while it waited for the deal).
+var _open_token := 0
 
 
 func _ready() -> void:
@@ -65,14 +85,33 @@ func _apply_card_float(float_wrapper: Control, index: int) -> void:
 func _open() -> void:
 	if PlaytestContext.skip_presentation or not RoundFlow.is_choosing_meal():
 		return
+	_open_token += 1
+	var token := _open_token
+	await _wait_for_prep_deal()
+	if token != _open_token or visible or not RoundFlow.is_choosing_meal():
+		return
 	_set_board_view(false)
 	UiManager.show_panel(self)
 	set_process(true)
 	_update_buttons()
+	_play_intro()
 	_build_choices()
 
 
+## Prep's cards are drawn as it opens: the offer waits until they have landed in the hand.
+func _wait_for_prep_deal() -> void:
+	var hand := get_tree().get_first_node_in_group("run_hand") as Hand
+	var waited := 0.0
+	while is_inside_tree() and hand != null and waited < DEAL_WAIT_CAP \
+			and (hand.is_awaiting_intro() or hand.is_dealing()):
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+	if is_inside_tree() and waited > 0.0:
+		await get_tree().create_timer(OPEN_AFTER_DEAL_DELAY / GameClock.game_speed).timeout
+
+
 func _close() -> void:
+	_open_token += 1
 	if not visible:
 		return
 	_set_board_view(false)
@@ -87,15 +126,50 @@ func _on_offer_changed() -> void:
 	_build_choices()
 
 
+#region Intro animation
+
+## Text and buttons fade in quickly, then the cards scale up one by one from the left.
+func _play_intro() -> void:
+	if _fade_tween != null:
+		_fade_tween.kill()
+	var speed := maxf(GameClock.game_speed, 0.01)
+	var fade_nodes: Array[CanvasItem] = [_title, _buttons, _show_board_button]
+	_fade_tween = create_tween().set_parallel(true)
+	for node: CanvasItem in fade_nodes:
+		node.modulate.a = 0.0
+		_fade_tween.tween_property(node, "modulate:a", 1.0, INTRO_FADE_TIME / speed)
+	_animate_cards()
+
+
+## Scales the offered cards from nothing to full size, leftmost first.
+func _animate_cards() -> void:
+	if _cards_tween != null:
+		_cards_tween.kill()
+	var speed := maxf(GameClock.game_speed, 0.01)
+	_cards_tween = null
+	var order := 0
+	for wrapper: Control in _float_wrappers:
+		if not is_instance_valid(wrapper):
+			continue
+		if _cards_tween == null:
+			_cards_tween = create_tween().set_parallel(true)
+		wrapper.scale = Vector2.ONE * _intro_start_scale
+		_cards_tween.tween_property(wrapper, "scale", Vector2.ONE, CARD_SCALE_TIME / speed) \
+			.set_delay(float(order) * CARD_STAGGER / speed) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		order += 1
+	_intro_start_scale = 0.0
+
+#endregion
+
 #region Choices
 
 func _build_choices() -> void:
-	_build_token += 1
-	var token := _build_token
+	# Old cards leave in the same frame the new ones arrive, so the row never collapses and jumps.
 	for node: Node in _choices.get_children():
+		_choices.remove_child(node)
 		node.queue_free()
-	await get_tree().process_frame
-	if token != _build_token or not visible:
+	if not visible:
 		return
 	_float_time = 0.0
 	_float_wrappers.clear()
@@ -103,6 +177,7 @@ func _build_choices() -> void:
 		var template := MealManager.template_for(meal_id)
 		if template != null:
 			_add_choice(template)
+	_animate_cards()
 	_queue_focus()
 
 
@@ -129,12 +204,18 @@ func _add_choice(template: MealCard) -> void:
 	card_ui.action_requested.connect(_on_choice_selected.bind(card_slot))
 
 
-func _on_choice_selected(_card_ui: CardUI, card_slot: Control) -> void:
+func _on_choice_selected(card_ui: CardUI, card_slot: Control) -> void:
 	if not visible or not RoundFlow.is_choosing_meal():
 		return
+	var meal_id := card_ui.card.id if card_ui != null and card_ui.card != null else ""
 	if not MealManager.pick_offer(card_slot.get_index()):
 		return
 	AudioManager.play_sfx(UISounds.CLICK)
+	# The picked card leaves its spot here and flies into the prep hand.
+	var hand := get_tree().get_first_node_in_group("run_hand") as Hand
+	if hand != null and meal_id != "":
+		var on_screen := card_ui.get_global_transform_with_canvas()
+		hand.deal_next_from(meal_id, on_screen * (card_ui.size * 0.5), on_screen.get_scale().x)
 	_finish()
 
 
@@ -152,12 +233,24 @@ func _on_reroll_pressed() -> void:
 		return
 	AudioManager.play_sfx(UISounds.CLICK)
 	_reroll_button.disabled = true
-	# The old cards fade out, then the new offer is dealt.
-	if _choices.get_child_count() > 0:
-		var tween := create_tween().set_parallel(true)
-		for node: Node in _choices.get_children():
-			tween.tween_property(node, "modulate:a", 0.0, CHOICE_FADE_OUT)
-		await tween.finished
+	# The old cards dip to REROLL_DIP_SCALE, then the new offer scales up from there in their place.
+	if _cards_tween != null:
+		_cards_tween.kill()
+	var speed := maxf(GameClock.game_speed, 0.01)
+	var out_tween: Tween = null
+	var order := 0
+	for wrapper: Control in _float_wrappers:
+		if not is_instance_valid(wrapper):
+			continue
+		if out_tween == null:
+			out_tween = create_tween().set_parallel(true)
+		out_tween.tween_property(wrapper, "scale", Vector2.ONE * REROLL_DIP_SCALE, CARD_SCALE_OUT_TIME / speed) \
+			.set_delay(float(order) * CARD_STAGGER_OUT / speed) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		order += 1
+	if out_tween != null:
+		await out_tween.finished
+		_intro_start_scale = REROLL_DIP_SCALE
 	if not visible or not RoundFlow.is_choosing_meal():
 		return
 	if MealManager.reroll():
@@ -167,7 +260,7 @@ func _on_reroll_pressed() -> void:
 	_update_buttons()
 
 
-## The offer is settled: close, then the Meals come to the hand.
+## The offer is settled: close, then the picked Meal joins the hand.
 func _finish() -> void:
 	_close()
 	RoundFlow.notify_meal_offer_done()
@@ -219,6 +312,8 @@ func set_board_view(active: bool) -> void:
 		return
 	AudioManager.play_sfx(UISounds.CLICK)
 	_set_board_view(active)
+	if not active:
+		_play_intro()
 
 
 ## InputManager menu hook.

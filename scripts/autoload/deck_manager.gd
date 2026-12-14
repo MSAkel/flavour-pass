@@ -4,7 +4,7 @@ extends RunStateOwner
 ##
 ## Each chef starts with every Ingredient and Kitchenware (ChefRegistry.build_starting_deck). Meals
 ## are not in the deck (Fresh Board Each Day): they are owned (MealManager), and in Prep the ones not
-## on the board come to the hand (deal_meals) to be placed. A Meal in the hand is in no pile. Every
+## on the board join the prep hand (deal_meals) to be placed. A Meal in the hand is in no pile. Every
 ## Hour draws HOUR_DRAW cards. The Hour ends after PLAYS_PER_HOUR plays or when the player ends it,
 ## and the cards left in the hand are discarded. Each new Day shuffles every pile back into the draw
 ## pile. When the draw pile runs out partway through a draw, the discard pile is shuffled in.
@@ -22,13 +22,16 @@ extends RunStateOwner
 signal cards_drawn(cards: Array[TileCard])
 ## The hand was emptied into the discard pile at the end of an Hour.
 signal hand_discarded
+## Some cards left the hand while the rest stay (the bots taking Prep's Meals out). The Hand flings
+## them off.
+signal hand_cards_discarded(cards: Array[TileCard])
 ## Any pile changed size. The deck counters listen to this.
 signal piles_changed
 
 const HOUR_DRAW := 5
 const PLAYS_PER_HOUR := 3
-## Prep (before Turn 1, Fresh Board Each Day): once the Meals are placed, draw this many, place up to
-## PREP_PLAYS, no cook. Untuned. Hand Discards can't be used in Prep.
+## Prep (before Turn 1, Fresh Board Each Day): draw this many (the Meals join the same hand), place up
+## to PREP_PLAYS of them, no cook. Untuned. Hand Discards can't be used in Prep.
 const PREP_DRAW := 5
 const PREP_PLAYS := 3
 ## Hand discards per Day (reset each Day). One discard throws away the whole hand and draws as many
@@ -148,16 +151,11 @@ func begin_hour() -> void:
 	_draw_new_hand(HOUR_DRAW)
 
 
-## Draws Prep's cards (RoundFlow, once the Meals are done). Plays are capped at PREP_PLAYS while in
-## Prep. Meals still in the hand go back to the owned Meals first (they fly off like a discard).
-func begin_prep() -> void:
-	if hand.is_empty():
-		_draw_new_hand(PREP_DRAW)
-		return
-	is_redrawing = true
-	_drop_meals_from_hand()
+## Draws Prep's cards and deals meal_ids (the owned Meals not on the board) into the same hand
+## (RoundFlow, as Prep opens). Plays are capped at PREP_PLAYS while in Prep; Meals use none.
+func begin_prep(meal_ids: Array[String]) -> void:
 	_draw_new_hand(PREP_DRAW)
-	is_redrawing = false
+	deal_meals(meal_ids)
 
 
 ## Prep: puts the owned Meals in meal_ids that the hand doesn't hold yet into it, as fresh copies.
@@ -182,20 +180,29 @@ func deal_meals(meal_ids: Array[String]) -> int:
 	return held.size()
 
 
-## Takes every Meal out of the hand (they stay owned). The Hand flings them off.
-func _drop_meals_from_hand() -> void:
-	var kept: Array[TileCard] = []
-	var dropped := false
+func hand_has_meals() -> bool:
 	for card: TileCard in hand:
 		if card is MealCard:
-			dropped = true
-		else:
-			kept.append(card)
-	if not dropped:
+			return true
+	return false
+
+
+## Takes every Meal out of the hand (they stay owned). The bots place Meals straight on the board.
+func drop_meals_from_hand() -> void:
+	var leaving: Array[TileCard] = []
+	for card: TileCard in hand:
+		if card is MealCard:
+			leaving.append(card)
+	_take_from_hand(leaving)
+
+
+func _take_from_hand(cards: Array[TileCard]) -> void:
+	if cards.is_empty():
 		return
-	hand = kept
+	for card: TileCard in cards:
+		hand.erase(card)
 	piles_changed.emit()
-	hand_discarded.emit()
+	hand_cards_discarded.emit(cards)
 
 
 ## Service is starting: the prep hand is gone and Turn 1's draw comes next (turn_started).
@@ -261,16 +268,29 @@ func play(card: TileCard) -> void:
 	piles_changed.emit()
 
 
+## Prep: a card played this Prep was taken back off the board (Board.return_prep_card_to_hand). A
+## fresh deck card of it, upgraded kept, joins the hand and its play is given back. Returns the hand
+## card, or null for a Meal (Meals go back through deal_meals).
+func take_back_to_hand(board_card: TileCard) -> TileCard:
+	if board_card == null or board_card is MealCard:
+		return null
+	var card := make_deck_card(board_card)
+	hand.append(card)
+	plays_this_hour = maxi(0, plays_this_hour - 1)
+	piles_changed.emit()
+	var drawn: Array[TileCard] = [card]
+	cards_drawn.emit(drawn)
+	return card
+
+
 ## True once the Hour's (or Prep's) plays are used up or the hand is empty.
 func is_hour_finished() -> bool:
 	return plays_this_hour >= plays_limit() or hand.is_empty()
 
 
-## Plays allowed with the current hand: PREP_PLAYS in Prep, else PLAYS_PER_HOUR. While Prep's
-## Meals are placed, every Meal in the hand (Meals use no play).
+## Plays allowed with the current hand: PREP_PLAYS in Prep (Meals use none), else PLAYS_PER_HOUR.
+## In Prep the hand stays after its plays are used (Meals can still be placed) until Start Service.
 func plays_limit() -> int:
-	if RoundFlow.is_placing_meals():
-		return plays_this_hour + hand.size()
 	return PREP_PLAYS if RoundFlow.is_in_prep() else plays_per_hour()
 
 
@@ -281,6 +301,11 @@ func plays_per_hour() -> int:
 
 func plays_left() -> int:
 	return maxi(0, plays_limit() - plays_this_hour)
+
+
+## True when card may leave the hand now: a Meal always (no play), a deck card while plays are left.
+func can_play_from_hand(card: TileCard) -> bool:
+	return card is MealCard or plays_left() > 0
 
 
 ## True when a discard is left this Day and there is a hand to throw away. Not in Prep.

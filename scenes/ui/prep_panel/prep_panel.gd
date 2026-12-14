@@ -1,15 +1,12 @@
 extends Control
 
 ## Prep (before Turn 1, Fresh Board Each Day), beside the board once the Meal offer overlay
-## (MealOfferOverlay) has closed. It says what to do in each stage (RoundFlow.PrepStage): place the
-## Meals from the hand, then up to PREP_PLAYS cards; Done with Meals, then Start Service. The hand's
-## End Turn button does the same. RoundFlow opens it (UiManager.show_prep_panel) and it closes when
-## Prep ends.
+## (MealOfferOverlay) has closed. It says what to do with the prep hand: place the Meals (no play) and
+## up to PREP_PLAYS other cards, then Start Service. The hand's End Turn button does the same.
+## RoundFlow opens it (UiManager.show_prep_panel) and it closes when Prep ends.
 
-const MEALS_BODY := "Place your Meals from the hand on the Meal slots. Placing a Meal uses no play. Meals stay on the board from Day to Day. Click a placed Meal, then another Meal slot, to move it."
-const CARDS_BODY := "Place up to %d cards from your hand. Cards you locked last Night and your Meals are already on the board. Click a placed card that isn't locked, then another spot, to move it. Set each Station's type with the arrows under its badge."
-const MEALS_CONFIRM := "Done with Meals"
-const CARDS_CONFIRM := "Start Service"
+const BODY := "Place your Meals on the Meal slots and up to %d other cards from your hand. Placing a Meal uses no play, and Meals stay on the board from Day to Day. Click a placed card that isn't locked, then another spot, to move it. Set each Station's type with the arrows under its badge."
+const CONFIRM := "Start Service"
 
 @onready var _confirm_button: Button = %ConfirmButton
 @onready var _body: Label = %Body
@@ -53,9 +50,8 @@ func _on_show() -> void:
 
 
 func _refresh_text() -> void:
-	var placing_meals := RoundFlow.is_placing_meals()
-	var body := MEALS_BODY if placing_meals else CARDS_BODY % DeckManager.PREP_PLAYS
-	var confirm := MEALS_CONFIRM if placing_meals else CARDS_CONFIRM
+	var body := BODY % DeckManager.PREP_PLAYS
+	var confirm := CONFIRM
 	if _body.text != body:
 		_body.text = body
 	if _confirm_button.text != confirm:

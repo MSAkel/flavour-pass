@@ -39,6 +39,9 @@ const DEAL_FADE_IN := 0.2
 
 ## Longest the deal waits for a picked card to land on the pile.
 const PICK_FLIGHT_WAIT_CAP := 1.5
+## A card dealt from a spot on screen (deal_next_from: the Meal picked in Prep's offer) flies a little
+## slower than a draw, since it travels from the middle of the screen. Untuned.
+const PLACED_ORIGIN_DEAL_DURATION := 0.65
 
 ## Discarded cards fling into the chef portrait. Short and fast.
 const DISCARD_DURATION := 0.26
@@ -104,12 +107,20 @@ var _deal_tween: Tween = null
 ## Cards the Discard button drew while the old hand was still flying to the chef portrait. They are
 ## added and dealt once that flight lands, so the two animations don't overlap in the same row.
 var _redraw_pending: Array[TileCard] = []
+## Cards (by id) the next deal flies in from a spot on screen instead of the deck pile: their global
+## centre and start scale (deal_next_from).
+var _deal_origin_points: Dictionary[String, Vector2] = {}
+var _deal_origin_scales: Dictionary[String, float] = {}
+## Cards (by id) the next deal grows from a smaller on-screen card: that card's width in hand units
+## (deal_next_from_rect: a Prep card right-clicked back off the board).
+var _deal_origin_widths: Dictionary[String, float] = {}
 
 func _ready() -> void:
 	_base_separation = get_theme_constant("separation")
 	EventBus.card_played.connect(_on_card_played)
 	DeckManager.cards_drawn.connect(_on_cards_drawn)
 	DeckManager.hand_discarded.connect(_on_hand_discarded)
+	DeckManager.hand_cards_discarded.connect(_on_hand_cards_discarded)
 	EventBus.card_drag_started.connect(_on_card_drag_started)
 	EventBus.card_drag_ended.connect(_on_card_drag_ended)
 	EventBus.turn_ended.connect(_hide_hand)
@@ -229,8 +240,8 @@ func get_hand_card_count() -> int:
 ## Saving here would persist a finished hand with no draft and no resolve.
 func has_pending_auto_end() -> bool:
 	if RoundFlow.is_in_prep():
-		# Prep's last play puts the rest of the hand away (no cook). Once it's away, nothing is owed.
-		return not DeckManager.hand.is_empty() and DeckManager.is_hour_finished()
+		# Prep's hand stays until Start Service: its plays owe nothing.
+		return false
 	return DeckManager.plays_this_hour > 0 and DeckManager.is_hour_finished()
 
 
@@ -512,28 +523,18 @@ func _on_card_played(card_ui: CardUI) -> void:
 func _check_auto_end_turn_after_card_removed() -> void:
 	# Let the played card's queue_free() and landing settle first.
 	await get_tree().create_timer(0.1).timeout
-	if not DeckManager.is_hour_finished() or GameManager.is_processing_turn:
-		return
-	if RoundFlow.is_placing_meals():
-		# Every Meal is placed: Prep's cards come next.
-		RoundFlow.notify_prep_meals_done()
-		return
+	# Prep's hand stays up after its plays (Meals still place, cards still move) until Start Service.
 	if RoundFlow.is_in_prep():
-		# Prep's plays are used up. Prep itself ends on Start Service.
-		RoundFlow.notify_prep_cards_done()
+		return
+	if not DeckManager.is_hour_finished() or GameManager.is_processing_turn:
 		return
 	end_hour()
 
 
-## The End Hour button and the last play of an Hour both land here. In Prep it ends the Meals stage,
-## then it is Start Service.
+## The End Hour button and the last play of an Hour both land here. In Prep it is Start Service.
 func end_hour() -> void:
 	if RoundFlow.is_in_prep():
-		if not can_end_hour():
-			return
-		if RoundFlow.is_placing_meals():
-			RoundFlow.notify_prep_meals_done()
-		else:
+		if can_end_hour():
 			RoundFlow.notify_prep_finished()
 		return
 	if GameManager.is_processing_turn or RoundFlow.is_transitioning() or _hand_hidden \
@@ -556,8 +557,8 @@ func can_discard_hand() -> bool:
 
 
 ## True while the player can end the Hour: the hand is up and nothing is resolving.
-## In Prep: Done with Meals or Start Service, allowed once the Meal offer is closed, the hand's intro
-## is over and no card is mid-placement, even with the hand put away.
+## In Prep: Start Service, allowed once the Meal offer is closed, the hand's intro is over and no card
+## is mid-placement, even with the hand put away.
 func can_end_hour() -> bool:
 	if RoundFlow.is_in_prep():
 		return (
@@ -627,8 +628,10 @@ func _restore_siblings_if_needed(generation: int) -> void:
 	_animate_siblings_slide(null, false)
 
 
-## DeckManager already counted the play when this runs.
+## DeckManager already counted the play when this runs. Prep's hand stays up until Start Service.
 func _will_have_playable_hand_after_card_removed() -> bool:
+	if RoundFlow.is_in_prep():
+		return not DeckManager.hand.is_empty()
 	return not DeckManager.is_hour_finished()
 
 
@@ -654,6 +657,20 @@ func _on_hand_discarded() -> void:
 	elif DeckManager.is_ending_day and not _hand_hidden:
 		# The Day ended without its Hour ending (no turn_ended): put the hand away here.
 		_hide_hand()
+
+
+## Some cards left the hand and the rest stay up (the bots taking Prep's Meals out): only those fly
+## to the chef portrait.
+func _on_hand_cards_discarded(cards: Array[TileCard]) -> void:
+	for card_ui in _get_hand_cards():
+		if card_ui.card is TileCard and cards.has(card_ui.card as TileCard) and not _discarded_cards.has(card_ui):
+			_deal_queue.erase(card_ui)
+			_clear_flight_pose(card_ui)
+			_discarded_cards.append(card_ui)
+	if _hand_hidden:
+		# Still freed with the next hand, like an Hour's discard.
+		return
+	_fling_discarded_cards()
 
 
 ## Frees the cards the last Hour discarded. They are already gone from DeckManager.hand.
@@ -687,6 +704,28 @@ func _show_hand() -> void:
 ## True while starting cards should stay parked below the viewport.
 func is_awaiting_intro() -> bool:
 	return _awaiting_intro
+
+
+## True while drawn cards are still flying in (or waiting to). Prep's Meal offer opens once they land.
+func is_dealing() -> bool:
+	return not _deal_queue.is_empty() or not _redraw_pending.is_empty()
+
+
+## The next card with card_id to join the hand flies in from screen_point (viewport pixels), starting
+## at screen_scale (its scale on screen), not from the deck pile: the Meal picked in Prep's offer
+## leaves its card.
+func deal_next_from(card_id: String, screen_point: Vector2, screen_scale: float) -> void:
+	_deal_origin_points[card_id] = get_canvas_transform().affine_inverse() * screen_point
+	_deal_origin_scales[card_id] = screen_scale / maxf(get_global_transform_with_canvas().get_scale().x, 0.01)
+
+
+## Like deal_next_from, for a card shown smaller on screen (a board card's icon): the next card with
+## card_id starts at the centre of screen_rect (viewport pixels), as wide as it, and grows to its hand
+## size on the way.
+func deal_next_from_rect(card_id: String, screen_rect: Rect2) -> void:
+	var hand_scale := maxf(get_global_transform_with_canvas().get_scale().x, 0.01)
+	deal_next_from(card_id, screen_rect.get_center(), 1.0)
+	_deal_origin_widths[card_id] = screen_rect.size.x / hand_scale
 
 
 func is_hand_hidden() -> bool:
@@ -882,7 +921,6 @@ func _deal_cards(cards: Array[CardUI]) -> void:
 
 	var from := _deal_origin()
 	var speed := GameClock.game_speed
-	var duration := DEAL_DURATION / speed
 	var tween := create_tween().set_parallel(true)
 	_deal_tween = tween
 	AudioManager.play_card_draw(landing.size())
@@ -891,22 +929,38 @@ func _deal_cards(cards: Array[CardUI]) -> void:
 		card.reset_hand_pose()
 		card.offset_transform_pivot_ratio = FLIGHT_PIVOT
 		var start := from - card.get_global_rect().get_center()
-		_set_deal_pose(0.0, card, start)
+		var start_scale := DEAL_START_SCALE
+		var duration := DEAL_DURATION / speed
+		var card_id := card.card.id if card.card != null else ""
+		var from_screen := _deal_origin_points.has(card_id)
+		if from_screen:
+			# Leaves the spot where the player saw it (the Meal offer's card), already visible.
+			start = _deal_origin_points[card_id] - card.get_global_rect().get_center()
+			start_scale = _deal_origin_scales[card_id]
+			if _deal_origin_widths.has(card_id):
+				start_scale = _deal_origin_widths[card_id] / maxf(card.size.x, 1.0)
+				_deal_origin_widths.erase(card_id)
+			duration = PLACED_ORIGIN_DEAL_DURATION / speed
+			_deal_origin_points.erase(card_id)
+			_deal_origin_scales.erase(card_id)
+			card.modulate.a = 1.0
+		_set_deal_pose(0.0, card, start, start_scale)
 		var delay := i * DEAL_STAGGER / speed
-		tween.tween_method(_set_deal_pose.bind(card, start), 0.0, 1.0, duration).set_delay(delay) \
+		tween.tween_method(_set_deal_pose.bind(card, start, start_scale), 0.0, 1.0, duration).set_delay(delay) \
 			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		tween.tween_property(card, "modulate:a", 1.0, duration * DEAL_FADE_IN).set_delay(delay)
+		if not from_screen:
+			tween.tween_property(card, "modulate:a", 1.0, duration * DEAL_FADE_IN).set_delay(delay)
 		tween.tween_callback(_land_dealt_card.bind(card, false)).set_delay(delay + duration)
 	await TweenWait.finished(self, tween)
 
 
-func _set_deal_pose(t: float, card: CardUI, start: Vector2) -> void:
+func _set_deal_pose(t: float, card: CardUI, start: Vector2, start_scale: float) -> void:
 	if not is_instance_valid(card):
 		return
 	var arc := Vector2(0.0, -DEAL_ARC_HEIGHT * 4.0 * t * (1.0 - t))
 	card.slot_offset = start.lerp(Vector2.ZERO, t) + arc
 	card.slot_rotation = deg_to_rad(DEAL_TILT_DEG) * (1.0 - smoothstep(1.0 - DEAL_SETTLE, 1.0, t))
-	card.slot_scale = Vector2.ONE * lerpf(DEAL_START_SCALE, 1.0, t)
+	card.slot_scale = Vector2.ONE * lerpf(start_scale, 1.0, t)
 
 
 ## Settles a dealt card in its slot. It becomes playable once the hand is up.

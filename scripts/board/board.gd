@@ -103,6 +103,13 @@ var _event_reveal_open: bool = false
 # Prep: the spot whose card is picked to move, and the spots lit for it (the pick and its targets).
 var _prep_move_from := Vector2i(-1, -1)
 var _prep_move_coords: Array[Vector2i] = []
+# Prep: the spot pressed with the left button (a click, or a drag once the cursor moves far enough),
+# where the press was (viewport pixels), and whether that card was already picked before the press.
+var _prep_press_cell: BoardCell = null
+var _prep_press_position := Vector2.ZERO
+var _prep_press_was_picked := false
+## Cursor travel (viewport pixels) that turns a press on a Prep card into a drag. Same as a hand card's.
+const PREP_DRAG_START_PX := 8.0
 ## cooking_segment was set (an Hour started or finished resolving).
 signal cooking_segment_changed
 
@@ -154,6 +161,7 @@ func _ready() -> void:
 	# A Prep move pick never outlives its stage, a play or a load.
 	EventBus.prep_stage_changed.connect(clear_prep_move_pick)
 	EventBus.prep_ended.connect(clear_prep_move_pick)
+	EventBus.prep_ended.connect(_forget_prep_merges)
 	EventBus.run_state_loaded.connect(clear_prep_move_pick)
 	EventBus.card_played.connect(func(_card_ui: CardUI) -> void: clear_prep_move_pick())
 
@@ -256,7 +264,7 @@ func _on_event_reveal_closed() -> void:
 ## sits over the spot and takes the click first. Clicks on the buttons themselves are left to them.
 func _input(event: InputEvent) -> void:
 	if RoundFlow.is_in_prep():
-		_prep_meal_input(event)
+		_prep_input(event)
 		return
 	if not RoundFlow.is_in_night():
 		return
@@ -291,24 +299,149 @@ func click_phase_cell(coords: Vector2i) -> bool:
 	return done
 
 
-## Prep: placed cards move by clicks. A click on a placed card that isn't locked (a Meal, or a card
-## placed this Prep) picks it and lights the spots it can go to; a click on one of those moves it
-## there, swapping with the card already there (which must not be locked either). A click on its own
-## spot, or off the board, drops the pick: a click never takes a card off the board. Meals stay on
-## Meal slots and other cards off them. A hand card held for placement wins. Nothing while the Meal
-## offer is open.
-func _prep_meal_input(event: InputEvent) -> void:
-	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
+## Prep: placed cards that aren't locked (a Meal, or a card placed this Prep) move by drag and drop or
+## by clicks (the pad's A goes through click_phase_cell). A press on one picks it and lights the spots it
+## can go to; dragging it lifts it onto the cursor (CardPlacementHandler.begin_board_drag) and the
+## release drops it there, swapping with the card already there. Without a drag, a click on a lit spot
+## moves the picked card; a click on its own spot or off the board drops the pick. A right click on one
+## takes it back to the hand (return_prep_card_to_hand). Meals stay on Meal slots and other cards off
+## them. A hand card held for placement wins. Nothing while the Meal offer is open.
+func _prep_input(event: InputEvent) -> void:
+	var handler := card_placement_handler
+	if handler != null and handler.is_card_selected:
+		_prep_press_cell = null
 		return
-	if card_placement_handler != null and card_placement_handler.is_card_selected:
+	if handler != null and handler.is_board_dragging():
+		_prep_drag_input(event)
+		return
+	if _prep_press_cell != null:
+		if event is InputEventMouseMotion:
+			if get_viewport().get_mouse_position().distance_to(_prep_press_position) >= PREP_DRAG_START_PX:
+				_start_prep_drag()
+				get_viewport().set_input_as_handled()
+			return
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+			# A click, not a drag: a second click on the picked card drops the pick.
+			if _prep_press_was_picked:
+				clear_prep_move_pick()
+			_prep_press_cell = null
+			get_viewport().set_input_as_handled()
+			return
+	if not (event is InputEventMouseButton and event.pressed):
+		return
+	if RoundFlow.is_choosing_meal():
 		return
 	var cell := map_data.get(_mouse_map_coords()) as BoardCell
+	if event.button_index == MOUSE_BUTTON_RIGHT:
+		if return_prep_card_to_hand(cell):
+			get_viewport().set_input_as_handled()
+		return
+	if event.button_index != MOUSE_BUTTON_LEFT:
+		return
 	if cell == null:
 		clear_prep_move_pick()
+		return
+	var from := map_data.get(_prep_move_from) as BoardCell
+	# A picked card and a spot it can go to: the click moves it there.
+	if from != null and from != cell and can_move_in_prep_to(from, cell):
+		if _prep_move_click(cell):
+			AudioManager.play_sfx(UISounds.CLICK)
+			get_viewport().set_input_as_handled()
+		return
+	if can_move_in_prep(cell):
+		_prep_press_was_picked = from == cell
+		_prep_press_cell = cell
+		_prep_press_position = get_viewport().get_mouse_position()
+		_set_prep_move_pick(cell.coordinates)
+		AudioManager.play_sfx(UISounds.CLICK)
+		get_viewport().set_input_as_handled()
 		return
 	if _prep_move_click(cell):
 		AudioManager.play_sfx(UISounds.CLICK)
 		get_viewport().set_input_as_handled()
+
+
+## While a Prep card is dragged: the left release drops it, a right click (or cancel) puts it back.
+## Motion is taken here so the board's hover panel stays shut under the dragged card.
+func _prep_drag_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+		card_placement_handler.end_board_drag()
+		clear_prep_move_pick()
+		get_viewport().set_input_as_handled()
+	elif (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed) \
+			or event.is_action_pressed("ui_cancel"):
+		clear_prep_move_pick()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion:
+		get_viewport().set_input_as_handled()
+
+
+func _start_prep_drag() -> void:
+	var cell := _prep_press_cell
+	_prep_press_cell = null
+	if not can_move_in_prep(cell) or card_placement_handler == null:
+		return
+	dismiss_hover_feedback()
+	_set_prep_move_pick(cell.coordinates)
+	card_placement_handler.begin_board_drag(cell)
+
+
+## True when a right click in Prep takes something on cell back to the hand: a card merged onto this
+## Prep (locked or not), or a card that isn't locked (see return_prep_card_to_hand).
+func can_return_prep_card(cell: BoardCell) -> bool:
+	if not RoundFlow.is_in_prep() or RoundFlow.is_choosing_meal() or cell == null or cell.active_tile_card == null:
+		return false
+	return cell.active_tile_card.merged_in_prep or can_move_in_prep(cell)
+
+
+## Prep, a right click: takes back what was played on cell this Prep. A card upgraded by a merge this
+## Prep is unmerged: it stays on the board, regular again, and the copy merged onto it goes back to the
+## hand. Otherwise a card that isn't locked (a Meal, or a card placed this Prep) leaves the board for
+## the hand. A deck card gets its Prep play back (DeckManager.take_back_to_hand); a Meal rejoins the
+## hand, still owned. Locked cards never leave. Not while the Meal offer is open. False when it can't.
+func return_prep_card_to_hand(cell: BoardCell) -> bool:
+	if not can_return_prep_card(cell):
+		return false
+	var card := cell.active_tile_card
+	clear_prep_move_pick()
+	_deal_back_from(cell, card.id)
+	if card.merged_in_prep:
+		card.merged_in_prep = false
+		card.upgraded = false
+		refresh_board_output_chips()
+		cell.refresh_tile_card_visual_state()
+		RunLedger.forget_card_played(card.id)
+		DeckManager.take_back_to_hand(card)
+		AudioManager.play_sfx(UISounds.CLICK)
+		return true
+	if card is MealCard:
+		if not MealManager.unplace(self, cell):
+			return false
+		var meal_ids: Array[String] = [card.id]
+		DeckManager.deal_meals(meal_ids)
+	else:
+		cell.remove_tile_card()
+		RunLedger.forget_card_played(card.id)
+		DeckManager.take_back_to_hand(card)
+		refresh_board_output_chips()
+		StationManager.evaluate_station_types()
+	AudioManager.play_sfx(UISounds.CLICK)
+	return true
+
+
+## The next hand card with card_id flies in from cell's card instead of the deck pile.
+func _deal_back_from(cell: BoardCell, card_id: String) -> void:
+	var hand := get_tree().get_first_node_in_group("run_hand") as Hand
+	if hand == null or cell.card_icon_ui == null or PlaytestContext.skip_presentation:
+		return
+	var icon := cell.card_icon_ui
+	hand.deal_next_from_rect(card_id, icon.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, icon.size))
+
+
+## Service started: Prep's merges can't be undone any more.
+func _forget_prep_merges() -> void:
+	for cell: BoardCell in get_all_cells_with_cards():
+		cell.active_tile_card.merged_in_prep = false
 
 
 func _prep_move_click(cell: BoardCell) -> bool:
@@ -396,8 +529,11 @@ func _set_prep_move_pick(coords: Vector2i) -> void:
 		card_highlight_overlay_layer.set_cell(lit, CARD_HIGHLIGHT_SOURCE_ID, OVERLAY_TILE_ATLAS_COORDS)
 
 
-## Drops the Prep move pick and its highlights.
+## Drops the Prep move pick and its highlights, and puts back a card being dragged.
 func clear_prep_move_pick() -> void:
+	_prep_press_cell = null
+	if card_placement_handler != null and card_placement_handler.is_board_dragging():
+		card_placement_handler.cancel_board_drag()
 	_prep_move_from = Vector2i(-1, -1)
 	_clear_prep_move_highlights()
 

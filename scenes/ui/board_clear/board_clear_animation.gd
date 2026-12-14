@@ -8,10 +8,10 @@ extends Control
 ## Respects game speed, a click skips it, and it frees every card it holds if it leaves the tree.
 ## Headless and bot runs never reach it (the cards are freed at once). Timings untuned.
 
-const ROW_STAGGER := 0.06
-const COLUMN_STAGGER := 0.015
-const LIFT_DURATION := 0.08
-const FLIGHT_DURATION := 0.3
+const ROW_STAGGER := 0.08
+const COLUMN_STAGGER := 0.02
+const LIFT_DURATION := 0.1
+const FLIGHT_DURATION := 0.4
 const LIFT_SCALE := 1.08
 const END_SCALE := 0.35
 const ARC_HEIGHT := 90.0

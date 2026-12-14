@@ -5,6 +5,7 @@ extends VBoxContainer
 ## rules were dropped in Stations PR 1. The look lives in meal_rule_panel.tscn; this only fills the text.
 
 @onready var _course_tooltip: Tooltip = $CourseTooltip
+@onready var _home_tooltip: Tooltip = $HomeTooltip
 
 var _source: Object = null
 
@@ -32,7 +33,25 @@ func _show_meal(meal: MealCard) -> void:
 		hide()
 		return
 	_course_tooltip.configure_as_embedded(course_text)
+	var home_text := _home_text(meal)
+	_home_tooltip.visible = not home_text.is_empty()
+	if not home_text.is_empty():
+		_home_tooltip.configure_as_embedded(home_text)
 	show()
+
+
+## The Station types whose family rules this Meal's family works with. Grain's rule works on every row.
+static func _home_text(meal: MealCard) -> String:
+	var names: PackedStringArray = []
+	if meal.family == MealCard.Family.GRAIN:
+		names.append("Every Station")
+	else:
+		for station_type: StationType in StationManager.get_station_types():
+			if station_type.home_families.has(meal.family):
+				names.append(station_type.display_name)
+	if names.is_empty():
+		return ""
+	return "Home Stations" + String.chr(10) + ", ".join(names)
 
 
 static func _course_text(meal: MealCard) -> String:

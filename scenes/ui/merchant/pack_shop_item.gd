@@ -50,6 +50,11 @@ func configure(new_kind: MerchantPacks.Kind) -> void:
 	_refresh()
 
 
+## Global center of the pack art, where its opening starts.
+func get_art_center() -> Vector2:
+	return _art.global_position + ART_SIZE * 0.5
+
+
 func mark_sold() -> void:
 	_sold = true
 	set_merchant_locked(false)
