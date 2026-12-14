@@ -34,7 +34,6 @@ func _owners() -> Array[RunStateOwner]:
 		EconomyManager,
 		RunRng,
 		TechniqueManager,
-		# Star perks roll during an Hour (Double Batch, All or Nothing).
 		PerkManager,
 		StationManager,
 		CondimentManager,

@@ -2,18 +2,18 @@ extends RunStateOwner
 
 ## The Night (Fresh Board Each Day, design: the "Agreed plan" tab of the project doc "Fresh Board
 ## Each Day"): after the Day's last cook the player picks which board cards to lock, and confirming
-## the Night clears every other card off the board. Locked cards stay on the board for the next Day.
-## Locks are picked again every Night (the ones still on the board start picked).
+## the Night clears every other card off the board, back into the draw pile. Locked cards stay on the
+## board for the next Day and out of the deck (a board card is the only copy of that card).
+## Locks are picked again every Night (the ones still on the board start picked). Meals can't be
+## locked: they stay on their slots anyway (Prep moves, removes and replaces them).
 ##
 ## The lock limit is START_LOCK_LIMIT on Night 1 and grows by LOCKS_PER_NIGHT each Night through
 ## LAST_LOCK_GAIN_DAY; after that only perks add locks (bonus_locks). All numbers untuned.
 
 signal locks_changed
-signal upgrade_changed
-signal mode_changed
-
-## What a click on a board card does at the Night (the Night panel's mode buttons). UI state.
-enum Mode { LOCK, UPGRADE }
+## A board card was clicked at the Night (or NO_SPOT: the pick was dropped). The Night panel opens
+## its Lock button above it (NightCardActions).
+signal card_picked(coords: Vector2i)
 
 const START_LOCK_LIMIT := 1
 const LOCKS_PER_NIGHT := 1
@@ -24,25 +24,20 @@ const LAST_LOCK_GAIN_DAY := 12
 var bonus_locks := 0
 ## Board spots holding a locked card, in the order they were locked.
 var locked_coords: Array[Vector2i] = []
-## Tonight's upgrade: the board spot whose card turns premium when the Night is confirmed, or
-## NO_UPGRADE. One a Night (UPGRADES_PER_NIGHT).
-var upgrade_coords := NO_UPGRADE
-var mode := Mode.LOCK
+## The board spot whose Lock button is open, or NO_SPOT. UI state, not saved.
+var picked_coords := NO_SPOT
 ## Free Station levels left to assign tonight (StationManager.FREE_LEVELS_PER_NIGHT each Night).
 var free_levels_left := StationManager.FREE_LEVELS_PER_NIGHT
 
-const NO_UPGRADE := Vector2i(-1, -1)
-const UPGRADES_PER_NIGHT := 1
+const NO_SPOT := Vector2i(-1, -1)
 
 
 func reset_for_new_run() -> void:
 	bonus_locks = 0
 	locked_coords.clear()
-	upgrade_coords = NO_UPGRADE
-	mode = Mode.LOCK
+	picked_coords = NO_SPOT
 	free_levels_left = StationManager.FREE_LEVELS_PER_NIGHT
 	locks_changed.emit()
-	upgrade_changed.emit()
 	MealManager.reset_for_new_run()
 
 
@@ -66,24 +61,25 @@ func on_night_started(board: Board) -> void:
 	for coords: Vector2i in locked_coords:
 		if kept.size() >= lock_limit():
 			break
-		var cell: BoardCell = (board.map_data.get(coords) as BoardCell) if board != null else null
-		if cell != null and cell.active_tile_card != null:
+		if can_lock(_cell_at(board, coords)):
 			kept.append(coords)
 	locked_coords = kept
-	mode = Mode.LOCK
 	_refresh_badges(board)
 	locks_changed.emit()
-	upgrade_changed.emit()
-	mode_changed.emit()
+	pick_card(board, NO_SPOT)
 
 
-## Locks or unlocks the card on a spot. False when the spot is empty or no lock is left.
+## True when the card on cell can be locked: any card but a Meal (Meals stay on the board anyway).
+static func can_lock(cell: BoardCell) -> bool:
+	return cell != null and cell.active_tile_card != null and not (cell.active_tile_card is MealCard)
+
+
+## Locks or unlocks the card on a spot. False when the card can't be locked or no lock is left.
 func toggle_lock(board: Board, coords: Vector2i) -> bool:
 	if is_locked(coords):
 		locked_coords.erase(coords)
 	else:
-		var cell: BoardCell = (board.map_data.get(coords) as BoardCell) if board != null else null
-		if cell == null or cell.active_tile_card == null or locks_left() <= 0:
+		if not can_lock(_cell_at(board, coords)) or locks_left() <= 0:
 			return false
 		locked_coords.append(coords)
 	_refresh_badges(board)
@@ -91,38 +87,15 @@ func toggle_lock(board: Board, coords: Vector2i) -> bool:
 	return true
 
 
-func set_mode(new_mode: Mode) -> void:
-	mode = new_mode
-	mode_changed.emit()
-
-
-## True when the card on cell can take tonight's upgrade: a regular Ingredient or Kitchenware.
-static func can_upgrade(cell: BoardCell) -> bool:
-	if cell == null or cell.active_tile_card == null:
-		return false
-	var card := cell.active_tile_card
-	return not (card is MealCard) and not card.is_premium()
-
-
-## Picks (or, on the same spot, drops) tonight's upgrade. False when the card can't take it.
-func toggle_upgrade(board: Board, coords: Vector2i) -> bool:
-	if upgrade_coords == coords:
-		upgrade_coords = NO_UPGRADE
-	else:
-		var cell: BoardCell = (board.map_data.get(coords) as BoardCell) if board != null else null
-		if not can_upgrade(cell):
-			return false
-		upgrade_coords = coords
-	_refresh_badges(board)
-	upgrade_changed.emit()
-	return true
-
-
-## A click on a board card at the Night, by mode.
-func click_card(board: Board, coords: Vector2i) -> bool:
-	if mode == Mode.UPGRADE:
-		return toggle_upgrade(board, coords)
-	return toggle_lock(board, coords)
+## A click on a board card at the Night picks it, so its Lock button opens; a click on the picked
+## card again, or NO_SPOT, drops the pick. False when the spot holds no card that can be locked.
+func pick_card(board: Board, coords: Vector2i) -> bool:
+	var has_card := can_lock(_cell_at(board, coords))
+	var next := coords if has_card and coords != picked_coords else NO_SPOT
+	if next != picked_coords:
+		picked_coords = next
+		card_picked.emit(picked_coords)
+	return has_card
 
 
 ## Spends one of tonight's free levels on the type of the Station on row segment_index.
@@ -136,45 +109,46 @@ func assign_free_level(segment_index: int) -> bool:
 	return true
 
 
-## Drops the lock on a spot whose card left another way (Prep Meal moves, selling a Meal).
+## Drops the lock on a spot whose card left another way (a card replaced or destroyed).
 func forget_lock(coords: Vector2i) -> void:
 	if locked_coords.has(coords):
 		locked_coords.erase(coords)
 		locks_changed.emit()
 
 
-## Sets every lock at once (the bots, debug tools). Spots past the limit or without a card are dropped.
+## Sets every lock at once (the bots, debug tools). Spots past the limit, without a card or holding a
+## Meal are dropped.
 func set_locks(board: Board, coords_list: Array[Vector2i]) -> void:
 	locked_coords.clear()
 	for coords: Vector2i in coords_list:
 		if locked_coords.size() >= lock_limit() or locked_coords.has(coords):
 			continue
-		var cell: BoardCell = (board.map_data.get(coords) as BoardCell) if board != null else null
-		if cell != null and cell.active_tile_card != null:
+		if can_lock(_cell_at(board, coords)):
 			locked_coords.append(coords)
 	_refresh_badges(board)
 	locks_changed.emit()
 
 
-## Confirming the Night: every card not locked leaves the board. Its deck card is already in the
-## deck's piles, so the next Day's reshuffle takes it back. Returns the board card UIs that left,
+## Confirming the Night: every card not locked leaves the board, except Meals, which stay on their
+## slots (they are owned, not in the deck). A leaving card goes back into the draw pile, upgraded kept
+## (DeckManager.return_from_board). Returns the board card UIs that left,
 ## detached and still alive, for the board-clear animation to fly and free (or freed here when
 ## presentation is skipped). The logical reset never waits on that animation.
 func clear_board(board: Board) -> Array[CardIconUI]:
 	var flying: Array[CardIconUI] = []
 	if board == null:
 		return flying
-	# Tonight's upgrade lands first: premium belongs to the card id, so it outlasts the clear.
-	var upgraded := board.map_data.get(upgrade_coords) as BoardCell
-	if upgraded != null and can_upgrade(upgraded):
-		CondimentBoardEffects.make_premium_at(upgraded)
-	upgrade_coords = NO_UPGRADE
+	if picked_coords != NO_SPOT:
+		picked_coords = NO_SPOT
+		card_picked.emit(NO_SPOT)
 	# Free levels not given tonight are lost; the next Night brings new ones.
 	free_levels_left = StationManager.FREE_LEVELS_PER_NIGHT
 	for cell: BoardCell in board.get_all_cells_with_cards():
-		if is_locked(cell.coordinates):
+		if is_locked(cell.coordinates) or cell.active_tile_card is MealCard:
 			continue
+		var leaving := cell.active_tile_card
 		var card_ui := cell.detach_tile_card()
+		DeckManager.return_from_board(leaving, DeckManager.Destination.SHUFFLE)
 		if card_ui == null:
 			continue
 		if PlaytestContext.skip_presentation:
@@ -194,13 +168,16 @@ func clear_board(board: Board) -> Array[CardIconUI]:
 	return flying
 
 
+func _cell_at(board: Board, coords: Vector2i) -> BoardCell:
+	return (board.map_data.get(coords) as BoardCell) if board != null else null
+
+
 func _refresh_badges(board: Board) -> void:
 	if board == null or PlaytestContext.skip_presentation:
 		return
 	for cell: BoardCell in board.get_all_cells_with_cards():
 		if cell.card_icon_ui != null:
 			cell.card_icon_ui.set_locked(is_locked(cell.coordinates) and RoundFlow.is_in_night())
-			cell.card_icon_ui.set_upgrade_preview(cell.coordinates == upgrade_coords and RoundFlow.is_in_night())
 
 
 ## The UIs of the locked cards still on the board (the board-clear animation flashes them).
@@ -222,7 +199,6 @@ func hide_badges(board: Board) -> void:
 	for cell: BoardCell in board.get_all_cells_with_cards():
 		if cell.card_icon_ui != null:
 			cell.card_icon_ui.set_locked(false)
-			cell.card_icon_ui.set_upgrade_preview(false)
 
 
 #region Run save
@@ -243,7 +219,6 @@ func capture_run_state() -> Dictionary:
 	return {
 		"bonus_locks": bonus_locks,
 		"locked": coords,
-		"upgrade": [upgrade_coords.x, upgrade_coords.y],
 		"free_levels_left": free_levels_left,
 	}
 
@@ -255,10 +230,7 @@ func apply_run_state(state: Dictionary) -> void:
 		var pair: Array = entry
 		if pair.size() == 2:
 			locked_coords.append(Vector2i(int(pair[0]), int(pair[1])))
-	var upgrade: Array = state.get("upgrade", [-1, -1])
-	upgrade_coords = Vector2i(int(upgrade[0]), int(upgrade[1])) if upgrade.size() == 2 else NO_UPGRADE
 	free_levels_left = int(state.get("free_levels_left", StationManager.FREE_LEVELS_PER_NIGHT))
 	locks_changed.emit()
-	upgrade_changed.emit()
 
 #endregion

@@ -514,6 +514,10 @@ func _check_auto_end_turn_after_card_removed() -> void:
 	await get_tree().create_timer(0.1).timeout
 	if not DeckManager.is_hour_finished() or GameManager.is_processing_turn:
 		return
+	if RoundFlow.is_placing_meals():
+		# Every Meal is placed: Prep's cards come next.
+		RoundFlow.notify_prep_meals_done()
+		return
 	if RoundFlow.is_in_prep():
 		# Prep's plays are used up. Prep itself ends on Start Service.
 		RoundFlow.notify_prep_cards_done()
@@ -521,10 +525,15 @@ func _check_auto_end_turn_after_card_removed() -> void:
 	end_hour()
 
 
-## The End Hour button and the last play of an Hour both land here. In Prep it is Start Service.
+## The End Hour button and the last play of an Hour both land here. In Prep it ends the Meals stage,
+## then it is Start Service.
 func end_hour() -> void:
 	if RoundFlow.is_in_prep():
-		if can_end_hour():
+		if not can_end_hour():
+			return
+		if RoundFlow.is_placing_meals():
+			RoundFlow.notify_prep_meals_done()
+		else:
 			RoundFlow.notify_prep_finished()
 		return
 	if GameManager.is_processing_turn or RoundFlow.is_transitioning() or _hand_hidden \
@@ -547,12 +556,13 @@ func can_discard_hand() -> bool:
 
 
 ## True while the player can end the Hour: the hand is up and nothing is resolving.
-## In Prep: Start Service, allowed once the hand's intro is over and no card is mid-placement, even
-## with the hand put away.
+## In Prep: Done with Meals or Start Service, allowed once the Meal offer is closed, the hand's intro
+## is over and no card is mid-placement, even with the hand put away.
 func can_end_hour() -> bool:
 	if RoundFlow.is_in_prep():
 		return (
-			not _awaiting_intro
+			not RoundFlow.is_choosing_meal()
+			and not _awaiting_intro
 			and not GameManager.is_processing_turn
 			and _placement_focus_card == null
 			and _redraw_pending.is_empty()

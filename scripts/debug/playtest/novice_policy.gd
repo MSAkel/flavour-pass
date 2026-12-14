@@ -35,10 +35,10 @@ const MAX_NOISE := 1.0
 const DISCOVERY_SPAN := 9.0
 ## Chance of acting on a reroll idea at skill 0, rising to 1 at skill 1.
 const REROLL_NERVE_MIN := 0.4
-## The last five are the Fresh Board decisions (Meal picks and placement, Station types, Night locks,
-## the Night upgrade, free levels): before their Day it plays the simple version (playtest_policy.gd).
+## The last four are the Fresh Board decisions (Meal picks and placement, Station types, Night locks,
+## free levels): before their Day it plays the simple version (playtest_policy.gd).
 const MECHANICS: Array[String] = ["merge", "replace", "reroll", "condiments", "technique", "discard",
-	"meals", "station_types", "locks", "upgrade", "levels"]
+	"meals", "station_types", "locks", "levels"]
 
 var _profile_name := "novice"
 var _skill_start := 0.25
@@ -117,12 +117,6 @@ func choose_locks(limit: int) -> Array[Vector2i]:
 	if not _knows("locks"):
 		return _simple_locks(limit)
 	return await super.choose_locks(limit)
-
-
-func choose_upgrade() -> Vector2i:
-	if not _knows("upgrade"):
-		return _simple_upgrade()
-	return await super.choose_upgrade()
 
 
 func choose_free_levels(count: int) -> Array[int]:

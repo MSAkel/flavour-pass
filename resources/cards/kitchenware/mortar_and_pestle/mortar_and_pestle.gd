@@ -1,7 +1,7 @@
 extends TileCard
 
 ## +10 Flavour. Seasoned: the next Ingredient on its Station also
-## counts as a Seasoning (the next 2 when premium), for recipes and "for each" effects (not Station setups). See KitchenwarePrep.
+## counts as a Seasoning (the next 2 when upgraded), for recipes and "for each" effects (not Station setups). See KitchenwarePrep.
 
 const TARGET_COUNT := 1
 const SEASONED_KINDS: Array[StringName] = [TAG_SEASONING]
@@ -15,7 +15,7 @@ func _on_activate_tile_card(tile: BoardCell) -> void:
 
 
 func apply_board_prep(tile: BoardCell, board: BoardQuery) -> void:
-	for target: TileCard in board.next_ingredients_on_station(tile, TARGET_COUNT + premium_bonus()):
+	for target: TileCard in board.next_ingredients_on_station(tile, TARGET_COUNT + upgrade_bonus()):
 		target.grant_kind_tags(SEASONED_KINDS, KitchenwarePrep.STATUS_SEASONED)
 		board.mark_prepped(target)
 
@@ -28,4 +28,4 @@ func _effect_preview_cards(tile: BoardCell) -> Array[TileCard]:
 	var board := _board(tile)
 	if board == null:
 		return []
-	return board.next_ingredients_on_station(tile, TARGET_COUNT + premium_bonus())
+	return board.next_ingredients_on_station(tile, TARGET_COUNT + upgrade_bonus())

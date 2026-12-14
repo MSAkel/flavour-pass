@@ -2,9 +2,13 @@ extends RunStateOwner
 
 ## The Meals the player owns (Fresh Board Each Day, design: the "Agreed plan" tab of the project doc
 ## "Fresh Board Each Day"). Meals are not in the deck: each Prep offers OFFER_SIZE Meals to pick 1
-## from, the player holds up to MAX_OWNED, can sell one for SELL_PRICE Gold, and places owned Meals
-## on the board's Meal slots (and swaps them) during Prep. A placed Meal's board card is a copy; at
-## Night every unlocked Meal leaves the board and is placed again in the next Prep.
+## from (MealOfferOverlay). There is no limit to how many the player holds, and Meals can't be sold.
+## After the offer, the owned Meals not on the board come to the hand (RoundFlow.PrepStage.MEALS) and
+## are played onto the Meal slots like cards; a placed Meal can still be moved or swapped by clicks
+## (Board.move_in_prep). A placed Meal's board card is a copy. Placed Meals stay on their slots from
+## Day to Day (the Night doesn't clear them and can't lock them); in Prep they can be moved, swapped
+## or replaced by a hand Meal, and only the owned Meals not on the board come to the hand. unplace is
+## not a player action (a click never takes a Meal off); tests and tools use it.
 ##
 ## Rerolls: FREE_REROLLS per run, then REROLL_BASE_PRICE Gold rising by REROLL_PRICE_STEP each paid
 ## reroll (the climb carries over the run). Offers come from the Meals the chef can see
@@ -13,14 +17,11 @@ extends RunStateOwner
 
 signal owned_changed
 signal offer_changed
-signal selection_changed
 
-const MAX_OWNED := 10
 const OFFER_SIZE := 4
 const FREE_REROLLS := 2
 const REROLL_BASE_PRICE := 3
 const REROLL_PRICE_STEP := 1
-const SELL_PRICE := 2
 
 ## Owned Meal ids, in the order they were picked.
 var owned_ids: Array[String] = []
@@ -31,12 +32,15 @@ var picked_today := false
 var free_rerolls_left := FREE_REROLLS
 ## Paid rerolls this run (sets the next price).
 var paid_rerolls := 0
-## The Meal picked for placing in Prep (UI state, not saved). Empty when none.
-var selected_meal_id := ""
 ## Offers rolled this run, so every roll has its own RNG stream.
 var _offers_rolled := 0
 ## The Day this Prep's offer was rolled for.
 var _offer_day := 0
+
+
+func _ready() -> void:
+	owned_changed.connect(_return_unplaced_to_hand)
+	EventBus.card_played.connect(func(_card_ui: CardUI) -> void: _return_unplaced_to_hand())
 
 
 func reset_for_new_run() -> void:
@@ -47,7 +51,6 @@ func reset_for_new_run() -> void:
 	paid_rerolls = 0
 	_offers_rolled = 0
 	_offer_day = 0
-	selected_meal_id = ""
 	owned_changed.emit()
 	offer_changed.emit()
 
@@ -64,10 +67,10 @@ func on_prep_started() -> void:
 
 
 func can_pick() -> bool:
-	return not picked_today and not offer_ids.is_empty() and owned_ids.size() < MAX_OWNED
+	return not picked_today and not offer_ids.is_empty()
 
 
-## Takes offer_ids[index]. False when it can't (no pick left, the list is full).
+## Takes offer_ids[index]. False when it can't (no pick left).
 func pick_offer(index: int) -> bool:
 	if not can_pick() or index < 0 or index >= offer_ids.size():
 		return false
@@ -85,9 +88,9 @@ func pick_offer(index: int) -> bool:
 
 
 ## Adds a Meal from outside the offer (a debug tool, a pack, a card effect). False when it is already
-## owned or the list is full.
+## owned.
 func gain(meal_id: String) -> bool:
-	if owns(meal_id) or owned_ids.size() >= MAX_OWNED or template_for(meal_id) == null:
+	if owns(meal_id) or template_for(meal_id) == null:
 		return false
 	owned_ids.append(meal_id)
 	owned_changed.emit()
@@ -158,22 +161,6 @@ static func template_for(meal_id: String) -> MealCard:
 	return CardCatalog.get_tile_card_by_id(meal_id) as MealCard
 
 
-## Sells an owned Meal: it leaves the list (and the board, if placed) for SELL_PRICE Gold.
-func sell(meal_id: String) -> bool:
-	if not owns(meal_id):
-		return false
-	var board := StationManager.get_board()
-	var cell := placed_cell(board, meal_id)
-	if cell != null:
-		NightManager.forget_lock(cell.coordinates)
-		cell.remove_tile_card()
-		_after_board_change(board)
-	owned_ids.erase(meal_id)
-	EconomyManager.add(SELL_PRICE)
-	owned_changed.emit()
-	return true
-
-
 ## The board spot holding meal_id, or null.
 func placed_cell(board: Board, meal_id: String) -> BoardCell:
 	if board == null:
@@ -196,15 +183,16 @@ func unplaced_ids() -> Array[String]:
 			ids.append(meal_id)
 	return ids
 
+
+## While Prep's Meals are being placed, a Meal that left the board (swapped out by a hand Meal, taken
+## back from its slot) or was gained comes back to the hand.
+func _return_unplaced_to_hand() -> void:
+	if RoundFlow.is_placing_meals():
+		DeckManager.deal_meals(unplaced_ids())
+
 #endregion
 
 #region Placement
-
-## Picks a Meal for placing ("" clears). Picking the same one again clears it.
-func select(meal_id: String) -> void:
-	selected_meal_id = "" if meal_id == selected_meal_id else meal_id
-	selection_changed.emit()
-
 
 ## True when meal_id may go on cell now (the Meal moves there if it is already placed, and the Meal
 ## on cell, if any, swaps into its old spot or goes back to the list).

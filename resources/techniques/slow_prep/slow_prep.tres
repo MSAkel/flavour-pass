@@ -6,5 +6,5 @@
 script = ExtResource("1_script")
 id = "slow_prep"
 name = "Slow Prep"
-description = "Cards played this Turn on a Station that cooks later today gain +1 star at Day end"
+description = "Cards played on a Station that cooks later today have a 1 in 3 chance to be upgraded at Day end"
 rarity = 1

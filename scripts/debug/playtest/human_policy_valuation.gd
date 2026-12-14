@@ -53,8 +53,6 @@ const BOARD_CARRY_SHARE := 0.1
 ## Fresh board decisions (human_policy.gd, "Fresh board" region). All untuned.
 ## Share of the market value a Meal gains on a row whose type is home to its family.
 const FAMILY_FIT_SHARE := 0.25
-## A full Meal list sells its weakest Meal when it is worth less than this share of the best offer.
-const MEAL_SELL_BELOW := 0.5
 ## Meals held before an offer worth nothing is skipped (the board has 8 Meal slots).
 const MEAL_SLOTS_WORTH_FILLING := 8
 ## Station type scores: setup progress, each Meal the type is home to, each type level above 1,
@@ -65,14 +63,10 @@ const TYPE_FAMILY_WEIGHT := 1.5
 const TYPE_LEVEL_WEIGHT := 0.4
 const TYPE_SHARED_WEIGHT := -1.5
 const TYPE_PERK_WEIGHT := 1.0
-## Locks: each star raises a card's lock value by this share; a row whose setup is met multiplies it.
-const LOCK_STAR_WEIGHT := 0.5
+## Locks: a row whose setup is met multiplies a card's lock value.
 const LOCK_SETUP_FACTOR := 1.5
-## Perk picks: a level 6 Station perk counts this many level 3 ones per row of its type; flat values
-## for the global perks, in rows.
+## Perk picks: a level 6 Station perk counts this many level 3 ones per row of its type.
 const PERK_CAPSTONE_WEIGHT := 1.5
-const PERK_DOUBLE_BATCH_WEIGHT := 1.2
-const PERK_ALL_OR_NOTHING_WEIGHT := 0.6
 ## Meal plans (untuned). A plan is a Meal on a Station plus the cards its recipe still needs. Its
 ## worth = what the Station scores with the recipe complete (a what-if Hour) x the chance those
 ## cards are drawn and played before the Station cooks (from the deck the player can see) x the
@@ -526,14 +520,13 @@ func _fills(card: TileCard, need: Dictionary) -> bool:
 	return TileCard.matches_kind_filter(card, need["tag"], false)
 
 
-## One deck card for each need (hand first, then the draw pile, then the rest of the deck), for the
+## One deck card for each need (hand first, then the draw pile, then the discard pile), for the
 ## what-if that prices the complete recipe. Fewer than the needs when the deck can't fill them.
 func _filler_cards(needs: Array) -> Array[TileCard]:
 	var pool: Array[TileCard] = []
 	pool.append_array(DeckManager.hand)
 	pool.append_array(DeckManager.draw_pile)
 	pool.append_array(DeckManager.discard_pile)
-	pool.append_array(DeckManager.played_pile)
 	var used: Dictionary = {}
 	var picked: Array[TileCard] = []
 	for need: Dictionary in needs:
@@ -608,7 +601,7 @@ func _plan_ev(plan: Dictionary, scenario: Dictionary, placed_now: Array) -> floa
 ## Chance every need is drawn and played on this Station before it cooks today.
 func _p_complete_today(plan: Dictionary, needs: Array, meal_play: int, segment: int, scenario: Dictionary, used_plays: int) -> float:
 	var hours_after := segment + 1 - GameManager.get_turn_number()
-	var plays := int(scenario["plays_left"]) - used_plays + hours_after * DeckManager.PLAYS_PER_HOUR
+	var plays := int(scenario["plays_left"]) - used_plays + hours_after * DeckManager.plays_per_hour()
 	if meal_play > 0 and not _hand_has(scenario, String(plan["meal_id"])):
 		return 0.0
 	if needs.size() + meal_play > plays:
@@ -649,7 +642,7 @@ func _p_complete_tomorrow(plan: Dictionary, needs: Array, meal_play: int, segmen
 	if _merchants_left() <= 0:
 		return 0.0
 	var hours := segment + 1
-	if needs.size() + meal_play > hours * DeckManager.PLAYS_PER_HOUR:
+	if needs.size() + meal_play > hours * DeckManager.plays_per_hour():
 		return 0.0
 	var deck := DeckManager.all_cards()
 	var discards := DeckManager.HAND_DISCARDS_PER_DAY if _may_discard() else 0

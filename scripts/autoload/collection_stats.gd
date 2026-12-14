@@ -273,6 +273,12 @@ func _capture_final() -> Dictionary:
 	var cards: Array[String] = []
 	for card: TileCard in DeckManager.all_cards():
 		cards.append(card.id)
+	# A card on the board is the only copy of that card, not in the deck's piles.
+	var board := StationManager.get_board()
+	if board != null:
+		for card: TileCard in board.get_all_placed_tile_cards():
+			if not (card is MealCard):
+				cards.append(card.id)
 	var techniques: Array[String] = []
 	for slot in TechniqueManager.SLOT_COUNT:
 		var technique: TechniqueCard = TechniqueManager.slots[slot]

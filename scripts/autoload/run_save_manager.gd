@@ -8,8 +8,10 @@ const SAVE_FILE_NAME := "run_save.json"
 # 6: 8-spot stations with Meal slots, station types and levels, new card pool.
 # 7: deck and draw piles (DeckManager). Older runs had no deck, so they can't be continued.
 # 9: run peaks (peak_*) moved from the "game_manager" section to "run_ledger".
+# 11: no played pile (a board card is the only copy of its card), upgraded per card instead of per id,
+#     no stars.
 ## A save with any other version is rejected and deleted.
-const SAVE_VERSION := 10
+const SAVE_VERSION := 11
 const HAND_GROUP := "run_hand"
 const MERCHANT_GROUP := "run_merchant"
 const CARD_SELECTION_GROUP := "run_card_selection"

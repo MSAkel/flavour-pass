@@ -3,7 +3,9 @@ extends RunStateOwner
 ## Owns the ordered round-transition sequence so no single screen decides what comes next.
 ## Fresh Board Each Day (Dec 13): the Day's last cook (or the goal met early) -> Night overlay and
 ## Night screen -> reward screen (summary) -> merchant -> day intro ("Day N", "Prep") -> event reveal
-## -> Prep (draw PREP_DRAW, place up to PREP_PLAYS, no cook) -> Service overlay -> Turn 1.
+## -> Prep -> Service overlay -> Turn 1. Prep runs in stages (PrepStage): the Meal offer overlay, then
+## the owned Meals not on the board come to the hand to be placed, then PREP_DRAW cards are drawn and
+## up to PREP_PLAYS placed (no cook).
 ## A new run starts at the day intro (begin_first_day).
 ## There is no end-of-Day card pick any more (user, Nov 23): new cards come only from the Merchant
 ## and packs. CARD_PICK stays in Step so the code that reads it keeps compiling; nothing enters it,
@@ -29,6 +31,17 @@ enum Step {
 	PERK_PICK,
 }
 
+## Prep's stages, in order.
+enum PrepStage {
+	## The Meal offer overlay (MealOfferOverlay): pick 1 of the offered Meals, reroll or skip.
+	OFFER,
+	## The hand holds the owned Meals not on the board. Placing them uses no play. Ends when the
+	## hand is empty or the player is done (notify_prep_meals_done).
+	MEALS,
+	## The hand holds PREP_DRAW deck cards, up to PREP_PLAYS placed. Start Service ends Prep.
+	CARDS,
+}
+
 ## Force-completes the reveal step when the banner never reports back, so a missing or
 ## freed banner node cannot strand the run mid-transition. The overlay waits for a click,
 ## so this is only a failsafe, not a read timer.
@@ -42,9 +55,11 @@ const BOARD_CLEAR_TIMEOUT := 4.0
 ## Overlay titles. Player-facing text.
 const PREP_TITLE := "Prep"
 const SERVICE_TITLE := "Service"
+const SERVICE_COMPLETE_TITLE := "Service Complete"
 const NIGHT_TITLE := "Night"
 
 var _step: Step = Step.IDLE
+var _prep_stage: PrepStage = PrepStage.CARDS
 ## Armed when a round advance lands on an event round. RoundFlow owns this, not EventManager.
 var _event_reveal_armed := false
 ## The victory branch advances the round after the merchant instead of at the summary.
@@ -58,8 +73,10 @@ var _transition_card_pick_round := 1
 var _reveal_timeout_token: SceneTreeTimer = null
 ## The Night leads to the victory screen (the run's last Day) instead of the reward screen.
 var _night_leads_to_victory := false
-## True while the Night overlay plays, before the Night screen opens.
+## True while the Night's overlays play (Service Complete, then Night), before the Night screen opens.
 var _night_intro_playing := false
+## The Night's overlays still to play after the current one.
+var _night_intro_titles: Array[String] = []
 ## True while the board-clear animation plays after the Night. The next step is already set.
 var _awaiting_board_clear := false
 ## The board cards in that animation, freed by the failsafe if the animation never reports back.
@@ -82,6 +99,20 @@ func is_transitioning() -> bool:
 
 func is_in_prep() -> bool:
 	return _step == Step.PREP
+
+
+func get_prep_stage() -> PrepStage:
+	return _prep_stage
+
+
+## True in Prep while the hand holds the owned Meals to place.
+func is_placing_meals() -> bool:
+	return _step == Step.PREP and _prep_stage == PrepStage.MEALS
+
+
+## True in Prep while the Meal offer is open.
+func is_choosing_meal() -> bool:
+	return _step == Step.PREP and _prep_stage == PrepStage.OFFER
 
 
 func is_in_night() -> bool:
@@ -169,17 +200,36 @@ func notify_night_confirmed() -> void:
 	_start_board_clear_timeout()
 
 
+## The Meal offer was picked from or skipped: the owned Meals not on the board come to the hand.
+func notify_meal_offer_done() -> void:
+	if not is_choosing_meal():
+		return
+	_begin_prep_meals()
+	RunSaveManager.request_autosave()
+
+
+## The Meals are placed (or the player is done with them): Meals left in the hand go back to the
+## owned list and Prep's cards are drawn.
+func notify_prep_meals_done() -> void:
+	if not is_placing_meals():
+		return
+	_prep_stage = PrepStage.CARDS
+	DeckManager.begin_prep()
+	EventBus.prep_stage_changed.emit()
+	RunSaveManager.request_autosave()
+
+
 ## Prep's plays are used up: the rest of the prep hand goes to the discard pile. Prep stays open
 ## (Meals and Station types can still be set) until notify_prep_finished.
 func notify_prep_cards_done() -> void:
-	if _step != Step.PREP:
+	if _step != Step.PREP or _prep_stage != PrepStage.CARDS:
 		return
 	_put_prep_hand_away()
 
 
-## Start Service: Prep ends, the Service overlay plays, then Turn 1.
+## Start Service: Prep ends, the Service overlay plays, then Turn 1. Only once Prep's cards are out.
 func notify_prep_finished() -> void:
-	if _step != Step.PREP:
+	if _step != Step.PREP or _prep_stage != PrepStage.CARDS:
 		return
 	_put_prep_hand_away()
 	EventBus.prep_ended.emit()
@@ -312,6 +362,9 @@ func _on_phase_intro_finished() -> void:
 			_finish_transition()
 		Step.NIGHT:
 			if _night_intro_playing:
+				if not _night_intro_titles.is_empty():
+					_play_next_night_intro()
+					return
 				_night_intro_playing = false
 				UiManager.show_night_panel.emit()
 				RunSaveManager.request_autosave()
@@ -348,6 +401,8 @@ func _enter_step(step: Step) -> void:
 		Step.PREP:
 			EventBus.prep_started.emit()
 			UiManager.show_prep_panel.emit()
+			if _prep_stage == PrepStage.OFFER:
+				UiManager.show_meal_offer.emit()
 		Step.SERVICE_INTRO:
 			EventBus.phase_intro_requested.emit(SERVICE_TITLE)
 			_start_phase_intro_timeout(Step.SERVICE_INTRO)
@@ -355,31 +410,50 @@ func _enter_step(step: Step) -> void:
 	RunSaveManager.request_autosave()
 
 
-## Opens the Night: its overlay first (with_intro), then the Night screen.
+## Opens the Night: its overlays first (with_intro: Service Complete, then Night), then the Night screen.
 func _enter_night(with_intro: bool) -> void:
 	_step = Step.NIGHT
 	NightManager.on_night_started(_find_board())
 	EventBus.night_started.emit()
 	if with_intro and not PlaytestContext.skip_presentation:
 		_night_intro_playing = true
-		EventBus.phase_intro_requested.emit(NIGHT_TITLE)
-		_start_phase_intro_timeout(Step.NIGHT)
+		_night_intro_titles = [SERVICE_COMPLETE_TITLE, NIGHT_TITLE]
+		_play_next_night_intro()
 	else:
 		_night_intro_playing = false
+		_night_intro_titles.clear()
 		UiManager.show_night_panel.emit()
 	RunSaveManager.request_autosave()
 
 
-## The new Day's Prep: every pile reshuffles, the prep hand is drawn and Prep opens.
+## The new Day's Prep: every pile reshuffles and Prep opens on the Meal offer, or
+## straight on the Meals when there is nothing to offer.
+func _play_next_night_intro() -> void:
+	EventBus.phase_intro_requested.emit(_night_intro_titles.pop_front())
+	_start_phase_intro_timeout(Step.NIGHT)
+
+
 func _begin_prep() -> void:
 	_reveal_timeout_token = null
-	# The new Day's first draw shuffles every pile back together.
+	# Every pile shuffles back together as the new Day opens.
 	DeckManager.start_day()
+	DeckManager.apply_day_reshuffle()
 	NightManager.hide_badges(_find_board())
 	_step = Step.PREP
-	DeckManager.begin_prep()
 	MealManager.on_prep_started()
+	_prep_stage = PrepStage.OFFER
+	if not MealManager.can_pick():
+		_begin_prep_meals()
 	_enter_step(Step.PREP)
+
+
+## Deals the owned Meals not on the board into the hand. With none, Prep's cards come at once.
+func _begin_prep_meals() -> void:
+	_prep_stage = PrepStage.MEALS
+	if DeckManager.deal_meals(MealManager.unplaced_ids()) == 0:
+		_prep_stage = PrepStage.CARDS
+		DeckManager.begin_prep()
+	EventBus.prep_stage_changed.emit()
 
 
 func _put_prep_hand_away() -> void:
@@ -397,7 +471,7 @@ func _finish_transition() -> void:
 	_advance_round_after_merchant = false
 	_outgoing_event = -1
 
-	# Before the technique hooks, so Shift Swap's moved seats are in place for them.
+	# Before the technique hooks, so Shift Shuffle's locked seats are in place for them.
 	EventManager.on_day_started()
 	TechniqueManager.on_day_started()
 	StationManager.on_day_started()
@@ -473,6 +547,7 @@ func _abort_transition() -> void:
 	_transition_card_pick_round = 1
 	_night_leads_to_victory = false
 	_night_intro_playing = false
+	_night_intro_titles.clear()
 	_awaiting_board_clear = false
 	_clearing_cards.clear()
 
@@ -489,6 +564,7 @@ func capture_run_state() -> Dictionary:
 		"outgoing_event": _outgoing_event,
 		"transition_card_pick_round": _transition_card_pick_round,
 		"night_leads_to_victory": _night_leads_to_victory,
+		"prep_stage": _prep_stage,
 	}
 
 
@@ -500,7 +576,9 @@ func apply_run_state(state: Dictionary) -> void:
 	_outgoing_event = int(state.get("outgoing_event", -1))
 	_transition_card_pick_round = int(state.get("transition_card_pick_round", GameManager.current_round))
 	_night_leads_to_victory = bool(state.get("night_leads_to_victory", false))
+	_prep_stage = int(state.get("prep_stage", PrepStage.CARDS)) as PrepStage
 	_night_intro_playing = false
+	_night_intro_titles.clear()
 
 
 ## Re-shows the panel the saved run was sitting on so a mid-transition save resumes in place.

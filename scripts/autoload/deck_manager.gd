@@ -1,17 +1,20 @@
 extends RunStateOwner
 
-## The run's deck: draw pile, hand, discard pile and played pile.
+## The run's deck: draw pile, hand and discard pile.
 ##
 ## Each chef starts with every Ingredient and Kitchenware (ChefRegistry.build_starting_deck). Meals
-## are not in the deck (Fresh Board Each Day): they are owned (MealManager) and placed in Prep. Every
-## Hour draws HOUR_DRAW cards. Playing a card puts it on the board and its deck card on the played
-## pile. The Hour ends after PLAYS_PER_HOUR plays or when the player ends it, and the cards left in
-## the hand are discarded. Each new Day shuffles every pile back into the draw pile, so a card on the
-## board comes back to the deck the next Day. When the draw pile runs out partway through a draw, the
-## discard pile is shuffled in.
+## are not in the deck (Fresh Board Each Day): they are owned (MealManager), and in Prep the ones not
+## on the board come to the hand (deal_meals) to be placed. A Meal in the hand is in no pile. Every
+## Hour draws HOUR_DRAW cards. The Hour ends after PLAYS_PER_HOUR plays or when the player ends it,
+## and the cards left in the hand are discarded. Each new Day shuffles every pile back into the draw
+## pile. When the draw pile runs out partway through a draw, the discard pile is shuffled in.
 ##
-## Deck cards are their own TileCard instances. The board copies a card when it is placed
-## (BoardCell.place_tile_card), so the board card and the deck card are separate once played.
+## One copy per card: a played card leaves the deck and lives on the board until it leaves the board
+## (return_from_board): the Night clears it (draw pile) unless it is locked, a replacement sends it
+## to the discard pile, Bad Review sends locked cards to the draw pile. A destroyed board card is gone
+## for good, and a card merged onto its board copy is used up. The board instance is a copy of the
+## deck card (BoardCell.place_tile_card) and the deck gets a fresh copy of it back (make_deck_card),
+## keeping its upgrade (TileCard.upgraded).
 ##
 ## The Hand scene shows this hand and the playtest bot plays from it. All numbers are untuned.
 
@@ -24,8 +27,8 @@ signal piles_changed
 
 const HOUR_DRAW := 5
 const PLAYS_PER_HOUR := 3
-## Prep (before Turn 1, Fresh Board Each Day): draw this many, place up to PREP_PLAYS, no cook.
-## Untuned. Hand Discards can't be used in Prep.
+## Prep (before Turn 1, Fresh Board Each Day): once the Meals are placed, draw this many, place up to
+## PREP_PLAYS, no cook. Untuned. Hand Discards can't be used in Prep.
 const PREP_DRAW := 5
 const PREP_PLAYS := 3
 ## Hand discards per Day (reset each Day). One discard throws away the whole hand and draws as many
@@ -60,7 +63,6 @@ enum Source {
 var draw_pile: Array[TileCard] = []
 var hand: Array[TileCard] = []
 var discard_pile: Array[TileCard] = []
-var played_pile: Array[TileCard] = []
 ## Cards waiting to go on top of the draw pile at the next draw, after any Day reshuffle.
 ## Latest first, so the card picked last is drawn first.
 var _top_queue: Array[TileCard] = []
@@ -80,8 +82,6 @@ var _day_reshuffle_pending := false
 var _run_active := false
 ## Removal service uses this visit. The price climbs within a visit and resets on the next.
 var removals_this_visit := 0
-## Card ids upgraded to premium quality this run (TileCard.is_premium). Every copy is premium.
-var premium_ids: Array[String] = []
 
 const REMOVAL_BASE_PRICE := 3
 const REMOVAL_PRICE_STEP := 1
@@ -99,7 +99,6 @@ func reset_for_new_run() -> void:
 	draw_pile.clear()
 	hand.clear()
 	discard_pile.clear()
-	played_pile.clear()
 	_top_queue.clear()
 	kitchen_station_ids.clear()
 	plays_this_hour = 0
@@ -108,7 +107,6 @@ func reset_for_new_run() -> void:
 	_day_reshuffle_pending = false
 	_run_active = false
 	removals_this_visit = 0
-	premium_ids.clear()
 	piles_changed.emit()
 
 
@@ -137,14 +135,67 @@ func start_day() -> void:
 	piles_changed.emit()
 
 
+## Shuffles every pile back together now if the new Day's reshuffle is still owed. Prep calls it as it
+## opens, before the Meal offer, so the piles show the new Day while Prep's cards wait.
+func apply_day_reshuffle() -> void:
+	if _run_active and _day_reshuffle_pending:
+		_reshuffle_for_day()
+		piles_changed.emit()
+
+
 ## Draws the Hour's hand.
 func begin_hour() -> void:
 	_draw_new_hand(HOUR_DRAW)
 
 
-## Draws Prep's hand (RoundFlow, after start_day). Plays are capped at PREP_PLAYS while in Prep.
+## Draws Prep's cards (RoundFlow, once the Meals are done). Plays are capped at PREP_PLAYS while in
+## Prep. Meals still in the hand go back to the owned Meals first (they fly off like a discard).
 func begin_prep() -> void:
+	if hand.is_empty():
+		_draw_new_hand(PREP_DRAW)
+		return
+	is_redrawing = true
+	_drop_meals_from_hand()
 	_draw_new_hand(PREP_DRAW)
+	is_redrawing = false
+
+
+## Prep: puts the owned Meals in meal_ids that the hand doesn't hold yet into it, as fresh copies.
+## Placing one uses no play and it joins no pile. Returns how many Meals the hand holds now.
+func deal_meals(meal_ids: Array[String]) -> int:
+	var held: Array[String] = []
+	for card: TileCard in hand:
+		if card is MealCard:
+			held.append(card.id)
+	var dealt: Array[TileCard] = []
+	for meal_id: String in meal_ids:
+		var template := MealManager.template_for(meal_id)
+		if template == null or meal_id in held:
+			continue
+		var card := make_deck_card(template)
+		hand.append(card)
+		dealt.append(card)
+		held.append(meal_id)
+	if not dealt.is_empty():
+		piles_changed.emit()
+		cards_drawn.emit(dealt)
+	return held.size()
+
+
+## Takes every Meal out of the hand (they stay owned). The Hand flings them off.
+func _drop_meals_from_hand() -> void:
+	var kept: Array[TileCard] = []
+	var dropped := false
+	for card: TileCard in hand:
+		if card is MealCard:
+			dropped = true
+		else:
+			kept.append(card)
+	if not dropped:
+		return
+	hand = kept
+	piles_changed.emit()
+	hand_discarded.emit()
 
 
 ## Service is starting: the prep hand is gone and Turn 1's draw comes next (turn_started).
@@ -171,12 +222,14 @@ func _draw_new_hand(count: int) -> void:
 		cards_drawn.emit(drawn)
 
 
-## Moves the hand to the discard pile. Runs when the Hour ends.
+## Moves the hand to the discard pile. Runs when the Hour ends. A Meal in the hand joins no pile.
 func end_hour() -> void:
 	plays_this_hour = 0
 	if hand.is_empty():
 		return
-	discard_pile.append_array(hand)
+	for card: TileCard in hand:
+		if not (card is MealCard):
+			discard_pile.append(card)
 	hand.clear()
 	piles_changed.emit()
 	hand_discarded.emit()
@@ -193,14 +246,17 @@ func end_day() -> void:
 	is_ending_day = false
 
 
-## A hand card was played onto the board. Its deck card waits on the played pile until the Day ends.
+## A hand card was played onto the board: it leaves the deck (the board holds it now, or it was used
+## up by a merge). A Meal (Prep) just leaves the hand and uses no play.
 func play(card: TileCard) -> void:
 	var index := hand.find(card)
 	if index < 0:
 		push_warning("DeckManager: played a card that is not in the hand.")
 		return
 	hand.remove_at(index)
-	played_pile.append(card)
+	if card is MealCard:
+		piles_changed.emit()
+		return
 	plays_this_hour += 1
 	piles_changed.emit()
 
@@ -210,9 +266,17 @@ func is_hour_finished() -> bool:
 	return plays_this_hour >= plays_limit() or hand.is_empty()
 
 
-## Plays allowed with the current hand: PREP_PLAYS in Prep, else PLAYS_PER_HOUR.
+## Plays allowed with the current hand: PREP_PLAYS in Prep, else PLAYS_PER_HOUR. While Prep's
+## Meals are placed, every Meal in the hand (Meals use no play).
 func plays_limit() -> int:
-	return PREP_PLAYS if RoundFlow.is_in_prep() else PLAYS_PER_HOUR
+	if RoundFlow.is_placing_meals():
+		return plays_this_hour + hand.size()
+	return PREP_PLAYS if RoundFlow.is_in_prep() else plays_per_hour()
+
+
+## Plays in a Service Turn today: PLAYS_PER_HOUR, fewer under Short Prep.
+func plays_per_hour() -> int:
+	return mini(PLAYS_PER_HOUR, EventManager.short_prep_plays()) if EventManager.active_event == EventManager.Type.SHORT_PREP else PLAYS_PER_HOUR
 
 
 func plays_left() -> int:
@@ -306,29 +370,50 @@ func gain_card(card: TileCard, source: Source) -> TileCard:
 	return copy
 
 
-## A clean deck instance of card: a fresh copy with its star level, no board state.
+## A board card left the board without being destroyed (the Night, a replacement, Bad Review): a
+## fresh deck card of it, upgraded kept, goes to destination (TOP and HAND are treated as SHUFFLE).
+## Meals never join the deck.
+func return_from_board(board_card: TileCard, destination: Destination = Destination.SHUFFLE) -> TileCard:
+	if board_card == null or board_card is MealCard:
+		return null
+	var card := make_deck_card(board_card)
+	if destination == Destination.DISCARD:
+		discard_pile.append(card)
+	else:
+		_insert_shuffled(card)
+	piles_changed.emit()
+	return card
+
+
+## A clean deck instance of card: a fresh copy with its upgrade, no board state.
 static func make_deck_card(card: TileCard) -> TileCard:
 	var copy := card.duplicate(true) as TileCard
-	copy.star_level = maxi(1, card.star_level)
+	copy.upgraded = card.upgraded
 	copy.activation_count = 0
 	copy.is_garnished = false
 	copy.is_active = true
 	return copy
 
 
-## Every card in the deck, whatever pile it sits in.
+## Every card in the deck, whatever pile it sits in. Cards on the board and Meals in Prep's hand are
+## not deck cards.
 func all_cards() -> Array[TileCard]:
 	var cards: Array[TileCard] = []
 	cards.append_array(_top_queue)
 	cards.append_array(draw_pile)
-	cards.append_array(hand)
+	for card: TileCard in hand:
+		if not (card is MealCard):
+			cards.append(card)
 	cards.append_array(discard_pile)
-	cards.append_array(played_pile)
 	return cards
 
 
 func deck_size() -> int:
-	return _top_queue.size() + draw_pile.size() + hand.size() + discard_pile.size() + played_pile.size()
+	var held := 0
+	for card: TileCard in hand:
+		if not (card is MealCard):
+			held += 1
+	return _top_queue.size() + draw_pile.size() + held + discard_pile.size()
 
 
 ## The cards still to draw this Day, cards queued for the top included. Order is not meaningful.
@@ -370,10 +455,10 @@ func buy_removal(card: TileCard) -> bool:
 	return remove_card(card)
 
 
-## Destroys a deck card (takes it out of the run). Board copies are not touched.
-## Destroys a deck card (the removal service). Techniques that react to destroyed cards hear it.
+## Destroys a deck card for good (the removal service). Board cards are not deck cards and are not
+## touched. Techniques that react to destroyed cards hear it.
 func remove_card(card: TileCard) -> bool:
-	for pile: Array[TileCard] in [_top_queue, draw_pile, hand, discard_pile, played_pile]:
+	for pile: Array[TileCard] in [_top_queue, draw_pile, hand, discard_pile]:
 		var index := pile.find(card)
 		if index >= 0:
 			pile.remove_at(index)
@@ -410,12 +495,12 @@ func _first_drawable(pile: Array[TileCard]) -> int:
 
 func _reshuffle_for_day() -> void:
 	_day_reshuffle_pending = false
-	draw_pile.append_array(hand)
+	for card: TileCard in hand:
+		if not (card is MealCard):
+			draw_pile.append(card)
 	draw_pile.append_array(discard_pile)
-	draw_pile.append_array(played_pile)
 	hand.clear()
 	discard_pile.clear()
-	played_pile.clear()
 	_shuffle(draw_pile)
 
 
@@ -457,7 +542,6 @@ func capture_run_state() -> Dictionary:
 		"draw": _ids_of(draw_pile),
 		"hand": _ids_of(hand),
 		"discard": _ids_of(discard_pile),
-		"played": _ids_of(played_pile),
 		"plays_this_hour": plays_this_hour,
 		"rng_ops": _rng_ops,
 		"day_reshuffle_pending": _day_reshuffle_pending,
@@ -465,7 +549,6 @@ func capture_run_state() -> Dictionary:
 		"kitchen": kitchen_station_ids.duplicate(),
 		"removals_this_visit": removals_this_visit,
 		"run_active": _run_active,
-		"premium": premium_ids.duplicate(),
 	}
 
 
@@ -474,7 +557,6 @@ func apply_run_state(state: Dictionary) -> void:
 	draw_pile = _cards_of(state.get("draw", []))
 	hand = _cards_of(state.get("hand", []))
 	discard_pile = _cards_of(state.get("discard", []))
-	played_pile = _cards_of(state.get("played", []))
 	plays_this_hour = int(state.get("plays_this_hour", 0))
 	_rng_ops = int(state.get("rng_ops", 0))
 	_day_reshuffle_pending = bool(state.get("day_reshuffle_pending", false))
@@ -485,7 +567,6 @@ func apply_run_state(state: Dictionary) -> void:
 		begin_hour.call_deferred()
 	removals_this_visit = int(state.get("removals_this_visit", 0))
 	_run_active = bool(state.get("run_active", not state.is_empty()))
-	premium_ids.assign(state.get("premium", []))
 	# RoundFlow restores first. A save taken between Days (summary, Merchant) that still holds a
 	# hand would let those cards be played there: they go to the discard pile, which the next Day
 	# reshuffles anyway.
@@ -495,19 +576,6 @@ func apply_run_state(state: Dictionary) -> void:
 	piles_changed.emit()
 
 
-func is_premium_id(card_id: String) -> bool:
-	return premium_ids.has(card_id)
-
-
-## Upgrades a card id to premium quality for the run. False if it already is.
-func make_premium(card_id: String) -> bool:
-	if card_id.is_empty() or premium_ids.has(card_id):
-		return false
-	premium_ids.append(card_id)
-	piles_changed.emit()
-	return true
-
-
 ## Shallow copy of every pile for the playtest bot's what-ifs. Cards are not copied.
 func capture_snapshot() -> Dictionary:
 	return {
@@ -515,12 +583,10 @@ func capture_snapshot() -> Dictionary:
 		"draw": draw_pile.duplicate(),
 		"hand": hand.duplicate(),
 		"discard": discard_pile.duplicate(),
-		"played": played_pile.duplicate(),
 		"plays_this_hour": plays_this_hour,
 		"rng_ops": _rng_ops,
 		"day_reshuffle_pending": _day_reshuffle_pending,
 		"removals_this_visit": removals_this_visit,
-		"premium": premium_ids.duplicate(),
 	}
 
 
@@ -529,20 +595,18 @@ func restore_snapshot(state: Dictionary) -> void:
 	draw_pile.assign(state["draw"])
 	hand.assign(state["hand"])
 	discard_pile.assign(state["discard"])
-	played_pile.assign(state["played"])
 	plays_this_hour = int(state["plays_this_hour"])
 	_rng_ops = int(state["rng_ops"])
 	_day_reshuffle_pending = bool(state["day_reshuffle_pending"])
 	removals_this_visit = int(state["removals_this_visit"])
-	premium_ids.assign(state["premium"])
 	piles_changed.emit()
 
 
 static func _ids_of(cards: Array[TileCard]) -> Array:
 	var entries: Array = []
 	for card: TileCard in cards:
-		if card.star_level > 1:
-			entries.append({"id": String(card.id), "stars": card.star_level})
+		if card.upgraded:
+			entries.append({"id": String(card.id), "upgraded": true})
 		else:
 			entries.append(String(card.id))
 	return entries
@@ -552,10 +616,10 @@ static func _cards_of(entries: Array) -> Array[TileCard]:
 	var cards: Array[TileCard] = []
 	for entry: Variant in entries:
 		var card_id := ""
-		var stars := 1
+		var upgraded := false
 		if entry is Dictionary:
 			card_id = String((entry as Dictionary).get("id", ""))
-			stars = int((entry as Dictionary).get("stars", 1))
+			upgraded = bool((entry as Dictionary).get("upgraded", false))
 		else:
 			card_id = String(entry)
 		var template := CardCatalog.get_tile_card_by_id(card_id)
@@ -563,7 +627,7 @@ static func _cards_of(entries: Array) -> Array[TileCard]:
 			push_warning("DeckManager: saved deck card '%s' is not in the pool." % card_id)
 			continue
 		var card := make_deck_card(template)
-		card.star_level = maxi(1, stars)
+		card.upgraded = upgraded
 		cards.append(card)
 	return cards
 

@@ -108,25 +108,45 @@ static func preview_cards(card: TileCard, tile: BoardCell) -> Array[TileCard]:
 		return cards
 	match rule_kind(card):
 		TileCard.TAG_MEAT:
-			return card._cards_by_kind(tile, TileCard.TAG_SEASONING, TileCard.QueryScope.ADJACENT)
+			return neighbours_of_kind(tile, TileCard.TAG_SEASONING)
 		TileCard.TAG_SEAFOOD:
-			return card._cards_by_kind(tile, TileCard.TAG_FRUIT, TileCard.QueryScope.ADJACENT)
+			return neighbours_of_kind(tile, TileCard.TAG_FRUIT)
 		TileCard.TAG_SEASONING:
-			return card._get_all_adjacent_tile_cards(tile, TileCard.TileCardType.INGREDIENT)
+			return neighbour_ingredients(tile)
 		TileCard.TAG_GRAIN:
 			return meals_on_station(card, tile)
 		TileCard.TAG_VEGETABLE:
-			return card._get_all_adjacent_tile_cards(tile, TileCard.TileCardType.INGREDIENT)
+			return neighbour_ingredients(tile)
 		TileCard.TAG_FRUIT:
-			return card._cards_by_kind(tile, TileCard.TAG_KITCHENWARE, TileCard.QueryScope.ADJACENT)
+			return neighbours_of_kind(tile, TileCard.TAG_KITCHENWARE)
 	return cards
 
 
 ## Seasonings next to card: each adds SEASONING_AURA to it (Seasonings included).
-static func adjacent_seasonings(card: TileCard, tile: BoardCell) -> Array[TileCard]:
-	if tile == null or tile.map == null:
+static func adjacent_seasonings(_card: TileCard, tile: BoardCell) -> Array[TileCard]:
+	return neighbours_of_kind(tile, TileCard.TAG_SEASONING)
+
+
+## Cards next to tile of kind (a kind tag, or Kitchenware), on any Station. Adjacency is a board
+## fact: a neighbour on a Station that isn't cooking this Turn still counts, or a card on the edge of
+## its Station would lose its rule while its own Station cooks.
+static func neighbours_of_kind(tile: BoardCell, kind: StringName) -> Array[TileCard]:
+	var result: Array[TileCard] = []
+	for neighbour: TileCard in _neighbours(tile, null):
+		if TileCard.matches_kind_filter(neighbour, kind):
+			result.append(neighbour)
+	return result
+
+
+## Ingredients next to tile, on any Station (see neighbours_of_kind).
+static func neighbour_ingredients(tile: BoardCell) -> Array[TileCard]:
+	return _neighbours(tile, TileCard.TileCardType.INGREDIENT)
+
+
+static func _neighbours(tile: BoardCell, filter_type: Variant) -> Array[TileCard]:
+	if tile == null or tile.map == null or tile.map.query == null:
 		return []
-	return card._cards_by_kind(tile, TileCard.TAG_SEASONING, TileCard.QueryScope.ADJACENT)
+	return tile.map.query.adjacent_present_cards(tile, filter_type)
 
 
 ## Meals placed on card's Station (Grain kind rule).

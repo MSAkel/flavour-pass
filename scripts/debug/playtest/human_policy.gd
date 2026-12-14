@@ -167,25 +167,6 @@ func choose_meal_offer(offer_ids: Array[String]) -> int:
 	return best_index
 
 
-## Prep: the owned Meal to sell before the offer, or "" for none. With the list full, the weakest
-## Meal goes when it is worth less than MEAL_SELL_BELOW of the best one on offer. Untuned.
-func choose_meal_sale() -> String:
-	if MealManager.owned_ids.size() < MealManager.MAX_OWNED or MealManager.offer_ids.is_empty():
-		return ""
-	await _refresh_baseline()
-	var best_offer := 0.0
-	for meal_id: String in MealManager.offer_ids:
-		best_offer = maxf(best_offer, await _meal_value(meal_id))
-	var weakest := ""
-	var weakest_value := INF
-	for meal_id: String in MealManager.owned_ids:
-		var value := await _meal_value(meal_id)
-		if value < weakest_value:
-			weakest_value = value
-			weakest = meal_id
-	return weakest if weakest_value < best_offer * MEAL_SELL_BELOW else ""
-
-
 ## Prep: places owned Meals one at a time, each on the free Meal slot where its plan is worth most
 ## (with a bonus where the row's type is home to its family). Rows left over take the rest.
 func place_meals() -> void:
@@ -296,34 +277,27 @@ func choose_free_levels(count: int) -> Array[int]:
 
 
 ## The reward screen: a Station perk counts for each row of its type (a level 6 perk more than a
-## level 3 one); Double Batch and All or Nothing get flat weights. Untuned.
+## level 3 one). Untuned.
 func choose_perk(offer_ids: Array[String]) -> int:
 	var best_index := -1
 	var best_value := -INF
 	for index in offer_ids.size():
 		var perk_id := offer_ids[index]
-		var value := 0.0
-		match perk_id:
-			PerkManager.DOUBLE_BATCH:
-				value = PERK_DOUBLE_BATCH_WEIGHT
-			PerkManager.ALL_OR_NOTHING:
-				value = PERK_ALL_OR_NOTHING_WEIGHT
-			_:
-				var type_id := PerkManager.station_type_of(perk_id)
-				var rows := 0
-				for seg in runner.map.get_segment_count():
-					if StationManager.get_station_type_id(seg) == type_id:
-						rows += 1
-				var weight := PERK_CAPSTONE_WEIGHT if perk_id.contains(":%s:" % PerkManager.CAPSTONE_TAG) else 1.0
-				value = float(rows) * weight
+		var type_id := PerkManager.station_type_of(perk_id)
+		var rows := 0
+		for seg in runner.map.get_segment_count():
+			if StationManager.get_station_type_id(seg) == type_id:
+				rows += 1
+		var weight := PERK_CAPSTONE_WEIGHT if perk_id.contains(":%s:" % PerkManager.CAPSTONE_TAG) else 1.0
+		var value := float(rows) * weight
 		if value > best_value:
 			best_value = value
 			best_index = index
 	return best_index
 
 
-## The Night: locks the cards worth most tomorrow: what each added today, raised for its stars
-## (they are kept only on a locked card) and for a row whose setup is met. Meals come back anyway.
+## The Night: locks the cards worth most tomorrow: what each added today, raised for a row whose
+## setup is met. Meals can't be locked (they stay anyway).
 func choose_locks(limit: int) -> Array[Vector2i]:
 	await _refresh_baseline()
 	var cells: Array[BoardCell] = []
@@ -332,8 +306,7 @@ func choose_locks(limit: int) -> Array[Vector2i]:
 			cells.append(cell)
 	var values := {}
 	for cell: BoardCell in cells:
-		var card := cell.active_tile_card
-		var value := maxf(_contribution(cell), 1.0) * (1.0 + LOCK_STAR_WEIGHT * float(card.star_level))
+		var value := maxf(_contribution(cell), 1.0)
 		if StationManager.is_setup_met(runner.map.get_segment_index(cell.coordinates)):
 			value *= LOCK_SETUP_FACTOR
 		values[cell] = value
@@ -343,26 +316,6 @@ func choose_locks(limit: int) -> Array[Vector2i]:
 		locks.append(cell.coordinates)
 	return locks
 
-
-## The Night: the card whose premium version adds most to its row (a what-if Hour), turned premium
-## for the rest of the run.
-func choose_upgrade() -> Vector2i:
-	await _refresh_baseline()
-	var best: BoardCell = null
-	var best_value := 0.0
-	for cell: BoardCell in runner.map.get_cells_in_trigger_order():
-		if not NightManager.can_upgrade(cell):
-			continue
-		var card_id := cell.active_tile_card.id
-		var seg: int = runner.map.get_segment_index(cell.coordinates)
-		var result: Dictionary = await runner.sim.evaluate(func() -> void: DeckManager.make_premium(card_id), seg)
-		var value := float(int(result["score"]) - int(_baseline_for(seg)["score"]))
-		if value > best_value:
-			best_value = value
-			best = cell
-	if best == null:
-		return _simple_upgrade()
-	return best.coordinates
 
 #endregion
 
@@ -705,7 +658,7 @@ func _condiment_value(condiment: Condiment) -> float:
 			return _one_shot_worth() * 0.5
 		Condiment.EffectType.MINT_SIP:
 			return condiment.effect_value * MINT_SIP_TRIGGERS * 2.0 * _gold_value()
-		Condiment.EffectType.STAR_UP, Condiment.EffectType.DUPLICATE_ORDER:
+		Condiment.EffectType.UPGRADE, Condiment.EffectType.DUPLICATE_ORDER:
 			return _market * 0.5
 		Condiment.EffectType.SWAP_SPOTS, Condiment.EffectType.BIN_IT:
 			return _market * 0.15
@@ -769,11 +722,11 @@ func _try_drink(slot: int, condiment: Condiment) -> bool:
 			if top.is_empty() or not runner.board_has_room():
 				return false
 			return runner.drink_condiment(slot, top[0])
-		Condiment.EffectType.STAR_UP:
-			var starred := _placed_by_contribution(true)
-			if starred.is_empty():
-				return false
-			return runner.drink_condiment(slot, starred[0])
+		Condiment.EffectType.UPGRADE:
+			for cell: BoardCell in _placed_by_contribution(true):
+				if cell.active_tile_card.can_upgrade():
+					return runner.drink_condiment(slot, cell)
+			return false
 		Condiment.EffectType.BIN_IT:
 			# Bin It takes no belt slot: only bin a card to make room on a full board.
 			if runner.board_has_room():

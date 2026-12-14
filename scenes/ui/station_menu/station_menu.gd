@@ -2,8 +2,8 @@ class_name StationMenu
 extends PanelContainer
 
 ## The Station badge's hover panel, laid out as a restaurant menu. A typed Station shows its level,
-## whether its perks are off (broken setup) or waiting (switched today), its perks ("House Specials":
-## default perk, level perk, picks) and where its extra Flavour and Mult come from right now
+## the cards its setup needs (covered ones marked), whether its perks are off (broken setup), its
+## perks ("House Specials": family rules, level perk, picks) and where its extra Flavour and Mult come from right now
 ## (StationManager.get_bonus_breakdown). A Station with no type lists every Station type as a dish
 ## with the cards it needs.
 ## Opens on EventBus.show_station_menu. Anything that sets or clears the tooltip closes it.
@@ -23,6 +23,8 @@ const STATUS_BROKEN := "Setup not met: family rules and level perks are off unti
 @onready var _served_row: HBoxContainer = %ServedRow
 @onready var _served: Label = %Served
 @onready var _status: Label = %Status
+@onready var _setup_divider: Control = %SetupDivider
+@onready var _setup_entry: StationMenuEntry = %SetupEntry
 @onready var _breakdown_divider: Control = %BreakdownDivider
 @onready var _breakdown: VBoxContainer = %Breakdown
 @onready var _no_breakdown: Label = %NoBreakdown
@@ -50,6 +52,10 @@ func _on_show_station_menu(segment_index: int, cards: Array[TileCard], element_r
 	var request := _request
 	var station_type := StationManager.get_station_type(segment_index)
 	_fill_header(segment_index, station_type)
+	_setup_divider.visible = station_type != null
+	_setup_entry.visible = station_type != null
+	if station_type != null:
+		_setup_entry.setup(station_type, cards)
 	_fill_specials(segment_index, station_type)
 	_fill_breakdown(segment_index)
 	_types_divider.visible = station_type == null

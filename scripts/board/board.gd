@@ -73,8 +73,6 @@ var card_placement_handler: CardPlacementHandler
 var _hand: Hand
 
 var _event_highlighted_coords: Array[Vector2i] = []
-# Empty tiles locked by the Sealed Plates event. Shares the disabled overlay layer.
-var _event_sealed_coords: Array[Vector2i] = []
 # Valid placement target while a hand card is selected.
 var _placement_preview_cell: Vector2i = Vector2i(-1, -1)
 # Tiles lit when a card credits another segment's turn total.
@@ -102,6 +100,9 @@ var _dish_recipe_gold_coords: Array[Vector2i] = []
 # True while the centre-screen event reveal is up. Board hover stays off so the
 # inspect panel can't cover the event text or its Continue button.
 var _event_reveal_open: bool = false
+# Prep: the spot whose card is picked to move, and the spots lit for it (the pick and its targets).
+var _prep_move_from := Vector2i(-1, -1)
+var _prep_move_coords: Array[Vector2i] = []
 ## cooking_segment was set (an Hour started or finished resolving).
 signal cooking_segment_changed
 
@@ -150,6 +151,11 @@ func _ready() -> void:
 	EventBus.event_banner_shown.connect(_on_event_banner_shown)
 	EventBus.event_banner_hidden.connect(_on_event_reveal_closed)
 	EventBus.event_reveal_finished.connect(_on_event_reveal_closed)
+	# A Prep move pick never outlives its stage, a play or a load.
+	EventBus.prep_stage_changed.connect(clear_prep_move_pick)
+	EventBus.prep_ended.connect(clear_prep_move_pick)
+	EventBus.run_state_loaded.connect(clear_prep_move_pick)
+	EventBus.card_played.connect(func(_card_ui: CardUI) -> void: clear_prep_move_pick())
 
 	card_placement_handler = CardPlacementHandler.new()
 	card_placement_handler.tile_map = self
@@ -245,8 +251,9 @@ func _on_event_reveal_closed() -> void:
 	_event_reveal_open = false
 
 
-## The Night: clicking a placed card locks or unlocks it (NightManager). Read in _input because
-## the card UI's button sits over the spot and takes the click first.
+## The Night: clicking a placed card (not a Meal) opens its Lock button (NightManager.pick_card,
+## NightCardActions); a click anywhere else closes them. Read in _input because the card UI's button
+## sits over the spot and takes the click first. Clicks on the buttons themselves are left to them.
 func _input(event: InputEvent) -> void:
 	if RoundFlow.is_in_prep():
 		_prep_meal_input(event)
@@ -255,59 +262,153 @@ func _input(event: InputEvent) -> void:
 		return
 	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
 		return
+	var actions := get_tree().get_first_node_in_group(NightCardActions.GROUP) as NightCardActions
+	if actions != null and actions.has_mouse():
+		return
 	var coords := _mouse_map_coords()
 	var cell := map_data.get(coords) as BoardCell
 	if cell == null or cell.active_tile_card == null:
+		NightManager.pick_card(self, NightManager.NO_SPOT)
 		return
 	click_phase_cell(coords)
 	get_viewport().set_input_as_handled()
 
 
-## A click (or the pad's A) on a spot in Prep or at the Night: Prep places, swaps or returns the
-## picked Meal on a Meal slot; the Night locks or upgrades the card. True when it did something.
+## A click (or the pad's A) on a spot in Prep or at the Night: Prep picks, moves or swaps the
+## unlocked board cards (_prep_move_click); the Night opens the card's Lock button. True when it did
+## something.
 func click_phase_cell(coords: Vector2i) -> bool:
 	var cell := map_data.get(coords) as BoardCell
 	if cell == null:
 		return false
 	var done := false
 	if RoundFlow.is_in_prep():
-		done = _prep_meal_click(cell)
+		done = _prep_move_click(cell)
 	elif RoundFlow.is_in_night() and cell.active_tile_card != null:
-		done = NightManager.click_card(self, coords)
+		done = NightManager.pick_card(self, coords)
 	if done:
 		AudioManager.play_sfx(UISounds.CLICK)
 	return done
 
 
-## Prep: Meals go on Meal slots by clicks. With a Meal picked (the Prep panel's list, or a click on a
-## placed Meal) a click on a Meal slot places it there, swapping with the Meal already there; a click
-## on the picked Meal's own spot takes it back to the list. A hand card held for placement wins.
+## Prep: placed cards move by clicks. A click on a placed card that isn't locked (a Meal, or a card
+## placed this Prep) picks it and lights the spots it can go to; a click on one of those moves it
+## there, swapping with the card already there (which must not be locked either). A click on its own
+## spot, or off the board, drops the pick: a click never takes a card off the board. Meals stay on
+## Meal slots and other cards off them. A hand card held for placement wins. Nothing while the Meal
+## offer is open.
 func _prep_meal_input(event: InputEvent) -> void:
 	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
 		return
 	if card_placement_handler != null and card_placement_handler.is_card_selected:
 		return
 	var cell := map_data.get(_mouse_map_coords()) as BoardCell
-	if cell != null and _prep_meal_click(cell):
+	if cell == null:
+		clear_prep_move_pick()
+		return
+	if _prep_move_click(cell):
 		AudioManager.play_sfx(UISounds.CLICK)
 		get_viewport().set_input_as_handled()
 
 
-func _prep_meal_click(cell: BoardCell) -> bool:
-	if not is_meal_slot(cell.coordinates):
+func _prep_move_click(cell: BoardCell) -> bool:
+	if RoundFlow.is_choosing_meal():
 		return false
-	var picked := MealManager.selected_meal_id
-	if picked.is_empty():
-		if cell.active_tile_card is MealCard:
-			MealManager.select(cell.active_tile_card.id)
-			return true
+	var from := map_data.get(_prep_move_from) as BoardCell
+	if from == null or from.active_tile_card == null:
+		if not can_move_in_prep(cell):
+			clear_prep_move_pick()
+			return false
+		_set_prep_move_pick(cell.coordinates)
+		return true
+	if cell == from:
+		clear_prep_move_pick()
+		return true
+	if move_in_prep(from, cell):
+		clear_prep_move_pick()
+		return true
+	# Not a spot the picked card can go to: another movable card is picked instead.
+	if can_move_in_prep(cell):
+		_set_prep_move_pick(cell.coordinates)
+		return true
+	return false
+
+
+## True when the card on cell may be moved in Prep: any placed card that isn't locked.
+func can_move_in_prep(cell: BoardCell) -> bool:
+	return cell != null and cell.active_tile_card != null and not NightManager.is_locked(cell.coordinates)
+
+
+## True when the card on from may move to to in Prep (see move_in_prep).
+func can_move_in_prep_to(from: BoardCell, to: BoardCell) -> bool:
+	if not can_move_in_prep(from) or to == null or to == from or to.is_placement_blocked():
 		return false
-	if MealManager.placed_cell(self, picked) == cell:
-		MealManager.unplace(self, cell)
-	elif not MealManager.place(self, picked, cell):
+	if NightManager.is_locked(to.coordinates):
 		return false
-	MealManager.select("")
+	var card := from.active_tile_card
+	if card is MealCard:
+		return MealManager.can_place(self, card.id, to)
+	if not card.can_place_on_tile(to):
+		return false
+	var occupant := to.active_tile_card
+	return occupant == null or occupant.can_place_on_tile(from)
+
+
+## Prep: moves the card on from to to, swapping with the card there. Uses no play, and the cards keep
+## everything they carry (upgraded, Garnish, growth). Locked cards never move. False when it can't.
+func move_in_prep(from: BoardCell, to: BoardCell) -> bool:
+	if not can_move_in_prep_to(from, to):
+		return false
+	var card := from.active_tile_card
+	if card is MealCard:
+		return MealManager.place(self, card.id, to)
+	var occupant := to.active_tile_card
+	from.remove_tile_card()
+	if occupant != null:
+		to.remove_tile_card()
+		from.restore_placed_tile_card(occupant)
+	to.restore_placed_tile_card(card)
+	if not PlaytestContext.skip_presentation:
+		for cell: BoardCell in [from, to]:
+			if cell.card_icon_ui != null:
+				cell.card_icon_ui.play_placement_animation()
+	refresh_board_output_chips()
+	StationManager.evaluate_station_types()
 	return true
+
+
+## The spot whose card is picked to move in Prep, or (-1, -1).
+func get_prep_move_pick() -> Vector2i:
+	return _prep_move_from
+
+
+func _set_prep_move_pick(coords: Vector2i) -> void:
+	_clear_prep_move_highlights()
+	_prep_move_from = coords
+	var from := map_data.get(coords) as BoardCell
+	if from == null:
+		return
+	_prep_move_coords.append(coords)
+	for cell: BoardCell in map_data.values():
+		if can_move_in_prep_to(from, cell):
+			_prep_move_coords.append(cell.coordinates)
+	for lit: Vector2i in _prep_move_coords:
+		card_highlight_overlay_layer.set_cell(lit, CARD_HIGHLIGHT_SOURCE_ID, OVERLAY_TILE_ATLAS_COORDS)
+
+
+## Drops the Prep move pick and its highlights.
+func clear_prep_move_pick() -> void:
+	_prep_move_from = Vector2i(-1, -1)
+	_clear_prep_move_highlights()
+
+
+func _clear_prep_move_highlights() -> void:
+	var previous := _prep_move_coords.duplicate()
+	_prep_move_coords.clear()
+	for coords: Vector2i in previous:
+		if _card_highlight_still_needed(coords, false):
+			continue
+		card_highlight_overlay_layer.set_cell(coords, -1)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -613,7 +714,7 @@ func is_in_map(coords: Vector2i) -> bool:
 	return map_data.has(coords)
 
 
-## Event-sealed tiles and locked Meal slots exist on the map but cannot be played on.
+## Locked Meal slots exist on the map but cannot be played on.
 func is_tile_interactable(coords: Vector2i) -> bool:
 	if not is_in_map(coords):
 		return false
@@ -641,11 +742,19 @@ func get_all_placed_tile_cards(card_type: Variant = null) -> Array[TileCard]:
 func is_tile_card_active(cell: BoardCell) -> bool:
 	if cell == null or cell.active_tile_card == null:
 		return false
-	if StationManager.is_meal_slot_locked(cell.coordinates):
-		return false
 	if cooking_segment >= 0 and get_segment_index(cell.coordinates) != cooking_segment:
 		return false
-	# Sealed Plates, 86'd and No Repeats.
+	return is_tile_card_present(cell)
+
+
+## True when a placed card counts as there for cards that read their neighbours (kind rules, the
+## Seasoning bonus), whichever Station cooks: not disabled, blocked or on a locked Meal slot.
+func is_tile_card_present(cell: BoardCell) -> bool:
+	if cell == null or cell.active_tile_card == null:
+		return false
+	if StationManager.is_meal_slot_locked(cell.coordinates):
+		return false
+	# 86'd.
 	if EventManager.is_card_blocked(cell):
 		return false
 	return cell.active_tile_card.is_active
@@ -707,6 +816,8 @@ func generate_terrain() -> void:
 	_placement_preview_cell = Vector2i(-1, -1)
 	_gamepad_focus.focus_cell = Vector2i(-1, -1)
 	card_highlight_overlay_layer.clear()
+	_prep_move_from = Vector2i(-1, -1)
+	_prep_move_coords.clear()
 	if dish_recipe_gold_layer != null:
 		dish_recipe_gold_layer.clear()
 	_dish_recipe_gold_coords.clear()
@@ -749,27 +860,6 @@ func notify_tile_card_occupancy_changed(cell: BoardCell, previous: TileCard, cur
 	if query != null:
 		query.set_occupancy(cell, previous, current)
 	StationManager.queue_type_evaluation()
-
-
-## Stamps the disabled overlay on empty tiles locked by Sealed Plates.
-func set_event_sealed_overlay(coords: Array[Vector2i]) -> void:
-	clear_event_sealed_overlay()
-	for cell: Vector2i in coords:
-		if not is_in_map(cell):
-			continue
-		disabled_tile_overlay_layer.set_cell(
-			cell,
-			OVERLAY_TILE_SOURCE_ID,
-			OVERLAY_TILE_ATLAS_COORDS
-		)
-		_event_sealed_coords.append(cell)
-
-
-## Removes the Sealed Plates overlay cells.
-func clear_event_sealed_overlay() -> void:
-	for cell: Vector2i in _event_sealed_coords:
-		disabled_tile_overlay_layer.set_cell(cell, -1)
-	_event_sealed_coords.clear()
 
 
 ## Tile 180 degrees from coords around the map center.
@@ -1114,6 +1204,8 @@ func _card_highlight_still_needed(
 		return true
 	if coords in _condiment_target_coords:
 		return true
+	if coords in _prep_move_coords:
+		return true
 	return false
 
 
@@ -1315,9 +1407,8 @@ func refresh_hour_results_ui() -> void:
 	_emit_hour_results_changed(0)
 
 
-## The event re-seals its spots after load, so a restore starts from a clear overlay.
-func clear_event_sealed_state() -> void:
-	_event_sealed_coords.clear()
+## A restore starts from a clear overlay.
+func clear_disabled_overlay() -> void:
 	disabled_tile_overlay_layer.clear()
 
 

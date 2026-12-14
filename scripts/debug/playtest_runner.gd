@@ -48,6 +48,7 @@ const DEFAULT_RUN_COUNT := 8
 ## the sim snapshot, so --extra-hours can't roll those back and skips the probe on those days.
 const PROBE_SKIPPED_EVENTS: Array[int] = [
 	EventManager.Type.BLACKOUT,
+	EventManager.Type.SHIFT_SHUFFLE,
 ]
 ## --events=<name,name,...>: the Day 3, 6, 9 and 12 events, by EventManager.Type name.
 var _forced_events: Array[int] = []
@@ -433,8 +434,13 @@ func _drive_run() -> void:
 				_close_day()
 				var kept := NightManager.locked_coords.size()
 				RoundFlow.notify_night_confirmed()
-				if map.get_all_cells_with_cards().size() != kept:
-					_note_invariant("the Night kept %d cards with %d locks" % [map.get_all_cells_with_cards().size(), kept])
+				# Meals stay on their slots; every other card left but the locked ones.
+				var left := 0
+				for cell: BoardCell in map.get_all_cells_with_cards():
+					if not (cell.active_tile_card is MealCard):
+						left += 1
+				if left != kept:
+					_note_invariant("the Night kept %d cards with %d locks" % [left, kept])
 			RoundFlow.Step.SUMMARY:
 				if trace_enabled:
 					_trace_node_owners()
@@ -552,7 +558,6 @@ func _begin_run(chef_id: String, seed_text: String) -> void:
 		"days": [],
 		"invariants": [],
 		# Meals sold in Prep, as "day:meal_id".
-		"meal_sales": [],
 		# Event-Day perk picks, as "day:offered|offered>taken".
 		"perk_picks": [],
 		# Prep Meal picks, as "day:meal_id".
@@ -569,6 +574,18 @@ func _begin_run(chef_id: String, seed_text: String) -> void:
 	# Day 1 opens at its Prep (presentation is skipped, so straight there).
 	RoundFlow.prepare_first_day()
 	RoundFlow.play_first_day_intro()
+
+
+## Upgraded cards the run holds: deck cards and board cards (a board card is not in the deck).
+func _upgraded_card_count() -> int:
+	var count := 0
+	for card: TileCard in DeckManager.all_cards():
+		if card.is_upgraded():
+			count += 1
+	for card: TileCard in map.get_all_placed_tile_cards():
+		if card.is_upgraded():
+			count += 1
+	return count
 
 
 func _clear_board() -> void:
@@ -644,34 +661,26 @@ func _play_night() -> void:
 			levels_given.append(type_id)
 	if not _day.is_empty():
 		_day["free_levels"] = levels_given
-	var upgrade: Vector2i = await policy.choose_upgrade()
-	var upgraded := ""
-	if upgrade != NightManager.NO_UPGRADE and NightManager.toggle_upgrade(map, upgrade):
-		upgraded = String((map.map_data.get(upgrade) as BoardCell).active_tile_card.id)
 	if not _day.is_empty():
 		_day["locks"] = NightManager.locked_coords.size()
-		_day["upgrade"] = upgraded
-		_day["premium"] = DeckManager.premium_ids.size() + (1 if not upgraded.is_empty() else 0)
+		_day["upgraded"] = _upgraded_card_count()
 	var invariant := _check_night_locks(locks)
 	if not invariant.is_empty():
 		_note_invariant(invariant)
 
 
-## A lock pick past the limit or on an empty spot is a bot bug; the game drops it, so say so.
+## A lock pick past the limit, on an empty spot or on a Meal is a bot bug; the game drops it, so say so.
 func _check_night_locks(locks: Array[Vector2i]) -> String:
 	if locks.size() > NightManager.lock_limit():
 		return "bot picked %d locks with a limit of %d" % [locks.size(), NightManager.lock_limit()]
 	if NightManager.locked_coords.size() != locks.size():
-		return "bot locked an empty spot (%d picked, %d kept)" % [locks.size(), NightManager.locked_coords.size()]
+		return "bot locked an empty spot or a Meal (%d picked, %d kept)" % [locks.size(), NightManager.locked_coords.size()]
 	return ""
 
 
 ## Prep: plays the prep hand (DeckManager.PREP_PLAYS, no cook) with the Hour's play valuation.
 func _play_prep() -> void:
 	trace("prep")
-	var sale: String = await policy.choose_meal_sale()
-	if not sale.is_empty() and MealManager.sell(sale) and not _probing:
-		_log["meal_sales"].append("%d:%s" % [GameManager.current_round, sale])
 	if MealManager.can_pick():
 		var index: int = await policy.choose_meal_offer(MealManager.offer_ids.duplicate())
 		if index >= 0 and MealManager.pick_offer(index):
@@ -679,7 +688,11 @@ func _play_prep() -> void:
 				_log["meal_picks"].append("%d:%s" % [GameManager.current_round, MealManager.owned_ids.back()])
 		elif not MealManager.picked_today:
 			MealManager.skip_offer()
+	# The real flow: the offer closes and the Meals come to the hand. The bot places them on the board
+	# directly (MealManager.place); the Meals left in the hand go back when Prep's cards are drawn.
+	RoundFlow.notify_meal_offer_done()
 	await policy.place_meals()
+	RoundFlow.notify_prep_meals_done()
 	if not _day.is_empty():
 		_day["meals_owned"] = MealManager.owned_ids.size()
 		_day["meals_placed"] = MealManager.owned_ids.size() - MealManager.unplaced_ids().size()
@@ -710,8 +723,9 @@ func _check_meal_board() -> String:
 			if card.id in seen:
 				return "Meal %s placed twice" % card.id
 			seen.append(card.id)
-	if MealManager.owned_ids.size() > MealManager.MAX_OWNED:
-		return "%d Meals owned" % MealManager.owned_ids.size()
+	for card: TileCard in DeckManager.hand:
+		if card is MealCard:
+			return "Meal %s still in the hand after the Meals" % card.id
 	for card: TileCard in DeckManager.all_cards():
 		if card is MealCard:
 			return "Meal %s in the deck" % card.id
@@ -831,7 +845,7 @@ func _apply_hand_action(action: Dictionary) -> bool:
 		cell = legal[0]
 	match card.get_overplay(cell):
 		TileCard.Overplay.MERGE:
-			_log["merges"].append("%d:%s>%d" % [GameManager.current_round, card.id, cell.active_tile_card.star_level + 1])
+			_log["merges"].append("%d:%s" % [GameManager.current_round, card.id])
 		TileCard.Overplay.REPLACE:
 			var old_card := cell.active_tile_card
 			_log["replaces"].append("%d:%s>%s" % [GameManager.current_round, old_card.id, card.id])
@@ -840,7 +854,7 @@ func _apply_hand_action(action: Dictionary) -> bool:
 				"hour": int(_day.get("hours", 0)) + 1,
 				"old": old_card.id,
 				"old_kind": old_card.get_card_kind_label(),
-				"old_stars": old_card.star_level,
+				"old_upgraded": old_card.is_upgraded(),
 				"new": card.id,
 				"new_kind": card.get_card_kind_label(),
 			})

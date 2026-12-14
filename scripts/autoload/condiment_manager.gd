@@ -541,8 +541,8 @@ func _apply_board_effect(condiment: Condiment, cell: BoardCell, cell_b: BoardCel
 		return
 	_record_condiment_used()
 	match condiment.effect_type:
-		Condiment.EffectType.STAR_UP:
-			CondimentBoardEffects.star_up_placed_at(cell, maxi(1, int(condiment.effect_value)))
+		Condiment.EffectType.UPGRADE:
+			CondimentBoardEffects.upgrade_placed_at(cell)
 		Condiment.EffectType.DUPLICATE_ORDER:
 			CondimentBoardEffects.duplicate_order(cell)
 		Condiment.EffectType.SWAP_SPOTS:
@@ -683,18 +683,14 @@ func _is_valid_tile_target(cell: BoardCell, condiment: Condiment = null) -> bool
 	var used: Condiment = condiment if condiment != null else get_targeting_condiment()
 	if used != null and used.effect_type == Condiment.EffectType.DUPLICATE_ORDER and cell.active_tile_card is MealCard:
 		return false
-	# Premium cards take no stars, and a Meal's stars stop one short of premium.
-	if used != null and used.effect_type == Condiment.EffectType.STAR_UP:
-		var star_target := cell.active_tile_card
-		if not star_target.can_take_stars():
-			return false
-		if star_target is MealCard and star_target.star_level >= TileCard.PREMIUM_STAR_LEVEL - 1:
-			return false
+	# Only a regular Ingredient or Kitchenware can be upgraded.
+	if used != null and used.effect_type == Condiment.EffectType.UPGRADE and not cell.active_tile_card.can_upgrade():
+		return false
 	var tile_map := cell.map
 	if tile_map == null:
 		return false
 	# A Meal idling in a locked second slot can still be removed, moved, or changed.
-	if StationManager.is_meal_slot_locked(cell.coordinates) and not EventManager.is_cell_sealed(cell.coordinates):
+	if StationManager.is_meal_slot_locked(cell.coordinates):
 		return true
 	return tile_map.is_tile_interactable(cell.coordinates)
 

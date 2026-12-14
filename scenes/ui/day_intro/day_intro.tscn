@@ -2,16 +2,6 @@
 
 [ext_resource type="Script" path="res://scenes/ui/day_intro/day_intro.gd" id="1_script"]
 
-[sub_resource type="Gradient" id="Gradient_band"]
-offsets = PackedFloat32Array(0, 0.5, 1)
-colors = PackedColorArray(0.11, 0.07, 0.05, 0, 0.11, 0.07, 0.05, 0.62, 0.11, 0.07, 0.05, 0)
-
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_band"]
-gradient = SubResource("Gradient_band")
-width = 16
-height = 128
-fill_to = Vector2(0, 1)
-
 [node name="DayIntro" type="Control"]
 z_index = 40
 layout_mode = 3
@@ -23,70 +13,74 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_script")
 
-[node name="Band" type="TextureRect" parent="."]
+[node name="Band" type="Control" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 14
 anchor_top = 0.5
 anchor_right = 1.0
 anchor_bottom = 0.5
-offset_top = -130.0
-offset_bottom = 130.0
+offset_top = -150.0
+offset_bottom = 150.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = SubResource("GradientTexture2D_band")
-expand_mode = 1
 
-[node name="DayLabel" type="Label" parent="."]
-theme_type_variation = &"TitleLabel"
-unique_name_in_owner = true
+[node name="Fill" type="ColorRect" parent="Band"]
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -300.0
-offset_top = -70.0
-offset_right = 300.0
-offset_bottom = 70.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_colors/font_color = Color(1, 0.95, 0.8, 1)
-theme_override_colors/font_outline_color = Color(0.16, 0.09, 0.06, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.4)
-theme_override_constants/shadow_offset_x = 0
-theme_override_constants/shadow_offset_y = 5
-theme_override_constants/outline_size = 12
-theme_override_font_sizes/font_size = 96
-text = "Day 2"
-horizontal_alignment = 1
-vertical_alignment = 1
+mouse_filter = 2
+color = Color(0.78, 0.74, 0.12, 0.36)
 
-[node name="PhaseLabel" type="Label" parent="."]
-theme_type_variation = &"TitleLabel"
+[node name="TopLine" type="ColorRect" parent="Band"]
 unique_name_in_owner = true
-visible = false
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 6.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(0.82, 0.84, 0.12, 1)
+
+[node name="BottomLine" type="ColorRect" parent="Band"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -6.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.82, 0.84, 0.12, 1)
+
+[node name="TitleLabel" type="Label" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -300.0
-offset_top = 50.0
-offset_right = 300.0
+offset_left = -700.0
+offset_top = -120.0
+offset_right = 700.0
 offset_bottom = 120.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_colors/font_color = Color(1, 0.86, 0.55, 1)
-theme_override_colors/font_outline_color = Color(0.16, 0.09, 0.06, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.4)
-theme_override_constants/shadow_offset_x = 0
-theme_override_constants/shadow_offset_y = 4
-theme_override_constants/outline_size = 10
-theme_override_font_sizes/font_size = 52
-text = "Prep"
+theme_type_variation = &"TitleLabel"
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.13, 0.1, 0.08, 1)
+theme_override_colors/font_shadow_color = Color(0.1, 0.07, 0.05, 0.85)
+theme_override_constants/shadow_offset_x = 6
+theme_override_constants/shadow_offset_y = 8
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 160
+text = "Service"
 horizontal_alignment = 1
 vertical_alignment = 1

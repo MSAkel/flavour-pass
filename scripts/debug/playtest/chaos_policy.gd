@@ -61,20 +61,18 @@ func choose_hand_action(hand: Array[TileCard]) -> Dictionary:
 	return {"card": card, "cell": cells[_rng().randi_range(0, cells.size() - 1)]}
 
 
-## Random Meal offer choices: reroll now and then, sometimes sell an owned Meal, pick at random or
-## skip.
+## Random Meal offer choices: reroll now and then, pick at random or skip.
 func choose_meal_offer(offer_ids: Array[String]) -> int:
 	while MealManager.can_reroll() and _rng().randf() < 0.25:
 		MealManager.reroll()
 	offer_ids = MealManager.offer_ids
-	if not MealManager.owned_ids.is_empty() and _rng().randf() < 0.1:
-		MealManager.sell(MealManager.owned_ids[_rng().randi_range(0, MealManager.owned_ids.size() - 1)])
 	if offer_ids.is_empty() or _rng().randf() < 0.1:
 		return -1
 	return _rng().randi_range(0, offer_ids.size() - 1)
 
 
-## Random Meal placement: random owned Meals on random Meal slots, with moves and swaps and returns.
+## Random Meal placement: random owned Meals on random Meal slots, with moves and swaps (a player
+## can't take a placed Meal off; unplace stays as a stress action).
 func place_meals() -> void:
 	var slots: Array[BoardCell] = []
 	for cell: BoardCell in runner.map.get_cells_in_trigger_order():
@@ -89,17 +87,6 @@ func place_meals() -> void:
 			MealManager.unplace(runner.map, cell)
 		else:
 			MealManager.place(runner.map, meal_id, cell)
-
-
-## Random upgrade, or none now and then.
-func choose_upgrade() -> Vector2i:
-	var options: Array[Vector2i] = []
-	for cell: BoardCell in runner.map.get_all_cells_with_cards():
-		if NightManager.can_upgrade(cell):
-			options.append(cell.coordinates)
-	if options.is_empty() or _rng().randf() < 0.15:
-		return NightManager.NO_UPGRADE
-	return options[_rng().randi_range(0, options.size() - 1)]
 
 
 ## Random Station types, or none, per row.
@@ -132,7 +119,8 @@ func choose_perk(offer_ids: Array[String]) -> int:
 func choose_locks(limit: int) -> Array[Vector2i]:
 	var occupied: Array[Vector2i] = []
 	for cell: BoardCell in runner.map.get_all_cells_with_cards():
-		occupied.append(cell.coordinates)
+		if NightManager.can_lock(cell):
+			occupied.append(cell.coordinates)
 	RunRng.shuffle_with(_rng(), occupied)
 	return occupied.slice(0, _rng().randi_range(0, mini(limit, occupied.size())))
 

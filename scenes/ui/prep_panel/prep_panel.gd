@@ -1,21 +1,18 @@
 extends Control
 
-## Prep (before Turn 1, Fresh Board Each Day): today's Meal offer (pick 1, reroll, skip), the owned
-## Meals (click one, then a Meal slot on the board, to place it; sell for Gold), and Start Service.
-## The hand plays Prep's cards on the board; the End Turn button also starts Service.
-## RoundFlow opens it (UiManager.show_prep_panel) and it closes when Prep ends.
+## Prep (before Turn 1, Fresh Board Each Day), beside the board once the Meal offer overlay
+## (MealOfferOverlay) has closed. It says what to do in each stage (RoundFlow.PrepStage): place the
+## Meals from the hand, then up to PREP_PLAYS cards; Done with Meals, then Start Service. The hand's
+## End Turn button does the same. RoundFlow opens it (UiManager.show_prep_panel) and it closes when
+## Prep ends.
 
-@export var offer_button_scene: PackedScene
-@export var owned_row_scene: PackedScene
+const MEALS_BODY := "Place your Meals from the hand on the Meal slots. Placing a Meal uses no play. Meals stay on the board from Day to Day. Click a placed Meal, then another Meal slot, to move it."
+const CARDS_BODY := "Place up to %d cards from your hand. Cards you locked last Night and your Meals are already on the board. Click a placed card that isn't locked, then another spot, to move it. Set each Station's type with the arrows under its badge."
+const MEALS_CONFIRM := "Done with Meals"
+const CARDS_CONFIRM := "Start Service"
 
 @onready var _confirm_button: Button = %ConfirmButton
-@onready var _offer_header: Label = %OfferHeader
-@onready var _offer_grid: GridContainer = %OfferGrid
-@onready var _offer_buttons: HBoxContainer = %OfferButtons
-@onready var _reroll_button: Button = %RerollButton
-@onready var _skip_button: Button = %SkipButton
-@onready var _owned_header: Label = %OwnedHeader
-@onready var _owned_list: VBoxContainer = %OwnedList
+@onready var _body: Label = %Body
 @onready var _board_button: Button = %BoardButton
 
 var _board_view := false
@@ -26,15 +23,10 @@ func _ready() -> void:
 	PadMenu.register(self, focus_default, _is_pad_active, Callable(), is_board_view_active, set_board_view)
 	_board_button.pressed.connect(set_board_view.bind(true))
 	UiManager.show_prep_panel.connect(_on_show)
+	EventBus.prep_stage_changed.connect(_on_show)
 	EventBus.prep_ended.connect(_on_prep_ended)
 	EventBus.run_state_loaded.connect(hide)
 	_confirm_button.pressed.connect(_on_confirm_pressed)
-	_reroll_button.pressed.connect(_on_reroll_pressed)
-	_skip_button.pressed.connect(_on_skip_pressed)
-	MealManager.offer_changed.connect(_refresh)
-	MealManager.owned_changed.connect(_refresh)
-	MealManager.selection_changed.connect(_refresh)
-	EventBus.gold_changed.connect(func(_amount: int) -> void: _refresh())
 
 
 func _process(_delta: float) -> void:
@@ -46,117 +38,38 @@ func _process(_delta: float) -> void:
 		return
 	var hand := _find_hand()
 	_confirm_button.disabled = hand == null or not hand.can_end_hour()
+	_refresh_text()
 
 
+## Opens once the Meal offer is settled; stays hidden under the overlay.
 func _on_show() -> void:
-	if PlaytestContext.skip_presentation:
+	if PlaytestContext.skip_presentation or not RoundFlow.is_in_prep() or RoundFlow.is_choosing_meal():
 		return
 	_board_view = false
 	_refresh_board_button()
-	_refresh()
+	_refresh_text()
 	show()
 	focus_default.call_deferred()
 
 
-## InputManager menu hook: the first offered Meal, else Start Service.
+func _refresh_text() -> void:
+	var placing_meals := RoundFlow.is_placing_meals()
+	var body := MEALS_BODY if placing_meals else CARDS_BODY % DeckManager.PREP_PLAYS
+	var confirm := MEALS_CONFIRM if placing_meals else CARDS_CONFIRM
+	if _body.text != body:
+		_body.text = body
+	if _confirm_button.text != confirm:
+		_confirm_button.text = confirm
+
+
+## InputManager menu hook.
 func focus_default() -> void:
-	if not visible:
-		return
-	for child: Node in _offer_grid.get_children():
-		if child is Button and not (child as Button).disabled and not child.is_queued_for_deletion():
-			(child as Button).grab_focus()
-			return
-	_confirm_button.grab_focus()
+	if visible:
+		_confirm_button.grab_focus()
 
 
 func _on_prep_ended() -> void:
-	MealManager.selected_meal_id = ""
 	hide()
-
-
-func _refresh() -> void:
-	if not is_node_ready():
-		return
-	_refresh_offer()
-	_refresh_owned()
-
-
-func _refresh_offer() -> void:
-	for child: Node in _offer_grid.get_children():
-		child.queue_free()
-	var open := not MealManager.picked_today and not MealManager.offer_ids.is_empty()
-	_offer_header.visible = open
-	_offer_grid.visible = open
-	_offer_buttons.visible = open
-	if not open:
-		return
-	var full := MealManager.owned_ids.size() >= MealManager.MAX_OWNED
-	_offer_header.text = "Your Meals are full: sell one to pick" if full else "Pick today's Meal"
-	for i in MealManager.offer_ids.size():
-		var template := MealManager.template_for(MealManager.offer_ids[i])
-		if template == null:
-			continue
-		var button := offer_button_scene.instantiate() as Button
-		button.text = template.name
-		button.icon = template.icon
-		button.tooltip_text = "%s %s" % [MealRules.family_label(template.family), template.name]
-		button.disabled = not MealManager.can_pick()
-		button.pressed.connect(_on_offer_pressed.bind(i))
-		_offer_grid.add_child(button)
-	var price := MealManager.reroll_price()
-	if price <= 0:
-		_reroll_button.text = "Reroll (free, %d left)" % MealManager.free_rerolls_left
-	else:
-		_reroll_button.text = "Reroll (%d Gold)" % price
-	_reroll_button.disabled = not MealManager.can_reroll()
-
-
-func _refresh_owned() -> void:
-	for child: Node in _owned_list.get_children():
-		child.queue_free()
-	_owned_header.text = "Your Meals (%d of %d)" % [MealManager.owned_ids.size(), MealManager.MAX_OWNED]
-	for meal_id: String in MealManager.owned_ids:
-		var template := MealManager.template_for(meal_id)
-		if template == null:
-			continue
-		var row := owned_row_scene.instantiate() as HBoxContainer
-		var meal_button := row.get_node("%MealButton") as Button
-		var sell_button := row.get_node("%SellButton") as Button
-		var placed := MealManager.is_placed(meal_id)
-		meal_button.text = template.name + ("  (placed)" if placed else "")
-		meal_button.icon = template.icon
-		meal_button.set_pressed_no_signal(MealManager.selected_meal_id == meal_id)
-		meal_button.pressed.connect(_on_owned_pressed.bind(meal_id))
-		sell_button.text = "Sell +%d" % MealManager.SELL_PRICE
-		sell_button.pressed.connect(_on_sell_pressed.bind(meal_id))
-		_owned_list.add_child(row)
-
-
-func _on_offer_pressed(index: int) -> void:
-	if MealManager.pick_offer(index):
-		AudioManager.play_sfx(UISounds.CLICK)
-
-
-func _on_reroll_pressed() -> void:
-	if MealManager.reroll():
-		AudioManager.play_sfx(UISounds.CLICK)
-
-
-func _on_skip_pressed() -> void:
-	MealManager.skip_offer()
-
-
-func _on_owned_pressed(meal_id: String) -> void:
-	MealManager.select(meal_id)
-	# With a controller, picking a Meal goes straight to the board to choose its slot.
-	if InputManager.is_using_gamepad() and not MealManager.selected_meal_id.is_empty():
-		set_board_view(true)
-
-
-func _on_sell_pressed(meal_id: String) -> void:
-	if MealManager.selected_meal_id == meal_id:
-		MealManager.select("")
-	MealManager.sell(meal_id)
 
 
 func _on_confirm_pressed() -> void:

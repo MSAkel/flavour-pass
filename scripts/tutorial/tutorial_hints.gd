@@ -102,13 +102,13 @@ static func _static_init() -> void:
 		"Cards add {flavour} and {mult}. At the end of the Turn, **{flavour} × {mult}** is its **%s**." % GameTerms.RATING,
 		Context.HOUR, [&"hand"], PRIORITY_CHAIN)
 	_add(&"basics_hour_end", CATEGORY_BASICS, "Ending the Turn",
-		"You can play **%d cards** each Turn. Cards left in your hand go to the **discard pile**. Each new Day shuffles every card, even the ones you played, back into your deck." % DeckManager.PLAYS_PER_HOUR,
+		"You can play **%d cards** each Turn. Cards left in your hand go to the **discard pile**. Cards you play stay on the board until the **Night**, then go back into your deck unless you lock them." % DeckManager.PLAYS_PER_HOUR,
 		Context.HOUR, [&"hand"], PRIORITY_CHAIN)
 
 	# Cards.
-	_add(&"overplay", CATEGORY_CARDS, "Star up",
-		"Play a card onto **its own copy** to **star** it (+%d%% each). A different card can't go on a taken %s." % [
-			roundi(TileCard.STAR_SCALE_STEP * 100.0), GameTerms.SPOT.to_lower(),
+	_add(&"overplay", CATEGORY_CARDS, "Upgrades",
+		"Play a copy of a card onto it on the board to **upgrade** it for the run. The copy is used up. A different card on a taken %s sends the old one to the **discard pile**." % [
+			GameTerms.SPOT.to_lower(),
 		],
 		Context.HOUR, [&"hand"], PRIORITY_NORMAL)
 

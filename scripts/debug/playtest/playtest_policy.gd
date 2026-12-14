@@ -69,11 +69,6 @@ func _simple_meal_offer(offer_ids: Array[String]) -> int:
 	return 0 if not offer_ids.is_empty() else -1
 
 
-## Prep: an owned Meal to sell before the offer (MealManager.sell), or "" for none. Default: none.
-func choose_meal_sale() -> String:
-	return ""
-
-
 ## Prep: places owned Meals on the board (MealManager.place). Default: every Meal not on the board
 ## goes on the first open Meal slot, top Station first. Untuned placeholder.
 func place_meals() -> void:
@@ -153,7 +148,7 @@ func choose_perk(offer_ids: Array[String]) -> int:
 
 
 ## The Night: board spots to lock (NightManager.lock_limit() at most). Locked cards stay on the
-## board for the next Day; the rest go back to the deck. Default: the cards with the most stars,
+## board for the next Day; the rest go back to the deck. Default: upgraded cards first,
 ## then the top Stations' cards (they cook first), in trigger order. Untuned.
 func choose_locks(limit: int) -> Array[Vector2i]:
 	return _simple_locks(limit)
@@ -163,36 +158,17 @@ func choose_locks(limit: int) -> Array[Vector2i]:
 func _simple_locks(limit: int) -> Array[Vector2i]:
 	var cells: Array[BoardCell] = []
 	for cell: BoardCell in runner.map.get_cells_in_trigger_order():
-		if cell.active_tile_card != null:
+		if NightManager.can_lock(cell):
 			cells.append(cell)
 	var order := {}
 	for index in cells.size():
 		order[cells[index]] = index
 	cells.sort_custom(func(a: BoardCell, b: BoardCell) -> bool:
-		if a.active_tile_card.star_level != b.active_tile_card.star_level:
-			return a.active_tile_card.star_level > b.active_tile_card.star_level
+		if a.active_tile_card.is_upgraded() != b.active_tile_card.is_upgraded():
+			return a.active_tile_card.is_upgraded()
 		return int(order[a]) < int(order[b])
 	)
 	var locks: Array[Vector2i] = []
 	for cell: BoardCell in cells.slice(0, limit):
 		locks.append(cell.coordinates)
 	return locks
-
-
-## The Night: the board spot whose card turns premium, or NightManager.NO_UPGRADE. Default: the
-## regular card with the most stars, then the first in trigger order. Untuned placeholder.
-func choose_upgrade() -> Vector2i:
-	return _simple_upgrade()
-
-
-## The simple version (the default; novices use it until they discover the decision).
-func _simple_upgrade() -> Vector2i:
-	var best: BoardCell = null
-	for cell: BoardCell in runner.map.get_cells_in_trigger_order():
-		if not NightManager.can_upgrade(cell):
-			continue
-		if best == null or cell.active_tile_card.star_level > best.active_tile_card.star_level:
-			best = cell
-	return best.coordinates if best != null else NightManager.NO_UPGRADE
-
-

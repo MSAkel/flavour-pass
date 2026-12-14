@@ -2,10 +2,12 @@ extends Button
 
 ## End Hour, under the chef portrait. Ends the Hour now and discards the cards left in hand.
 ## Disabled while the hand can't end the Hour (mid-play, between Hours, in menus).
-## In Prep it starts Service (Hand.end_hour) and reads prep_text.
+## In Prep it ends the Meals stage (reads prep_meals_text), then starts Service (Hand.end_hour) and
+## reads prep_text.
 
 ## Label during Service (the scene's text) and during Prep.
 @export var prep_text := "Start Service"
+@export var prep_meals_text := "Done with Meals"
 var _service_text := ""
 
 
@@ -19,7 +21,11 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var hand := _find_hand()
 	disabled = hand == null or not hand.can_end_hour()
-	var label := prep_text if RoundFlow.is_in_prep() else _service_text
+	var label := _service_text
+	if RoundFlow.is_placing_meals():
+		label = prep_meals_text
+	elif RoundFlow.is_in_prep():
+		label = prep_text
 	if text != label:
 		text = label
 

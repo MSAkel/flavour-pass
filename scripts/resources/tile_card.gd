@@ -106,29 +106,24 @@ const ICON_FIRE := FeastStatIcons.FIRE
 ## Untuned. The starting deck is meant to hold every Ingredient and Kitchenware, so these buy duplicates.
 const SHOP_PRICE := 1
 const MEAL_SHOP_PRICE := 3
-## Playing a copy onto the same card merges it up one star. Each star past the first adds this much
-## output scale: Flavour, Gold, +Mult, and xMult above x1 (see _activation_output_scale).
-## Stars have no cap. Untuned.
-const STAR_SCALE_STEP := 0.15
-## Stars a regular card reaches to turn premium (the stars then reset). Untuned.
-const PREMIUM_STAR_LEVEL := 3
-## A premium Ingredient's output scale. Untuned.
-const PREMIUM_INGREDIENT_SCALE := 1.5
+## A upgraded Ingredient's output scale. Untuned.
+const UPGRADED_INGREDIENT_SCALE := 1.5
 
 ## What playing a hand card onto a cell would do.
 enum Overplay { NONE, PLACE, MERGE, REPLACE }
 ## Debug A/B switch for the playtest runner. False keeps cards to empty spots.
 static var overplay_enabled := true
-## Playing a different card onto a placed one destroys the board card (its deck card stays) and takes
-## the spot. On again with Fresh Board Each Day (the "Agreed plan" proposes it; it was off since the
-## user's Nov 25 call). A Ward still blocks it, and nothing replaces a Meal (Meal slots take Meals only).
+## Playing a different card onto a placed one sends the board card to the discard pile (not a destroy,
+## so a Ward does not block it) and takes the spot. Nothing replaces a Meal with a non-Meal (Meal slots
+## take Meals only).
 const REPLACE_ENABLED := true
 
 var activation_count: int = 0
 var is_active: bool = true
-# Merge level of this placed instance. Scales all output. A deck card placed with stars (a save,
-# a debug card) places at that level.
-var star_level: int = 1
+## Upgrades of this one card (deck card or board card), not of its id: a merge turns the board
+## card upgraded, and it stays upgraded when it goes back to the deck. Not a stored property, so
+## duplicate() drops it: BoardCell.place_tile_card and DeckManager.make_deck_card copy it.
+var upgraded: bool = false
 # Activations of this instance during the current run.
 var run_trigger_count: int = 0
 # Garnish stacks wait on the card until it next triggers (across Hours), then boost every trigger
@@ -164,7 +159,7 @@ var is_garnished: bool:
 			garnish_stacks = 0
 ## Short-lived condiment fuses sitting on this placed instance.
 var condiment_fuses: Array[Dictionary] = []
-# Scales all card output during this activation: the product of Garnish, chef, Station, star,
+# Scales all card output during this activation: the product of Garnish, chef, Station, upgraded,
 # neighbour and queued scales. Flavour and +Mult take it whole. xMult takes it as
 # 1 + (factor - 1) x scale, so only the part above x1 grows. Gold takes it without the Garnish part.
 var _activation_output_scale: float = 1.0
@@ -192,7 +187,7 @@ var hour_additive_mult_produced: float = 0.0
 
 
 ## Extra per-instance state for a placed card. Saved with the map between loads.
-## Shared fields such as activation_count, star_level, and run_trigger_count
+## Shared fields such as activation_count, upgraded, and run_trigger_count
 ## are already written by board. Override this for card-specific progress.
 func capture_placed_save_state() -> Dictionary:
 	return {}
@@ -344,7 +339,7 @@ func get_board_chip(tile: BoardCell = null) -> Dictionary:
 		if product == Product.HYBRID or product == Product.NONE:
 			return _hidden_board_chip()
 		var base := _effect_amount(tile) + float(StationManager.flat_flavour_bonus_for(tile, self))
-		var amount := base * StationManager.output_scale_for(tile, self) * star_output_scale()
+		var amount := base * StationManager.output_scale_for(tile, self) * upgrade_output_scale()
 		if amount <= 0.0:
 			return _hidden_board_chip()
 		if product == Product.MULTIPLIER:
@@ -356,7 +351,7 @@ func get_board_chip(tile: BoardCell = null) -> Dictionary:
 func _stat_board_chip(tile: BoardCell = null) -> Dictionary:
 	if type == TileCardType.KITCHENWARE and base_production_amount > 0:
 		var flavour := _get_production_amount() + float(StationManager.flat_flavour_bonus_for(tile, self))
-		var scaled := flavour * StationManager.output_scale_for(tile, self) * star_output_scale()
+		var scaled := flavour * StationManager.output_scale_for(tile, self) * upgrade_output_scale()
 		var chip := _amount_board_chip(int(round(scaled)), ICON_FLAVOUR)
 		var role_texture := FeastStatIcons.get_support_icon(support_role)
 		if role_texture != null:
@@ -461,7 +456,7 @@ func get_shop_price(discount: float = 0.0) -> int:
 	return _apply_merchant_discount(base_price, discount)
 
 
-# Empty spot, or an occupied spot holding the same card to merge into, plus placement restrictions.
+# Empty spot, or an occupied spot holding the same card to upgrade, plus placement restrictions.
 func can_play_on(cell: BoardCell) -> bool:
 	return get_overplay(cell) != Overplay.NONE
 
@@ -480,21 +475,19 @@ func get_overplay(cell: BoardCell) -> Overplay:
 		return Overplay.PLACE
 	if not overplay_enabled:
 		return Overplay.NONE
-	if occupant.id == id and not occupant.can_take_stars():
-		# Duplicates can't stack onto a premium card.
+	if occupant.id == id and not occupant.can_upgrade():
+		# A upgraded card takes no more copies, and Meals never merge.
 		return Overplay.NONE
 	if occupant.id != id:
 		if not REPLACE_ENABLED:
-			return Overplay.NONE
-		# Replacing destroys the occupant, and a Ward forbids that.
-		if CondimentManager.is_warded(occupant):
 			return Overplay.NONE
 		return Overplay.REPLACE
 	return Overplay.MERGE
 
 
-# Empty spot: place. Same card: merge up a star. Different card (only with REPLACE_ENABLED): destroy the
-# occupant with no refund.
+# Empty spot: place. Same card: merge, which uses up the played card for good and turns the board card
+# upgraded. Different card (only with REPLACE_ENABLED): the occupant goes to the discard pile (a Meal
+# swapped out by a Meal goes back to the hand).
 ## Every play is logged (RunLedger.turn_plays) and goes to the Techniques' on_card_played, with the
 ## Meals on that Station whose recipe this play completed.
 func play_on(cell: BoardCell, animate: bool = true) -> void:
@@ -504,9 +497,15 @@ func play_on(cell: BoardCell, animate: bool = true) -> void:
 		Overplay.PLACE:
 			cell.place_tile_card(self, animate)
 		Overplay.MERGE:
-			CondimentBoardEffects.star_up_placed_at(cell)
+			CondimentBoardEffects.upgrade_placed_at(cell)
 		Overplay.REPLACE:
-			CondimentBoardEffects.destroy_placed_at(cell, cell.active_tile_card)
+			NightManager.forget_lock(cell.coordinates)
+			if type == TileCardType.MEAL and cell.active_tile_card is MealCard:
+				# Prep: a hand Meal swaps out the placed one, which stays owned and comes back to the
+				# hand (MealManager).
+				cell.remove_tile_card()
+			else:
+				CondimentBoardEffects.return_placed_to_deck(cell, DeckManager.Destination.DISCARD)
 			cell.place_tile_card(self, animate)
 	var completed: Array[BoardCell] = []
 	for meal_cell: BoardCell in waiting:
@@ -532,51 +531,34 @@ func _meals_waiting_on_station(cell: BoardCell) -> Array[BoardCell]:
 	return waiting
 
 
-## A premium Ingredient's output scale replaces its star scale (premium cards hold no stars).
-func star_output_scale() -> float:
-	if type == TileCardType.INGREDIENT and is_premium():
-		return PREMIUM_INGREDIENT_SCALE
-	return 1.0 + STAR_SCALE_STEP * float(star_level - 1)
+## Output scale from upgrade: UPGRADED_INGREDIENT_SCALE for a upgraded Ingredient, else 1.
+func upgrade_output_scale() -> float:
+	if type == TileCardType.INGREDIENT and is_upgraded():
+		return UPGRADED_INGREDIENT_SCALE
+	return 1.0
 
 
-#region Premium quality
+#region Upgrades
 
-## Premium quality (Fresh Board Each Day): a card is upgraded once, from regular to premium, by
-## reaching PREMIUM_STAR_LEVEL stars on the board or by the Night's upgrade. It belongs to the card
-## id for the run (DeckManager.premium_ids), so every copy is premium and it survives the board reset.
-## Ingredients: output x PREMIUM_INGREDIENT_SCALE. Kitchenware: premium_bonus() more of its ability
-## (one more trigger, Garnish or target; Garnish stays within the cap). Meals: see MealCard.is_premium_at.
-func is_premium() -> bool:
-	return type != TileCardType.MEAL and DeckManager.is_premium_id(id)
-
-
-## 1 for a premium Kitchenware (its ability does one more), else 0.
-func premium_bonus() -> int:
-	return 1 if type == TileCardType.KITCHENWARE and is_premium() else 0
+## Upgrades: a card is upgraded once, from regular to upgraded when a copy of it is played onto
+## it on the board (or Star Anise, Flambé, Haute Cuisine, Slow Prep). It belongs to that one card
+## (upgraded), which stays upgraded in the deck; another copy of the same card is not.
+## Ingredients: output x UPGRADED_INGREDIENT_SCALE. Kitchenware: upgrade_bonus() more of its ability
+## (one more trigger, Garnish or target; Garnish stays within the cap). Meals: see MealCard.is_upgraded_at.
+func is_upgraded() -> bool:
+	return type != TileCardType.MEAL and upgraded
 
 
-## True when a duplicate can still stack onto this card (premium cards take no more stars).
-func can_take_stars() -> bool:
-	return not is_premium()
+## 1 for a upgraded Kitchenware (its ability does one more), else 0.
+func upgrade_bonus() -> int:
+	return 1 if type == TileCardType.KITCHENWARE and is_upgraded() else 0
+
+
+## True when this card can still be upgraded: an Ingredient or Kitchenware that isn't upgraded yet.
+func can_upgrade() -> bool:
+	return type != TileCardType.MEAL and not upgraded
 
 #endregion
-
-
-## What this card's stars add to one trigger right now, on tile (null off the board):
-## {"flavour": int, "mult": float}. Zero below 2 stars. The tooltip shows it. Meals override it.
-func get_star_bonus(tile: BoardCell = null) -> Dictionary:
-	var bonus := {"flavour": 0, "mult": 0.0}
-	if star_level <= 1:
-		return bonus
-	var base := _effect_amount(tile) if is_producer_type(type) else _get_production_amount()
-	base += float(StationManager.flat_flavour_bonus_for(tile, self))
-	var extra := base * StationManager.output_scale_for(tile, self) * (star_output_scale() - 1.0)
-	match product:
-		Product.FLAVOUR:
-			bonus["flavour"] = int(round(extra))
-		Product.MULTIPLIER:
-			bonus["mult"] = extra
-	return bonus
 
 
 ## Output scale from Garnish stacks. Each stack adds GARNISH_SCALE_PER_STACK (x1.75, x2.5, ...).
@@ -596,10 +578,6 @@ func add_run_flavour(amount: float) -> void:
 ## xMult under an output scale: only the part above x1 is boosted. x2 at scale 1.75 is x2.75.
 static func scale_multiplicative_mult(factor: float, scale: float) -> float:
 	return 1.0 + (factor - 1.0) * scale
-
-
-static func star_text(level: int) -> String:
-	return "★%d" % level
 
 
 # Entry point for spot card activation. Mainly called by BoardCell.apply_tile_card_activation()
@@ -626,11 +604,11 @@ func activate_tile_card(tile: BoardCell, activation_scale: float = 1.0) -> void:
 		station_scale = StationManager.output_scale_for(tile, self)
 		output_scale *= chef_scale
 		output_scale *= station_scale
-	var star_scale := star_output_scale()
-	output_scale *= star_scale
+	var upgrade_scale := upgrade_output_scale()
+	output_scale *= upgrade_scale
 
 	_activation_output_scale = output_scale
-	HourLedger.push_activation(id, [_activation_garnish_scale, star_scale, chef_scale, station_scale, queued_scale])
+	HourLedger.push_activation(id, [_activation_garnish_scale, upgrade_scale, chef_scale, station_scale, queued_scale])
 	_activation_flat_bonus = StationManager.flat_flavour_bonus_for(tile, self)
 	# Count this activation before the card resolves so "triggers so far" includes the current one.
 	tile.map.record_segment_trigger_for_tile(tile)
@@ -715,7 +693,7 @@ func _effect_rng(tile: BoardCell, tag: String = "effect") -> RandomNumberGenerat
 # Placement validation used by CardPlacementHandler while a spot card is selected.
 # Meals only go on the Meal slots at the end of a station. Every other card stays off them.
 ## A Station can't hold two copies of the same card (Plan B, Dec 2026). Dropping a copy onto the
-## placed one still merges it for a star, since that adds no second copy.
+## placed one still merges it (an upgrade), since that adds no second copy.
 func can_place_on_tile(tile: BoardCell) -> bool:
 	if tile == null or tile.map == null:
 		return false
@@ -790,7 +768,7 @@ func add_additive_mult(tile: BoardCell, base_amount: Variant, scaled: bool = tru
 func multiply_multiplicative_mult(tile: BoardCell, factor: Variant, scaled: bool = true) -> void:
 	var amount := float(factor)
 	if scaled:
-		# Only the part above x1 is boosted, by the whole output scale (Garnish, stars, chef, Station).
+		# Only the part above x1 is boosted, by the whole output scale (Garnish, upgraded, chef, Station).
 		amount = scale_multiplicative_mult(amount, _activation_output_scale)
 	tile.map.multiply_turn_multiplicative_mult_for_tile(tile, amount)
 	_create_floating_text(

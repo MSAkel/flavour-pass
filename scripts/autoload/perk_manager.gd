@@ -4,32 +4,15 @@ extends RunStateOwner
 ## Day"). After an event Day (EventManager.EVENT_ROUNDS) the reward screen offers OFFER_SIZE perks and
 ## the player keeps 1 (a chef who takes every Station pick, Chef de Cuisine, keeps both).
 ##
-## The pool: the global perks below, plus the old Station level 3 and level 6 picks, each still tied
-## to its Station type: it works on every Station of that type while its setup is met
-## (StationManager.get_active_perks). Names are placeholders; numbers untuned.
+## The pool: the old Station level 3 and level 6 picks, each still tied to its Station type: it works
+## on every Station of that type while its setup is met (StationManager.get_active_perks). Names are
+## placeholders; numbers untuned.
 
 signal perks_changed
 signal offer_changed
 
 const OFFER_SIZE := 2
 
-## Starring a card has a 1 in 3 chance to add 2 stars instead of 1.
-const DOUBLE_BATCH := "double_batch"
-const DOUBLE_BATCH_CHANCE := 1.0 / 3.0
-## Starring a card turns it premium at once, but half the time destroys it and takes one copy out of
-## the deck for good.
-const ALL_OR_NOTHING := "all_or_nothing"
-const ALL_OR_NOTHING_DESTROY_CHANCE := 0.5
-
-const GLOBAL_IDS: Array[String] = [DOUBLE_BATCH, ALL_OR_NOTHING]
-const GLOBAL_NAMES := {
-	DOUBLE_BATCH: "Double Batch",
-	ALL_OR_NOTHING: "All or Nothing",
-}
-const GLOBAL_TEXTS := {
-	DOUBLE_BATCH: "Starring a card has a 1 in 3 chance to add 2 stars instead of 1.",
-	ALL_OR_NOTHING: "Starring an Ingredient or Kitchenware turns it premium at once, but half the time it is destroyed instead and leaves your deck for good.",
-}
 ## Station perk ids: "<station type id>:choice:<index>" or "<station type id>:capstone:<index>".
 const CHOICE_TAG := "choice"
 const CAPSTONE_TAG := "capstone"
@@ -37,14 +20,12 @@ const CAPSTONE_TAG := "capstone"
 var owned_ids: Array[String] = []
 var offer_ids: Array[String] = []
 var _offers_rolled := 0
-var _rolls := 0
 
 
 func reset_for_new_run() -> void:
 	owned_ids.clear()
 	offer_ids.clear()
 	_offers_rolled = 0
-	_rolls = 0
 	perks_changed.emit()
 	offer_changed.emit()
 
@@ -61,7 +42,7 @@ func has(perk_id: String) -> bool:
 #region Pool
 
 func pool_ids() -> Array[String]:
-	var ids: Array[String] = GLOBAL_IDS.duplicate()
+	var ids: Array[String] = []
 	for station_type: StationType in StationManager.get_station_types():
 		for i in station_type.choice_options.size():
 			ids.append("%s:%s:%d" % [station_type.id, CHOICE_TAG, i])
@@ -70,7 +51,7 @@ func pool_ids() -> Array[String]:
 	return ids
 
 
-## The StationPerk behind a Station perk id, or null (a global perk, an unknown id).
+## The StationPerk behind a Station perk id, or null (an unknown id).
 static func station_perk(perk_id: String) -> StationPerk:
 	var parts := perk_id.split(":")
 	if parts.size() != 3:
@@ -85,7 +66,7 @@ static func station_perk(perk_id: String) -> StationPerk:
 	return options[index]
 
 
-## The Station type a Station perk works on ("" for a global perk).
+## The Station type a Station perk works on ("" for an unknown id).
 static func station_type_of(perk_id: String) -> String:
 	var parts := perk_id.split(":")
 	return parts[0] if parts.size() == 3 else ""
@@ -104,10 +85,8 @@ func station_perks_for_type(type_id: String) -> Array[StationPerk]:
 	return perks
 
 
-## Player-facing name: the global name, or the Station perk's name (its text before ":") and type.
+## Player-facing name: the Station perk's name (its text before ":") and type.
 static func title(perk_id: String) -> String:
-	if GLOBAL_NAMES.has(perk_id):
-		return String(GLOBAL_NAMES[perk_id])
 	var perk := station_perk(perk_id)
 	var station_type := StationManager.get_station_type_by_id(station_type_of(perk_id))
 	var type_name := station_type.display_name if station_type != null else ""
@@ -120,8 +99,6 @@ static func title(perk_id: String) -> String:
 
 ## Player-facing rules text ({tokens} intact).
 static func description(perk_id: String) -> String:
-	if GLOBAL_TEXTS.has(perk_id):
-		return String(GLOBAL_TEXTS[perk_id])
 	var perk := station_perk(perk_id)
 	if perk == null:
 		return ""
@@ -170,31 +147,6 @@ func _take(perk_id: String) -> void:
 
 #endregion
 
-#region Star perks
-
-## Stars a starring adds with Double Batch (1, or 2 on a 1 in 3 roll).
-func stars_for_starring(stars: int) -> int:
-	if stars != 1 or not has(DOUBLE_BATCH):
-		return stars
-	return 2 if _roll() < DOUBLE_BATCH_CHANCE else 1
-
-
-## All or Nothing: true when it takes over this starring.
-func all_or_nothing_applies(card: TileCard) -> bool:
-	return has(ALL_OR_NOTHING) and card != null and not (card is MealCard) and not card.is_premium()
-
-
-## All or Nothing's roll: true when the card is destroyed instead.
-func all_or_nothing_destroys() -> bool:
-	return _roll() < ALL_OR_NOTHING_DESTROY_CHANCE
-
-
-func _roll() -> float:
-	_rolls += 1
-	return RunRng.create_rng("perk_roll:%d" % _rolls).randf()
-
-#endregion
-
 #region Run save
 
 func run_state_key() -> String:
@@ -206,7 +158,6 @@ func capture_run_state() -> Dictionary:
 		"owned": owned_ids.duplicate(),
 		"offer": offer_ids.duplicate(),
 		"offers_rolled": _offers_rolled,
-		"rolls": _rolls,
 	}
 
 
@@ -214,7 +165,6 @@ func apply_run_state(state: Dictionary) -> void:
 	owned_ids.assign(state.get("owned", []))
 	offer_ids.assign(state.get("offer", []))
 	_offers_rolled = int(state.get("offers_rolled", 0))
-	_rolls = int(state.get("rolls", 0))
 	perks_changed.emit()
 	offer_changed.emit()
 

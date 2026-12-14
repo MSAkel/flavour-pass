@@ -21,8 +21,8 @@ const FRUIT_LAST_TURN := 2
 const SWEET_GOLD := 1
 ## Dairy: +Mult each time a Kitchenware triggers a card on its Station this Turn.
 const DAIRY_MULT_PER_TRIGGER := 1.0
-## Grain: +Mult for each premium card on its Station.
-const GRAIN_MULT_PER_PREMIUM := 1.0
+## Grain: +Mult for each upgraded card on its Station.
+const GRAIN_MULT_PER_UPGRADED := 1.0
 
 const DAIRY_KEY := "hour_family_dairy_triggers"
 const FRUIT_PENDING_KEY := "hour_family_fruit_pending"
@@ -59,7 +59,7 @@ static func rule_text(p_family: int, p_strength: float) -> String:
 		MealCard.Family.DAIRY:
 			return "%s Meals gain +%s {mult} each time a Kitchenware {triggers} a card on their Station this Turn." % [label, _num(DAIRY_MULT_PER_TRIGGER * p_strength)]
 		MealCard.Family.GRAIN:
-			return "%s Meals gain +%s {mult} for each premium card on their Station, on any Station." % [label, _num(GRAIN_MULT_PER_PREMIUM * p_strength)]
+			return "%s Meals gain +%s {mult} for each upgraded card on their Station, on any Station." % [label, _num(GRAIN_MULT_PER_UPGRADED * p_strength)]
 	return ""
 
 
@@ -96,11 +96,11 @@ func meal_additive_mult(seg: int, tile: BoardCell, meal: MealCard, _preview: boo
 		MealCard.Family.DAIRY:
 			return DAIRY_MULT_PER_TRIGGER * strength * float(StationManager.get_state(seg).get(DAIRY_KEY, 0))
 		MealCard.Family.GRAIN:
-			var premium := 0
+			var upgraded := 0
 			for card: TileCard in meal._own_station_cards(tile):
-				if card.is_premium():
-					premium += 1
-			return GRAIN_MULT_PER_PREMIUM * strength * float(premium)
+				if card.is_upgraded():
+					upgraded += 1
+			return GRAIN_MULT_PER_UPGRADED * strength * float(upgraded)
 	return 0.0
 
 

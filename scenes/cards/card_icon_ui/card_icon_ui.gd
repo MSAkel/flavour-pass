@@ -27,10 +27,10 @@ extends Control
 @onready var star_burst: GPUParticles2D = $StarBurst
 @onready var serve_burst: GPUParticles2D = $ServeBurst
 @onready var garnish_badge: Control = $GarnishBadge
-## Trial (Plan B): marks a placed Ingredient a serving Main on its Station counts in its recipe.
-@onready var main_badge: Label = $MainBadge
 @onready var _garnish_stack_label: Label = $GarnishStackLabel
-@onready var _star_label: Label = $Container/StarLabel
+## A placed Meal's missing recipe cards (icons only), top center.
+@onready var _missing_recipe_chip: Control = %MissingRecipeChip
+@onready var _missing_recipe_row: HBoxContainer = %MissingRecipeRow
 
 @onready var cell_stroke: CellStroke = $CellStroke
 @onready var _lock_badge: TextureRect = %LockBadge
@@ -93,11 +93,11 @@ const PLACEMENT_SLAM_DURATION := 0.11
 const PLACEMENT_RECOVER_DURATION := 0.13
 const PLACEMENT_SHAKE_STRENGTH := 8.0
 const PLACEMENT_SHAKE_DURATION := 0.18
-## Star gain: the star label pops and flashes while the new number lands, plus a small gold burst.
-const STAR_GAIN_POP_SCALE := Vector2(1.8, 1.8)
-const STAR_GAIN_FLASH := Color(2.2, 2.0, 1.2, 1.0)
-const STAR_GAIN_POP_DURATION := 0.12
-const STAR_GAIN_SETTLE_DURATION := 0.22
+## Upgrade: the upgraded badge pops and flashes in, plus a small gold burst.
+const UPGRADE_POP_SCALE := Vector2(1.12, 1.12)
+const UPGRADE_FLASH := Color(2.2, 2.0, 1.2, 1.0)
+const UPGRADE_POP_DURATION := 0.12
+const UPGRADE_SETTLE_DURATION := 0.22
 # Drag-drop lands from the hover pose. Softer than the click-to-place slam.
 const DRAG_SEAT_SQUASH_SCALE := Vector2(1.03, 0.96)
 const DRAG_SEAT_SQUASH_DURATION := 0.08
@@ -213,25 +213,14 @@ func _silence_emitter(emitter: GPUParticles2D) -> void:
 
 ## Hides both output chips without changing their cached content.
 ## The Night's lock marker (NightManager). Shown only while locks are being picked or kept.
-## Premium quality (Fresh Board Each Day): a gold badge on the card. A Meal is premium only while
-## its recipe Ingredients on its Station all are (MealCard.is_premium_at).
-func _refresh_premium_badge(card: TileCard) -> void:
-	var badge := get_node_or_null("%PremiumBadge") as Label
-	if badge == null or card == null:
+## Upgrades (Fresh Board Each Day): a gold badge on the card. A Meal is upgraded only while
+## its recipe Ingredients on its Station all are (MealCard.is_upgraded_at).
+func _refresh_upgrade_badge(card: TileCard) -> void:
+	var glow := get_node_or_null("%UpgradeGlow") as CanvasItem
+	if glow == null or card == null:
 		return
 	var meal := card as MealCard
-	badge.visible = meal.is_premium_at(tile) if meal != null else card.is_premium()
-
-
-## The Night's upgrade pick: shows the premium badge before the Night turns the card premium.
-func set_upgrade_preview(on: bool) -> void:
-	var badge := get_node_or_null("%PremiumBadge") as Label
-	if badge == null:
-		return
-	if on:
-		badge.visible = true
-	elif shown_card != null:
-		_refresh_premium_badge(shown_card)
+	glow.visible = meal.is_upgraded_at(tile) if meal != null else card.is_upgraded()
 
 
 func set_locked(locked: bool) -> void:
@@ -252,15 +241,27 @@ func refresh_output_chip(card: TileCard) -> void:
 	if not is_node_ready() or card == null:
 		return
 	_show_output_chip(card)
-	_refresh_star_label(card.star_level)
-	_refresh_premium_badge(card)
-	_refresh_main_badge(card)
+	_refresh_upgrade_badge(card)
+	_refresh_missing_recipe(card)
 
 
-func _refresh_main_badge(card: TileCard) -> void:
-	if main_badge == null:
+## A placed Meal short of its recipe shows the icon of each missing card along its top edge.
+## The chip's slots live in the scene; extra missing cards past the last slot are not shown.
+func _refresh_missing_recipe(card: TileCard) -> void:
+	if _missing_recipe_chip == null:
 		return
-	main_badge.visible = tile != null and not IngredientKindRules.mains_completed_by(card, tile).is_empty()
+	var icons: Array[Texture2D] = []
+	var meal := card as MealCard
+	if meal != null:
+		icons = meal.get_missing_requirement_icons(tile)
+	_missing_recipe_chip.visible = not icons.is_empty()
+	var slots := _missing_recipe_row.get_children()
+	for i in slots.size():
+		var slot := slots[i] as TextureRect
+		if slot == null:
+			continue
+		slot.visible = i < icons.size()
+		slot.texture = icons[i] if i < icons.size() else null
 
 
 func _show_output_chip(card: TileCard) -> void:
@@ -786,28 +787,26 @@ func _refresh_garnish_stack_label(stacks: int) -> void:
 	_garnish_stack_label.show()
 
 
-## The one star-gain effect, used for every star a placed card gains (merge, Star Anise, Haute
-## Cuisine, Flambé): the star label flashes and pops to the new number, and a small burst plays.
-func play_star_gain(star_level: int) -> void:
-	_refresh_star_label(star_level)
+## The one upgrade effect, used whenever a placed card is upgraded (a merge, Star Anise, Flambé,
+## Haute Cuisine, Slow Prep): the upgraded badge flashes and pops in, and a small burst plays.
+func play_upgrade_effect() -> void:
 	_burst_emitter(star_burst)
-	if not _star_label.visible:
+	var glow := get_node_or_null("%UpgradeGlow") as Control
+	if glow == null:
 		return
-	var tween := _star_label.create_tween()
-	_star_label.scale = Vector2.ONE
-	_star_label.modulate = Color.WHITE
+	if shown_card != null:
+		_refresh_upgrade_badge(shown_card)
+	if not glow.visible:
+		return
+	glow.pivot_offset = glow.size * 0.5
+	var tween := glow.create_tween()
+	glow.scale = Vector2.ONE
+	glow.modulate = Color.WHITE
 	tween.set_parallel(true)
-	tween.tween_property(_star_label, "scale", STAR_GAIN_POP_SCALE, STAR_GAIN_POP_DURATION).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(_star_label, "modulate", STAR_GAIN_FLASH, STAR_GAIN_POP_DURATION)
-	tween.chain().tween_property(_star_label, "scale", Vector2.ONE, STAR_GAIN_SETTLE_DURATION).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
-	tween.parallel().tween_property(_star_label, "modulate", Color.WHITE, STAR_GAIN_SETTLE_DURATION)
-
-
-# Merged cards show their star level in the card box's top-left corner, opposite the Garnish label.
-func _refresh_star_label(star_level: int) -> void:
-	_star_label.visible = star_level > 1
-	if _star_label.visible:
-		_star_label.text = TileCard.star_text(star_level)
+	tween.tween_property(glow, "scale", UPGRADE_POP_SCALE, UPGRADE_POP_DURATION).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(glow, "modulate", UPGRADE_FLASH, UPGRADE_POP_DURATION)
+	tween.chain().tween_property(glow, "scale", Vector2.ONE, UPGRADE_SETTLE_DURATION).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	tween.parallel().tween_property(glow, "modulate", Color.WHITE, UPGRADE_SETTLE_DURATION)
 
 
 ## Starts a looping orange pulse and outline on a source card while its triggers resolve.

@@ -7,8 +7,8 @@ extends TileCard
 ## Subclasses describe their output in _meal_outputs so the chip and the payout share one formula.
 
 const DEEP_FRYER_ID := "deep_fryer"
-## A premium Meal's +Mult (and the part of its xMult above x1) scale. Untuned.
-const PREMIUM_MULT_SCALE := 1.5
+## A upgraded Meal's +Mult (and the part of its xMult above x1) scale. Untuned.
+const UPGRADED_MULT_SCALE := 1.5
 
 ## When the Meal is served (Plan B, Dec 2026). Sets the course rule (MealRules), which works on every
 ## Station. This was the old menu category: values are saved in .tres files as ints, so append new
@@ -131,40 +131,39 @@ func _meal_outputs(_tile: BoardCell, _preview: bool) -> Dictionary:
 
 ## _meal_outputs as an Output. scale multiplies Flavour and +Mult, the way an activation scale does.
 ## On xMult it boosts only the part above x1, matching multiply_multiplicative_mult.
-## star_scale joins scale: stars follow the same rule.
-func _read_output(tile: BoardCell, preview: bool, scale: float, star_scale: float = 1.0) -> Output:
+func _read_output(tile: BoardCell, preview: bool, scale: float) -> Output:
 	var raw := _meal_outputs(tile, preview)
-	var total_scale := scale * star_scale
+	var total_scale := scale
 	var output := Output.new()
 	var flavour := float(raw.get("flavour", 0)) + _rule_flavour(tile, preview)
 	output.flavour = int(round(flavour * total_scale))
 	# The chef's Meal bonus (Pitmaster), the Sweets on the station (kind rule), the course rules,
 	# Station perks (StationPerk.meal_additive_mult) and the +Mult other Meals give this one join the Meal's own +Mult before every
-	# multiplier, so its Garnish and stars boost them too.
+	# multiplier, so its Garnish boosts them too.
 	var additive := float(raw.get("additive_mult", 0.0)) + GameManager.chef.meal_extra_mult(tile, self)
 	additive += IngredientKindRules.sweet_meal_mult(self, tile)
 	additive += _rule_additive_mult(tile, preview) + received_mult(tile)
-	var premium_scale := PREMIUM_MULT_SCALE if is_premium_at(tile) else 1.0
-	output.additive_mult = additive * total_scale * premium_scale
+	var upgrade_scale := UPGRADED_MULT_SCALE if is_upgraded_at(tile) else 1.0
+	output.additive_mult = additive * total_scale * upgrade_scale
 	output.multiplicative_mult = float(raw.get("multiplicative_mult", 1.0))
 	if course == Course.BEVERAGE:
 		output.multiplicative_mult *= MealRules.BEVERAGE_XMULT
 	if output.has_multiplicative_mult():
-		output.multiplicative_mult = scale_multiplicative_mult(output.multiplicative_mult, total_scale * premium_scale)
+		output.multiplicative_mult = scale_multiplicative_mult(output.multiplicative_mult, total_scale * upgrade_scale)
 	return output
 
 
-## Premium quality (Fresh Board Each Day): a Meal is premium only while its recipe is complete and
-## every Ingredient filling it on its Station (claimed_recipe_cards) is premium. Read whenever its
-## output is read, so it holds when the Station cooks. Its Mult then scales by PREMIUM_MULT_SCALE.
-func is_premium_at(tile: BoardCell) -> bool:
+## Upgrades (Fresh Board Each Day): a Meal is upgraded only while its recipe is complete and
+## every Ingredient filling it on its Station (claimed_recipe_cards) is upgraded. Read whenever its
+## output is read, so it holds when the Station cooks. Its Mult then scales by UPGRADED_MULT_SCALE.
+func is_upgraded_at(tile: BoardCell) -> bool:
 	if tile == null or tile.map == null or not is_recipe_ready(tile):
 		return false
 	var any := false
 	for card: TileCard in claimed_recipe_cards(tile):
 		if card.type != TileCardType.INGREDIENT:
 			continue
-		if not card.is_premium():
+		if not card.is_upgraded():
 			return false
 		any = true
 	return any
@@ -190,19 +189,6 @@ func _add_quiet_gold(tile: BoardCell, amount: int) -> void:
 		tile.map.add_turn_gold_for_tile(tile, amount)
 
 
-## What the stars add right now: this Meal's output with its stars minus the same output at 1 star.
-func get_star_bonus(tile: BoardCell = null) -> Dictionary:
-	var bonus := {"flavour": 0, "mult": 0.0}
-	if star_level <= 1:
-		return bonus
-	var scale := StationManager.output_scale_for(tile, self)
-	var with_stars := _read_output(tile, true, scale, star_output_scale())
-	var at_one_star := _read_output(tile, true, scale, 1.0)
-	bonus["flavour"] = with_stars.flavour - at_one_star.flavour
-	bonus["mult"] = with_stars.additive_mult - at_one_star.additive_mult
-	return bonus
-
-
 ## Primary number is Flavour, else Mult. One extra slot shows Mult or xMult beside it.
 func get_board_chip(tile: BoardCell = null) -> Dictionary:
 	if tile != null and tile.map != null and not is_recipe_ready(tile):
@@ -212,7 +198,7 @@ func get_board_chip(tile: BoardCell = null) -> Dictionary:
 		return _hidden_board_chip()
 	if tile != null and EventManager.is_card_blocked(tile):
 		return _hidden_board_chip()
-	var output := _read_output(tile, true, StationManager.output_scale_for(tile, self), star_output_scale())
+	var output := _read_output(tile, true, StationManager.output_scale_for(tile, self))
 	var chip: Dictionary
 	if output.flavour > 0:
 		chip = _amount_board_chip(output.flavour, ICON_FLAVOUR)
@@ -254,7 +240,7 @@ func is_serving(tile: BoardCell) -> bool:
 		return false
 	if StationManager.is_meal_slot_locked(tile.coordinates):
 		return false
-	# Sealed Plates, 86'd and No Repeats.
+	# 86'd.
 	if EventManager.is_card_blocked(tile):
 		return false
 	return is_recipe_ready(tile)
@@ -364,6 +350,26 @@ func get_requirement_icons() -> Array[Dictionary]:
 		for _i in int(counts[tag]):
 			entries.append({"icon": FeastStatIcons.get_ingredient_kind_icon(tag), "kind": tag})
 	return entries
+
+
+## Icons of what this Meal's Station still lacks, one per missing card: named cards first, then
+## each kind once per missing card, in recipe order. Empty when the recipe is ready (waived slots
+## applied) or the Meal is not on a board.
+func get_missing_requirement_icons(tile: BoardCell) -> Array[Texture2D]:
+	var icons: Array[Texture2D] = []
+	if tile == null or tile.map == null or is_recipe_ready(tile):
+		return icons
+	var cards := _station_cards(tile)
+	for card_id: String in recipe_required_card_ids:
+		if cards.any(func(card: TileCard) -> bool: return card.id == card_id):
+			continue
+		var template := CardCatalog.get_tile_card_by_id(card_id)
+		icons.append(template.icon if template != null and template.icon != null else FeastStatIcons.PLACEHOLDER)
+	var counts := _recipe_slot_counts()
+	for tag: StringName in counts:
+		for _i in _missing_for_tag(cards, tag):
+			icons.append(FeastStatIcons.get_ingredient_kind_icon(tag))
+	return icons
 
 
 ## Cards on this Meal's station regular spots, plus Ingredients a Cutting Board on the station

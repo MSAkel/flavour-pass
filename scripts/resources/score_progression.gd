@@ -26,9 +26,9 @@ const MAX_SCORE := 9223372036854775807
 ## Dec 13 2026 (user, Fresh Board Each Day): 12 Days, the board resets every Day. Days 1-9 set by
 ## the user in the doc's Agreed plan tab; Days 10-12 are placeholders. All untuned.
 const AUTHORED_ROUND_SCORES: Array[int] = [
-	150,
-	300,
-	1250,
+	200,
+	350,
+	1150,
 	2375,
 	4500,
 	7800,

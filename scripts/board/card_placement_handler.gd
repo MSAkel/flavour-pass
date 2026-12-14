@@ -797,10 +797,10 @@ func _get_overplay(cell: BoardCell) -> TileCard.Overplay:
 	return tile_card.get_overplay(cell)
 
 
-# Chip preview for a merge: the seated card one star higher.
-func _merge_preview_card(tile_card: TileCard, seated: TileCard) -> TileCard:
+# Chip preview for a merge: the seated card was upgraded.
+func _merge_preview_card(tile_card: TileCard, _seated: TileCard) -> TileCard:
 	var preview := tile_card.duplicate(true) as TileCard
-	preview.star_level = seated.star_level + 1
+	preview.upgraded = true
 	return preview
 
 

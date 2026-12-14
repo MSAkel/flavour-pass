@@ -299,7 +299,7 @@ func _handle_confirm() -> void:
 			if card != null:
 				_begin_placement(card)
 		Area.BOARD:
-			# Prep and the Night: A does what a click does (place a Meal, lock or upgrade a card).
+			# Prep and the Night: A does what a click does (place a Meal; open a card's Lock button).
 			if RoundFlow.is_in_prep() or RoundFlow.is_in_night():
 				tile_map.click_phase_cell(tile_map.get_gamepad_focus_cell())
 			else:
@@ -535,7 +535,7 @@ func _refresh_hints() -> void:
 					_add_hint(hints, InputManager.ACTION_CONFIRM, "Place %s" % GameTerms.MEAL)
 					_add_hint(hints, InputManager.ACTION_ALT, "Station type")
 				elif RoundFlow.is_in_night():
-					_add_hint(hints, InputManager.ACTION_CONFIRM, "Lock" if NightManager.mode == NightManager.Mode.LOCK else "Upgrade")
+					_add_hint(hints, InputManager.ACTION_CONFIRM, "Lock")
 					_add_hint(hints, InputManager.ACTION_ALT, "+1 Level")
 				elif not board_view:
 					_add_hint(hints, InputManager.ACTION_ALT, "Station info")
