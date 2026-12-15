@@ -82,8 +82,12 @@ func _run() -> void:
 	var prep_payload: Dictionary = preload("res://scripts/helpers/save/atomic_save_file.gd").read_json_dictionary(RunSaveManager.save_path())
 	_check(int((prep_payload.get("round_flow", {}) as Dictionary).get("step", -1)) == RoundFlow.Step.PREP, "a save in Prep records the Prep step")
 	_check(hand.can_end_hour(), "Start Service is available in Prep")
+	var unplayed := 0
+	for card: TileCard in DeckManager.hand:
+		if not (card is MealCard):
+			unplayed += 1
 	hand.end_hour()
-	_check(DeckManager.discard_pile.size() == DeckManager.PREP_DRAW - DeckManager.PREP_PLAYS, "Start Service discarded Prep's unplayed cards")
+	_check(DeckManager.discard_pile.size() == unplayed, "Start Service discarded Prep's unplayed cards")
 	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.IDLE and not hand.is_hand_hidden(), "Turn 1's hand to show")
 	await _wait_until(func() -> bool: return _hand_ui_count(hand) == DeckManager.HOUR_DRAW and hand.can_discard_hand(), "Turn 1's hand to be dealt")
 	_check(DeckManager.hand.size() == DeckManager.HOUR_DRAW, "Turn 1 hand holds %d cards" % DeckManager.hand.size())
@@ -496,6 +500,19 @@ func _check_prep_swap(hand: Hand, handler: CardPlacementHandler) -> void:
 		if not (card_ui.card is MealCard):
 			swap_ui = card_ui
 			break
+	if swap_ui == null:
+		# Prep can play its whole draw (PREP_DRAW == PREP_PLAYS), so the check draws one more deck
+		# card into the hand itself to test the swap.
+		var extra := DeckManager._draw_one()
+		if extra != null:
+			DeckManager.hand.append(extra)
+			DeckManager.piles_changed.emit()
+			var drawn: Array[TileCard] = [extra]
+			DeckManager.cards_drawn.emit(drawn)
+			await _wait_until(func() -> bool: return not hand.is_dealing() and _hand_ui_count(hand) == DeckManager.hand.size(), "the extra card to land in the hand")
+			for card_ui: CardUI in _hand_cards(hand):
+				if card_ui.card == extra:
+					swap_ui = card_ui
 	if swap_ui == null:
 		_fail("no deck card left in the prep hand to swap")
 		return
