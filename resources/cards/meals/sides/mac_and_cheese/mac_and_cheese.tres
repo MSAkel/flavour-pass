@@ -15,5 +15,5 @@ ingredient_tags = Array[StringName]([&"dish"])
 id = "mac_and_cheese"
 name = "Mac & Cheese"
 icon = ExtResource("1_icon")
-description = "+20 {flavour} while the Station's Cheese is upgraded."
+description = "+30 {flavour} while the Station's Cheese is upgraded."
 metadata/_custom_type_script = "uid://d4h7dishcrd01"

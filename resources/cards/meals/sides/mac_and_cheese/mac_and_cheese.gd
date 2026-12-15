@@ -1,8 +1,8 @@
 extends MealCard
 
-## +20 Flavour while the Cheese on its Station is upgraded. Untuned.
+## +30 Flavour while the Cheese on its Station is upgraded. Untuned.
 const CHEESE_ID := "cheese"
-const UPGRADED_CHEESE_FLAVOUR := 20
+const UPGRADED_CHEESE_FLAVOUR := 30
 
 
 func _meal_outputs(tile: BoardCell, _preview: bool) -> Dictionary:

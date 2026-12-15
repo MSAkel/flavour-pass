@@ -144,7 +144,10 @@ func clear_board(board: Board) -> Array[CardIconUI]:
 	# Free levels not given tonight are lost; the next Night brings new ones.
 	free_levels_left = StationManager.FREE_LEVELS_PER_NIGHT
 	for cell: BoardCell in board.get_all_cells_with_cards():
-		if is_locked(cell.coordinates) or cell.active_tile_card is MealCard:
+		if cell.active_tile_card is MealCard:
+			(cell.active_tile_card as MealCard).on_night_passed()
+			continue
+		if is_locked(cell.coordinates):
 			continue
 		var leaving := cell.active_tile_card
 		var card_ui := cell.detach_tile_card()

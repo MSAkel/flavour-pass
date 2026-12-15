@@ -16,5 +16,5 @@ ingredient_tags = Array[StringName]([&"dish"])
 id = "skewers"
 name = "Skewers"
 icon = ExtResource("1_icon")
-description = "+1 {mult} for each Meat on its Station."
+description = "Meat Mains served later this Day gain +1 {mult} for each Meat on its Station."
 metadata/_custom_type_script = "uid://d4h7dishcrd01"

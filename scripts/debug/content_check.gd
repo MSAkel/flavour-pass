@@ -120,8 +120,8 @@ func _check_tile_pool() -> void:
 
 
 ## Meal base rule (Nov 2026): no base Flavour, base Mult = +1 per named Ingredient in the recipe.
-## Crème Brûlée (+12 Mult) and Grilled Steak (+60 Flavour) are the authored exceptions.
-const MEAL_BASE_EXCEPTIONS := {"creme_brulee": 12, "grilled_steak": 60}
+## Crème Brûlée (+7 Mult) and Grilled Steak (+60 Flavour) are the authored exceptions.
+const MEAL_BASE_EXCEPTIONS := {"creme_brulee": 7, "grilled_steak": 60}
 
 
 func _check_meal_base_rule() -> void:

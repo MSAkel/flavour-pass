@@ -8,6 +8,7 @@ const WINE_ID := "wine"
 
 
 func _before_trigger(tile: BoardCell) -> void:
+	super._before_trigger(tile)
 	if not is_recipe_ready(tile):
 		return
 	var salt := _station_salt(tile)

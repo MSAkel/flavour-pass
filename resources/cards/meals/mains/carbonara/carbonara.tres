@@ -15,5 +15,5 @@ ingredient_tags = Array[StringName]([&"dish"])
 id = "carbonara"
 name = "Carbonara"
 icon = ExtResource("1_icon")
-description = "+10 {flavour} for each Grain or Dairy card on its Station."
+description = "+10 {flavour} for each Grain or Dairy card on its Station. Doubled if a Garlic Bread was served earlier this Day."
 metadata/_custom_type_script = "uid://d4h7dishcrd01"

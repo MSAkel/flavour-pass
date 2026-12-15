@@ -16,5 +16,5 @@ ingredient_tags = Array[StringName]([&"dish"])
 id = "gazpacho"
 name = "Gazpacho"
 icon = ExtResource("1_icon")
-description = "+1 {mult} for each different Vegetable or Fruit on its Station."
+description = "Mains served later this Day gain +5 {flavour} for each different Vegetable or Fruit on its Station."
 metadata/_custom_type_script = "uid://d4h7dishcrd01"

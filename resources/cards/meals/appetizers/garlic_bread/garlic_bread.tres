@@ -16,5 +16,5 @@ ingredient_tags = Array[StringName]([&"dish"])
 id = "garlic_bread"
 name = "Garlic Bread"
 icon = ExtResource("1_icon")
-description = "+1 {mult} for each Seasoning on its Station. Garlic counts twice."
+description = "The next Meal served this Day gains +1 {mult} for each Seasoning on its Station."
 metadata/_custom_type_script = "uid://d4h7dishcrd01"

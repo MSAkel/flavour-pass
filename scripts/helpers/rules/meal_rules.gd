@@ -10,7 +10,6 @@ extends RefCounted
 ## All numbers untuned.
 
 #region --- Numbers ---
-const APPETIZER_MULT := 2.0
 const APPETIZER_MAIN_MULT := 1.0
 const MAIN_INGREDIENT_FLAVOUR := 10.0
 const SIDE_MULT := 2.0
@@ -80,7 +79,7 @@ static func header_label(meal: MealCard) -> String:
 static func course_rule_text(course: int) -> String:
 	match course:
 		MealCard.Course.APPETIZER:
-			return "+%d {mult} when served. Mains served later this Day gain +%d {mult}." % [int(APPETIZER_MULT), int(APPETIZER_MAIN_MULT)]
+			return "Mains served later this Day gain +%d {mult}." % int(APPETIZER_MAIN_MULT)
 		MealCard.Course.MAIN:
 			return "Ingredients that complete its recipe gain +%d {flavour}." % int(MAIN_INGREDIENT_FLAVOUR)
 		MealCard.Course.SIDE:
@@ -146,8 +145,8 @@ static func after_station_card_triggered(tile: BoardCell, card: TileCard) -> voi
 
 
 #region --- Next Station gifts ---
-## +Mult waiting for the Station at segment from Meals served on the Station above it (Guacamole,
-## Tapenade). Read for the rating panel and the Station chip before it cooks. Not yet applied only.
+## +Mult waiting for the Station at segment from Meals served on the Station above it (Tapenade,
+## Garlic Shrimp). Read for the rating panel and the Station chip before it cooks. Not yet applied only.
 static func waiting_station_mult(map: Board, segment: int) -> float:
 	var total := 0.0
 	for gift: NextStationGift in RunLedger.get_next_station_gifts_of_kind(segment, NextStationGift.Kind.STATION):

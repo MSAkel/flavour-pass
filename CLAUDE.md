@@ -284,7 +284,7 @@ event and UI text say Turn). Code, save keys and these notes still say Hour.
   Run-long Flavour on a placed card is `perk_growth[TileCard.RUN_FLAVOUR_KEY]` (Well-Seasoned Pan,
   Rendering), added through `StationManager.flat_flavour_bonus_for`.
 - Meals have no base Flavour. Base Mult is +1 per named Ingredient in the recipe (`base_production_amount`),
-  "any" slots give nothing; Crème Brûlée (+12 Mult) and Grilled Steak (+60 Flavour) are the exceptions.
+  "any" slots give nothing; Crème Brûlée (+7 Mult) and Grilled Steak (+60 Flavour) are the exceptions.
   The content check enforces it. The chicken Meals are Meat. Player text never says "Protein": it says
   "Meat or Seafood". Families, courses and their rules: see Meals below.
 - Score HUD (top right): `RatingPanel` shows Flavour x Mult while an Hour resolves, merges it into
@@ -550,6 +550,13 @@ Meals rework player text doc and wins on wording. All numbers untuned unless the
 - Hover UI: the recipe tooltip shows only "Recipe" and the recipe with "Any X" slots (family and
   course are on the card and in `MealRulePanel`);
   `MealRulePanel` (bottom right, `EventBus.meal_rules_hovered`) shows the course rule. Board Ingredients a Main counts carry no badge.
+- Meal abilities that help Meals served later (Dec 2026 meals pass): a Meal's `serve_boosts(tile)` are
+  stored on its `RunLedger.serves_today` entry (`MealCard.serve_boost(target, flavour, mult, garnish)`,
+  targets `main`, `meat_main`, `pasta`, `next_meal`, `next_main`, `next_seafood`). A matching Meal reads them
+  in `received_mult` / `received_flavour`; `next_*` ones are used up when it serves. The Appetizer course
+  rule is one of them (Mains later today +1 Mult, nothing for itself). Guacamole is a Side now (`side_flavour_for`),
+  Soda gives Flavour to later Mains and Sides (`reach_flavour_for`), Pancakes count Nights on the board
+  (`on_night_passed`).
 - Station perks target Meals by `target_meal_courses`, `target_meal_families` or
   `target_next_station_meals` (`StationPerk.matches_meal`).
 - The playtest bots don't know the course or Next Station rules yet (what-if Turns still see them).

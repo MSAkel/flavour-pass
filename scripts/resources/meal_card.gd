@@ -9,6 +9,7 @@ extends TileCard
 const DEEP_FRYER_ID := "deep_fryer"
 ## A upgraded Meal's +Mult (and the part of its xMult above x1) scale. Untuned.
 const UPGRADED_MULT_SCALE := 1.5
+const PASTA_ID := "pasta"
 
 ## When the Meal is served (Plan B, Dec 2026). Sets the course rule (MealRules), which works on every
 ## Station. This was the old menu category: values are saved in .tres files as ints, so append new
@@ -97,6 +98,7 @@ func _on_activate_tile_card(tile: BoardCell) -> void:
 		add_additive_mult(tile, output.additive_mult)
 	if output.has_multiplicative_mult():
 		multiply_multiplicative_mult(tile, output.multiplicative_mult)
+	_use_next_boosts()
 	_serve(tile)
 	_after_served(tile)
 
@@ -110,6 +112,11 @@ func _after_served(tile: BoardCell) -> void:
 	var target := MealRules.next_station(tile.map, _get_segment_index(tile))
 	if target >= 0:
 		_leave_next_station_gift(tile, target)
+
+
+## A Night passed with this Meal staying on the board (Pancakes count their Days). Does nothing by default.
+func on_night_passed() -> void:
+	pass
 
 
 ## The Meal's own effect after each serve (Chicken Curry). Does nothing by default.
@@ -135,7 +142,7 @@ func _read_output(tile: BoardCell, preview: bool, scale: float) -> Output:
 	var raw := _meal_outputs(tile, preview)
 	var total_scale := scale
 	var output := Output.new()
-	var flavour := float(raw.get("flavour", 0)) + _rule_flavour(tile, preview)
+	var flavour := float(raw.get("flavour", 0)) + _rule_flavour(tile, preview) + received_flavour(tile)
 	output.flavour = int(round(flavour * total_scale))
 	# The chef's Meal bonus (Pitmaster), the Sweets on the station (kind rule), the course rules,
 	# Station perks (StationPerk.meal_additive_mult) and the +Mult other Meals give this one join the Meal's own +Mult before every
@@ -171,10 +178,11 @@ func is_upgraded_at(tile: BoardCell) -> bool:
 
 ## Every served Meal adds a serving for its station. Gold only comes from a Meal's own effect.
 func _serve(tile: BoardCell) -> void:
-	var appetizer_bonus := 0.0
+	var boosts: Array = []
 	if course == Course.APPETIZER:
-		appetizer_bonus = MealRules.APPETIZER_MAIN_MULT * appetizer_bonus_scale(tile)
-	RunLedger.record_dish_plated(self, _get_segment_index(tile), appetizer_bonus)
+		boosts.append(serve_boost("main", 0.0, MealRules.APPETIZER_MAIN_MULT))
+	boosts.append_array(serve_boosts(tile))
+	RunLedger.record_dish_plated(self, _get_segment_index(tile), boosts)
 	if _missing_ingredient_count(tile) > 0:
 		TechniqueManager.notify_dish_discount_used(tile)
 	StationManager.record_serving(_get_segment_index(tile))
@@ -490,8 +498,6 @@ func _rule_flavour(tile: BoardCell, preview: bool) -> float:
 func _rule_additive_mult(tile: BoardCell, preview: bool) -> float:
 	var mult := 0.0
 	match course:
-		Course.APPETIZER:
-			mult += MealRules.APPETIZER_MULT * appetizer_bonus_scale(tile)
 		Course.DESSERT:
 			mult += MealRules.DESSERT_MULT_PER_COURSE * float(_courses_on_board(tile).size())
 	return mult + StationManager.meal_additive_mult_for(tile, self, preview)
@@ -515,8 +521,8 @@ func received_mult(tile: BoardCell) -> float:
 			total += other.side_bonus_amount(self, cell)
 		total += other.reach_mult_for(self)
 	for entry: Dictionary in RunLedger.get_serves_today():
-		if course == Course.MAIN and int(entry.get("course", 0)) == Course.APPETIZER:
-			total += float(entry.get("appetizer_bonus", 0.0))
+		for boost: Dictionary in _open_boosts(entry):
+			total += float(boost.get("mult", 0.0))
 		if int(entry.get("segment", -1)) == segment:
 			continue
 		var beverage := template_of(str(entry.get("id", "")))
@@ -529,9 +535,107 @@ func received_mult(tile: BoardCell) -> float:
 	return total
 
 
-## Multiplies this Appetizer's course rule (both parts). Ricotta overrides it.
-func appetizer_bonus_scale(_tile: BoardCell) -> float:
-	return 1.0
+## What a serve of this Meal gives Meals served later today, besides the Appetizer course rule. Each
+## entry comes from serve_boost. Read at serve time, so Station counts are the ones when it was served.
+func serve_boosts(_tile: BoardCell) -> Array:
+	return []
+
+
+## One entry of a serve's boosts. target says who gets it: "main" (every Main served later today),
+## "meat_main", "pasta" (a Meal whose recipe names Pasta), "next_meal", "next_main" or "next_seafood"
+## (the next one served today, then used up). garnish is a number of Garnish stacks (next_seafood).
+static func serve_boost(target: String, flavour: float, mult: float, garnish: int = 0) -> Dictionary:
+	return {"target": target, "flavour": flavour, "mult": mult, "garnish": garnish, "used": false}
+
+
+func _boost_applies(boost: Dictionary) -> bool:
+	if bool(boost.get("used", false)):
+		return false
+	match str(boost.get("target", "")):
+		"main", "next_main":
+			return course == Course.MAIN
+		"meat_main":
+			return course == Course.MAIN and family == Family.MEAT
+		"pasta":
+			return PASTA_ID in recipe_required_card_ids
+		"next_meal":
+			return true
+		"next_seafood":
+			return family == Family.SEAFOOD
+	return false
+
+
+## Boosts of one serve entry that this Meal would get now.
+func _open_boosts(entry: Dictionary) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	for boost: Dictionary in entry.get("boosts", []):
+		if _boost_applies(boost):
+			found.append(boost)
+	return found
+
+
+## This Meal was served: the "next ..." boosts it took are used up. A boost it only matched on a later
+## serve of the same entry stays. Persistent targets are never used up.
+func _use_next_boosts() -> void:
+	for entry: Dictionary in RunLedger.get_serves_today():
+		for boost: Dictionary in _open_boosts(entry):
+			if str(boost.get("target", "")).begins_with("next_"):
+				boost["used"] = true
+
+
+## Garnish a Sushi passed on: taken at the start of each trigger, once.
+func _take_passed_garnish() -> void:
+	for entry: Dictionary in RunLedger.get_serves_today():
+		if str(entry.get("id", "")) == id:
+			continue
+		for boost: Dictionary in _open_boosts(entry):
+			var stacks := int(boost.get("garnish", 0))
+			if stacks <= 0:
+				continue
+			boost["used"] = true
+			for _i in stacks:
+				if not add_garnish():
+					break
+
+
+func _before_trigger(tile: BoardCell) -> void:
+	if is_recipe_ready(tile):
+		_take_passed_garnish()
+
+
+## +Flavour other Meals give this one: Side abilities on its Station (Guacamole), Beverages on its
+## Station or served earlier today elsewhere (Soda), and boosts from Meals served earlier today.
+func received_flavour(tile: BoardCell) -> float:
+	if tile == null or tile.map == null:
+		return 0.0
+	var segment := _get_segment_index(tile)
+	if segment < 0:
+		return 0.0
+	var total := 0.0
+	for cell: BoardCell in MealRules.meals_on_segment(tile.map, segment):
+		var other := cell.active_tile_card as MealCard
+		if other == null or other == self or not other.is_serving(cell):
+			continue
+		total += other.side_flavour_for(self) + other.reach_flavour_for(self)
+	for entry: Dictionary in RunLedger.get_serves_today():
+		for boost: Dictionary in _open_boosts(entry):
+			total += float(boost.get("flavour", 0.0))
+		if int(entry.get("segment", -1)) == segment:
+			continue
+		var beverage := template_of(str(entry.get("id", "")))
+		if beverage != null:
+			total += beverage.reach_flavour_for(self)
+	return total
+
+
+## +Flavour this Side gives the other Meal on its Station (Guacamole).
+func side_flavour_for(_receiver: MealCard) -> float:
+	return 0.0
+
+
+## +Flavour a Beverage gives receiver on its own Station and on Stations that cook later today (Soda).
+func reach_flavour_for(_receiver: MealCard) -> float:
+	return 0.0
 
 
 ## +Mult this Side gives the other Meal on its Station. French Fries and Mashed Potatoes override it.

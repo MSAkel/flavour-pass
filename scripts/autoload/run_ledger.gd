@@ -20,7 +20,7 @@ var top_meal_id: String = ""
 ## Meal id -> serves today. Follows dishes_plated_day like dishes_plated_today.
 var meal_serves_today: Dictionary[String, int] = {}
 ## Every serve today, in order (retriggered serves included). Entries: id, course (int), family
-## (int), segment, turn, appetizer_bonus (the +Mult each Main served later today gains from it).
+## (int), segment, turn, boosts (what the serve gives Meals served later today, see MealCard.ServeBoost).
 ## Follows dishes_plated_day. Meal rules read it for "earlier this Day".
 var serves_today: Array = []
 ## Gifts a served Meal left for the next Station down (board position). See NextStationGift.
@@ -167,7 +167,7 @@ func forget_card_played(card_id: String) -> void:
 			return
 
 
-func record_dish_plated(meal: TileCard = null, segment: int = -1, appetizer_bonus: float = 0.0) -> void:
+func record_dish_plated(meal: TileCard = null, segment: int = -1, boosts: Array = []) -> void:
 	dishes_plated += 1
 	_sync_plated_day()
 	dishes_plated_today += 1
@@ -182,7 +182,7 @@ func record_dish_plated(meal: TileCard = null, segment: int = -1, appetizer_bonu
 		"family": int(as_meal.family) if as_meal != null else 0,
 		"segment": segment,
 		"turn": GameManager.get_turn_number(),
-		"appetizer_bonus": appetizer_bonus,
+		"boosts": boosts,
 	})
 	if top_meal_id != meal.id and meal_serves[meal.id] > meal_serves.get(top_meal_id, 0):
 		top_meal_id = meal.id

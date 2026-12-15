@@ -16,5 +16,5 @@ ingredient_tags = Array[StringName]([&"dish"])
 id = "cobb_salad"
 name = "Cobb Salad"
 icon = ExtResource("1_icon")
-description = "+1 {mult} for each different Ingredient kind on its Station, also counting the recipe of the other Meal on its Station."
+description = "+1 {mult} for each different Ingredient kind on its Station. x1.25 {mult} with 5 or more different kinds."
 metadata/_custom_type_script = "uid://d4h7dishcrd01"

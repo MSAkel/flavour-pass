@@ -1,6 +1,6 @@
 extends MealCard
 
-## +12 Mult (an exception to the Meal base rule).
+## +7 Mult (an exception to the Meal base rule).
 
 
 func _meal_outputs(_tile: BoardCell, _preview: bool) -> Dictionary:

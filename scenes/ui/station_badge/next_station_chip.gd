@@ -2,7 +2,7 @@ class_name NextStationChip
 extends Control
 
 ## Number chip on the corner of a Station badge: the +Mult Meals on the Station above left for this
-## one (Guacamole, Tapenade), added when it starts cooking. Hidden when nothing is waiting.
+## one (Tapenade), added when it starts cooking. Hidden when nothing is waiting.
 ## The look lives in next_station_chip.tscn.
 
 @onready var _label: Label = $Chip/Amount
