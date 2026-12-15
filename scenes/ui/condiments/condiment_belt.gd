@@ -29,7 +29,7 @@ var _drag_press_position := Vector2.ZERO
 func _ready() -> void:
 	# _process only moves the drag ghost.
 	set_process(false)
-	for i in CondimentManager.BELT_SIZE + 1:
+	for i in CondimentManager.BELT_SIZE + (0 if CondimentManager.BIN_IT_UI_HIDDEN else 1):
 		var slot: CondimentSlot = SLOT_SCENE.instantiate()
 		slot.slot_index = i
 		slot.drag_started.connect(_on_slot_drag_started)

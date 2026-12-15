@@ -8,7 +8,7 @@ extends RefCounted
 ## Where this station's extra Flavour and Mult come from right now, for the Station menu. One entry
 ## per source with something to show: {source, flavour (int, before multipliers), mult (float),
 ## scale (float, largest output scale on a card here, 1.0 = none), scaled (cards it scales)}.
-## Sources: each Meal family rule, the level (its Flavour perk and +Mult), each perk taken for the
+## Sources: the level (its Flavour perk and +Mult), each perk taken for the
 ## type, perks on other Stations, and +Mult waiting from the Station above. Chips stand in for cards that have not fired yet (preview).
 ## StationManager.get_bonus_breakdown checks the board and index before calling this.
 static func build(board: Board, segment_index: int) -> Array[Dictionary]:
@@ -58,11 +58,8 @@ static func _perk_breakdown(board: Board, segment_index: int, perk: StationPerk)
 	return row
 
 
-## "Meat rule", "Level 3 bonus", or a perk's name ("Pairing").
+## "Level 3 bonus", or a perk's name ("Pairing").
 static func _perk_source_label(segment_index: int, station_type: StationType, perk: StationPerk) -> String:
-	var rule := perk as FamilyRule
-	if rule != null:
-		return "%s rule" % MealRules.family_label(rule.family)
 	if station_type != null and perk == station_type.perk_for_level(StationManager.get_level(segment_index)):
 		return "Level %d bonus" % StationManager.get_level(segment_index)
 	var colon := perk.description.find(": ")

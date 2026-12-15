@@ -1,9 +1,9 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://d2odhpj0j4mxp"]
 
-[ext_resource type="Script" path="res://scenes/ui/condiments/condiment_belt.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://dkbtu6t811d12" path="res://scenes/ui/condiments/condiment_belt.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://scenes/ui/sell_panel/sell_prompt.tscn" id="2_sell_prompt"]
 
-[node name="CondimentBelt" type="Control"]
+[node name="CondimentBelt" type="Control" unique_id=1412533593]
 z_index = 6
 layout_mode = 3
 anchors_preset = 6
@@ -20,7 +20,7 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_script")
 
-[node name="SlotsColumn" type="VBoxContainer" parent="."]
+[node name="SlotsColumn" type="VBoxContainer" parent="." unique_id=2075725411]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -30,18 +30,18 @@ grow_vertical = 2
 theme_override_constants/separation = 8
 alignment = 1
 
-[node name="DragGhost" type="TextureRect" parent="."]
+[node name="DragGhost" type="TextureRect" parent="." unique_id=2061366558]
 unique_name_in_owner = true
 visible = false
 top_level = true
 z_index = 100
+texture_filter = 1
 custom_minimum_size = Vector2(48, 48)
 layout_mode = 0
 mouse_filter = 2
-texture_filter = 1
 expand_mode = 1
 stretch_mode = 5
 
-[node name="SellPrompt" parent="." instance=ExtResource("2_sell_prompt")]
+[node name="SellPrompt" parent="." unique_id=68614509 instance=ExtResource("2_sell_prompt")]
 unique_name_in_owner = true
 layout_mode = 0

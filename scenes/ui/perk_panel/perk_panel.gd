@@ -1,13 +1,26 @@
 extends Control
 
-## The reward screen's perk pick after an event Day (Fresh Board Each Day): PerkManager.OFFER_SIZE
-## perks, keep one (a chef who takes every Station pick keeps them all). RoundFlow opens it
-## (UiManager.show_perk_panel) and moves on to the Merchant when a perk is taken.
+## The reward screen's perk pick after an event Day (Fresh Board Each Day, event perks: EventPerks):
+## PerkManager.OFFER_SIZE perks, keep one (every chef; Chef de Cuisine keeps both only at Station picks).
+## RoundFlow opens it (UiManager.show_perk_panel). A kept perk that asks for a choice
+## (PerkManager.pending_choice) then turns the panel into that choice: a Station type or an Ingredient
+## kind (choice_scene buttons in ChoiceGrid), or the deck viewer's upgrade pick for Sharpen Up. Any
+## Station level pick the levels bring waits too; then it moves on to the Merchant.
+
+const TITLE := "Pick a perk"
+const BODY := "Keep one."
+const STATION_LEVELS_BODY := "Choose a Station type to gain %d levels."
+const CULL_KIND_BODY := "Choose an Ingredient kind to destroy from your deck."
 
 @export var option_scene: PackedScene
+@export var choice_scene: PackedScene
 
+@onready var _title: Label = %Title
 @onready var _options: HBoxContainer = %Options
+@onready var _choice_grid: GridContainer = %ChoiceGrid
 @onready var _body: Label = %Body
+
+var _finishing := false
 
 
 func _ready() -> void:
@@ -21,39 +34,126 @@ func _ready() -> void:
 func _on_show() -> void:
 	if PlaytestContext.skip_presentation:
 		return
-	_build()
+	_finishing = false
 	UiManager.show_panel(self)
+	if PerkManager.offer_ids.is_empty():
+		# A Continue after the pick: answer what is still waiting.
+		_continue()
+		return
+	_build()
 	call_deferred("focus_default")
 
 
 ## InputManager menu hook.
 func focus_default() -> void:
-	if visible and _options.get_child_count() > 0:
+	if not visible:
+		return
+	if _choice_grid.visible:
+		for child: Node in _choice_grid.get_children():
+			if child is Button and not (child as Button).disabled:
+				(child as Button).grab_focus()
+				return
+		return
+	if _options.get_child_count() > 0:
 		var button := _options.get_child(0).get_node_or_null("%TakeButton") as Button
 		if button != null:
 			button.grab_focus()
 
 
 func _build() -> void:
-	for child: Node in _options.get_children():
-		child.queue_free()
-	var takes_all := GameManager.chef.takes_every_station_pick()
-	_body.text = "You keep both for the rest of the run." if takes_all else "Keep one for the rest of the run."
+	_clear(_options)
+	_clear(_choice_grid)
+	_options.show()
+	_choice_grid.hide()
+	_title.text = TITLE
+	_body.text = BODY
 	for i in PerkManager.offer_ids.size():
 		var perk_id := PerkManager.offer_ids[i]
 		var option := option_scene.instantiate() as Control
 		(option.get_node("%NameLabel") as Label).text = PerkManager.title(perk_id)
 		(option.get_node("%TextLabel") as Label).text = CardKeywordGlossary.to_plain(PerkManager.description(perk_id))
 		var button := option.get_node("%TakeButton") as Button
-		button.text = "Take both" if takes_all else "Take"
+		button.text = "Take"
 		button.pressed.connect(_on_take_pressed.bind(i))
 		_options.add_child(option)
 
 
+func _clear(container: Node) -> void:
+	for child: Node in container.get_children():
+		container.remove_child(child)
+		child.queue_free()
+
+
+## Works outside RoundFlow's PERK_PICK step too: the sandbox opens the panel mid-run (its
+## notify_perk_picked is then ignored).
 func _on_take_pressed(index: int) -> void:
-	if not RoundFlow.get_step() == RoundFlow.Step.PERK_PICK:
+	if PerkManager.offer_ids.is_empty():
 		return
 	AudioManager.play_sfx(UISounds.CLICK)
 	PerkManager.pick(index)
+	RunSaveManager.request_autosave()
+	_continue()
+
+
+## Shows the next waiting choice, or moves on once none is left.
+func _continue() -> void:
+	var perk_id := PerkManager.pending_choice()
+	if perk_id.is_empty():
+		_finish()
+		return
+	if PerkManager.choice_options(perk_id).is_empty():
+		PerkManager.skip_choice()
+		_continue()
+		return
+	if perk_id == EventPerks.UPGRADE_TWO:
+		_open_upgrade_pick()
+		return
+	_build_choice(perk_id)
+
+
+func _build_choice(perk_id: String) -> void:
+	_clear(_options)
+	_clear(_choice_grid)
+	_options.hide()
+	_choice_grid.show()
+	_title.text = PerkManager.title(perk_id)
+	_body.text = STATION_LEVELS_BODY % EventPerks.STATION_LEVEL_GAIN if perk_id == EventPerks.STATION_LEVELS else CULL_KIND_BODY
+	for option: String in PerkManager.choice_options(perk_id):
+		var button := choice_scene.instantiate() as Button
+		button.text = PerkManager.choice_label(perk_id, option)
+		button.disabled = not PerkManager.can_choose(perk_id, option)
+		button.pressed.connect(_on_choice_pressed.bind(option))
+		_choice_grid.add_child(button)
+	call_deferred("focus_default")
+
+
+func _on_choice_pressed(option: String) -> void:
+	if not PerkManager.resolve_choice(option):
+		return
+	AudioManager.play_sfx(UISounds.CLICK)
+	_continue()
+
+
+func _open_upgrade_pick() -> void:
+	var viewer := get_tree().get_first_node_in_group("deck_viewer") as DeckViewer
+	if viewer == null:
+		PerkManager.skip_choice()
+		_continue()
+		return
 	hide()
+	viewer.open_upgrade()
+	await viewer.closed
+	UiManager.show_panel(self)
+	_continue()
+
+
+## Every choice answered: waits for any Station level pick the perk brought, then the Merchant.
+func _finish() -> void:
+	if _finishing:
+		return
+	_finishing = true
+	hide()
+	UiManager.release_panel(self)
+	while StationManager.has_pending_choice() and is_inside_tree():
+		await StationManager.choice_resolved
 	RoundFlow.notify_perk_picked()

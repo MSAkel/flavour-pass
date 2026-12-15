@@ -16,12 +16,15 @@ const LEVEL_FILL_DARKEN := 0.5
 const TEXT_LIGHTEN := 0.3
 const PUNCH_SCALE := 1.16
 const LEVEL_PUNCH_SCALE := 1.4
+const SETUP_PUNCH_SCALE := 1.5
 const LEVEL_FLASH_SCENE := preload("res://scenes/ui/station_badge/station_level_flash.tscn")
 
 var segment_index := -1
 var _level_flash: StationLevelFlash
 var _map: Board
 var _progress_tween: Tween
+## Last drawn setup state, so the mark pops only when the setup becomes met. Null before the first draw.
+var _shown_setup_met: Variant = null
 
 @onready var _frame: NinePatchRect = %Frame
 @onready var _fill: ColorRect = %Fill
@@ -41,6 +44,9 @@ var _progress_tween: Tween
 @onready var _next_type_button: Button = %NextTypeButton
 @onready var _type_hint: Label = %TypeHint
 @onready var _level_up_button: Button = %LevelUpButton
+@onready var _setup_mark: Control = %SetupMark
+@onready var _setup_met_icon: TextureRect = %SetupMet
+@onready var _setup_unmet_icon: TextureRect = %SetupUnmet
 
 
 ## Call after the badge is in the tree.
@@ -92,6 +98,7 @@ func refresh(animate_progress: bool = true) -> void:
 	_icon.visible = station_type != null
 	_name_label.text = StationManager.get_station_name(segment_index)
 	_level_label.text = "Lv%d" % StationManager.get_level(segment_index)
+	_refresh_setup_mark(station_type != null, animate_progress)
 
 	# Base stations do not progress, so they show no serving bar.
 	_progress_row.visible = station_type != null
@@ -105,6 +112,22 @@ func refresh(animate_progress: bool = true) -> void:
 		_progress_label.text = "%d/%d" % [served, next]
 		var span := maxi(next - floor_count, 1)
 		_set_progress(float(served - floor_count) / float(span), animate_progress)
+
+
+## Top-left tick box: ticked while the row meets its type's setup, "!" while it doesn't. Hidden on
+## a row with no type. Pops when the setup becomes met.
+func _refresh_setup_mark(typed: bool, animate: bool) -> void:
+	_setup_mark.visible = typed
+	if not typed:
+		_shown_setup_met = null
+		return
+	var met := StationManager.is_setup_met(segment_index)
+	_setup_met_icon.visible = met
+	_setup_unmet_icon.visible = not met
+	var became_met := met and _shown_setup_met != null and not bool(_shown_setup_met)
+	_shown_setup_met = met
+	if became_met and animate and not PlaytestContext.skip_presentation and is_inside_tree():
+		_append_punch(create_tween(), _setup_mark, SETUP_PUNCH_SCALE)
 
 
 func _apply_colors(color: Color) -> void:
@@ -135,23 +158,13 @@ func _on_station_state_changed(index: int) -> void:
 		refresh()
 
 
+## Types change in Prep (the arrows): the badge redraws at once, with no flip or floating text.
 func _on_station_type_changed(index: int, type_id: String) -> void:
-	if index != segment_index or PlaytestContext.skip_presentation:
+	if index != segment_index:
 		return
-	var gained := not type_id.is_empty()
-	if gained:
+	refresh(false)
+	if not type_id.is_empty() and not PlaytestContext.skip_presentation:
 		AudioManager.play_sfx(UISounds.STATION_TYPE_GAINED)
-	# Flip on the X axis, swapping to the new type at the edge, then punch.
-	pivot_offset = size * 0.5
-	var tween := create_tween()
-	tween.tween_property(self, "scale", Vector2(0.0, 1.0), 0.14 / _speed()).set_trans(Tween.TRANS_SINE)
-	tween.tween_callback(refresh.bind(false))
-	_append_punch(tween, self, PUNCH_SCALE)
-	# Losing a type flips back to the base badge without the celebration.
-	if not gained:
-		return
-	_float_text("%s!" % StationManager.get_station_name(segment_index), _station_color())
-	_map.flash_segment_highlight(segment_index)
 
 
 func _on_station_leveled_up(index: int, level: int) -> void:

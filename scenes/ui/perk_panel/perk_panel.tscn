@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scenes/ui/perk_panel/perk_panel.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://scenes/ui/perk_panel/perk_option.tscn" id="2_option"]
+[ext_resource type="PackedScene" path="res://scenes/ui/perk_panel/perk_choice_button.tscn" id="3_choice"]
 
 [sub_resource type="StyleBoxFlat" id="Card"]
 content_margin_left = 28.0
@@ -34,6 +35,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 option_scene = ExtResource("2_option")
+choice_scene = ExtResource("3_choice")
 
 [node name="Dim" type="ColorRect" parent="."]
 layout_mode = 1
@@ -61,6 +63,7 @@ layout_mode = 2
 theme_override_constants/separation = 14
 
 [node name="Title" type="Label" parent="Center/Card/Stack"]
+unique_name_in_owner = true
 theme_type_variation = &"TitleLabel"
 layout_mode = 2
 theme_override_colors/font_color = Color(0.28235295, 0.18431373, 0.05882353, 1)
@@ -87,3 +90,12 @@ autowrap_mode = 3
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 16
+
+[node name="ChoiceGrid" type="GridContainer" parent="Center/Card/Stack"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+columns = 4

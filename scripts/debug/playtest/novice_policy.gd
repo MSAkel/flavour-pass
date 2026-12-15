@@ -107,6 +107,13 @@ func place_meals() -> void:
 	await super.place_meals()
 
 
+func choose_station_perk(perk_ids: Array[String]) -> int:
+	# A what-if Hour asks too. It gets the careful answer, so only the real pick can slip.
+	if perk_ids.size() > 1 and not runner.sim.is_simulating and _slip("perk", 1.5):
+		return _rng().randi_range(0, perk_ids.size() - 1)
+	return super.choose_station_perk(perk_ids)
+
+
 func choose_station_types() -> Array[String]:
 	if not _knows("station_types"):
 		return _simple_station_types()

@@ -40,15 +40,13 @@ func _show_meal(meal: MealCard) -> void:
 	show()
 
 
-## The Station types whose family rules this Meal's family works with. Grain's rule works on every row.
+## The Station types this Meal may be placed on (StationType.is_home_to). Grain is at home everywhere.
 static func _home_text(meal: MealCard) -> String:
 	var names: PackedStringArray = []
 	if meal.family == MealCard.Family.GRAIN:
 		names.append("Every Station")
 	else:
-		for station_type: StationType in StationManager.get_station_types():
-			if station_type.home_families.has(meal.family):
-				names.append(station_type.display_name)
+		names.append_array(MealRules.home_station_names(meal))
 	if names.is_empty():
 		return ""
 	return "Home Stations" + String.chr(10) + ", ".join(names)

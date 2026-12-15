@@ -32,7 +32,7 @@ const HOUR_DRAW := 5
 const PLAYS_PER_HOUR := 3
 ## Prep (before Turn 1, Fresh Board Each Day): draw this many (the Meals join the same hand), place up
 ## to PREP_PLAYS of them, no cook. Untuned. Hand Discards can't be used in Prep.
-const PREP_DRAW := 5
+const PREP_DRAW := 3
 const PREP_PLAYS := 3
 ## Hand discards per Day (reset each Day). One discard throws away the whole hand and draws as many
 ## new cards. It does not use a play. Untuned.
@@ -127,8 +127,23 @@ func start_run(cards: Array[TileCard], station_ids: Array[String] = []) -> void:
 
 
 ## Hand discards each Day: HAND_DISCARDS_PER_DAY less the difficulty's cut (Level 3 and up).
+## Event perks add or take one (PerkManager.extra_discards).
 func discards_per_day() -> int:
-	return maxi(0, HAND_DISCARDS_PER_DAY - Difficulty.get_hand_discard_reduction(GameManager.selected_difficulty))
+	return maxi(0, HAND_DISCARDS_PER_DAY - Difficulty.get_hand_discard_reduction(GameManager.selected_difficulty) + PerkManager.extra_discards())
+
+
+## Cards a Turn draws: HOUR_DRAW plus event perks (PerkManager.extra_hour_draw), and no more than the
+## hand limit allows when cards stay in the hand (PerkManager.hand_limit).
+func hour_draw() -> int:
+	var count := maxi(0, HOUR_DRAW + PerkManager.extra_hour_draw())
+	var limit := PerkManager.hand_limit()
+	if limit >= 0:
+		var held := 0
+		for card: TileCard in hand:
+			if not (card is MealCard):
+				held += 1
+		count = clampi(limit - held, 0, count)
+	return count
 
 
 ## The new Day's first draw reshuffles every pile (RoundFlow calls this as the Day starts).
@@ -146,9 +161,9 @@ func apply_day_reshuffle() -> void:
 		piles_changed.emit()
 
 
-## Draws the Hour's hand.
+## Draws the Hour's hand (hour_draw cards, joining the cards kept from the last Hour, if any).
 func begin_hour() -> void:
-	_draw_new_hand(HOUR_DRAW)
+	_draw_new_hand(hour_draw())
 
 
 ## Draws Prep's cards and deals meal_ids (the owned Meals not on the board) into the same hand
@@ -230,9 +245,10 @@ func _draw_new_hand(count: int) -> void:
 
 
 ## Moves the hand to the discard pile. Runs when the Hour ends. A Meal in the hand joins no pile.
-func end_hour() -> void:
+## keep_cards (a Service Hour ending under the HELD_HAND event perk) leaves the hand as it is.
+func end_hour(keep_cards: bool = false) -> void:
 	plays_this_hour = 0
-	if hand.is_empty():
+	if hand.is_empty() or keep_cards:
 		return
 	for card: TileCard in hand:
 		if not (card is MealCard):
@@ -340,7 +356,7 @@ func discard_hand() -> bool:
 
 
 func _on_turn_ended() -> void:
-	end_hour()
+	end_hour(PerkManager.keeps_hand())
 
 
 func _on_turn_started() -> void:

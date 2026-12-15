@@ -3,7 +3,7 @@ extends PanelContainer
 
 ## The Station badge's hover panel, laid out as a restaurant menu. A typed Station shows its level,
 ## the cards its setup needs (covered ones marked), whether its perks are off (broken setup), its
-## perks ("House Specials": family rules, level perk, picks) and where its extra Flavour and Mult come from right now
+## perks ("House Specials": level perk, level 3 and 6 picks) and where its extra Flavour and Mult come from right now
 ## (StationManager.get_bonus_breakdown). A Station with no type lists every Station type as a dish
 ## with the cards it needs.
 ## Opens on EventBus.show_station_menu. Anything that sets or clears the tooltip closes it.
@@ -24,10 +24,8 @@ const GAP := 14.0
 @onready var _setup_entry: StationMenuEntry = %SetupEntry
 @onready var _breakdown_divider: Control = %BreakdownDivider
 @onready var _breakdown: VBoxContainer = %Breakdown
-@onready var _no_breakdown: Label = %NoBreakdown
 @onready var _specials_divider: Control = %SpecialsDivider
 @onready var _specials: VBoxContainer = %Specials
-@onready var _no_specialty: Label = %NoSpecialty
 @onready var _types_divider: Control = %TypesDivider
 @onready var _entries: VBoxContainer = %Entries
 
@@ -101,15 +99,12 @@ func _fill_specials(segment_index: int, station_type: StationType) -> void:
 	for child: Node in _specials.get_children():
 		_specials.remove_child(child)
 		child.queue_free()
-	_specials_divider.visible = station_type != null
-	_specials.visible = station_type != null
-	_no_specialty.visible = station_type == null
+	_specials_divider.visible = false
+	_specials.visible = false
 	if station_type == null:
 		return
-	# Family rules first (they work once the setup is met), then the level perk and perks taken.
+	# The level perk, then the perks taken at levels 3 and 6.
 	var perks: Array[StationPerk] = []
-	for family: int in station_type.home_families:
-		perks.append(FamilyRule.make(family, station_type.family_strength))
 	var level := StationManager.get_level(segment_index)
 	var level_perk := station_type.perk_for_level(level)
 	if level_perk != null and level > StationManager.START_LEVEL:
@@ -119,6 +114,9 @@ func _fill_specials(segment_index: int, station_type: StationType) -> void:
 		var special := special_scene.instantiate() as StationMenuSpecial
 		_specials.add_child(special)
 		special.setup(perk.description)
+	# No perks yet: the section and its title stay hidden.
+	_specials.visible = not perks.is_empty()
+	_specials_divider.visible = _specials.visible
 
 
 func _fill_breakdown(segment_index: int) -> void:
@@ -131,8 +129,7 @@ func _fill_breakdown(segment_index: int) -> void:
 		_breakdown.add_child(line)
 		line.setup(row)
 	_breakdown.visible = not rows.is_empty()
-	_no_breakdown.visible = rows.is_empty() and StationManager.get_station_type(segment_index) != null
-	_breakdown_divider.visible = _breakdown.visible or _no_breakdown.visible
+	_breakdown_divider.visible = _breakdown.visible
 
 
 func _fill_entries(cards: Array[TileCard]) -> void:

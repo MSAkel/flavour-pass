@@ -117,7 +117,21 @@ func _run_screens() -> void:
 	await _wait_until(func() -> bool: return hand != null and not hand.is_hand_hidden())
 	await _shot("10b_prep")
 	# Start Service, then show the Day with Turn 1's hand.
+	# Close Day 1's Meal offer (Skip), so Start Service can be pressed.
+	if RoundFlow.is_choosing_meal():
+		MealManager.skip_offer()
+		RoundFlow.notify_meal_offer_done()
+		var offer := _find_first(get_tree().root, "MealOfferOverlay") as Control
+		if offer != null:
+			offer.hide()
 	await _wait_until(func() -> bool: return hand.can_end_hour())
+	# Start Service with no Station type set shows the notice; then row 0 gets a type.
+	hand.end_hour()
+	await _shot("10c_prep_notice")
+	var notice := _find_first(get_tree().root, "PrepNoticePanel") as Control
+	if notice != null:
+		notice.hide()
+	StationManager.set_station_type(0, StationManager.get_station_types()[0].id)
 	hand.end_hour()
 	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.IDLE and not hand.is_hand_hidden())
 	await _fill_board()
@@ -184,6 +198,16 @@ func _run_screens() -> void:
 	if not occupied.is_empty():
 		NightManager.toggle_lock(night_board, (occupied[0] as BoardCell).coordinates)
 	await _shot("17b_night")
+	if _wants("17a_level_pick"):
+		# A type reaching level 3 opens its perk pick over the Night.
+		var type_id := StationManager.get_station_type_id(0)
+		StationManager.add_free_level(type_id, maxi(0, StationManager.CHOICE_LEVEL - StationManager.get_type_level(type_id)))
+		await _shot("17a_level_pick")
+		if StationManager.has_pending_choice():
+			var picker := _find_first(get_tree().root, "StationPerkPick") as Control
+			if picker != null:
+				picker.hide()
+			StationManager.resolve_choice(0)
 	if occupied.size() > 1:
 		NightManager.pick_card(night_board, (occupied[1] as BoardCell).coordinates)
 		await _shot("17b_night_card_actions")
@@ -204,6 +228,23 @@ func _run_screens() -> void:
 		if perk_panel != null:
 			perk_panel.hide()
 		PerkManager.offer_ids.clear()
+	if _wants("18c_perk_choice"):
+		# A kept event perk's choice (Menu Cut: an Ingredient kind).
+		PerkManager.pending_choices.assign([EventPerks.CULL_KIND])
+		UiManager.show_perk_panel.emit()
+		await _shot("18c_perk_choice")
+		var choice_panel := get_tree().get_first_node_in_group("run_perk_panel") as Control
+		if choice_panel != null:
+			choice_panel.hide()
+		PerkManager.pending_choices.clear()
+	if _wants("18d_extra_spots"):
+		# Front and Back Counter: every Station gains a regular spot on its left.
+		var owned_before := PerkManager.owned_ids.duplicate()
+		PerkManager.owned_ids.append_array([EventPerks.FRONT_SLOTS, EventPerks.BACK_SLOTS])
+		PerkManager.board_slots_changed.emit()
+		await _shot("18d_extra_spots")
+		PerkManager.owned_ids.assign(owned_before)
+		PerkManager.board_slots_changed.emit()
 	RoundFlow.notify_summary_confirmed()
 	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.MERCHANT)
 	EconomyManager.add(40)

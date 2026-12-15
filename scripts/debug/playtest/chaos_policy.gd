@@ -115,6 +115,26 @@ func choose_perk(offer_ids: Array[String]) -> int:
 	return _rng().randi_range(0, offer_ids.size() - 1)
 
 
+func choose_event_perk_option(_perk_id: String, options: Array[String]) -> String:
+	if options.is_empty():
+		return ""
+	return options[_rng().randi_range(0, options.size() - 1)]
+
+
+func choose_event_upgrades(cards: Array[TileCard]) -> Array[TileCard]:
+	var shuffled := cards.duplicate()
+	for i in range(shuffled.size() - 1, 0, -1):
+		var j := _rng().randi_range(0, i)
+		var swap: TileCard = shuffled[i]
+		shuffled[i] = shuffled[j]
+		shuffled[j] = swap
+	return shuffled.slice(0, _rng().randi_range(0, EventPerks.UPGRADE_PICKS))
+
+
+func choose_station_perk(perk_ids: Array[String]) -> int:
+	return _rng().randi_range(0, maxi(0, perk_ids.size() - 1))
+
+
 ## Random locks: any number up to the limit, on random occupied spots.
 func choose_locks(limit: int) -> Array[Vector2i]:
 	var occupied: Array[Vector2i] = []

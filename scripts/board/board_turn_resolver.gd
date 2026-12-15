@@ -90,10 +90,12 @@ func _resolve_cooking_station() -> void:
 			continue
 
 		await _resolve_card_activation(tile)
+		await _wait_for_station_choices()
 		await _wait_between_tile_activations()
 		if _mark_segment_resolved_if_natural_pass_done(tile):
 			await _finish_station_technique(segment_index)
 
+	await _wait_for_station_choices()
 	if not PlaytestContext.skip_presentation:
 		await _present_hour_score()
 	ScoreStreak.reset()
@@ -102,6 +104,12 @@ func _resolve_cooking_station() -> void:
 	_clear_hour_garnish()
 	TechniqueManager.end_hour()
 	await GameManager.finish_turn_processing()
+
+
+## A served Meal can push a Station type to level 3 or 6. The Hour pauses until every pick is made.
+func _wait_for_station_choices() -> void:
+	while StationManager.has_pending_choice():
+		await StationManager.choice_resolved
 
 
 ## Techniques act on the cooking Station before its first spot fires.

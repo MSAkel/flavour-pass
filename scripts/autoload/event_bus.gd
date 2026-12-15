@@ -128,6 +128,13 @@ signal station_type_changed(segment_index: int, type_id: String)
 signal station_leveled_up(segment_index: int, level: int)
 ## Level 3 opened the station's second Meal slot.
 signal meal_slot_unlocked(segment_index: int)
+## A Station type reached level 3 or 6 for the first time and waits on a perk pick
+## (StationManager.get_pending_choice_perk_ids, resolve_choice).
+signal station_choice_requested(type_id: String, level: int)
+## The Overtime event perk gave a Day that fell short one more Turn (PerkManager.use_second_chance).
+signal second_chance_used
+## Prep's Start Service was pressed with no Station type set (the Prep notice explains).
+signal prep_needs_station_type
 
 ## Technique column contents or order changed.
 signal technique_roster_changed

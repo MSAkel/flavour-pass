@@ -11,6 +11,9 @@ const SHOP_STOCK := 2
 const PACK_GRANT_COUNT := 3
 const TWO_TURN_FUSE := 2
 const BOARD_GROUP := "board_group"
+## HIDDEN (Dec 2026): Bin It's belt slot and Merchant item are not shown while this is true. The feature
+## is kept (counts, targeting, saves, bots) until we decide to bring it back or remove it for good.
+const BIN_IT_UI_HIDDEN := true
 ## Slot index Bin It uses in targeting and the belt UI (one past the belt).
 const BIN_IT_SLOT := BELT_SIZE
 const BIN_IT_PATH := "res://resources/bin_it/bin_it.tres"

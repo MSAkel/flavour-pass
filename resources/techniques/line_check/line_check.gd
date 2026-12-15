@@ -1,7 +1,7 @@
 extends TechniqueCard
 
-## +2 Mult for each perk held (PerkManager: the event-Day picks; Chef de Cuisine keeps both offered,
-## so it pays more there). Untuned.
+## +2 Mult for each perk held (PerkManager: Station level picks and event-Day perks; Chef de Cuisine
+## keeps both Station pick options, so it pays more there). Untuned.
 const MULT_PER_PICK := 2.0
 
 

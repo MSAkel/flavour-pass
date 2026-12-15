@@ -84,9 +84,10 @@ func _simple_meal_placement() -> void:
 				break
 
 
-## Prep: a Station type id per row ("" for none), after the Prep plays. Default: the type whose setup
-## the row's regular cards meet (2 points) and whose home families hold the row's Meals (1 point
-## each, half for Fry); the row keeps its type when nothing scores. Untuned placeholder.
+## Prep: a Station type id per row ("" for none), asked before the Meals are placed and again after
+## the Prep plays. Default: the type whose setup the row's regular cards meet (2 points), home to the
+## row's Meals (1 point each) and to the Meals still to place (half a point each); the row keeps its
+## type when nothing scores. Untuned placeholder.
 func choose_station_types() -> Array[String]:
 	return _simple_station_types()
 
@@ -101,15 +102,31 @@ func _simple_station_types() -> Array[String]:
 		var best_score := 0.0
 		for station_type: StationType in StationManager.get_station_types():
 			var score := 2.0 if station_type.is_satisfied_by(cards) else 0.0
-			for cell: BoardCell in map.get_cells_in_segment(seg):
-				var meal := cell.active_tile_card as MealCard
-				if meal != null and int(meal.family) in station_type.home_families:
-					score += station_type.family_strength
+			score += meal_home_score(seg, station_type, 1.0, 0.5)
 			if score > best_score:
 				best_score = score
 				best = station_type.id
 		picks.append(best)
 	return picks
+
+
+## How much a type suits a row's Meals: on_row for each Meal on the row it is home to, unplaced for
+## each owned Meal not on the board it is home to (Meals go only on their home Stations).
+func meal_home_score(seg: int, station_type: StationType, on_row: float, unplaced: float) -> float:
+	var score := 0.0
+	for cell: BoardCell in StationManager.meal_cells(seg):
+		if station_type.is_home_to(cell.active_tile_card as MealCard):
+			score += on_row
+	for meal_id: String in MealManager.unplaced_ids():
+		if station_type.is_home_to(MealManager.template_for(meal_id)):
+			score += unplaced
+	return score
+
+
+## A Station type's level 3 or 6 pick (perk ids, PerkManager). Called mid-Hour, so it must not await.
+## Default: the first option. Untuned placeholder.
+func choose_station_perk(_perk_ids: Array[String]) -> int:
+	return 0
 
 
 ## The Night: rows whose type takes each free level, in order. Default: the rows whose setup is met,
@@ -134,17 +151,47 @@ func _simple_free_levels(count: int) -> Array[int]:
 	return picks
 
 
-## The reward screen after an event Day: the offered perk to keep (index), -1 for none. Default: a
-## Station perk for a type on the board, else the first. Untuned placeholder.
+## The reward screen after an event Day: the offered event perk (EventPerks) to keep (index), -1 for
+## none. Default: the first. Untuned placeholder.
 func choose_perk(offer_ids: Array[String]) -> int:
-	for i in offer_ids.size():
-		var type_id := PerkManager.station_type_of(offer_ids[i])
-		if type_id.is_empty():
-			continue
-		for seg in runner.map.get_segment_count():
-			if StationManager.get_station_type_id(seg) == type_id:
-				return i
 	return 0 if not offer_ids.is_empty() else -1
+
+
+## A kept event perk's choice (PerkManager.choice_options, only the ones PerkManager.can_choose
+## allows). Default: Station levels for the highest-level type on the board; for a kind to destroy,
+## one no board card is, else the first. Untuned.
+func choose_event_perk_option(perk_id: String, options: Array[String]) -> String:
+	if options.is_empty():
+		return ""
+	if perk_id == EventPerks.STATION_LEVELS:
+		var best := options[0]
+		var best_level := -1
+		for seg in runner.map.get_segment_count():
+			var type_id := StationManager.get_station_type_id(seg)
+			if type_id in options and StationManager.get_type_level(type_id) > best_level:
+				best = type_id
+				best_level = StationManager.get_type_level(type_id)
+		return best
+	if perk_id == EventPerks.CULL_KIND:
+		var on_board := {}
+		for cell: BoardCell in runner.map.get_all_cells_with_cards():
+			on_board[IngredientKindRules.rule_kind(cell.active_tile_card)] = true
+		for option: String in options:
+			if not on_board.has(StringName(option)):
+				return option
+	return options[0]
+
+
+## Sharpen Up: the deck cards to upgrade (EventPerks.UPGRADE_PICKS at most). Default: Kitchenware
+## first, then by id. Untuned.
+func choose_event_upgrades(cards: Array[TileCard]) -> Array[TileCard]:
+	var sorted := cards.duplicate()
+	sorted.sort_custom(func(a: TileCard, b: TileCard) -> bool:
+		if a.type != b.type:
+			return a.type == TileCard.TileCardType.KITCHENWARE
+		return a.id < b.id
+	)
+	return sorted.slice(0, EventPerks.UPGRADE_PICKS)
 
 
 ## The Night: board spots to lock (NightManager.lock_limit() at most). Locked cards stay on the

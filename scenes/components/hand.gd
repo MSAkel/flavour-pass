@@ -534,8 +534,13 @@ func _check_auto_end_turn_after_card_removed() -> void:
 ## The End Hour button and the last play of an Hour both land here. In Prep it is Start Service.
 func end_hour() -> void:
 	if RoundFlow.is_in_prep():
-		if can_end_hour():
-			RoundFlow.notify_prep_finished()
+		if not can_end_hour():
+			return
+		# Service needs at least one Station type: the Prep notice says so instead.
+		if not StationManager.has_any_station_type():
+			EventBus.prep_needs_station_type.emit()
+			return
+		RoundFlow.notify_prep_finished()
 		return
 	if GameManager.is_processing_turn or RoundFlow.is_transitioning() or _hand_hidden \
 			or not _redraw_pending.is_empty():

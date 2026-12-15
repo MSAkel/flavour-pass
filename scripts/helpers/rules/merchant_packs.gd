@@ -66,8 +66,9 @@ static func tooltip_text(kind: Kind) -> String:
 	return "%s\nOpen to see %d %s. Keep 1." % [display_name(kind), CARD_COUNT, contents_label(kind)]
 
 
+## PRICES, less the Bulk Buyer event perk's cut (PerkManager.pack_discount).
 static func price(kind: Kind) -> int:
-	return PRICES[kind]
+	return maxi(0, PRICES[kind] - PerkManager.pack_discount())
 
 
 ## One Kind from candidates, by weights (per Kind; KIND_WEIGHTS when empty). -1 when there are none.

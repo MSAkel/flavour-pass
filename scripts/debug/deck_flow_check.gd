@@ -364,19 +364,45 @@ func _check_prep_meals(hand: Hand, overlay: MealOfferOverlay) -> void:
 	_check(DeckManager.hand.size() == DeckManager.PREP_DRAW + 1 and last is MealCard and last.id == meal_id, "the picked Meal joins the prep hand")
 	await _wait_until(func() -> bool: return _hand_ui_count(hand) == DeckManager.PREP_DRAW + 1 and hand.can_end_hour(), "the Meal to fly into the hand")
 	_check(DeckManager.plays_left() == DeckManager.PREP_PLAYS, "the Meal's arrival used no play")
+	# Meals go only on a Station whose type is home to them: none with no type set.
+	_check(StationManager.get_station_type(0) == null and not StationManager.has_any_station_type(), "Day 1 rows start with no type")
+	var meal := MealManager.template_for(meal_id)
+	var slot_1 := map.get_meal_slot_coords(1)
+	var slot_cell := map.map_data.get(slot_1[0]) as BoardCell if not slot_1.is_empty() else null
+	_check(slot_cell != null and not meal.can_place_on_tile(slot_cell) and not MealManager.can_place(map, meal_id, slot_cell), "a Meal can't go on a Station with no type")
+	hand.end_hour()
+	_check(RoundFlow.is_in_prep() and _find_node_of(get_tree().root, "PrepNoticePanel").visible, "Start Service with no Station type shows the notice")
+	(_find_node_of(get_tree().root, "PrepNoticePanel") as PrepNoticePanel)._on_ok_pressed()
+	# Row 1 gets a type home to the Meal (not Grilling: row 0 takes that in _check_station_types).
+	var home := ""
+	var away := ""
+	for station_type: StationType in StationManager.get_station_types():
+		if station_type.id == "grilling_station":
+			continue
+		if home.is_empty() and station_type.is_home_to(meal):
+			home = station_type.id
+		elif away.is_empty() and not station_type.is_home_to(meal):
+			away = station_type.id
+	_check(StationManager.set_station_type(1, home), "row 1 takes a type home to the Meal")
 	if not await _play_one(hand, true):
 		return
-	_check(MealManager.is_placed(meal_id) and map.is_meal_slot(MealManager.placed_cell(map, meal_id).coordinates), "the Meal sits on a Meal slot")
+	_check(MealManager.is_placed(meal_id) and map.get_segment_index(MealManager.placed_cell(map, meal_id).coordinates) == 1, "the Meal sits on its home Station's Meal slot")
 	_check(DeckManager.plays_this_hour == 0, "placing the Meal used no play")
+	if not away.is_empty():
+		_check(StationManager.set_station_type(1, away) and not MealManager.is_placed(meal_id) and meal_id in _hand_meal_ids(), "a type change sends a Meal no longer at home back to the hand")
+		StationManager.set_station_type(1, home)
+		await _wait_until(func() -> bool: return not hand.is_dealing(), "the returned Meal to land in the hand")
+		if not await _play_one(hand, true):
+			return
+		_check(MealManager.is_placed(meal_id), "the Meal goes back on its home Station")
 
 
 ## Station types are set in Prep; cards never form or switch one.
 func _check_station_types() -> void:
-	_check(StationManager.get_station_type(0) == null, "Day 1 rows start with no type")
+	_check(StationManager.get_station_type(0) == null, "row 0 starts with no type")
 	_check(StationManager.set_station_type(0, "grilling_station"), "Prep sets a row's type")
 	_check(StationManager.get_station_type_id(0) == "grilling_station" and StationManager.get_level(0) == StationManager.START_LEVEL, "the new type starts at level 1")
-	var rules := StationManager.family_rules_for(0)
-	_check(rules.size() >= 1 and (rules[0] as FamilyRule).family == MealCard.Family.GRAIN, "Grain's rule works on every row")
+	_check(StationManager.get_active_perks(0).all(func(perk: StationPerk) -> bool: return perk is StationPerk), "Stations have no family rules")
 
 
 func _find_meal_offer() -> MealOfferOverlay:
@@ -691,17 +717,78 @@ func _deck_holds(card_id: String) -> bool:
 	return false
 
 
-## Perks: offered after event Days but the last, an offer of PerkManager.OFFER_SIZE and a pick.
+## Perks: a Station type reaching level 3 asks for a pick (StationPerkPick) and keeps it as a perk.
+## The event-Day pick (EventPerks): offered after event Days but the last, OFFER_SIZE event perks, and
+## the perks' effects (each is taken off again, so the rest of the check sees the run as it was).
 func _check_perks() -> void:
-	_check(PerkManager.offers_after_day(3) and not PerkManager.offers_after_day(2) and not PerkManager.offers_after_day(12), "perks follow event Days, not the last Day")
 	var owned_before := PerkManager.owned_ids.duplicate()
-	PerkManager.roll_offer()
-	_check(PerkManager.offer_ids.size() == PerkManager.OFFER_SIZE, "the reward screen offers %d perks" % PerkManager.OFFER_SIZE)
-	var first := PerkManager.offer_ids[0] if not PerkManager.offer_ids.is_empty() else ""
-	PerkManager.pick(0)
-	_check(PerkManager.has(first) and PerkManager.offer_ids.is_empty(), "a perk can be kept")
-	_check(PerkManager.title(first) != "" and PerkManager.description(first) != "", "a perk has a name and text")
+	var picker := _find_node_of(get_tree().root, "StationPerkPick") as StationPerkPick
+	var bar_level := StationManager.get_type_level("bar_station")
+	StationManager.add_free_level("bar_station", StationManager.CHOICE_LEVEL - bar_level)
+	var offered := StationManager.get_pending_choice_perk_ids()
+	_check(StationManager.has_pending_choice() and StationManager.get_pending_choice_level() == StationManager.CHOICE_LEVEL and offered.size() >= 2, "reaching level 3 asks for a perk pick")
+	_check(picker != null and picker.visible, "the level 3 pick opens")
+	if picker != null and picker.visible and not offered.is_empty():
+		(picker.get_node("%Options").get_child(0).get_node("%TakeButton") as Button).pressed.emit()
+		_check(not StationManager.has_pending_choice() and not picker.visible and PerkManager.has(offered[0]), "the level 3 pick keeps a perk")
+		StationManager.add_free_level("bar_station")
+		_check(not StationManager.has_pending_choice(), "level 3's pick is asked once")
 	PerkManager.owned_ids.assign(owned_before)
+
+	_check(PerkManager.offers_after_day(3) and not PerkManager.offers_after_day(2) and not PerkManager.offers_after_day(ScoreProgression.RUN_LENGTH_ROUNDS), "event Days but the last offer perks")
+	var texts_ok := true
+	for perk_id: String in EventPerks.IDS:
+		texts_ok = texts_ok and PerkManager.title(perk_id) != perk_id and PerkManager.description(perk_id) != ""
+	_check(texts_ok, "every event perk has a name and text")
+	PerkManager.roll_offer()
+	var all_event := PerkManager.offer_ids.size() == PerkManager.OFFER_SIZE
+	for perk_id: String in PerkManager.offer_ids:
+		all_event = all_event and EventPerks.is_event_perk(perk_id)
+	_check(all_event, "the reward screen offers %d event perks" % PerkManager.OFFER_SIZE)
+
+	# Tip Jar: Gold at once.
+	var gold := EconomyManager.amount
+	PerkManager.offer_ids.assign([EventPerks.GOLD])
+	PerkManager.pick(0)
+	_check(PerkManager.has(EventPerks.GOLD) and EconomyManager.amount == gold + EventPerks.GOLD_GAIN and PerkManager.pending_choice().is_empty(), "Tip Jar pays %d Gold" % EventPerks.GOLD_GAIN)
+	EconomyManager.remove(EventPerks.GOLD_GAIN)
+	PerkManager.owned_ids.assign(owned_before)
+
+	# Menu Cut asks for a kind; a kind that would take the deck under its minimum can't be chosen.
+	PerkManager.offer_ids.assign([EventPerks.CULL_KIND])
+	PerkManager.pick(0)
+	var kinds := PerkManager.choice_options(EventPerks.CULL_KIND)
+	_check(PerkManager.pending_choice() == EventPerks.CULL_KIND and not kinds.is_empty(), "Menu Cut asks for an Ingredient kind (%d offered)" % kinds.size())
+	PerkManager.skip_choice()
+	_check(PerkManager.pending_choice().is_empty(), "a choice can be given up")
+	PerkManager.owned_ids.assign(owned_before)
+
+	# Hand size perks.
+	var draw := DeckManager.hour_draw()
+	var discards := DeckManager.discards_per_day()
+	PerkManager.owned_ids.append(EventPerks.BIG_HAND)
+	_check(DeckManager.hour_draw() == draw + 1 and DeckManager.discards_per_day() == discards - 1, "Full Hands draws one more and discards one fewer")
+	PerkManager.owned_ids.assign(owned_before)
+	PerkManager.owned_ids.append(EventPerks.HELD_HAND)
+	_check(PerkManager.keeps_hand() and DeckManager.hour_draw() <= EventPerks.HELD_HAND_LIMIT, "Mise en Place keeps the hand within its limit")
+	PerkManager.owned_ids.assign(owned_before)
+
+	# Front Counter: the first two Stations gain a regular spot; the Meal slots keep their coords.
+	var map := get_tree().get_first_node_in_group("board_group") as Board
+	_check(map != null, "the board is found for the extra spot check")
+	if map != null:
+		var size_0 := map.get_segment_size(0)
+		var size_2 := map.get_segment_size(2)
+		var meal_slots := map.get_meal_slot_coords(0)
+		PerkManager.owned_ids.append(EventPerks.FRONT_SLOTS)
+		PerkManager.board_slots_changed.emit()
+		_check(map.get_segment_size(0) == size_0 + 1 and map.get_segment_size(1) == size_0 + 1 and map.get_segment_size(2) == size_2, "Front Counter adds a spot to the first two Stations")
+		_check(map.get_meal_slot_coords(0) == meal_slots and not map.is_meal_slot(map.get_first_tile_coords_in_segment(0)), "the extra spot is a regular one and the Meal slots stay put")
+		PerkManager.owned_ids.assign(owned_before)
+		PerkManager.board_slots_changed.emit()
+		_check(map.get_segment_size(0) == size_0, "an extra spot no longer owned goes away")
+	PerkManager.owned_ids.assign(owned_before)
+	PerkManager.offer_ids.clear()
 
 
 ## Cards still held by the board-clear animation once it should have finished.

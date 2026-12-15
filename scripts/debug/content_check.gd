@@ -65,9 +65,7 @@ func _check_stations() -> void:
 			problems.append("%s has no home families" % station_type.id)
 		for family: int in station_type.home_families:
 			if family == MealCard.Family.GRAIN or family <= MealCard.Family.NONE or family > MealCard.Family.GRAIN:
-				problems.append("%s lists family %d (Grain works everywhere)" % [station_type.id, family])
-			elif FamilyRule.rule_text(family, station_type.family_strength).is_empty():
-				problems.append("%s family %d has no rule text" % [station_type.id, family])
+				problems.append("%s lists family %d (Grain Meals go on every Station)" % [station_type.id, family])
 		for card_id: String in station_type.required_card_ids:
 			if CardCatalog.get_tile_card_by_id(card_id) == null:
 				problems.append("%s needs unknown card %s" % [station_type.id, card_id])

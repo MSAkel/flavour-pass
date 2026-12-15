@@ -73,8 +73,7 @@ required_counts = {
 }
 distinct_tags = Array[StringName]([&"ingredient"])
 required_card_ids = Array[String](["deep_fryer"])
-home_families = Array[int]([1, 2, 3, 4, 5, 6])
-family_strength = 0.5
+home_families = Array[int]([1, 2, 3])
 level_perks = Array[ExtResource("2_perk")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4"), SubResource("level_5"), SubResource("level_6")])
 choice_options = Array[ExtResource("2_perk")]([SubResource("choice_0"), SubResource("choice_1")])
 capstone_options = Array[ExtResource("2_perk")]([SubResource("capstone_0"), SubResource("capstone_1")])

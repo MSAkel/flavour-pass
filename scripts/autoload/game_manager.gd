@@ -164,9 +164,15 @@ func _has_met_round_goal() -> bool:
 	return total_round_score >= required_score
 
 
-## The run ends when a failed turn uses up the last remaining turn.
+## The run ends when a failed turn uses up the last remaining turn, unless the Overtime event perk
+## (PerkManager.use_second_chance) gives one more: the last Turn plays again (its Station cooks again).
 func _check_run_loss() -> void:
 	if _remaining_turns > 0:
+		return
+	if PerkManager.use_second_chance():
+		remaining_turns = 1
+		EventBus.turn_changed.emit()
+		EventBus.second_chance_used.emit()
 		return
 	EventBus.game_ended.emit()
 

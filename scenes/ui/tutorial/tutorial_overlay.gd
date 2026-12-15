@@ -29,7 +29,10 @@ const ANCHOR_PATHS := {
 const CONTEXT_PANELS := {
 	TutorialHints.Context.CARD_PICK: "CardSelectionUI",
 	TutorialHints.Context.MERCHANT: "Merchant",
-	TutorialHints.Context.PERK_PICK: "PerkPanel",
+	# The Station level 3 and 6 pick.
+	TutorialHints.Context.PERK_PICK: "StationPerkPick",
+	# The event-Day perk pick.
+	TutorialHints.Context.EVENT_PERK_PICK: "PerkPanel",
 }
 ## Card containers searched for a card the hint is about, in the order players see them.
 const CARD_CONTAINER_PATHS: Array[String] = [
@@ -44,6 +47,8 @@ const BLOCKING_PANELS: Array[String] = [
 	"Merchant",
 	"RoundCompleteScreen",
 	"PerkPanel",
+	"StationPerkPick",
+	"PrepNoticePanel",
 	"GameOverScreen",
 	"VictoryScreen",
 	"PauseMenu",

@@ -305,7 +305,7 @@ func _on_active_panel_changed(panel: Control) -> void:
 		"Merchant":
 			request(&"merchant")
 		"PerkPanel":
-			request(&"station_perk")
+			request(&"event_perk")
 
 
 ## Hints for a run that just opened, fresh or continued.

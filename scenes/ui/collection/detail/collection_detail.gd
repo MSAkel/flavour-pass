@@ -113,12 +113,14 @@ func show_station(station_type: StationType) -> void:
 		var row := REQUIREMENT_ROW_SCENE.instantiate() as CollectionRequirementRow
 		requires.add_row(row)
 		row.setup(requirement["icon"] as Texture2D, String(requirement["text"]))
-	_add_kitchen("Family rules", _effect_bbcode(_family_rules_text(station_type)), false)
+	_add_kitchen("Home to", _effect_bbcode(_home_families_text(station_type)), false)
 	var perk_lines: PackedStringArray = []
-	for perk: StationPerk in station_type.choice_options + station_type.capstone_options:
-		perk_lines.append("• %s" % perk.description)
+	for perk: StationPerk in station_type.choice_options:
+		perk_lines.append("• Level %d: %s" % [StationManager.CHOICE_LEVEL, perk.description])
+	for perk: StationPerk in station_type.capstone_options:
+		perk_lines.append("• Level %d: %s" % [StationManager.CAPSTONE_LEVEL, perk.description])
 	if not perk_lines.is_empty():
-		_add_kitchen("Perks offered after event Days", _effect_bbcode("\n".join(perk_lines)), false)
+		_add_kitchen("Perk picks (keep one at each level)", _effect_bbcode("\n".join(perk_lines)), false)
 	var levels := _add_rows_section("Levels")
 	for level: int in range(StationManager.START_LEVEL, StationManager.MAX_LEVEL + 1):
 		var row := LEVEL_ROW_SCENE.instantiate() as CollectionLevelRow
@@ -313,12 +315,13 @@ func _station_requirements(station_type: StationType) -> Array[Dictionary]:
 	return rows
 
 
-## The rules this Station switches on once its setup is met, one line each (Grain's works anywhere).
-func _family_rules_text(station_type: StationType) -> String:
-	var lines: PackedStringArray = []
+## The Meal families this Station takes on its Meal slots (Grain Meals go on every Station).
+func _home_families_text(station_type: StationType) -> String:
+	var labels: PackedStringArray = []
 	for family: int in station_type.home_families:
-		lines.append(FamilyRule.rule_text(family, station_type.family_strength))
-	return "\n".join(lines)
+		labels.append(MealRules.family_label(family))
+	labels.append(MealRules.family_label(MealCard.Family.GRAIN))
+	return "%s Meals" % ", ".join(labels)
 
 
 ## Everything reaching a level gives a Station, one line each.

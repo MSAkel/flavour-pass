@@ -16,7 +16,7 @@ enum Context {
 	HOUR,
 	CARD_PICK,
 	MERCHANT,
-	## The event-Day perk pick (PerkPanel).
+	## The Station level 3 and 6 perk pick (StationPerkPick).
 	PERK_PICK,
 	## Whichever of HOUR, CARD_PICK or MERCHANT is up. For hints about a card that can turn up anywhere.
 	ANY_CARD_SCREEN,
@@ -24,6 +24,8 @@ enum Context {
 	MEAL_OFFER,
 	## Prep, after the Meal offer: the hand is up and cards can be placed.
 	PREP,
+	## The event-Day perk pick (PerkPanel).
+	EVENT_PERK_PICK,
 }
 
 const CATEGORY_BASICS := "Basics"
@@ -145,7 +147,7 @@ static func _static_init() -> void:
 
 	# Stations.
 	_add(&"station_type", CATEGORY_KITCHEN, "Station type",
-		"Once a typed Station's setup is met, its **Meal family** rules and level perk work. Hover its badge to see the setup.",
+		"A Station's type decides which **Meals** it takes: only Meals at home there can go on its Meal slots. Once its setup is met, its level perk works. Hover its badge to see the setup.",
 		Context.HOUR, [&"typed_station"], PRIORITY_NORMAL)
 	_add(&"station_level", CATEGORY_KITCHEN, "Station level",
 		"Serving **%ss** levels up a Station's type, and each **Night** gives **%d** free levels. Every level adds Flavour and Mult." % [
@@ -153,8 +155,11 @@ static func _static_init() -> void:
 		],
 		Context.HOUR, [&"leveled_station"], PRIORITY_NORMAL)
 	_add(&"station_perk", CATEGORY_KITCHEN, "Perks",
-		"Pick a **perk**. It lasts the whole run. A Station perk works on every Station of its type while its setup is met.",
+		"A Station type reached level %d or %d: pick a **perk**. It lasts the whole run and works on every Station of that type while its setup is met." % [_StationManagerScript.CHOICE_LEVEL, _StationManagerScript.CAPSTONE_LEVEL],
 		Context.PERK_PICK, [], PRIORITY_PANEL)
+	_add(&"event_perk", CATEGORY_EVENTS, "Event rewards",
+		"You got through an **event** Day: keep one of these perks. Some pay out at once, the rest last the whole run.",
+		Context.EVENT_PERK_PICK, [], PRIORITY_PANEL)
 
 	# Events.
 	_add(&"event_preview", CATEGORY_EVENTS, "Events",

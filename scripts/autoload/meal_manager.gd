@@ -57,6 +57,11 @@ func reset_for_new_run() -> void:
 
 #region Offer
 
+## Meals each offer shows: OFFER_SIZE plus the Wider Menu event perk (PerkManager.extra_meal_choices).
+func offer_size() -> int:
+	return OFFER_SIZE + PerkManager.extra_meal_choices()
+
+
 ## Called when Prep opens. Rolls today's offer once per Day (a Continue keeps the saved one).
 func on_prep_started() -> void:
 	if _offer_day == GameManager.current_round:
@@ -134,7 +139,7 @@ func _roll_offer() -> void:
 	var picked: Array[String] = []
 	if GameManager.current_round <= 1 and _offers_rolled == 1:
 		for meal_id: String in ChefRegistry.get_signature_meal_ids(GameManager.selected_chef):
-			if picked.size() < OFFER_SIZE and meal_id not in owned_ids and meal_id not in picked:
+			if picked.size() < offer_size() and meal_id not in owned_ids and meal_id not in picked:
 				picked.append(meal_id)
 	var pool: Array[String] = []
 	for meal_id: String in ChefRegistry.meal_pool_ids():
@@ -142,7 +147,7 @@ func _roll_offer() -> void:
 			pool.append(meal_id)
 	RunRng.shuffle_with(rng, pool)
 	for meal_id: String in pool:
-		if picked.size() >= OFFER_SIZE:
+		if picked.size() >= offer_size():
 			break
 		picked.append(meal_id)
 	offer_ids = picked
@@ -208,8 +213,11 @@ func can_place(board: Board, meal_id: String, cell: BoardCell) -> bool:
 	var template := template_for(meal_id)
 	if template == null:
 		return false
-	# A Station never holds two copies of one Meal. The one moving and the one leaving don't count.
+	# Meals go only on a Station whose type is home to their family.
 	var segment := board.get_segment_index(cell.coordinates)
+	if not StationManager.is_meal_home(segment, template):
+		return false
+	# A Station never holds two copies of one Meal. The one moving and the one leaving don't count.
 	for other: BoardCell in board.get_cells_in_segment(segment):
 		if other == cell or other == from:
 			continue
@@ -219,6 +227,8 @@ func can_place(board: Board, meal_id: String, cell: BoardCell) -> bool:
 	if occupant != null and from != null:
 		# The occupant swaps into from: it must not repeat on from's Station either.
 		var from_segment := board.get_segment_index(from.coordinates)
+		if from_segment != segment and not StationManager.is_meal_home(from_segment, occupant):
+			return false
 		if from_segment != segment:
 			for other: BoardCell in board.get_cells_in_segment(from_segment):
 				if other != from and other.active_tile_card != null and other.active_tile_card.id == occupant.id:

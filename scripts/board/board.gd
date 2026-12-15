@@ -155,6 +155,8 @@ func _ready() -> void:
 	TechniqueManager.bind_board(self)
 	StationManager.bind_board(self)
 	EventBus.station_state_changed.connect(_on_station_state_changed)
+	PerkManager.board_slots_changed.connect(sync_extra_slots)
+	EventBus.second_chance_used.connect(_on_second_chance_used)
 	EventBus.event_banner_shown.connect(_on_event_banner_shown)
 	EventBus.event_banner_hidden.connect(_on_event_reveal_closed)
 	EventBus.event_reveal_finished.connect(_on_event_reveal_closed)
@@ -974,7 +976,58 @@ func generate_terrain() -> void:
 		push_warning("Board: expected %d kitchen tiles, got %d." % [BoardLayout.BOARD_TILE_COUNT, map_data.size()])
 	_layout.reset_turn_results()
 	_center_map_on_origin()
+	# After centering, so an extra spot sticks out to the left instead of shifting the board.
+	sync_extra_slots()
 	refresh_station_visuals()
+
+
+## Extra regular spots from event perks (Front Counter, Back Counter: PerkManager.extra_slot_rows): one
+## more cell at the left end of each listed row, so the row's existing spots and its Meal slots (the
+## last two) keep their coords. An extra spot no longer owned goes away when empty (a new run, tests).
+func sync_extra_slots() -> void:
+	var wanted := PerkManager.extra_slot_rows()
+	var changed := false
+	for row in BoardLayout.BOARD_ROW_LENGTHS.size():
+		var coords := _extra_slot_coords(row)
+		var has_cell := map_data.has(coords)
+		if row in wanted and not has_cell:
+			_place_cell_tile(coords)
+			changed = true
+		elif not (row in wanted) and has_cell:
+			var cell := map_data[coords] as BoardCell
+			if cell.active_tile_card != null:
+				continue
+			cell.dispose()
+			map_data.erase(coords)
+			base_layer.erase_cell(coords)
+			changed = true
+	if not changed:
+		return
+	_layout.invalidate_caches()
+	_layout.reset(_layout.get_cell_center())
+	if query != null:
+		query.rebuild_spatial_index()
+	_layout.reset_turn_results()
+	refresh_station_visuals()
+	refresh_board_output_chips()
+
+
+## The extra spot's coords for a board row: left of the row's first regular spot.
+func _extra_slot_coords(row: int) -> Vector2i:
+	var row_start := BoardLayout.BOARD_ORIGIN
+	for _i in row:
+		row_start = base_layer.get_neighbor_cell(row_start, TileSet.CELL_NEIGHBOR_BOTTOM_SIDE)
+	return base_layer.get_neighbor_cell(row_start, TileSet.CELL_NEIGHBOR_LEFT_SIDE)
+
+
+## Overtime (event perk): says so over the Station that cooks the extra Turn.
+func _on_second_chance_used() -> void:
+	if PlaytestContext.skip_presentation:
+		return
+	var coords := get_first_tile_coords_in_segment(get_cooking_segment())
+	if coords.x < 0:
+		return
+	create_floating_text(floating_text_position_for_cell(coords), "Overtime! One more %s" % GameTerms.HOUR, Color(1.0, 0.84, 0.25, 1.0))
 
 
 ## Frees BoardCell UI Controls and drops dict refs so Nodes/RefCounted tiles cannot pile up.

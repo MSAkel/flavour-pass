@@ -480,6 +480,8 @@ func _display_merchant_condiments(stock: Array[Condiment]) -> void:
 		item.set_merchant_locked(_locked_condiments.has(_displayed_condiments.size()))
 		_animate_stock_new(item, _displayed_condiments.size() + 1, _locked_condiments.has(_displayed_condiments.size()))
 		_displayed_condiments.append(item)
+	if CondimentManager.BIN_IT_UI_HIDDEN:
+		return
 	_bin_it_item = CONDIMENT_ITEM_SCENE.instantiate()
 	condiments_grid.add_child(_bin_it_item)
 	_bin_it_item.configure_bin_it(CondimentManager.bin_it, CondimentManager.bin_it_price(_bin_its_bought))
@@ -778,7 +780,8 @@ func _on_reroll_button_pressed() -> void:
 		return
 	if _free_rerolls_left > 0:
 		_free_rerolls_left -= 1
-	else:
+	elif not PerkManager.use_merchant_reroll():
+		# Banked free rerolls (the Haggler event perk) go before paid ones.
 		if not EconomyManager.can_afford(_reroll_cost):
 			return
 		EconomyManager.remove(_reroll_cost)
@@ -883,7 +886,7 @@ func _update_currency_display() -> void:
 
 func _update_reroll_button() -> void:
 	_update_removal_button()
-	if _free_rerolls_left > 0:
+	if _free_rerolls_left > 0 or PerkManager.merchant_rerolls > 0:
 		reroll_button.text = "REROLL - FREE"
 		reroll_button.disabled = false
 		return

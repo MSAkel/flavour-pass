@@ -69,7 +69,8 @@ func level_thresholds(_station_type: StationType, default_thresholds: Array[int]
 	return default_thresholds
 
 
-## True when the chef keeps every perk offered after an event Day (PerkManager.pick) instead of one.
+## True when the chef keeps every perk offered at a Station level 3 or 6 pick instead of one. The
+## event-Day pick (PerkManager.pick) is always one.
 func takes_every_station_pick() -> bool:
 	return false
 

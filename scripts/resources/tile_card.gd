@@ -704,6 +704,9 @@ func can_place_on_tile(tile: BoardCell) -> bool:
 		return false
 	if tile.map.is_meal_slot(tile.coordinates) != (type == TileCardType.MEAL):
 		return false
+	# Meals go only on a Station whose type is home to their family.
+	if type == TileCardType.MEAL and not StationManager.is_meal_home(tile.map.get_segment_index(tile.coordinates), self):
+		return false
 	return not is_repeat_on_station(tile)
 
 

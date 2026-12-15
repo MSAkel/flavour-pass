@@ -51,8 +51,6 @@ const STATION_PROGRESS_SHARE := 0.15
 ## kept). Untuned.
 const BOARD_CARRY_SHARE := 0.1
 ## Fresh board decisions (human_policy.gd, "Fresh board" region). All untuned.
-## Share of the market value a Meal gains on a row whose type is home to its family.
-const FAMILY_FIT_SHARE := 0.25
 ## Meals held before an offer worth nothing is skipped (the board has 8 Meal slots).
 const MEAL_SLOTS_WORTH_FILLING := 8
 ## Station type scores: setup progress, each Meal the type is home to, each type level above 1,
@@ -67,6 +65,13 @@ const TYPE_PERK_WEIGHT := 1.0
 const LOCK_SETUP_FACTOR := 1.5
 ## Perk picks: a level 6 Station perk counts this many level 3 ones per row of its type.
 const PERK_CAPSTONE_WEIGHT := 1.5
+## The human bot's event perk order (EventPerks), best first. A guess, untuned.
+const EVENT_PERK_PREFERENCE: Array[String] = [
+	EventPerks.FRONT_SLOTS, EventPerks.BACK_SLOTS, EventPerks.STATION_LEVELS, EventPerks.SECOND_CHANCE,
+	EventPerks.UPGRADE_TWO, EventPerks.LOCKS, EventPerks.BIG_HAND, EventPerks.UPGRADE_GAMBLE,
+	EventPerks.GOLD, EventPerks.HELD_HAND, EventPerks.SMALL_HAND, EventPerks.MEAL_CHOICE,
+	EventPerks.MEAL_REROLLS, EventPerks.CULL_KIND, EventPerks.MERCHANT_REROLLS, EventPerks.PACK_DISCOUNT,
+]
 ## Meal plans (untuned). A plan is a Meal on a Station plus the cards its recipe still needs. Its
 ## worth = what the Station scores with the recipe complete (a what-if Hour) x the chance those
 ## cards are drawn and played before the Station cooks (from the deck the player can see) x the

@@ -30,12 +30,9 @@ const INGREDIENT_KIND_TAGS: Array[StringName] = [
 ## each"); the pool counts those cards too. 0 for no pool.
 @export var pooled_tags: Array[StringName] = []
 @export var pooled_count: int = 0
-## Meal families (MealCard.Family values) whose rules this Station switches on once its setup is
-## met (FamilyRule). Grain's rule works on every Station, so it is never listed. Proposed table from
-## the "Agreed plan" tab of the project doc "Fresh Board Each Day".
+## Meal families (MealCard.Family values) this Station is home to: only those Meals may sit on its
+## Meal slots (is_home_to). Grain Meals are at home on every Station, so Grain is never listed.
 @export var home_families: Array[int] = []
-## How strong this Station's family rules are: 1.0, or 0.5 for Fry (every family at half strength).
-@export var family_strength: float = 1.0
 ## Perk active at levels 1 to 6. Index 0 is level 1. Each one replaces the previous level's perk.
 @export var level_perks: Array[StationPerk] = []
 ## Two options offered at level 3. The pick stays for the rest of the run, on top of the level perk.
@@ -252,3 +249,10 @@ func _count_ingredient_kinds(cards: Array[TileCard]) -> int:
 				kinds[kind] = true
 				break
 	return kinds.size()
+
+
+## True when a Meal of this family may sit on this Station's Meal slots. Grain is at home everywhere.
+func is_home_to(meal: MealCard) -> bool:
+	if meal == null:
+		return false
+	return int(meal.family) == MealCard.Family.GRAIN or home_families.has(int(meal.family))

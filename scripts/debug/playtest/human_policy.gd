@@ -185,7 +185,7 @@ func place_meals() -> void:
 					continue
 				var key := "%s|%d" % [meal_id, segment]
 				if not values.has(key):
-					values[key] = await _plan_bonus(meal, slot) + _family_fit(meal, segment)
+					values[key] = await _plan_bonus(meal, slot)
 				if float(values[key]) > best_value:
 					best_value = float(values[key])
 					best_id = meal_id
@@ -208,16 +208,8 @@ func _meal_value(meal_id: String) -> float:
 	for segment in _segment_count():
 		var slot := _free_meal_slot(meal, segment)
 		if slot != null:
-			best = maxf(best, await _plan_bonus(meal, slot) + _family_fit(meal, segment))
+			best = maxf(best, await _plan_bonus(meal, slot))
 	return best
-
-
-## Bonus for a Meal on a row whose type is home to its family (the family rule works there).
-func _family_fit(meal: MealCard, segment: int) -> float:
-	var station_type := StationManager.get_station_type(segment)
-	if station_type == null or not (int(meal.family) in station_type.home_families):
-		return 0.0
-	return _market * FAMILY_FIT_SHARE * station_type.family_strength
 
 
 ## Prep, after the Prep plays: each row's type, by how close its cards are to the setup, how many
@@ -232,10 +224,7 @@ func choose_station_types() -> Array[String]:
 		var best_score := -INF
 		for station_type: StationType in StationManager.get_station_types():
 			var score := TYPE_SETUP_WEIGHT * (1.0 - float(_type_missing(station_type, cards)) / float(maxi(1, _setup_size(station_type))))
-			for cell: BoardCell in map.get_cells_in_segment(seg):
-				var meal := cell.active_tile_card as MealCard
-				if meal != null and int(meal.family) in station_type.home_families:
-					score += TYPE_FAMILY_WEIGHT * station_type.family_strength
+			score += meal_home_score(seg, station_type, TYPE_FAMILY_WEIGHT, TYPE_FAMILY_WEIGHT * 0.5)
 			score += TYPE_LEVEL_WEIGHT * float(StationManager.get_type_level(station_type.id) - 1)
 			score += TYPE_SHARED_WEIGHT * float(picks.count(station_type.id))
 			score += TYPE_PERK_WEIGHT * float(PerkManager.station_perks_for_type(station_type.id).size())
@@ -276,20 +265,40 @@ func choose_free_levels(count: int) -> Array[int]:
 	return picks
 
 
-## The reward screen: a Station perk counts for each row of its type (a level 6 perk more than a
-## level 3 one). Untuned.
+## The reward screen: the offered event perk ranked highest in EVENT_PERK_PREFERENCE. A fixed
+## order, no what-if Hours. Untuned.
 func choose_perk(offer_ids: Array[String]) -> int:
 	var best_index := -1
-	var best_value := -INF
+	var best_rank := INF
 	for index in offer_ids.size():
-		var perk_id := offer_ids[index]
-		var type_id := PerkManager.station_type_of(perk_id)
-		var rows := 0
+		var rank := EVENT_PERK_PREFERENCE.find(offer_ids[index])
+		var value := float(rank) if rank >= 0 else float(EVENT_PERK_PREFERENCE.size())
+		if value < best_rank:
+			best_rank = value
+			best_index = index
+	return best_index
+
+
+## A Station type's level 3 or 6 pick: the perk that applies to the most cards, counting those on
+## the type's rows in full and the deck's at half. Mid-Hour, so no what-if Hours. Untuned.
+func choose_station_perk(perk_ids: Array[String]) -> int:
+	var best_index := 0
+	var best_value := -INF
+	for index in perk_ids.size():
+		var perk := PerkManager.station_perk(perk_ids[index])
+		if perk == null:
+			continue
+		var type_id := PerkManager.station_type_of(perk_ids[index])
+		var value := 0.0
 		for seg in runner.map.get_segment_count():
-			if StationManager.get_station_type_id(seg) == type_id:
-				rows += 1
-		var weight := PERK_CAPSTONE_WEIGHT if perk_id.contains(":%s:" % PerkManager.CAPSTONE_TAG) else 1.0
-		var value := float(rows) * weight
+			if StationManager.get_station_type_id(seg) != type_id:
+				continue
+			for cell: BoardCell in runner.map.get_cells_in_segment(seg):
+				if cell.active_tile_card != null and perk.matches(cell.active_tile_card):
+					value += 1.0
+		for card: TileCard in DeckManager.all_cards():
+			if perk.matches(card):
+				value += 0.5
 		if value > best_value:
 			best_value = value
 			best_index = index

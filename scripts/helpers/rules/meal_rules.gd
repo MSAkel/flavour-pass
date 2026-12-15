@@ -63,6 +63,25 @@ static func family_label(family: int) -> String:
 
 
 ## "Seafood Appetizer": the first line of a Meal's recipe tooltip.
+## Names of the Station types home to the Meal's family (StationType.is_home_to), in Station order.
+static func home_station_names(meal: MealCard) -> Array[String]:
+	var names: Array[String] = []
+	for station_type: StationType in StationManager.get_station_types():
+		if station_type.is_home_to(meal):
+			names.append(station_type.display_name)
+	return names
+
+
+## Placement failure text for a Meal dropped on a Meal slot of a Station that isn't its home.
+static func home_station_message(meal: MealCard) -> String:
+	var names := home_station_names(meal)
+	if meal == null or names.is_empty():
+		return "Not this %s's home %s" % [GameTerms.MEAL, GameTerms.STATION]
+	if int(meal.family) == MealCard.Family.GRAIN:
+		return "Set this %s's type first" % GameTerms.STATION
+	return "%s %ss go on: %s" % [family_label(int(meal.family)), GameTerms.MEAL, ", ".join(names)]
+
+
 static func header_label(meal: MealCard) -> String:
 	if meal == null:
 		return ""

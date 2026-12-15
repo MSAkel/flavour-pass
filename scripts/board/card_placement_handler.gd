@@ -448,14 +448,16 @@ func _placement_failure_message(cell: BoardCell) -> String:
 	if tile_card.is_repeat_on_station(cell):
 		return "This %s already has this card." % GameTerms.STATION
 	if not tile_card.can_place_on_tile(cell):
-		return _meal_slot_rule_message(tile_card)
+		return _meal_slot_rule_message(tile_card, cell)
 	if cell.active_tile_card != null and not TileCard.REPLACE_ENABLED:
 		return "%s taken" % GameTerms.SPOT
 	return "Can't place here"
 
 
-func _meal_slot_rule_message(tile_card: TileCard) -> String:
+func _meal_slot_rule_message(tile_card: TileCard, cell: BoardCell = null) -> String:
 	if tile_card.type == TileCard.TileCardType.MEAL:
+		if cell != null and tile_map.is_meal_slot(cell.coordinates):
+			return MealRules.home_station_message(tile_card as MealCard)
 		return "%ss go in the last two %ss" % [GameTerms.MEAL, GameTerms.SPOT.to_lower()]
 	return "%ss only" % GameTerms.MEAL_SLOT
 

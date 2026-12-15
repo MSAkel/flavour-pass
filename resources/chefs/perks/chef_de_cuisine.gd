@@ -1,7 +1,7 @@
 extends ChefPerk
 
-## Chef de Cuisine: keeps every perk offered after an event Day (PerkManager.pick), but every
-## station type levels up on slow_thresholds.
+## Chef de Cuisine: keeps every perk offered at a Station level 3 or 6 pick (StationManager.resolve_choice;
+## not the event-Day pick), but every station type levels up on slow_thresholds.
 @export var slow_thresholds: Array[int] = [3, 7, 11, 16, 21]
 
 

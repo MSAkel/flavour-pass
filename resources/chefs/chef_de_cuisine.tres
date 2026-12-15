@@ -14,6 +14,6 @@ id = "chef_de_cuisine"
 display_name = "Chef de Cuisine"
 icon = ExtResource("2_icon")
 ingame_portrait = ExtResource("3_ingame")
-speciality_description = "After event Days, keeps both perks offered, but every Station type levels up slower."
+speciality_description = "Keeps both perks offered at Station level 3 and 6, but every Station type levels up slower."
 perk = SubResource("Perk")
 deck_stations = Array[String](["any:mini", "any:mini", "any:mini"])
