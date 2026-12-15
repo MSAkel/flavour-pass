@@ -12,7 +12,7 @@ const _StationManagerScript := preload("res://scripts/autoload/station_manager.g
 
 ## Which screen must be up before the hint can show. Hints wait in the queue until it is.
 enum Context {
-	## Board idle: hand up, no panel open, nothing resolving or being dragged.
+	## A Service Turn: board idle (hand up, no panel open, nothing resolving or being dragged), Prep over.
 	HOUR,
 	CARD_PICK,
 	MERCHANT,
@@ -20,6 +20,10 @@ enum Context {
 	PERK_PICK,
 	## Whichever of HOUR, CARD_PICK or MERCHANT is up. For hints about a card that can turn up anywhere.
 	ANY_CARD_SCREEN,
+	## Prep's Meal offer is open.
+	MEAL_OFFER,
+	## Prep, after the Meal offer: the hand is up and cards can be placed.
+	PREP,
 }
 
 const CATEGORY_BASICS := "Basics"
@@ -52,9 +56,6 @@ const CHAINS := {
 		&"basics_hand",
 		&"basics_place",
 		&"basics_stations",
-		&"basics_station_types",
-		&"basics_score",
-		&"basics_hour_end",
 	],
 	&"merchant": [
 		&"merchant_intro",
@@ -70,40 +71,40 @@ const CHAINS := {
 ## this id now.
 const REROLL_HINT := &"card_pick_reroll"
 
+## Basics tips outside the chain. They wait until Turns have resolved (TutorialManager), so the
+## first Prep and Turn aren't buried in text. "Skip tutorial" marks them seen too.
+const BASICS_LATER: Array[StringName] = [&"basics_score", &"basics_hour_end"]
+
 static var _defs: Dictionary = {}
 static var _order: Array[StringName] = []
 static var _highlight_regex: RegEx = null
 
 
 static func _static_init() -> void:
-	# Basics: first run, Day 1, walks through one Hour.
+	# Basics: first run. Prep and Turn 1 first, the rest once Turns have resolved.
+	# The Prep and Night panels explain themselves, so no tip repeats them.
 	_add(&"basics_welcome", CATEGORY_BASICS, "Welcome to the kitchen!",
-		"Let's learn the basics.",
-		Context.HOUR, [], PRIORITY_CHAIN)
+		"Each Day has **Prep**, **Service** and the **Night**. First, pick a **%s** to cook. It's yours for the whole run." % GameTerms.MEAL,
+		Context.MEAL_OFFER, [&"meal_offer_cards"], PRIORITY_CHAIN)
 	_add(&"basics_hand", CATEGORY_BASICS, "Your hand",
-		"You draw **%d** cards from the **deck** each Turn. **%ss** make {flavour}. **%s** boosts the %ss." % [
-			DeckManager.HOUR_DRAW, GameTerms.INGREDIENT, GameTerms.KITCHENWARE, GameTerms.INGREDIENT,
+		"**%ss** make {flavour}. **%s** boosts them." % [GameTerms.INGREDIENT, GameTerms.KITCHENWARE],
+		Context.PREP, [&"hand", &"deck_pile"], PRIORITY_CHAIN)
+	_add(&"basics_place", CATEGORY_BASICS, "Place cards",
+		"Drag cards onto the board. Your **%s** goes on a **%s**, and costs no play." % [
+			GameTerms.MEAL, GameTerms.MEAL_SLOT.to_lower(),
 		],
-		Context.HOUR, [&"hand", &"deck_pile"], PRIORITY_CHAIN)
-	_add(&"basics_place", CATEGORY_BASICS, "Place a card",
-		"Drag an %s or %s card onto an empty **spot**." % [
-			GameTerms.INGREDIENT.to_lower(), GameTerms.KITCHENWARE.to_lower(),
-		],
-		Context.HOUR, [&"board_spot", &"hand"], PRIORITY_CHAIN, &"card_played")
+		Context.PREP, [&"board_spot", &"meal_slot", &"hand"], PRIORITY_CHAIN, &"card_played")
 	_add(&"basics_stations", CATEGORY_BASICS, "Stations",
-		"Each row is a **Station**. **6 spots** for %ss and %s, then **2 spots** for **%ss**. Stations trigger top to bottom, one station per turn." % [
-			GameTerms.INGREDIENT, GameTerms.KITCHENWARE, GameTerms.MEAL,
+		"Each row is a **Station**: **6 spots** for %ss and %s, **2** for %ss. One Station cooks each Turn, top to bottom." % [
+			GameTerms.INGREDIENT, GameTerms.KITCHENWARE.to_lower(), GameTerms.MEAL,
 		],
 		Context.HOUR, [&"board_station"], PRIORITY_CHAIN)
-	_add(&"basics_station_types", CATEGORY_BASICS, "Station types",
-		_station_types_body(),
-		Context.HOUR, [&"board_station", &"board_station_badge"], PRIORITY_CHAIN)
-	_add(&"basics_score", CATEGORY_BASICS, "Turn Rating",
-		"Cards add {flavour} and {mult}. At the end of the Turn, **{flavour} × {mult}** is its **%s**." % GameTerms.RATING,
-		Context.HOUR, [&"hand"], PRIORITY_CHAIN)
+	_add(&"basics_score", CATEGORY_BASICS, "Turn %s" % GameTerms.RATING,
+		"Cards add {flavour} and {mult}. **{flavour} × {mult}** is the Turn's **%s**. Reach the Day's goal to clear the Day." % GameTerms.RATING,
+		Context.HOUR, [&"day_score"], PRIORITY_NORMAL)
 	_add(&"basics_hour_end", CATEGORY_BASICS, "Ending the Turn",
-		"You can play **%d cards** each Turn. Cards left in your hand go to the **discard pile**. Cards you play stay on the board until the **Night**, then go back into your deck unless you lock them." % DeckManager.PLAYS_PER_HOUR,
-		Context.HOUR, [&"hand"], PRIORITY_CHAIN)
+		"You get **%d plays** a Turn, or end it early. Cards left in your hand are discarded." % DeckManager.PLAYS_PER_HOUR,
+		Context.HOUR, [&"hand"], PRIORITY_NORMAL)
 
 	# Cards.
 	_add(&"overplay", CATEGORY_CARDS, "Upgrades",
@@ -144,7 +145,7 @@ static func _static_init() -> void:
 
 	# Stations.
 	_add(&"station_type", CATEGORY_KITCHEN, "Station type",
-		"In **Prep**, set each Station's **type** with the arrows under its badge. Once its setup is met, its **Meal family** rules and level perk work. Break the setup and they switch off until you rebuild it.",
+		"Once a typed Station's setup is met, its **Meal family** rules and level perk work. Hover its badge to see the setup.",
 		Context.HOUR, [&"typed_station"], PRIORITY_NORMAL)
 	_add(&"station_level", CATEGORY_KITCHEN, "Station level",
 		"Serving **%ss** levels up a Station's type, and each **Night** gives **%d** free levels. Every level adds Flavour and Mult." % [
@@ -162,10 +163,6 @@ static func _static_init() -> void:
 	_add(&"event_active", CATEGORY_EVENTS, "Event active",
 		"Today's **event** lasts until the Day ends. Hover to check it.",
 		Context.HOUR, [&"event_icon"], PRIORITY_URGENT)
-
-
-static func _station_types_body() -> String:
-	return "The right cards on a Station's 6 spots give it a **type** and its **perk**. Hover the Station's badge to see every setup."
 
 
 static func _add(

@@ -33,6 +33,8 @@ var _active_action_signal: StringName = &""
 var _overlay: Node = null
 var _dragging := false
 var _resolving := false
+## Turns resolved since the game opened. Gates the later basics tips (TutorialHints.BASICS_LATER).
+var _turns_resolved := 0
 var _loaded := false
 
 
@@ -189,6 +191,8 @@ func reset_all() -> void:
 func skip_basics() -> void:
 	for step: StringName in TutorialHints.chain_steps(&"basics"):
 		_seen[step] = true
+	for later: StringName in TutorialHints.BASICS_LATER:
+		_seen[later] = true
 	_queue = _queue.filter(func(queued: StringName) -> bool: return TutorialHints.chain_of(queued) != &"basics")
 	_update_processing()
 	_save()
@@ -268,11 +272,17 @@ func unregister_overlay(overlay: Node) -> void:
 
 func _on_turn_ended() -> void:
 	_resolving = true
+	_turns_resolved += 1
 
 
 func _on_turn_started() -> void:
 	_resolving = false
 	_check_state_hints()
+	# One tip per resolved Turn, so they spread out.
+	if _overlay != null and _turns_resolved >= 1:
+		request(&"basics_score")
+	if _overlay != null and _turns_resolved >= 2:
+		request(&"basics_hour_end")
 
 
 func _on_card_played(_card_ui: CardUI) -> void:
