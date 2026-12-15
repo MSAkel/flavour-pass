@@ -1,17 +1,17 @@
-[gd_resource type="Resource" script_class="TileCard" format=3 uid="uid://br1ko57ws82uu"]
+[gd_resource type="Resource" format=3 uid="uid://br1ko57ws82uu"]
 
 [ext_resource type="Texture2D" uid="uid://cnkl42ht7pysx" path="res://assets/icons/kitchenware/cutting_board.png" id="1_icon"]
-[ext_resource type="Script" path="res://resources/cards/kitchenware/cutting_board/cutting_board.gd" id="2_script"]
+[ext_resource type="Script" uid="uid://2ibxwb4l370t" path="res://resources/cards/kitchenware/cutting_board/cutting_board.gd" id="2_script"]
 
 [resource]
 script = ExtResource("2_script")
 base_production_amount = 10
 type = 1
 product = 1
-starting_hand_eligible = false
 id = "cutting_board"
 name = "Cutting Board"
 icon = ExtResource("1_icon")
 description = "+10 {flavour}.
-The next Ingredient on its Station also counts for Meals on the next Station."
+The next Ingredient on its Station also counts for Meals on the next Station.
+Upgraded: the next 2 ingredients."
 metadata/_custom_type_script = "uid://bxkqr45fqowe7"

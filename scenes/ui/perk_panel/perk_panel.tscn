@@ -1,0 +1,101 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/perk_panel/perk_panel.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/ui/perk_panel/perk_option.tscn" id="2_option"]
+[ext_resource type="PackedScene" path="res://scenes/ui/perk_panel/perk_choice_button.tscn" id="3_choice"]
+
+[sub_resource type="StyleBoxFlat" id="Card"]
+content_margin_left = 28.0
+content_margin_top = 22.0
+content_margin_right = 28.0
+content_margin_bottom = 24.0
+bg_color = Color(0.957, 0.902, 0.741, 1)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.235, 0.237, 0.126, 1)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
+shadow_offset = Vector2(0, 8)
+
+[sub_resource type="StyleBoxLine" id="Rule"]
+color = Color(0.35, 0.38, 0.18, 0.72)
+thickness = 3
+
+[node name="PerkPanel" type="Control"]
+z_index = 50
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+option_scene = ExtResource("2_option")
+choice_scene = ExtResource("3_choice")
+
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.45)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="Center"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("Card")
+
+[node name="Stack" type="VBoxContainer" parent="Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Center/Card/Stack"]
+unique_name_in_owner = true
+theme_type_variation = &"TitleLabel"
+layout_mode = 2
+theme_override_colors/font_color = Color(0.28235295, 0.18431373, 0.05882353, 1)
+theme_override_font_sizes/font_size = 38
+text = "Pick a perk"
+horizontal_alignment = 1
+
+[node name="Rule" type="HSeparator" parent="Center/Card/Stack"]
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+theme_override_styles/separator = SubResource("Rule")
+
+[node name="Body" type="Label" parent="Center/Card/Stack"]
+unique_name_in_owner = true
+theme_type_variation = &"BodyLabel"
+custom_minimum_size = Vector2(660, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.28235295, 0.18431373, 0.05882353, 1)
+text = "Keep one for the rest of the run."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Options" type="HBoxContainer" parent="Center/Card/Stack"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="ChoiceGrid" type="GridContainer" parent="Center/Card/Stack"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+columns = 4

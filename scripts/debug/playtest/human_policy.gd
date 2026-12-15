@@ -146,23 +146,185 @@ func _log_search_discard() -> void:
 	runner.note_search_discard()
 
 
-func choose_station_perk(segment_index: int) -> int:
-	var options := StationManager.get_choice_options(segment_index)
+#endregion
+
+#region Fresh board (Prep, Night, perks)
+
+## Prep: the offered Meal whose best Meal plan on today's board is worth most (what-if Hours with its
+## recipe complete, x the odds of drawing the rest). -1 skips when none is worth a slot.
+func choose_meal_offer(offer_ids: Array[String]) -> int:
+	await _refresh_baseline()
+	var best_index := -1
+	var best_value := 0.0
+	for index in offer_ids.size():
+		var value := await _meal_value(offer_ids[index])
+		if value > best_value:
+			best_value = value
+			best_index = index
+	# A Meal costs nothing to hold: with room to spare, take the best even at no value.
+	if best_index < 0 and not offer_ids.is_empty() and MealManager.owned_ids.size() < MEAL_SLOTS_WORTH_FILLING:
+		best_index = 0
+	return best_index
+
+
+## Prep: places owned Meals one at a time, each on the free Meal slot where its plan is worth most
+## (with a bonus where the row's type is home to its family). Rows left over take the rest.
+func place_meals() -> void:
+	await _refresh_baseline()
+	# "<meal id>|<segment>" -> value; only the row that just took a Meal is valued again.
+	var values := {}
+	while true:
+		var best_id := ""
+		var best_cell: BoardCell = null
+		var best_value := -INF
+		for meal_id: String in MealManager.unplaced_ids():
+			var meal := MealManager.template_for(meal_id)
+			for segment in _segment_count():
+				var slot := _free_meal_slot(meal, segment)
+				if slot == null or not MealManager.can_place(runner.map, meal_id, slot):
+					continue
+				var key := "%s|%d" % [meal_id, segment]
+				if not values.has(key):
+					values[key] = await _plan_bonus(meal, slot)
+				if float(values[key]) > best_value:
+					best_value = float(values[key])
+					best_id = meal_id
+					best_cell = slot
+		if best_cell == null or not MealManager.place(runner.map, best_id, best_cell):
+			break
+		var placed_segment: int = runner.map.get_segment_index(best_cell.coordinates)
+		for key: String in values.keys():
+			if key.ends_with("|%d" % placed_segment):
+				values.erase(key)
+		_forget_plans(placed_segment)
+
+
+## A Meal's best plan on any free Meal slot of today's board.
+func _meal_value(meal_id: String) -> float:
+	var meal := MealManager.template_for(meal_id)
+	if meal == null:
+		return 0.0
+	var best := 0.0
+	for segment in _segment_count():
+		var slot := _free_meal_slot(meal, segment)
+		if slot != null:
+			best = maxf(best, await _plan_bonus(meal, slot))
+	return best
+
+
+## Prep, after the Prep plays: each row's type, by how close its cards are to the setup, how many
+## of its Meals the type is home to, the type's level, rows already given the type (they compete for
+## its setup cards) and perks owned for it. Untuned weights.
+func choose_station_types() -> Array[String]:
+	var picks: Array[String] = []
+	var map: Board = runner.map
+	for seg in map.get_segment_count():
+		var cards: Array[TileCard] = map.get_regular_tile_cards(seg)
+		var best := StationManager.get_station_type_id(seg)
+		var best_score := -INF
+		for station_type: StationType in StationManager.get_station_types():
+			var score := TYPE_SETUP_WEIGHT * (1.0 - float(_type_missing(station_type, cards)) / float(maxi(1, _setup_size(station_type))))
+			score += meal_home_score(seg, station_type, TYPE_FAMILY_WEIGHT, TYPE_FAMILY_WEIGHT * 0.5)
+			score += TYPE_LEVEL_WEIGHT * float(StationManager.get_type_level(station_type.id) - 1)
+			score += TYPE_SHARED_WEIGHT * float(picks.count(station_type.id))
+			score += TYPE_PERK_WEIGHT * float(PerkManager.station_perks_for_type(station_type.id).size())
+			if score > best_score:
+				best_score = score
+				best = station_type.id
+		picks.append(best)
+	return picks
+
+
+func _setup_size(station_type: StationType) -> int:
+	return _type_missing(station_type, [] as Array[TileCard])
+
+
+## The Night: free levels go, one at a time, to the type whose extra level adds most to tonight's
+## board (a what-if Hour on every row). Falls back to the placeholder when no level adds anything.
+func choose_free_levels(count: int) -> Array[int]:
+	var picks: Array[int] = []
+	await _refresh_baseline()
+	for i in count:
+		var best_seg := -1
+		var best_value := 0.0
+		var seen: Array[String] = []
+		for seg in runner.map.get_segment_count():
+			var type_id := StationManager.get_station_type_id(seg)
+			if type_id.is_empty() or type_id in seen:
+				continue
+			seen.append(type_id)
+			var value := await _evaluate(func() -> void: StationManager.add_free_level(type_id))
+			if value > best_value:
+				best_value = value
+				best_seg = seg
+		if best_seg < 0:
+			var fallback: Array[int] = _simple_free_levels(count - i)
+			picks.append_array(fallback)
+			break
+		picks.append(best_seg)
+	return picks
+
+
+## The reward screen: the offered event perk ranked highest in EVENT_PERK_PREFERENCE. A fixed
+## order, no what-if Hours. Untuned.
+func choose_perk(offer_ids: Array[String]) -> int:
+	var best_index := -1
+	var best_rank := INF
+	for index in offer_ids.size():
+		var rank := EVENT_PERK_PREFERENCE.find(offer_ids[index])
+		var value := float(rank) if rank >= 0 else float(EVENT_PERK_PREFERENCE.size())
+		if value < best_rank:
+			best_rank = value
+			best_index = index
+	return best_index
+
+
+## A Station type's level 3 or 6 pick: the perk that applies to the most cards, counting those on
+## the type's rows in full and the deck's at half. Mid-Hour, so no what-if Hours. Untuned.
+func choose_station_perk(perk_ids: Array[String]) -> int:
 	var best_index := 0
 	var best_value := -INF
-	for index in options.size():
-		var perk := options[index]
+	for index in perk_ids.size():
+		var perk := PerkManager.station_perk(perk_ids[index])
+		if perk == null:
+			continue
+		var type_id := PerkManager.station_type_of(perk_ids[index])
 		var value := 0.0
-		for cell: BoardCell in runner.map.get_cells_in_segment(segment_index):
-			var card := cell.active_tile_card
-			if card == null or not perk.matches(card):
+		for seg in runner.map.get_segment_count():
+			if StationManager.get_station_type_id(seg) != type_id:
 				continue
-			value += (perk.output_scale - 1.0) * _contribution(cell)
-			value += float(perk.flat_flavour) * float(_baseline_for(segment_index)["mult"])
+			for cell: BoardCell in runner.map.get_cells_in_segment(seg):
+				if cell.active_tile_card != null and perk.matches(cell.active_tile_card):
+					value += 1.0
+		for card: TileCard in DeckManager.all_cards():
+			if perk.matches(card):
+				value += 0.5
 		if value > best_value:
 			best_value = value
 			best_index = index
 	return best_index
+
+
+## The Night: locks the cards worth most tomorrow: what each added today, raised for a row whose
+## setup is met. Meals can't be locked (they stay anyway).
+func choose_locks(limit: int) -> Array[Vector2i]:
+	await _refresh_baseline()
+	var cells: Array[BoardCell] = []
+	for cell: BoardCell in runner.map.get_cells_in_trigger_order():
+		if cell.active_tile_card != null and not (cell.active_tile_card is MealCard):
+			cells.append(cell)
+	var values := {}
+	for cell: BoardCell in cells:
+		var value := maxf(_contribution(cell), 1.0)
+		if StationManager.is_setup_met(runner.map.get_segment_index(cell.coordinates)):
+			value *= LOCK_SETUP_FACTOR
+		values[cell] = value
+	cells.sort_custom(func(a: BoardCell, b: BoardCell) -> bool: return float(values[a]) > float(values[b]))
+	var locks: Array[Vector2i] = []
+	for cell: BoardCell in cells.slice(0, limit):
+		locks.append(cell.coordinates)
+	return locks
+
 
 #endregion
 
@@ -505,7 +667,7 @@ func _condiment_value(condiment: Condiment) -> float:
 			return _one_shot_worth() * 0.5
 		Condiment.EffectType.MINT_SIP:
 			return condiment.effect_value * MINT_SIP_TRIGGERS * 2.0 * _gold_value()
-		Condiment.EffectType.STAR_UP, Condiment.EffectType.DUPLICATE_ORDER:
+		Condiment.EffectType.UPGRADE, Condiment.EffectType.DUPLICATE_ORDER:
 			return _market * 0.5
 		Condiment.EffectType.SWAP_SPOTS, Condiment.EffectType.BIN_IT:
 			return _market * 0.15
@@ -569,11 +731,11 @@ func _try_drink(slot: int, condiment: Condiment) -> bool:
 			if top.is_empty() or not runner.board_has_room():
 				return false
 			return runner.drink_condiment(slot, top[0])
-		Condiment.EffectType.STAR_UP:
-			var starred := _placed_by_contribution(true)
-			if starred.is_empty():
-				return false
-			return runner.drink_condiment(slot, starred[0])
+		Condiment.EffectType.UPGRADE:
+			for cell: BoardCell in _placed_by_contribution(true):
+				if cell.active_tile_card.can_upgrade():
+					return runner.drink_condiment(slot, cell)
+			return false
 		Condiment.EffectType.BIN_IT:
 			# Bin It takes no belt slot: only bin a card to make room on a full board.
 			if runner.board_has_room():

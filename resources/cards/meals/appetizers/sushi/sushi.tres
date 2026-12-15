@@ -16,5 +16,5 @@ ingredient_tags = Array[StringName]([&"dish"])
 id = "sushi"
 name = "Sushi"
 icon = ExtResource("1_icon")
-description = "+3 {mult}. Gains a {garnish} for each different Seafood on its Station."
+description = "Gains a {garnish} for each different Seafood on its Station, then passes its Garnish to the next Seafood Meal served this Day."
 metadata/_custom_type_script = "uid://d4h7dishcrd01"

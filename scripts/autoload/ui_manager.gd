@@ -3,6 +3,11 @@ extends CanvasLayer
 signal show_cards_choice_panel
 signal show_merchant_panel
 signal show_round_complete_panel
+signal show_prep_panel
+## Prep's Meal offer overlay (MealOfferOverlay).
+signal show_meal_offer
+signal show_perk_panel
+signal show_night_panel
 ## The tracked overlay panel opened, closed, or was replaced. Null when none is open.
 signal active_panel_changed(panel: Control)
 

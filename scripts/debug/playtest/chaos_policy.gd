@@ -61,6 +61,90 @@ func choose_hand_action(hand: Array[TileCard]) -> Dictionary:
 	return {"card": card, "cell": cells[_rng().randi_range(0, cells.size() - 1)]}
 
 
+## Random Meal offer choices: reroll now and then, pick at random or skip.
+func choose_meal_offer(offer_ids: Array[String]) -> int:
+	while MealManager.can_reroll() and _rng().randf() < 0.25:
+		MealManager.reroll()
+	offer_ids = MealManager.offer_ids
+	if offer_ids.is_empty() or _rng().randf() < 0.1:
+		return -1
+	return _rng().randi_range(0, offer_ids.size() - 1)
+
+
+## Random Meal placement: random owned Meals on random Meal slots, with moves and swaps (a player
+## can't take a placed Meal off; unplace stays as a stress action).
+func place_meals() -> void:
+	var slots: Array[BoardCell] = []
+	for cell: BoardCell in runner.map.get_cells_in_trigger_order():
+		if runner.map.is_meal_slot(cell.coordinates):
+			slots.append(cell)
+	if slots.is_empty() or MealManager.owned_ids.is_empty():
+		return
+	for _attempt in _rng().randi_range(0, 12):
+		var meal_id: String = MealManager.owned_ids[_rng().randi_range(0, MealManager.owned_ids.size() - 1)]
+		var cell: BoardCell = slots[_rng().randi_range(0, slots.size() - 1)]
+		if MealManager.placed_cell(runner.map, meal_id) == cell:
+			MealManager.unplace(runner.map, cell)
+		else:
+			MealManager.place(runner.map, meal_id, cell)
+
+
+## Random Station types, or none, per row.
+func choose_station_types() -> Array[String]:
+	var ids: Array[String] = [""]
+	for station_type: StationType in StationManager.get_station_types():
+		ids.append(station_type.id)
+	var picks: Array[String] = []
+	for _seg in runner.map.get_segment_count():
+		picks.append(ids[_rng().randi_range(0, ids.size() - 1)])
+	return picks
+
+
+## Random rows for the free levels, sometimes fewer than offered.
+func choose_free_levels(count: int) -> Array[int]:
+	var picks: Array[int] = []
+	for _i in _rng().randi_range(0, count):
+		picks.append(_rng().randi_range(0, runner.map.get_segment_count() - 1))
+	return picks
+
+
+## A random perk, or none now and then.
+func choose_perk(offer_ids: Array[String]) -> int:
+	if offer_ids.is_empty() or _rng().randf() < 0.1:
+		return -1
+	return _rng().randi_range(0, offer_ids.size() - 1)
+
+
+func choose_event_perk_option(_perk_id: String, options: Array[String]) -> String:
+	if options.is_empty():
+		return ""
+	return options[_rng().randi_range(0, options.size() - 1)]
+
+
+func choose_event_upgrades(cards: Array[TileCard]) -> Array[TileCard]:
+	var shuffled := cards.duplicate()
+	for i in range(shuffled.size() - 1, 0, -1):
+		var j := _rng().randi_range(0, i)
+		var swap: TileCard = shuffled[i]
+		shuffled[i] = shuffled[j]
+		shuffled[j] = swap
+	return shuffled.slice(0, _rng().randi_range(0, EventPerks.UPGRADE_PICKS))
+
+
+func choose_station_perk(perk_ids: Array[String]) -> int:
+	return _rng().randi_range(0, maxi(0, perk_ids.size() - 1))
+
+
+## Random locks: any number up to the limit, on random occupied spots.
+func choose_locks(limit: int) -> Array[Vector2i]:
+	var occupied: Array[Vector2i] = []
+	for cell: BoardCell in runner.map.get_all_cells_with_cards():
+		if NightManager.can_lock(cell):
+			occupied.append(cell.coordinates)
+	RunRng.shuffle_with(_rng(), occupied)
+	return occupied.slice(0, _rng().randi_range(0, mini(limit, occupied.size())))
+
+
 func before_resolve() -> void:
 	if not runner.use_condiments:
 		return
@@ -130,10 +214,3 @@ func shop(visit: RefCounted) -> void:
 		visit.reroll()
 
 
-func choose_station_type(segment_index: int) -> int:
-	return _rng().randi_range(0, maxi(0, StationManager.get_type_options(segment_index).size() - 1))
-
-
-func choose_station_perk(segment_index: int) -> int:
-	var options := StationManager.get_choice_options(segment_index)
-	return _rng().randi_range(0, maxi(0, options.size() - 1))

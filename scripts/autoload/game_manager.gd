@@ -164,9 +164,15 @@ func _has_met_round_goal() -> bool:
 	return total_round_score >= required_score
 
 
-## The run ends when a failed turn uses up the last remaining turn.
+## The run ends when a failed turn uses up the last remaining turn, unless the Overtime event perk
+## (PerkManager.use_second_chance) gives one more: the last Turn plays again (its Station cooks again).
 func _check_run_loss() -> void:
 	if _remaining_turns > 0:
+		return
+	if PerkManager.use_second_chance():
+		remaining_turns = 1
+		EventBus.turn_changed.emit()
+		EventBus.second_chance_used.emit()
 		return
 	EventBus.game_ended.emit()
 
@@ -305,6 +311,8 @@ func reset_for_new_run() -> void:
 	DeckManager.reset_for_new_run()
 	TechniqueManager.reset_for_new_run()
 	StationManager.reset_for_new_run()
+	NightManager.reset_for_new_run()
+	PerkManager.reset_for_new_run()
 	RunLedger.reset_for_new_run()
 	CollectionStats.reset_for_new_run()
 	EconomyManager.set_run_starting_gold(selected_difficulty)
@@ -334,8 +342,8 @@ func _debug_apply_round_jump(target_round: int) -> void:
 	EconomyManager.reset_round_tracking()
 	current_round = target_round
 	_apply_round_state()
-	EventManager.on_day_started()
-	EventBus.turn_started.emit()
+	# The jumped-to Day opens at its Prep, like every Day.
+	RoundFlow.debug_begin_prep()
 	# No merchant visit precedes a debug jump, so the reveal plays right away.
 	EventManager.play_reveal()
 	RunSaveManager.request_autosave()

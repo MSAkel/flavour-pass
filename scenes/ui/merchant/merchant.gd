@@ -17,6 +17,8 @@ const BASE_REROLL_COST := 5
 @onready var _removal_button: Button = %RemovalButton
 @onready var leave_button: Button = %LeaveButton
 @onready var _content_panel: Panel = $ContainerPanel
+## The whole shelf and side panel. Faded out while an opened pack is on screen.
+@onready var _shop_panel: Control = $ContainerPanel/ShopPanel
 @onready var _show_board_button: Button = $ContainerPanel/ShowBoardButton
 @onready var _show_merchant_button: Button = $ShowMerchantButton
 
@@ -44,6 +46,9 @@ var _free_rerolls_left := 0
 var _restore_state: Dictionary = {}
 ## True from open() until Leave. Independent of board-peek visibility.
 var _session_open := false
+## Fresh Board Each Day: the Merchant has no locks. The lock code stays for now, unreachable.
+const STOCK_LOCKS_ENABLED := false
+
 ## Shelf slot -> locked Card. Locked items keep their slot through rerolls and later days.
 var _locked_cards: Dictionary = {}
 ## Condiment shelf slot -> locked Condiment.
@@ -367,6 +372,61 @@ static func draw_condiment_stock(
 #endregion
 
 
+const RESTOCK_OUT_TIME := 0.1
+const RESTOCK_IN_TIME := 0.1
+const RESTOCK_TILT := deg_to_rad(5.0)
+const RESTOCK_SHRINK := Vector2(0.8, 0.8)
+
+## True while a reroll's new stock is being shown, so it grows in instead of popping in.
+var _animate_stock_in := false
+
+
+func _restock_nodes(unlocked_only: bool) -> Array[Control]:
+	var nodes: Array[Control] = []
+	for i in _displayed_cards.size():
+		if is_instance_valid(_displayed_cards[i]) and not (unlocked_only and _locked_cards.has(i)):
+			nodes.append(_displayed_cards[i])
+	for i in _displayed_condiments.size():
+		if is_instance_valid(_displayed_condiments[i]) and not (unlocked_only and _locked_condiments.has(i)):
+			nodes.append(_displayed_condiments[i])
+	return nodes
+
+
+## Old stock tilts and shrinks before it is replaced. Locked items stay put.
+func _animate_stock_out() -> void:
+	if PlaytestContext.skip_presentation:
+		return
+	var nodes := _restock_nodes(true)
+	if nodes.is_empty():
+		return
+	var tween := create_tween().set_parallel(true)
+	for i in nodes.size():
+		var node: Control = nodes[i]
+		node.pivot_offset = node.size * 0.5
+		var tilt := RESTOCK_TILT * (1.0 if i % 2 == 0 else -1.0)
+		tween.tween_property(node, "rotation", tilt, RESTOCK_OUT_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tween.tween_property(node, "scale", RESTOCK_SHRINK, RESTOCK_OUT_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tween.tween_property(node, "modulate:a", 0.0, RESTOCK_OUT_TIME)
+	await tween.finished
+
+
+## New stock starts small and tilted, then grows back to its full size and place.
+func _animate_stock_new(node: Control, index: int, locked: bool) -> void:
+	if not _animate_stock_in or locked or PlaytestContext.skip_presentation:
+		return
+	await get_tree().process_frame
+	if not is_instance_valid(node):
+		return
+	node.pivot_offset = node.size * 0.5
+	node.rotation = RESTOCK_TILT * (-1.0 if index % 2 == 0 else 1.0)
+	node.scale = RESTOCK_SHRINK
+	node.modulate.a = 0.0
+	var tween := node.create_tween().set_parallel(true)
+	tween.tween_property(node, "rotation", 0.0, RESTOCK_IN_TIME).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(node, "scale", Vector2.ONE, RESTOCK_IN_TIME).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(node, "modulate:a", 1.0, RESTOCK_IN_TIME * 0.6)
+
+
 func _display_merchant_cards(inventory: Array[Card]) -> void:
 	_displayed_cards.clear()
 
@@ -385,6 +445,7 @@ func _display_merchant_cards(inventory: Array[Card]) -> void:
 		card_ui.gold_purchase_requested.connect(_on_stock_card_gold_purchase_requested)
 		card_ui.lock_toggle_requested.connect(_on_stock_card_lock_toggled)
 		card_ui.set_merchant_locked(_locked_cards.has(_displayed_cards.size()))
+		_animate_stock_new(card_ui, _displayed_cards.size(), _locked_cards.has(_displayed_cards.size()))
 		_displayed_cards.append(card_ui)
 
 
@@ -417,7 +478,10 @@ func _display_merchant_condiments(stock: Array[Condiment]) -> void:
 		item.gold_purchase_requested.connect(_on_stock_condiment_gold_purchase_requested)
 		item.lock_toggle_requested.connect(_on_stock_condiment_lock_toggled)
 		item.set_merchant_locked(_locked_condiments.has(_displayed_condiments.size()))
+		_animate_stock_new(item, _displayed_condiments.size() + 1, _locked_condiments.has(_displayed_condiments.size()))
 		_displayed_condiments.append(item)
+	if CondimentManager.BIN_IT_UI_HIDDEN:
+		return
 	_bin_it_item = CONDIMENT_ITEM_SCENE.instantiate()
 	condiments_grid.add_child(_bin_it_item)
 	_bin_it_item.configure_bin_it(CondimentManager.bin_it, CondimentManager.bin_it_price(_bin_its_bought))
@@ -483,6 +547,8 @@ func _on_stock_pack_gold_purchase_requested(item: PackShopItem) -> void:
 
 
 func _on_stock_pack_lock_toggled(item: PackShopItem, locked: bool) -> void:
+	if not STOCK_LOCKS_ENABLED:
+		return
 	var slot := _displayed_packs.find(item)
 	if slot < 0 or item.is_sold():
 		return
@@ -496,6 +562,8 @@ func _on_stock_pack_lock_toggled(item: PackShopItem, locked: bool) -> void:
 
 
 func _on_stock_card_lock_toggled(card_ui: CardUI, locked: bool) -> void:
+	if not STOCK_LOCKS_ENABLED:
+		return
 	var slot := _displayed_cards.find(card_ui)
 	if slot < 0 or card_ui.is_sold():
 		return
@@ -509,6 +577,8 @@ func _on_stock_card_lock_toggled(card_ui: CardUI, locked: bool) -> void:
 
 
 func _on_stock_condiment_lock_toggled(item: CondimentShopItem, locked: bool) -> void:
+	if not STOCK_LOCKS_ENABLED:
+		return
 	var slot := _displayed_condiments.find(item)
 	if slot < 0 or item.is_sold():
 		return
@@ -579,6 +649,7 @@ func _complete_pack_purchase() -> void:
 	if not EconomyManager.can_afford(pack.price):
 		return
 	var slot := _displayed_packs.find(pack)
+	var pack_center := pack.get_art_center()
 	# Packs survive rerolls, so their contents are seeded by the visit, not the reroll count.
 	var contents := MerchantPacks.draw_contents(pack.kind, 0, slot)
 	# Nothing to open means nothing to charge for.
@@ -589,18 +660,28 @@ func _complete_pack_purchase() -> void:
 	pack.mark_sold()
 	AudioManager.play_sfx(UISounds.MERCHANT_CARD_PURCHASED)
 	_clear_selection()
-	_open_pack(pack.kind, slot, contents)
+	_open_pack(pack.kind, slot, contents, pack_center)
 	_update_reroll_button()
 	RunSaveManager.request_autosave()
 
 
 ## Shows an opened pack and records it, so quitting before the pick does not lose the gold.
-func _open_pack(kind: MerchantPacks.Kind, slot: int, contents: Array[Card]) -> void:
+## intro_from is the global center of the bought pack and plays the opening animation; a resumed
+## save has none, so the shelf is just hidden.
+func _open_pack(
+	kind: MerchantPacks.Kind,
+	slot: int,
+	contents: Array[Card],
+	intro_from: Vector2 = Vector2.INF
+) -> void:
 	var saved_cards: Array[Dictionary] = []
 	for card in contents:
 		saved_cards.append(_card_to_save(card))
 	_pending_pack = PendingPack.create(MerchantPacks.id_of(kind), slot, saved_cards)
-	_pack_opening.present(kind, contents)
+	var animate := intro_from != Vector2.INF and not PlaytestContext.skip_presentation
+	if not animate:
+		_shop_panel.modulate.a = 0.0
+	_pack_opening.present(kind, contents, intro_from, _shop_panel)
 
 
 ## A save made mid-pick reopens the same pack.
@@ -635,6 +716,10 @@ func _on_pack_skipped() -> void:
 
 
 func _after_pack_closed() -> void:
+	if PlaytestContext.skip_presentation:
+		_shop_panel.modulate.a = 1.0
+	else:
+		create_tween().tween_property(_shop_panel, "modulate:a", 1.0, 0.25)
 	_update_reroll_button()
 	_queue_focus()
 	RunSaveManager.request_autosave()
@@ -695,7 +780,8 @@ func _on_reroll_button_pressed() -> void:
 		return
 	if _free_rerolls_left > 0:
 		_free_rerolls_left -= 1
-	else:
+	elif not PerkManager.use_merchant_reroll():
+		# Banked free rerolls (the Haggler event perk) go before paid ones.
 		if not EconomyManager.can_afford(_reroll_cost):
 			return
 		EconomyManager.remove(_reroll_cost)
@@ -703,7 +789,10 @@ func _on_reroll_button_pressed() -> void:
 
 	AudioManager.play_sfx(UISounds.CLICK)
 	_stock_reroll_count += 1
+	await _animate_stock_out()
+	_animate_stock_in = true
 	await _refresh_merchant_stock([], [], [], false)
+	_animate_stock_in = false
 	_update_reroll_button()
 	# Fresh stock replaced the focused card, so re-seat the ring on the new grid.
 	_queue_focus()
@@ -797,7 +886,7 @@ func _update_currency_display() -> void:
 
 func _update_reroll_button() -> void:
 	_update_removal_button()
-	if _free_rerolls_left > 0:
+	if _free_rerolls_left > 0 or PerkManager.merchant_rerolls > 0:
 		reroll_button.text = "REROLL - FREE"
 		reroll_button.disabled = false
 		return

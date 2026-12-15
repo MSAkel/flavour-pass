@@ -7,7 +7,7 @@
 script = ExtResource("2_ptund")
 id = "Second Pass"
 display_name = "Second Pass"
-description = "{trigger} again after next {trigger}"
+description = "Retriggers the card it is applied to, once."
 icon = ExtResource("1_ucjx5")
 liquid_color = Color(0.95, 0.82, 0.28, 1)
 base_price = 2

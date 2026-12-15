@@ -26,6 +26,11 @@ const KIND_WEIGHTS: Array[float] = [1.0, 1.0, 3.0, 3.0]
 ## Meal 40%, Technique 50% (Merchant.draw_shelf_stock).
 const SHELF_KIND_WEIGHTS: Array[float] = [0.05, 0.05, 0.40, 0.50]
 
+## Fresh Board Each Day: Meals are not in the deck (MealManager offers them in Prep), so the Merchant
+## sells no regular Meals and no Recipe Box. Kind.MEALS stays in the enum (saves and price tables index
+## it) but never reaches a shelf or pack while this is false.
+const MEALS_SOLD := false
+
 const _IDS: Array[String] = ["produce_basket", "utensil_drawer", "recipe_box", "chefs_notebook"]
 const _NAMES: Array[String] = ["Produce Basket", "Utensil Drawer", "Recipe Box", "Chef's Notebook"]
 ## Stream suffix for the bot's pre-purchase estimate, so it never sees the real contents.
@@ -61,8 +66,9 @@ static func tooltip_text(kind: Kind) -> String:
 	return "%s\nOpen to see %d %s. Keep 1." % [display_name(kind), CARD_COUNT, contents_label(kind)]
 
 
+## PRICES, less the Bulk Buyer event perk's cut (PerkManager.pack_discount).
 static func price(kind: Kind) -> int:
-	return PRICES[kind]
+	return maxi(0, PRICES[kind] - PerkManager.pack_discount())
 
 
 ## One Kind from candidates, by weights (per Kind; KIND_WEIGHTS when empty). -1 when there are none.
@@ -99,6 +105,8 @@ static func get_purchase_block_reason(kind: Kind) -> String:
 static func available_kinds() -> Array[Kind]:
 	var kinds: Array[Kind] = []
 	for kind: Kind in [Kind.INGREDIENTS, Kind.KITCHENWARE, Kind.MEALS, Kind.TECHNIQUES]:
+		if kind == Kind.MEALS and not MEALS_SOLD:
+			continue
 		if _has_stock(kind):
 			kinds.append(kind)
 	return kinds

@@ -113,8 +113,14 @@ func show_station(station_type: StationType) -> void:
 		var row := REQUIREMENT_ROW_SCENE.instantiate() as CollectionRequirementRow
 		requires.add_row(row)
 		row.setup(requirement["icon"] as Texture2D, String(requirement["text"]))
-	if station_type.default_perk != null:
-		_add_kitchen("Default perk", _effect_bbcode(station_type.default_perk.description), false)
+	_add_kitchen("Home to", _effect_bbcode(_home_families_text(station_type)), false)
+	var perk_lines: PackedStringArray = []
+	for perk: StationPerk in station_type.choice_options:
+		perk_lines.append("• Level %d: %s" % [StationManager.CHOICE_LEVEL, perk.description])
+	for perk: StationPerk in station_type.capstone_options:
+		perk_lines.append("• Level %d: %s" % [StationManager.CAPSTONE_LEVEL, perk.description])
+	if not perk_lines.is_empty():
+		_add_kitchen("Perk picks (keep one at each level)", _effect_bbcode("\n".join(perk_lines)), false)
 	var levels := _add_rows_section("Levels")
 	for level: int in range(StationManager.START_LEVEL, StationManager.MAX_LEVEL + 1):
 		var row := LEVEL_ROW_SCENE.instantiate() as CollectionLevelRow
@@ -309,6 +315,15 @@ func _station_requirements(station_type: StationType) -> Array[Dictionary]:
 	return rows
 
 
+## The Meal families this Station takes on its Meal slots (Grain Meals go on every Station).
+func _home_families_text(station_type: StationType) -> String:
+	var labels: PackedStringArray = []
+	for family: int in station_type.home_families:
+		labels.append(MealRules.family_label(family))
+	labels.append(MealRules.family_label(MealCard.Family.GRAIN))
+	return "%s Meals" % ", ".join(labels)
+
+
 ## Everything reaching a level gives a Station, one line each.
 func _station_level_lines(station_type: StationType, level: int) -> PackedStringArray:
 	var lines: PackedStringArray = []
@@ -317,15 +332,6 @@ func _station_level_lines(station_type: StationType, level: int) -> PackedString
 		lines.append(CardKeywordGlossary.to_plain(upgrade))
 	if level == StationManager.MEAL_SLOT_UNLOCK_LEVEL:
 		lines.append("Opens a locked second %s (higher difficulty levels)." % GameTerms.MEAL_SLOT)
-	var options: Array[StationPerk] = []
-	if level == StationManager.CHOICE_LEVEL:
-		options = station_type.choice_options
-	elif level == StationManager.CAPSTONE_LEVEL:
-		options = station_type.capstone_options
-	if not options.is_empty():
-		lines.append("Choose one perk:")
-	for perk: StationPerk in options:
-		lines.append("• %s" % CardKeywordGlossary.to_plain(perk.description))
 	if lines.is_empty():
 		lines.append("-")
 	return lines
@@ -335,10 +341,9 @@ func _starting_deck_bbcode(chef: ChefDefinition) -> String:
 	if not chef.has_station_deck():
 		return "Every %s and %s." % [GameTerms.INGREDIENT, GameTerms.KITCHENWARE]
 	var signature := ChefRegistry.get_signature_meal_ids(chef).size()
-	var random := ChefRegistry.STARTING_MEAL_COUNT - signature
-	var meals := "%d random Meals" % random
+	var meals := "no Meals (Day 1's Meal offer is random)"
 	if signature > 0:
-		meals = "%d signature Meals and %d random Meals" % [signature, random]
+		meals = "no Meals (Day 1's Meal offer holds %d signature Meals)" % signature
 	var stations: PackedStringArray = []
 	for entry: String in chef.deck_stations:
 		stations.append(_deck_station_label(entry))

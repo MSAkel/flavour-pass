@@ -17,5 +17,5 @@ ingredient_tags = Array[StringName]([&"dish"])
 id = "chili_con_carne"
 name = "Chili con Carne"
 icon = ExtResource("1_icon")
-description = "+2 {mult} for each Turn this Day before its Station cooks."
+description = "+2 {mult} for each Turn this Day before its Station cooks. Doubled on a Roasting Station."
 metadata/_custom_type_script = "uid://d4h7dishcrd01"

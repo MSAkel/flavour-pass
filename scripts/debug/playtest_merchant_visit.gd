@@ -169,13 +169,13 @@ func buy_bin_it() -> bool:
 
 ## Gold the next reroll costs. 0 while a free reroll is left.
 func next_reroll_cost() -> int:
-	return 0 if free_rerolls > 0 else reroll_cost
+	return 0 if free_rerolls > 0 or PerkManager.merchant_rerolls > 0 else reroll_cost
 
 
 func reroll() -> bool:
 	if free_rerolls > 0:
 		free_rerolls -= 1
-	else:
+	elif not PerkManager.use_merchant_reroll():
 		if not EconomyManager.can_afford(reroll_cost):
 			return false
 		EconomyManager.remove(reroll_cost)

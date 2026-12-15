@@ -16,5 +16,5 @@ ingredient_tags = Array[StringName]([&"dish"])
 id = "beurre_blanc_cod"
 name = "Beurre Blanc Cod"
 icon = ExtResource("1_icon")
-description = "+1 {mult} for each star added this Day."
+description = "+2 {mult} for each upgraded card on the board."
 metadata/_custom_type_script = "uid://d4h7dishcrd01"

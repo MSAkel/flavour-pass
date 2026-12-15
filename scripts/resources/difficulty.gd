@@ -92,7 +92,7 @@ const LEVEL_5_TARGET_GROWTH_PER_DAY := 0.03
 
 ## Levels 2 and 5. Day target multiplier for round_number. Ramps by Day: Day 1 x1, then each later
 ## Day adds the growth of every unlocked level (Level 8 Day 9: x1.16 x x1.24). Endless rounds keep
-## the Day 9 multiplier.
+## the last Day's multiplier.
 static func get_score_target_multiplier(level: Level, round_number: int = 1) -> float:
 	var days_after_first := clampi(round_number, 1, ScoreProgression.RUN_LENGTH_ROUNDS) - 1
 	var multiplier := 1.0

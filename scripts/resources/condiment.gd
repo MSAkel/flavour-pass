@@ -14,7 +14,8 @@ enum EffectType {
 	NEXT_TRIGGER_MULT,
 	## Bin It (resources/bin_it): destroys a board card. Not a condiment in the catalog.
 	BIN_IT,
-	STAR_UP,
+	## Star Anise: the seated Ingredient or Kitchenware is upgraded.
+	UPGRADE,
 	DUPLICATE_ORDER,
 	SWAP_SPOTS,
 	## Tip: effect_value Gold for each different Meal on the board.
@@ -89,8 +90,8 @@ func _get_fuse_summary_source() -> String:
 			return "Mint Sip"
 		EffectType.BIN_IT:
 			return "{destroy} seated card"
-		EffectType.STAR_UP:
-			return "+%d star on seated card" % maxi(1, int(effect_value))
+		EffectType.UPGRADE:
+			return "Seated card is upgraded"
 		EffectType.DUPLICATE_ORDER:
 			return "Copy seated card into your deck"
 		EffectType.SWAP_SPOTS:

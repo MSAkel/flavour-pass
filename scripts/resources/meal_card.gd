@@ -7,6 +7,9 @@ extends TileCard
 ## Subclasses describe their output in _meal_outputs so the chip and the payout share one formula.
 
 const DEEP_FRYER_ID := "deep_fryer"
+## A upgraded Meal's +Mult (and the part of its xMult above x1) scale. Untuned.
+const UPGRADED_MULT_SCALE := 1.5
+const PASTA_ID := "pasta"
 
 ## When the Meal is served (Plan B, Dec 2026). Sets the course rule (MealRules), which works on every
 ## Station. This was the old menu category: values are saved in .tres files as ints, so append new
@@ -95,6 +98,7 @@ func _on_activate_tile_card(tile: BoardCell) -> void:
 		add_additive_mult(tile, output.additive_mult)
 	if output.has_multiplicative_mult():
 		multiply_multiplicative_mult(tile, output.multiplicative_mult)
+	_use_next_boosts()
 	_serve(tile)
 	_after_served(tile)
 
@@ -108,6 +112,11 @@ func _after_served(tile: BoardCell) -> void:
 	var target := MealRules.next_station(tile.map, _get_segment_index(tile))
 	if target >= 0:
 		_leave_next_station_gift(tile, target)
+
+
+## A Night passed with this Meal staying on the board (Pancakes count their Days). Does nothing by default.
+func on_night_passed() -> void:
+	pass
 
 
 ## The Meal's own effect after each serve (Chicken Curry). Does nothing by default.
@@ -129,34 +138,51 @@ func _meal_outputs(_tile: BoardCell, _preview: bool) -> Dictionary:
 
 ## _meal_outputs as an Output. scale multiplies Flavour and +Mult, the way an activation scale does.
 ## On xMult it boosts only the part above x1, matching multiply_multiplicative_mult.
-## star_scale joins scale: stars follow the same rule.
-func _read_output(tile: BoardCell, preview: bool, scale: float, star_scale: float = 1.0) -> Output:
+func _read_output(tile: BoardCell, preview: bool, scale: float) -> Output:
 	var raw := _meal_outputs(tile, preview)
-	var total_scale := scale * star_scale
+	var total_scale := scale
 	var output := Output.new()
-	var flavour := float(raw.get("flavour", 0)) + _rule_flavour(tile, preview)
+	var flavour := float(raw.get("flavour", 0)) + _rule_flavour(tile, preview) + received_flavour(tile)
 	output.flavour = int(round(flavour * total_scale))
 	# The chef's Meal bonus (Pitmaster), the Sweets on the station (kind rule), the course rules,
 	# Station perks (StationPerk.meal_additive_mult) and the +Mult other Meals give this one join the Meal's own +Mult before every
-	# multiplier, so its Garnish and stars boost them too.
+	# multiplier, so its Garnish boosts them too.
 	var additive := float(raw.get("additive_mult", 0.0)) + GameManager.chef.meal_extra_mult(tile, self)
 	additive += IngredientKindRules.sweet_meal_mult(self, tile)
 	additive += _rule_additive_mult(tile, preview) + received_mult(tile)
-	output.additive_mult = additive * total_scale
+	var upgrade_scale := UPGRADED_MULT_SCALE if is_upgraded_at(tile) else 1.0
+	output.additive_mult = additive * total_scale * upgrade_scale
 	output.multiplicative_mult = float(raw.get("multiplicative_mult", 1.0))
 	if course == Course.BEVERAGE:
 		output.multiplicative_mult *= MealRules.BEVERAGE_XMULT
 	if output.has_multiplicative_mult():
-		output.multiplicative_mult = scale_multiplicative_mult(output.multiplicative_mult, total_scale)
+		output.multiplicative_mult = scale_multiplicative_mult(output.multiplicative_mult, total_scale * upgrade_scale)
 	return output
+
+
+## Upgrades (Fresh Board Each Day): a Meal is upgraded only while its recipe is complete and
+## every Ingredient filling it on its Station (claimed_recipe_cards) is upgraded. Read whenever its
+## output is read, so it holds when the Station cooks. Its Mult then scales by UPGRADED_MULT_SCALE.
+func is_upgraded_at(tile: BoardCell) -> bool:
+	if tile == null or tile.map == null or not is_recipe_ready(tile):
+		return false
+	var any := false
+	for card: TileCard in claimed_recipe_cards(tile):
+		if card.type != TileCardType.INGREDIENT:
+			continue
+		if not card.is_upgraded():
+			return false
+		any = true
+	return any
 
 
 ## Every served Meal adds a serving for its station. Gold only comes from a Meal's own effect.
 func _serve(tile: BoardCell) -> void:
-	var appetizer_bonus := 0.0
+	var boosts: Array = []
 	if course == Course.APPETIZER:
-		appetizer_bonus = MealRules.APPETIZER_MAIN_MULT * appetizer_bonus_scale(tile)
-	RunLedger.record_dish_plated(self, _get_segment_index(tile), appetizer_bonus)
+		boosts.append(serve_boost("main", 0.0, MealRules.APPETIZER_MAIN_MULT))
+	boosts.append_array(serve_boosts(tile))
+	RunLedger.record_dish_plated(self, _get_segment_index(tile), boosts)
 	if _missing_ingredient_count(tile) > 0:
 		TechniqueManager.notify_dish_discount_used(tile)
 	StationManager.record_serving(_get_segment_index(tile))
@@ -171,19 +197,6 @@ func _add_quiet_gold(tile: BoardCell, amount: int) -> void:
 		tile.map.add_turn_gold_for_tile(tile, amount)
 
 
-## What the stars add right now: this Meal's output with its stars minus the same output at 1 star.
-func get_star_bonus(tile: BoardCell = null) -> Dictionary:
-	var bonus := {"flavour": 0, "mult": 0.0}
-	if star_level <= 1:
-		return bonus
-	var scale := StationManager.output_scale_for(tile, self)
-	var with_stars := _read_output(tile, true, scale, star_output_scale())
-	var at_one_star := _read_output(tile, true, scale, 1.0)
-	bonus["flavour"] = with_stars.flavour - at_one_star.flavour
-	bonus["mult"] = with_stars.additive_mult - at_one_star.additive_mult
-	return bonus
-
-
 ## Primary number is Flavour, else Mult. One extra slot shows Mult or xMult beside it.
 func get_board_chip(tile: BoardCell = null) -> Dictionary:
 	if tile != null and tile.map != null and not is_recipe_ready(tile):
@@ -193,7 +206,7 @@ func get_board_chip(tile: BoardCell = null) -> Dictionary:
 		return _hidden_board_chip()
 	if tile != null and EventManager.is_card_blocked(tile):
 		return _hidden_board_chip()
-	var output := _read_output(tile, true, StationManager.output_scale_for(tile, self), star_output_scale())
+	var output := _read_output(tile, true, StationManager.output_scale_for(tile, self))
 	var chip: Dictionary
 	if output.flavour > 0:
 		chip = _amount_board_chip(output.flavour, ICON_FLAVOUR)
@@ -235,7 +248,7 @@ func is_serving(tile: BoardCell) -> bool:
 		return false
 	if StationManager.is_meal_slot_locked(tile.coordinates):
 		return false
-	# Sealed Plates, 86'd and No Repeats.
+	# 86'd.
 	if EventManager.is_card_blocked(tile):
 		return false
 	return is_recipe_ready(tile)
@@ -345,6 +358,26 @@ func get_requirement_icons() -> Array[Dictionary]:
 		for _i in int(counts[tag]):
 			entries.append({"icon": FeastStatIcons.get_ingredient_kind_icon(tag), "kind": tag})
 	return entries
+
+
+## Icons of what this Meal's Station still lacks, one per missing card: named cards first, then
+## each kind once per missing card, in recipe order. Empty when the recipe is ready (waived slots
+## applied) or the Meal is not on a board.
+func get_missing_requirement_icons(tile: BoardCell) -> Array[Texture2D]:
+	var icons: Array[Texture2D] = []
+	if tile == null or tile.map == null or is_recipe_ready(tile):
+		return icons
+	var cards := _station_cards(tile)
+	for card_id: String in recipe_required_card_ids:
+		if cards.any(func(card: TileCard) -> bool: return card.id == card_id):
+			continue
+		var template := CardCatalog.get_tile_card_by_id(card_id)
+		icons.append(template.icon if template != null and template.icon != null else FeastStatIcons.PLACEHOLDER)
+	var counts := _recipe_slot_counts()
+	for tag: StringName in counts:
+		for _i in _missing_for_tag(cards, tag):
+			icons.append(FeastStatIcons.get_ingredient_kind_icon(tag))
+	return icons
 
 
 ## Cards on this Meal's station regular spots, plus Ingredients a Cutting Board on the station
@@ -465,8 +498,6 @@ func _rule_flavour(tile: BoardCell, preview: bool) -> float:
 func _rule_additive_mult(tile: BoardCell, preview: bool) -> float:
 	var mult := 0.0
 	match course:
-		Course.APPETIZER:
-			mult += MealRules.APPETIZER_MULT * appetizer_bonus_scale(tile)
 		Course.DESSERT:
 			mult += MealRules.DESSERT_MULT_PER_COURSE * float(_courses_on_board(tile).size())
 	return mult + StationManager.meal_additive_mult_for(tile, self, preview)
@@ -490,8 +521,8 @@ func received_mult(tile: BoardCell) -> float:
 			total += other.side_bonus_amount(self, cell)
 		total += other.reach_mult_for(self)
 	for entry: Dictionary in RunLedger.get_serves_today():
-		if course == Course.MAIN and int(entry.get("course", 0)) == Course.APPETIZER:
-			total += float(entry.get("appetizer_bonus", 0.0))
+		for boost: Dictionary in _open_boosts(entry):
+			total += float(boost.get("mult", 0.0))
 		if int(entry.get("segment", -1)) == segment:
 			continue
 		var beverage := template_of(str(entry.get("id", "")))
@@ -504,9 +535,107 @@ func received_mult(tile: BoardCell) -> float:
 	return total
 
 
-## Multiplies this Appetizer's course rule (both parts). Ricotta overrides it.
-func appetizer_bonus_scale(_tile: BoardCell) -> float:
-	return 1.0
+## What a serve of this Meal gives Meals served later today, besides the Appetizer course rule. Each
+## entry comes from serve_boost. Read at serve time, so Station counts are the ones when it was served.
+func serve_boosts(_tile: BoardCell) -> Array:
+	return []
+
+
+## One entry of a serve's boosts. target says who gets it: "main" (every Main served later today),
+## "meat_main", "pasta" (a Meal whose recipe names Pasta), "next_meal", "next_main" or "next_seafood"
+## (the next one served today, then used up). garnish is a number of Garnish stacks (next_seafood).
+static func serve_boost(target: String, flavour: float, mult: float, garnish: int = 0) -> Dictionary:
+	return {"target": target, "flavour": flavour, "mult": mult, "garnish": garnish, "used": false}
+
+
+func _boost_applies(boost: Dictionary) -> bool:
+	if bool(boost.get("used", false)):
+		return false
+	match str(boost.get("target", "")):
+		"main", "next_main":
+			return course == Course.MAIN
+		"meat_main":
+			return course == Course.MAIN and family == Family.MEAT
+		"pasta":
+			return PASTA_ID in recipe_required_card_ids
+		"next_meal":
+			return true
+		"next_seafood":
+			return family == Family.SEAFOOD
+	return false
+
+
+## Boosts of one serve entry that this Meal would get now.
+func _open_boosts(entry: Dictionary) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	for boost: Dictionary in entry.get("boosts", []):
+		if _boost_applies(boost):
+			found.append(boost)
+	return found
+
+
+## This Meal was served: the "next ..." boosts it took are used up. A boost it only matched on a later
+## serve of the same entry stays. Persistent targets are never used up.
+func _use_next_boosts() -> void:
+	for entry: Dictionary in RunLedger.get_serves_today():
+		for boost: Dictionary in _open_boosts(entry):
+			if str(boost.get("target", "")).begins_with("next_"):
+				boost["used"] = true
+
+
+## Garnish a Sushi passed on: taken at the start of each trigger, once.
+func _take_passed_garnish() -> void:
+	for entry: Dictionary in RunLedger.get_serves_today():
+		if str(entry.get("id", "")) == id:
+			continue
+		for boost: Dictionary in _open_boosts(entry):
+			var stacks := int(boost.get("garnish", 0))
+			if stacks <= 0:
+				continue
+			boost["used"] = true
+			for _i in stacks:
+				if not add_garnish():
+					break
+
+
+func _before_trigger(tile: BoardCell) -> void:
+	if is_recipe_ready(tile):
+		_take_passed_garnish()
+
+
+## +Flavour other Meals give this one: Side abilities on its Station (Guacamole), Beverages on its
+## Station or served earlier today elsewhere (Soda), and boosts from Meals served earlier today.
+func received_flavour(tile: BoardCell) -> float:
+	if tile == null or tile.map == null:
+		return 0.0
+	var segment := _get_segment_index(tile)
+	if segment < 0:
+		return 0.0
+	var total := 0.0
+	for cell: BoardCell in MealRules.meals_on_segment(tile.map, segment):
+		var other := cell.active_tile_card as MealCard
+		if other == null or other == self or not other.is_serving(cell):
+			continue
+		total += other.side_flavour_for(self) + other.reach_flavour_for(self)
+	for entry: Dictionary in RunLedger.get_serves_today():
+		for boost: Dictionary in _open_boosts(entry):
+			total += float(boost.get("flavour", 0.0))
+		if int(entry.get("segment", -1)) == segment:
+			continue
+		var beverage := template_of(str(entry.get("id", "")))
+		if beverage != null:
+			total += beverage.reach_flavour_for(self)
+	return total
+
+
+## +Flavour this Side gives the other Meal on its Station (Guacamole).
+func side_flavour_for(_receiver: MealCard) -> float:
+	return 0.0
+
+
+## +Flavour a Beverage gives receiver on its own Station and on Stations that cook later today (Soda).
+func reach_flavour_for(_receiver: MealCard) -> float:
+	return 0.0
 
 
 ## +Mult this Side gives the other Meal on its Station. French Fries and Mashed Potatoes override it.

@@ -6,5 +6,5 @@
 script = ExtResource("1_script")
 id = "haute_cuisine"
 name = "Haute Cuisine"
-description = "+1 {mult} for every star above the first on the cooking Station. At Day end, one random board card gains a star"
+description = "+2 {mult} for every upgraded card on the cooking Station. At Day end, 1 in 3 chance a random board card is upgraded"
 rarity = 1

@@ -4,7 +4,8 @@ extends Control
 ## Full-screen overlay of cards. Clicking the deck pile opens it on the draw pile: the cards still to
 ## come this Day, shown sorted since the pile's order is hidden. The Merchant opens it in removal mode
 ## on the whole deck once the service is paid for (DeckManager.pay_for_removal): pick a card to take
-## it out of the deck for good, or skip. Skipping keeps the Gold spent. Cards are grouped into
+## it out of the deck for good, or skip. Skipping keeps the Gold spent. The Sharpen Up event perk opens it
+## in upgrade mode (open_upgrade): pick up to EventPerks.UPGRADE_PICKS cards that can still be upgraded. Cards are grouped into
 ## Ingredients, Kitchenware and Meals, each with a header and its own grid; an empty group hides.
 ## The layout lives in deck_viewer.tscn.
 
@@ -14,11 +15,17 @@ const CARD_UI_SCENE := preload("uid://dt0t3awb0mejg")
 const CARD_SCALE := 0.68
 const CARD_BASE_SIZE := Vector2(214, 317)
 
-enum Mode { VIEW, REMOVE }
+enum Mode { VIEW, REMOVE, UPGRADE }
+
+const REMOVE_TEXT := "Remove card"
+const UPGRADE_TEXT := "Upgrade (%d/%d)"
 
 var _mode := Mode.VIEW
 var _selected: TileCard = null
 var _selected_ui: CardUI = null
+## Upgrade mode: the picked cards and their card UIs.
+var _upgrade_picks: Array[TileCard] = []
+var _upgrade_pick_uis: Array[CardUI] = []
 
 @onready var _title: Label = %Title
 @onready var _ingredient_header: Label = %IngredientHeader
@@ -66,7 +73,7 @@ func is_gamepad_menu_active() -> bool:
 ## InputManager menu hook.
 func focus_default() -> void:
 	if visible:
-		(_skip_button if _mode == Mode.REMOVE else _close_button).grab_focus()
+		(_close_button if _mode == Mode.VIEW else _skip_button).grab_focus()
 
 
 func open_view() -> void:
@@ -76,6 +83,11 @@ func open_view() -> void:
 ## The Merchant's removal service, already paid for. Closing it skips the removal.
 func open_removal() -> void:
 	_open(Mode.REMOVE)
+
+
+## The Sharpen Up event perk's pick (PerkManager.resolve_upgrades). Closing it skips the upgrades.
+func open_upgrade() -> void:
+	_open(Mode.UPGRADE)
 
 
 func is_open() -> bool:
@@ -88,6 +100,11 @@ func close() -> void:
 	hide()
 	_selected = null
 	_selected_ui = null
+	if _mode == Mode.UPGRADE and PerkManager.pending_choice() == EventPerks.UPGRADE_TWO:
+		# Closed without upgrading: the pick is given up.
+		PerkManager.skip_choice()
+	_upgrade_picks.clear()
+	_upgrade_pick_uis.clear()
 	AudioManager.play_sfx(UISounds.CLICK)
 	closed.emit()
 
@@ -96,6 +113,8 @@ func _open(mode: Mode) -> void:
 	_mode = mode
 	_selected = null
 	_selected_ui = null
+	_upgrade_picks.clear()
+	_upgrade_pick_uis.clear()
 	show()
 	move_to_front()
 	_rebuild()
@@ -109,16 +128,22 @@ func _rebuild() -> void:
 			grid.remove_child(child)
 			child.queue_free()
 	_selected_ui = null
-	var removing := _mode == Mode.REMOVE
-	_remove_button.visible = removing
+	_upgrade_picks.clear()
+	_upgrade_pick_uis.clear()
+	var choosing := _mode != Mode.VIEW
+	_remove_button.visible = choosing
 	_remove_button.disabled = true
-	_skip_button.visible = removing
-	_close_button.visible = not removing
+	_remove_button.text = UPGRADE_TEXT % [0, EventPerks.UPGRADE_PICKS] if _mode == Mode.UPGRADE else REMOVE_TEXT
+	_skip_button.visible = choosing
+	_close_button.visible = not choosing
 
 	var cards: Array[TileCard] = []
 	if _mode == Mode.REMOVE:
 		cards = DeckManager.all_cards()
 		_title.text = "Remove a card (%d in your deck)" % cards.size()
+	elif _mode == Mode.UPGRADE:
+		cards = PerkManager.upgradable_cards()
+		_title.text = "Upgrade up to %d cards" % EventPerks.UPGRADE_PICKS
 	else:
 		cards = DeckManager.draw_pile_cards()
 		_title.text = "Draw pile (%d cards)" % cards.size()
@@ -150,10 +175,12 @@ func _add_cards(cards: Array[TileCard]) -> void:
 		var card_ui: CardUI = CARD_UI_SCENE.instantiate()
 		slot.add_child(card_ui)
 		card_ui.scale = Vector2.ONE * CARD_SCALE
-		card_ui.configure_interaction(CardUI.InteractionMode.CHOICE if _mode == Mode.REMOVE else CardUI.InteractionMode.PREVIEW)
+		card_ui.configure_interaction(CardUI.InteractionMode.PREVIEW if _mode == Mode.VIEW else CardUI.InteractionMode.CHOICE)
 		card_ui.set_card(card)
 		if _mode == Mode.REMOVE:
 			card_ui.action_requested.connect(_on_card_chosen.bind(card))
+		elif _mode == Mode.UPGRADE:
+			card_ui.action_requested.connect(_on_upgrade_toggled.bind(card))
 
 
 func _on_card_chosen(card_ui: CardUI, card: TileCard) -> void:
@@ -166,13 +193,49 @@ func _on_card_chosen(card_ui: CardUI, card: TileCard) -> void:
 	AudioManager.play_sfx(UISounds.CLICK)
 
 
+## Upgrade mode: a click picks the card, a second click drops it. The oldest pick makes room for a
+## new one once UPGRADE_PICKS are picked.
+func _on_upgrade_toggled(card_ui: CardUI, card: TileCard) -> void:
+	var index := _upgrade_picks.find(card)
+	if index >= 0:
+		_upgrade_picks.remove_at(index)
+		_upgrade_pick_uis.remove_at(index)
+		card_ui.modulate = Color.WHITE
+	else:
+		if _upgrade_picks.size() >= EventPerks.UPGRADE_PICKS:
+			var oldest := _upgrade_pick_uis[0]
+			if is_instance_valid(oldest):
+				oldest.modulate = Color.WHITE
+			_upgrade_picks.remove_at(0)
+			_upgrade_pick_uis.remove_at(0)
+		_upgrade_picks.append(card)
+		_upgrade_pick_uis.append(card_ui)
+		card_ui.modulate = Color(1.0, 0.92, 0.6)
+	_remove_button.text = UPGRADE_TEXT % [_upgrade_picks.size(), EventPerks.UPGRADE_PICKS]
+	_remove_button.disabled = _upgrade_picks.is_empty()
+	AudioManager.play_sfx(UISounds.CLICK)
+
+
 func _on_remove_pressed() -> void:
+	if _mode == Mode.UPGRADE:
+		_confirm_upgrades()
+		return
 	if _selected == null or _mode != Mode.REMOVE:
 		return
 	if DeckManager.remove_card(_selected):
 		AudioManager.play_sfx(UISounds.DESTROY)
 		RunSaveManager.request_autosave()
 	# One removal per payment.
+	close()
+
+
+func _confirm_upgrades() -> void:
+	if _upgrade_picks.is_empty():
+		return
+	var picks := _upgrade_picks.duplicate()
+	_upgrade_picks.clear()
+	_upgrade_pick_uis.clear()
+	PerkManager.resolve_upgrades(picks)
 	close()
 
 

@@ -13,7 +13,7 @@ Sections:
 
 Replaying an Hour: Flavour adds up, "+Mult" adds to a multiplier that starts at 1, xMult multiplies it,
 score = round(Flavour x multiplier). Events are [kind, source, value, segment, scales]; scales is
-[garnish, star, chef, station, queued] of the activation that paid them, or [] when none was running.
+[garnish, upgraded, chef, station, queued] of the activation that paid them, or [] when none was running.
 The scale what-ifs divide one scale back out of every event, so they are exact for Flavour and +Mult
 (the Station flat bonus is scaled the same way) and use 1 + (factor - 1) / scale for xMult. They keep
 the same board and the same plays, so they show what a scale adds, not what a different bot would do.
@@ -22,7 +22,7 @@ import json
 import sys
 from collections import Counter, defaultdict
 
-SCALE_NAMES = ["garnish", "star", "chef", "station", "queued"]
+SCALE_NAMES = ["garnish", "upgraded", "chef", "station", "queued"]
 
 
 def replay(events):
@@ -151,7 +151,7 @@ def section_top_hours(runs, top):
         print("   %s seed %s day %d hour %d: %d (%.1fx goal)  top: %s" % (
             run["chef"], run["seed"], h["day"], h["hour"], score, score / goal if goal else 0,
             ", ".join("%s %.0f%%" % (s, pct(v, score)) for s, v in contrib.most_common(3))))
-        print("      %d events, biggest xMult %s, max Garnish scale x%.2f, max star scale x%.2f" % (
+        print("      %d events, biggest xMult %s, max Garnish scale x%.2f, max upgraded scale x%.2f" % (
             len(ev), ("x%.2f from %s" % (biggest_x[2], biggest_x[1] or "?")) if biggest_x else "none", garnish, stars))
 
 
@@ -161,7 +161,7 @@ def section_replaces(runs):
     for run in runs:
         meal_ids.update(run["details"].get("meal_fires", {}).keys())
     transitions, by_day, by_chef = Counter(), Counter(), Counter()
-    replaced, replacing, lost_stars = Counter(), Counter(), 0
+    replaced, replacing, upgraded_replaced = Counter(), Counter(), 0
     total = 0
     for run in runs:
         d = run["details"]
@@ -173,7 +173,7 @@ def section_replaces(runs):
                 old, new = pair.split(">", 1)
                 detail.append({"day": int(day), "old": old, "new": new,
                                "old_kind": "Meal" if old in meal_ids else "other",
-                               "new_kind": "Meal" if new in meal_ids else "other", "old_stars": 1})
+                               "new_kind": "Meal" if new in meal_ids else "other"})
         for r in detail:
             total += 1
             transitions["%s -> %s" % (r["old_kind"] or "?", r["new_kind"] or "?")] += 1
@@ -181,12 +181,12 @@ def section_replaces(runs):
             by_chef[run["chef"]] += 1
             replaced[r["old"]] += 1
             replacing[r["new"]] += 1
-            lost_stars += max(0, r.get("old_stars", 1) - 1)
+            upgraded_replaced += 1 if r.get("old_upgraded") else 0
     if not total:
         print("   none")
         return
-    print("   %d replacements over %d runs (%.1f per run), %d star levels thrown away" % (
-        total, len(runs), total / len(runs), lost_stars))
+    print("   %d replacements over %d runs (%.1f per run), %d upgraded cards sent to the discard pile" % (
+        total, len(runs), total / len(runs), upgraded_replaced))
     print("   by kind: " + ", ".join("%s %d" % kv for kv in transitions.most_common()))
     print("   by day:  " + ", ".join("D%d %d" % kv for kv in sorted(by_day.items())))
     print("   by chef: " + ", ".join("%s %d" % kv for kv in by_chef.most_common()))

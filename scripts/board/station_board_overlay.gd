@@ -3,13 +3,12 @@ extends Node2D
 
 ## Station dressing drawn in map space, between the base tiles and the seated cards.
 ## Meal slots show their own slot art. A locked second slot shows the locked box art.
-## Typed stations tint their regular spots in the type colour (only while StationManager.SHOW_STATION_UI).
+## Regular spots keep the default look whatever the Station's type (no type tint).
 ## The Station that cooks this Hour (Board.get_cooking_segment) gets a gold fill and outline.
 ## Station events animate here.
 
 const MEAL_SLOT: Texture2D = preload("res://assets/gui/panels/meal_slot.png")
-const STATION_TINT_ALPHA := 0.13
-## Extra alpha at full flash strength.
+## Extra Meal slot brightness at full flash strength.
 const FLASH_ALPHA := 0.35
 const LOCKED_BOX: Texture2D = preload("res://assets/gui/panels/box_container_locked.png")
 ## Rounded square matching the base tile, inset so the tile border stays visible.
@@ -22,10 +21,8 @@ const COOK_OUTLINE_WIDTH := 4.0
 var _map: Board
 var _cell_points := PackedVector2Array()
 ## Running animations, keyed station -> 0..1 progress. Entries exist only while a tween runs.
-## Flash brightens a station on type change or level up.
+## Flash brightens a station's Meal slots on level up.
 var _flash := {}
-## Type tint fade-in. A typed station with no entry draws at full tint.
-var _tint_fade := {}
 ## Padlock break on the second Meal slot.
 var _lock_break := {}
 
@@ -34,7 +31,7 @@ func setup(map: Board) -> void:
 	_map = map
 	var half := float(Board.CELL_TEXTURE_SIZE.x) * 0.5 * CELL_INSET
 	_cell_points = CellShape.rounded_square(Vector2.ZERO, half)
-	EventBus.station_type_changed.connect(_on_station_type_changed)
+	EventBus.station_type_changed.connect(func(_segment: int, _type: String) -> void: queue_redraw())
 	EventBus.station_leveled_up.connect(_on_station_leveled_up)
 	EventBus.meal_slot_unlocked.connect(_on_meal_slot_unlocked)
 	# The cooking Station moves when an Hour resolves, the Turn counter changes (its signal also
@@ -78,17 +75,11 @@ func _draw_cooking_station(segment_index: int) -> void:
 
 
 func _draw_station(segment_index: int) -> void:
-	var station_type := StationManager.get_station_type(segment_index)
 	var flash := float(_flash.get(segment_index, 0.0))
 	for cell: BoardCell in _map.get_cells_in_segment(segment_index):
-		var center := _cell_center(cell.coordinates)
 		var meal_slot_index := _map.get_meal_slot_index(cell.coordinates)
 		if meal_slot_index >= 0:
-			_draw_meal_slot(segment_index, meal_slot_index, center, flash)
-		elif station_type != null and StationManager.SHOW_STATION_UI:
-			var color := station_type.color
-			color.a = STATION_TINT_ALPHA * float(_tint_fade.get(segment_index, 1.0)) + FLASH_ALPHA * flash
-			_draw_cell(center, color)
+			_draw_meal_slot(segment_index, meal_slot_index, _cell_center(cell.coordinates), flash)
 
 
 func _draw_meal_slot(segment_index: int, meal_slot_index: int, center: Vector2, flash: float) -> void:
@@ -127,14 +118,6 @@ func _cell_center(coords: Vector2i) -> Vector2:
 
 
 #region --- Station animations ---
-
-func _on_station_type_changed(segment_index: int, _type_id: String) -> void:
-	if PlaytestContext.skip_presentation or not StationManager.SHOW_STATION_UI:
-		queue_redraw()
-		return
-	_animate(_flash, segment_index, 1.0, 0.0, 0.9)
-	_animate(_tint_fade, segment_index, 0.0, 1.0, 0.9)
-
 
 func _on_station_leveled_up(segment_index: int, _level: int) -> void:
 	if PlaytestContext.skip_presentation:

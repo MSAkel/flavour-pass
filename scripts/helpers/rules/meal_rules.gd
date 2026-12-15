@@ -10,7 +10,6 @@ extends RefCounted
 ## All numbers untuned.
 
 #region --- Numbers ---
-const APPETIZER_MULT := 2.0
 const APPETIZER_MAIN_MULT := 1.0
 const MAIN_INGREDIENT_FLAVOUR := 10.0
 const SIDE_MULT := 2.0
@@ -64,6 +63,25 @@ static func family_label(family: int) -> String:
 
 
 ## "Seafood Appetizer": the first line of a Meal's recipe tooltip.
+## Names of the Station types home to the Meal's family (StationType.is_home_to), in Station order.
+static func home_station_names(meal: MealCard) -> Array[String]:
+	var names: Array[String] = []
+	for station_type: StationType in StationManager.get_station_types():
+		if station_type.is_home_to(meal):
+			names.append(station_type.display_name)
+	return names
+
+
+## Placement failure text for a Meal dropped on a Meal slot of a Station that isn't its home.
+static func home_station_message(meal: MealCard) -> String:
+	var names := home_station_names(meal)
+	if meal == null or names.is_empty():
+		return "Not this %s's home %s" % [GameTerms.MEAL, GameTerms.STATION]
+	if int(meal.family) == MealCard.Family.GRAIN:
+		return "Set this %s's type first" % GameTerms.STATION
+	return "%s %ss go on: %s" % [family_label(int(meal.family)), GameTerms.MEAL, ", ".join(names)]
+
+
 static func header_label(meal: MealCard) -> String:
 	if meal == null:
 		return ""
@@ -80,7 +98,7 @@ static func header_label(meal: MealCard) -> String:
 static func course_rule_text(course: int) -> String:
 	match course:
 		MealCard.Course.APPETIZER:
-			return "+%d {mult} when served. Mains served later this Day gain +%d {mult}." % [int(APPETIZER_MULT), int(APPETIZER_MAIN_MULT)]
+			return "Mains served later this Day gain +%d {mult}." % int(APPETIZER_MAIN_MULT)
 		MealCard.Course.MAIN:
 			return "Ingredients that complete its recipe gain +%d {flavour}." % int(MAIN_INGREDIENT_FLAVOUR)
 		MealCard.Course.SIDE:
@@ -146,8 +164,8 @@ static func after_station_card_triggered(tile: BoardCell, card: TileCard) -> voi
 
 
 #region --- Next Station gifts ---
-## +Mult waiting for the Station at segment from Meals served on the Station above it (Guacamole,
-## Tapenade). Read for the rating panel and the Station chip before it cooks. Not yet applied only.
+## +Mult waiting for the Station at segment from Meals served on the Station above it (Tapenade,
+## Garlic Shrimp). Read for the rating panel and the Station chip before it cooks. Not yet applied only.
 static func waiting_station_mult(map: Board, segment: int) -> float:
 	var total := 0.0
 	for gift: NextStationGift in RunLedger.get_next_station_gifts_of_kind(segment, NextStationGift.Kind.STATION):

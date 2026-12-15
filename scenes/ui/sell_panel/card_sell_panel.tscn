@@ -88,6 +88,7 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 22
 text = "End Turn"
 script = ExtResource("5_end_hour")
+prep_text = "Start Service"
 
 [node name="DiscardButton" type="Button" parent="Stack"]
 unique_name_in_owner = true

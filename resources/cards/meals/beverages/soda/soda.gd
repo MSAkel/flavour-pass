@@ -1,21 +1,14 @@
 extends MealCard
 
-## Each serve leaves +2 Mult for every Meal on the next Station (board position). It goes on those
-## Meals, so their Garnish boosts it.
-const MEAL_MULT := 2.0
+## Mains and Sides on its Station, and on Stations that cook after it served today, gain +10 Flavour.
+const FLAVOUR := 10.0
 
 
 func _meal_outputs(_tile: BoardCell, _preview: bool) -> Dictionary:
 	return {"additive_mult": _get_production_amount()}
 
 
-func gives_to_next_station() -> bool:
-	return true
-
-
-func _leave_next_station_gift(_tile: BoardCell, target: int) -> void:
-	RunLedger.add_next_station_gift(target, id, NextStationGift.Kind.MEAL)
-
-
-func next_station_meal_mult_for(receiver: MealCard) -> float:
-	return MEAL_MULT if receiver != null else 0.0
+func reach_flavour_for(receiver: MealCard) -> float:
+	if receiver != null and (receiver.course == Course.MAIN or receiver.course == Course.SIDE):
+		return FLAVOUR
+	return 0.0

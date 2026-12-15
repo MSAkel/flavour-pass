@@ -4,8 +4,8 @@ extends RefCounted
 ## Instant board edits that used to live on Utility hand cards.
 
 
-## Bin It: destroys the placed card and gives nothing back. Its deck card is not touched, so it still
-## comes back with the Day reshuffle. Counts as a destroy (Zero Waste, Deglaze) and a Ward stops it.
+## Bin It: destroys the placed card for good and gives nothing back (a board card is the card itself,
+## not a copy of a deck card). Counts as a destroy (Zero Waste, Deglaze) and a Ward stops it.
 static func bin_it(tile: BoardCell) -> bool:
 	var target := tile.active_tile_card
 	if target == null:
@@ -17,7 +17,7 @@ static func bin_it(tile: BoardCell) -> bool:
 
 
 
-## Copies the placed card (at ★1) into the draw pile, shuffled in.
+## Copies the placed card (a regular copy, never upgraded) into the draw pile, shuffled in.
 static func duplicate_order(tile: BoardCell) -> bool:
 	if tile.active_tile_card == null:
 		return false
@@ -44,23 +44,44 @@ static func swap_spots(cell_a: BoardCell, cell_b: BoardCell) -> bool:
 
 static func copy_placed_to_deck(source_card: TileCard) -> void:
 	var deck_copy := DeckManager.make_deck_card(source_card)
-	deck_copy.star_level = 1
+	deck_copy.upgraded = false
 	DeckManager.gain_card(deck_copy, DeckManager.Source.COPY)
 
 
-## The one way a placed card gains stars: a merge, Star Anise (its effect_value, 2), Haute Cuisine,
-## Flambé. The seated instance keeps its state and gains stars stars, with the shared star-gain effect.
-static func star_up_placed_at(tile: BoardCell, stars: int = 1) -> void:
-	var target := tile.active_tile_card
-	if target == null:
-		return
-	target.star_level += maxi(stars, 1)
-	RunLedger.record_stars_added(maxi(stars, 1))
+## The one way a placed card is upgraded: a merge (a copy played onto it), Star Anise, Flambé,
+## Haute Cuisine, Slow Prep. An Ingredient or Kitchenware is upgraded at once, with the shared
+## upgrade effect; Meals and upgraded cards can't be upgraded. Returns true when the card was upgraded.
+static func upgrade_placed_at(tile: BoardCell) -> bool:
+	var target := tile.active_tile_card if tile != null else null
+	if target == null or not target.can_upgrade():
+		return false
+	target.upgraded = true
+	EventBus.card_upgraded.emit(tile, target)
+	if tile.map != null:
+		tile.map.refresh_board_output_chips()
 	tile.refresh_tile_card_visual_state()
 	if PlaytestContext.skip_presentation:
+		return true
+	tile.play_upgrade_effect()
+	_show_text(tile, "Upgraded!", Color(1.0, 0.84, 0.25, 1.0))
+	return true
+
+
+## Takes the placed card off the board without destroying it: it goes back to the deck as a deck card
+## (upgraded kept), on the pile destination names. A replacement sends it to the discard pile; Bad Review
+## to the draw pile. Meals stay owned (MealManager) and join no pile.
+static func return_placed_to_deck(tile: BoardCell, destination: DeckManager.Destination) -> void:
+	var card := tile.active_tile_card if tile != null else null
+	if card == null:
 		return
-	tile.play_star_gain()
-	_show_text(tile, "%s!" % TileCard.star_text(target.star_level), Color(1.0, 0.85, 0.2, 1.0))
+	NightManager.forget_lock(tile.coordinates)
+	if tile.map != null:
+		# Takes it off and cancels its queued triggers; no destroy hooks run.
+		tile.map.destroy_placed_tile_card(card)
+	else:
+		tile.remove_tile_card()
+	if not (card is MealCard):
+		DeckManager.return_from_board(card, destination)
 
 
 ## The one Destroy rule: a Ward stops it, otherwise the card is counted and removed.

@@ -18,5 +18,5 @@ ingredient_tags = Array[StringName]([&"dish"])
 id = "hamburger"
 name = "Hamburger"
 icon = ExtResource("1_icon")
-description = "+3 {mult} if a Side is on its Station and a Beverage was served earlier this Day."
+description = "+4 {mult} if a Side is on its Station and a Beverage was served earlier this Day. x1.25 {mult} if that Side is French Fries."
 metadata/_custom_type_script = "uid://d4h7dishcrd01"

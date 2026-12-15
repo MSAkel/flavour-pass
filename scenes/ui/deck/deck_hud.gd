@@ -7,6 +7,8 @@ extends VBoxContainer
 
 const HOVER_SCALE := 1.06
 const HOVER_TIME := 0.08
+const PULSE_SCALE := 1.12
+const PULSE_TIME := 0.14
 
 @onready var _pile_button: Button = %PileButton
 @onready var _cards: Control = %Cards
@@ -33,6 +35,17 @@ func _ready() -> void:
 ## Screen rect of the top card, where drawn cards fly out from.
 func get_pile_rect() -> Rect2:
 	return _cards.get_global_rect()
+
+
+## A quick pop on the pile, when a card lands on it (the Night's board clear).
+func pulse() -> void:
+	if _hover_tween != null and _hover_tween.is_valid():
+		_hover_tween.kill()
+	_cards.scale = Vector2.ONE * PULSE_SCALE
+	_hover_tween = create_tween()
+	_hover_tween.tween_property(_cards, "scale", Vector2.ONE, PULSE_TIME / GameClock.game_speed).set_trans(
+		Tween.TRANS_BACK
+	).set_ease(Tween.EASE_OUT)
 
 
 func _refresh() -> void:

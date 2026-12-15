@@ -71,7 +71,7 @@ func _resolve_cooking_station() -> void:
 			tile.active_tile_card.reset_hour_product_snapshot()
 	StationManager.on_hour_started()
 	GameManager.chef.on_hour_started()
-	# Gifts Meals on the Station above left for this one (Guacamole, Tapenade, Garlic Shrimp).
+	# Gifts Meals on the Station above left for this one (Tapenade, Garlic Shrimp, Shrimp Cocktail).
 	MealRules.apply_next_station_gifts(map, map.cooking_segment)
 	map.refresh_dish_output_chips()
 
@@ -95,6 +95,7 @@ func _resolve_cooking_station() -> void:
 		if _mark_segment_resolved_if_natural_pass_done(tile):
 			await _finish_station_technique(segment_index)
 
+	await _wait_for_station_choices()
 	if not PlaytestContext.skip_presentation:
 		await _present_hour_score()
 	ScoreStreak.reset()
@@ -105,7 +106,7 @@ func _resolve_cooking_station() -> void:
 	await GameManager.finish_turn_processing()
 
 
-## A served Meal can push a station to level 3. The Hour pauses until every pick is made.
+## A served Meal can push a Station type to level 3 or 6. The Hour pauses until every pick is made.
 func _wait_for_station_choices() -> void:
 	while StationManager.has_pending_choice():
 		await StationManager.choice_resolved

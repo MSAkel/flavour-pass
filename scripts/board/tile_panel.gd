@@ -264,20 +264,12 @@ func _get_rarity_display_name(rarity: int) -> String:
 			return "Common"
 
 
-# What the card's stars add right now, such as "★3: +6 Flavour". Hidden for 1-star cards and
-# while the stars add nothing (a Meal whose recipe is not ready).
+# What upgrade adds to a upgraded Ingredient, such as "Upgraded: output x1.5". Kitchenware
+# rules text already says what upgraded adds; Meals show their upgraded on the badge.
 func _set_bonus_line(card: TileCard) -> void:
 	var lines: Array[String] = []
-	if card.star_level > 1:
-		var bonus := card.get_star_bonus(cell)
-		var parts: Array[String] = []
-		if int(bonus["flavour"]) > 0:
-			parts.append("+%d Flavour" % int(bonus["flavour"]))
-		var mult := float(bonus["mult"])
-		if mult >= 0.05:
-			parts.append("+%s Mult" % String.num(snappedf(mult, 0.1)))
-		if not parts.is_empty():
-			lines.append("%s: %s" % [TileCard.star_text(card.star_level), ", ".join(parts)])
+	if card.type == TileCard.TileCardType.INGREDIENT and card.is_upgraded():
+		lines.append("Upgraded: output x%s" % String.num(TileCard.UPGRADED_INGREDIENT_SCALE, 2))
 	if lines.is_empty():
 		card_bonus_line.hide()
 		return

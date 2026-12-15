@@ -94,7 +94,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_disarm_sell()
 		if discard:
 			hand.discard_hand()
-		else:
+		elif not _phase_station_action():
 			_toggle_station_info()
 	elif event.is_action_pressed(InputManager.ACTION_VIEW):
 		if not _can_open_deck_viewer():
@@ -299,7 +299,11 @@ func _handle_confirm() -> void:
 			if card != null:
 				_begin_placement(card)
 		Area.BOARD:
-			tile_map.inspect_gamepad_focus_tile()
+			# Prep and the Night: A does what a click does (place a Meal; open a card's Lock button).
+			if RoundFlow.is_in_prep() or RoundFlow.is_in_night():
+				tile_map.click_phase_cell(tile_map.get_gamepad_focus_cell())
+			else:
+				tile_map.inspect_gamepad_focus_tile()
 		Area.CONDIMENTS:
 			condiment_belt.activate_controller_focused_slot()
 		Area.TECHNIQUE:
@@ -332,7 +336,7 @@ func _handle_back() -> void:
 func _begin_placement(card: CardUI) -> void:
 	if _placement_handler == null:
 		_bind_placement_handler()
-	if _placement_handler == null:
+	if _placement_handler == null or not _placement_handler.can_pick_up(card):
 		return
 	_area = Area.BOARD
 	_clear_highlights_except(Area.BOARD, true)
@@ -364,6 +368,24 @@ func _open_deck_viewer() -> void:
 
 func _deck_viewer() -> DeckViewer:
 	return get_tree().get_first_node_in_group("deck_viewer") as DeckViewer
+
+
+## Prep: Y steps the focused row's type. The Night: Y gives it a free level. False otherwise.
+func _phase_station_action() -> bool:
+	if _area != Area.BOARD or _is_aiming():
+		return false
+	var segment := tile_map.get_segment_index(tile_map.get_gamepad_focus_cell())
+	if segment < 0:
+		return false
+	if RoundFlow.is_in_prep():
+		if StationManager.cycle_station_type(segment, 1):
+			AudioManager.play_sfx(UISounds.CLICK)
+		return true
+	if RoundFlow.is_in_night():
+		if NightManager.assign_free_level(segment):
+			AudioManager.play_sfx(UISounds.CLICK)
+		return true
+	return false
 
 
 func _toggle_station_info() -> void:
@@ -509,7 +531,13 @@ func _refresh_hints() -> void:
 				if hand.can_discard_hand():
 					_add_hint(hints, InputManager.ACTION_ALT, "Discard (%d)" % DeckManager.discards_left)
 			Area.BOARD:
-				if not board_view:
+				if RoundFlow.is_in_prep():
+					_add_hint(hints, InputManager.ACTION_CONFIRM, "Place %s" % GameTerms.MEAL)
+					_add_hint(hints, InputManager.ACTION_ALT, "Station type")
+				elif RoundFlow.is_in_night():
+					_add_hint(hints, InputManager.ACTION_CONFIRM, "Lock")
+					_add_hint(hints, InputManager.ACTION_ALT, "+1 Level")
+				elif not board_view:
 					_add_hint(hints, InputManager.ACTION_ALT, "Station info")
 			Area.CONDIMENTS:
 				_add_hint(hints, InputManager.ACTION_CONFIRM, "Use")
@@ -528,7 +556,9 @@ func _refresh_hints() -> void:
 			])
 		if _can_open_deck_viewer():
 			_add_hint(hints, InputManager.ACTION_VIEW, "Deck")
-		if board_view:
+		if board_view and (RoundFlow.is_in_prep() or RoundFlow.is_in_night()):
+			_add_hint(hints, InputManager.ACTION_BACK, "Panel")
+		elif board_view:
 			_add_hint(hints, InputManager.ACTION_ALT, "Return")
 		else:
 			_add_hint(hints, InputManager.ACTION_PAUSE, "Pause")

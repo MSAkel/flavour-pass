@@ -34,6 +34,7 @@ func _owners() -> Array[RunStateOwner]:
 		EconomyManager,
 		RunRng,
 		TechniqueManager,
+		PerkManager,
 		StationManager,
 		CondimentManager,
 		RunLedger,

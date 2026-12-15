@@ -15,6 +15,26 @@ signal day_intro_requested(day: int)
 ## The announcement merged into the HUD. The HUD shows the new day from here.
 signal day_intro_landed(day: int)
 signal day_intro_finished
+## RoundFlow asks the same overlay to announce a phase ("Service", "Night"). No fly to the HUD.
+signal phase_intro_requested(title: String)
+signal phase_intro_finished
+## Prep (before Turn 1) began: the prep hand is drawn and can be played. Restores emit it too.
+signal prep_started
+## Prep's card plays are used up (or Service is starting): the prep hand was discarded.
+signal prep_hand_put_away
+## Prep ended. Service (Turn 1) starts after its overlay.
+signal prep_ended
+## Prep moved on a stage (RoundFlow.PrepStage): the Meal offer closed, or the Meals are done.
+signal prep_stage_changed
+## The Night screen opened (after the Day's last cook), and closed.
+signal night_started
+signal night_ended
+## The Night was confirmed: the board was cleared. The board-clear animation flies the cards that left
+## (detached, still alive; it frees them) and flashes the kept ones, then reports back.
+signal board_clear_requested(cards: Array[CardIconUI], kept: Array[CardIconUI])
+signal board_clear_finished
+## A placed card was upgraded (CondimentBoardEffects.upgrade_placed_at).
+signal card_upgraded(tile: BoardCell, card: TileCard)
 ## Emitted once a fresh or restored run has replaced last run's autoload state.
 ## HUD readouts snap to the new values instead of counting from the old ones.
 signal run_state_loaded
@@ -108,8 +128,13 @@ signal station_type_changed(segment_index: int, type_id: String)
 signal station_leveled_up(segment_index: int, level: int)
 ## Level 3 opened the station's second Meal slot.
 signal meal_slot_unlocked(segment_index: int)
-## A typed station reached level 3 and waits on a perk pick.
-signal station_choice_requested(segment_index: int)
+## A Station type reached level 3 or 6 for the first time and waits on a perk pick
+## (StationManager.get_pending_choice_perk_ids, resolve_choice).
+signal station_choice_requested(type_id: String, level: int)
+## The Overtime event perk gave a Day that fell short one more Turn (PerkManager.use_second_chance).
+signal second_chance_used
+## Prep's Start Service was pressed with no Station type set (the Prep notice explains).
+signal prep_needs_station_type
 
 ## Technique column contents or order changed.
 signal technique_roster_changed

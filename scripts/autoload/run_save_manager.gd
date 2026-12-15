@@ -8,8 +8,10 @@ const SAVE_FILE_NAME := "run_save.json"
 # 6: 8-spot stations with Meal slots, station types and levels, new card pool.
 # 7: deck and draw piles (DeckManager). Older runs had no deck, so they can't be continued.
 # 9: run peaks (peak_*) moved from the "game_manager" section to "run_ledger".
+# 11: no played pile (a board card is the only copy of its card), upgraded per card instead of per id,
+#     no stars.
 ## A save with any other version is rejected and deleted.
-const SAVE_VERSION := 9
+const SAVE_VERSION := 11
 const HAND_GROUP := "run_hand"
 const MERCHANT_GROUP := "run_merchant"
 const CARD_SELECTION_GROUP := "run_card_selection"
@@ -271,12 +273,18 @@ func run_state_owners() -> Array[RunStateOwner]:
 		RunRng,
 		# Technique first. Dish chips read the recipe discount while the map restores.
 		TechniqueManager,
+		# Run perks before Stations: Station perks from the pool join a Station's active perks.
+		PerkManager,
 		# Stations before the map. Meal slot locks and station perks read them while cards restore.
 		StationManager,
 		# The deck before the hand, which shows DeckManager's hand.
 		DeckManager,
 		# After the map.
 		CondimentManager,
+		# Locked board spots: after the map.
+		NightManager,
+		# Owned Meals and today's Meal offer.
+		MealManager,
 		RunLedger,
 		# This run's pending Collection stats, merged into the lifetime file when the run ends.
 		CollectionStats,
@@ -297,7 +305,7 @@ func finish_restore_after_intro() -> void:
 	var hand := _find_hand()
 	if hand == null or not hand.has_pending_auto_end():
 		return
-	if RoundFlow.is_transitioning() or GameManager.is_processing_turn:
+	if RoundFlow.is_transitioning() or GameManager.is_processing_turn or RoundFlow.is_in_prep():
 		return
 	EventBus.turn_ended.emit()
 

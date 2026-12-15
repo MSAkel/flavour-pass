@@ -17,6 +17,7 @@ const ANCHOR_PATHS := {
 	&"event_icon": "RunInfoUI/RunInfoColumn/HBoxContainer/ChallengeContainer",
 	&"deck_pile": "DeckHud/PileButton",
 	&"condiment_belt": "CondimentBelt/SlotsColumn",
+	&"meal_offer_cards": "MealOfferOverlay/ContentPanel/VBoxContainer/MarginPanel/ChoicesContainer",
 	&"card_choices": "CardSelectionUI/Panel/VBoxContainer/MarginPanel/ChoicesContainer",
 	&"card_reroll": "CardSelectionUI/Panel/VBoxContainer/RerollButton",
 	&"merchant_cards": "Merchant/ContainerPanel/ShopPanel/MarginContainer/MainVBox/Body/CardsCenter/MerchandiseColumn/CardsGridContainer",
@@ -28,7 +29,10 @@ const ANCHOR_PATHS := {
 const CONTEXT_PANELS := {
 	TutorialHints.Context.CARD_PICK: "CardSelectionUI",
 	TutorialHints.Context.MERCHANT: "Merchant",
-	TutorialHints.Context.STATION_CHOICE: "StationUpgradeChoice",
+	# The Station level 3 and 6 pick.
+	TutorialHints.Context.PERK_PICK: "StationPerkPick",
+	# The event-Day perk pick.
+	TutorialHints.Context.EVENT_PERK_PICK: "PerkPanel",
 }
 ## Card containers searched for a card the hint is about, in the order players see them.
 const CARD_CONTAINER_PATHS: Array[String] = [
@@ -39,9 +43,12 @@ const CARD_CONTAINER_PATHS: Array[String] = [
 ## HUD panels that must be closed before a board (HOUR) hint can show.
 const BLOCKING_PANELS: Array[String] = [
 	"CardSelectionUI",
+	"MealOfferOverlay",
 	"Merchant",
 	"RoundCompleteScreen",
-	"StationUpgradeChoice",
+	"PerkPanel",
+	"StationPerkPick",
+	"PrepNoticePanel",
 	"GameOverScreen",
 	"VictoryScreen",
 	"PauseMenu",
@@ -292,7 +299,12 @@ func _on_hide_tips_pressed() -> void:
 
 func _is_context_up(context: int) -> bool:
 	if context == TutorialHints.Context.HOUR:
-		return _is_board_idle()
+		return _is_board_idle() and not RoundFlow.is_in_prep()
+	if context == TutorialHints.Context.PREP:
+		return _is_board_idle() and RoundFlow.is_in_prep()
+	if context == TutorialHints.Context.MEAL_OFFER:
+		var offer := _main_ui.get_node_or_null("MealOfferOverlay") as Control
+		return RoundFlow.is_choosing_meal() and offer != null and offer.is_visible_in_tree()
 	if context == TutorialHints.Context.ANY_CARD_SCREEN:
 		return (
 			_is_board_idle()
@@ -306,6 +318,8 @@ func _is_context_up(context: int) -> bool:
 func _is_board_idle() -> bool:
 	var hand := _hand()
 	if hand == null or hand.is_awaiting_intro() or hand.is_hand_hidden():
+		return false
+	if RoundFlow.is_choosing_meal() or RoundFlow.is_in_night():
 		return false
 	# A play or sell left too few cards. The Hour ends on its own a moment later.
 	if hand.has_pending_auto_end():
@@ -326,12 +340,13 @@ func _update_settle(delta: float) -> void:
 	var hand := _hand()
 	# Hand size is included so every play or sell restarts the wait. The auto-end after a
 	# hand drops below 3 cards fires well inside SETTLE_TIME.
-	var signature := "%s|%s|%s|%s|%s" % [
+	var signature := "%s|%s|%s|%s|%s|%s" % [
 		str(UiManager.active_panel.name) if is_instance_valid(UiManager.active_panel) else "",
 		str(hand != null and hand.is_hand_hidden()),
 		str(hand.get_hand_card_count() if hand != null else -1),
 		str(GameManager.is_processing_turn),
 		str(_event_banner_animating),
+		"%s|%s" % [str(RoundFlow.is_in_prep()), str(RoundFlow.get_prep_stage())],
 	]
 	if signature != _settle_signature:
 		_settle_signature = signature

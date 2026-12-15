@@ -8,17 +8,18 @@ extends RefCounted
 ## Where this station's extra Flavour and Mult come from right now, for the Station menu. One entry
 ## per source with something to show: {source, flavour (int, before multipliers), mult (float),
 ## scale (float, largest output scale on a card here, 1.0 = none), scaled (cards it scales)}.
-## Sources: the default perk, the level perk, each pick, perks on other Stations, and +Mult waiting
-## from the Station above. Chips stand in for cards that have not fired yet (preview).
+## Sources: the level (its Flavour perk and +Mult), each perk taken for the
+## type, perks on other Stations, and +Mult waiting from the Station above. Chips stand in for cards that have not fired yet (preview).
 ## StationManager.get_bonus_breakdown checks the board and index before calling this.
 static func build(board: Board, segment_index: int) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	var station_type := StationManager.get_station_type(segment_index)
-	if station_type != null and StationManager.are_perks_on(segment_index):
-		for perk: StationPerk in StationManager.get_active_perks(segment_index):
-			var row := _perk_breakdown(board, segment_index, perk)
-			row["source"] = _perk_source_label(segment_index, station_type, perk)
-			_append_if_any(rows, row)
+	for perk: StationPerk in StationManager.get_active_perks(segment_index):
+		var row := _perk_breakdown(board, segment_index, perk)
+		row["source"] = _perk_source_label(segment_index, station_type, perk)
+		_append_if_any(rows, row)
+	_append_if_any(rows, {"source": "Level %d" % StationManager.get_level(segment_index), "flavour": 0,
+		"mult": StationManager.get_level_station_mult(segment_index), "scale": 1.0, "scaled": 0})
 	var elsewhere := {"source": "Other Stations", "flavour": 0, "mult": 0.0, "scale": 1.0, "scaled": 0}
 	for other in StationManager.get_station_count():
 		if other == segment_index:
@@ -57,14 +58,12 @@ static func _perk_breakdown(board: Board, segment_index: int, perk: StationPerk)
 	return row
 
 
-## "Default perk", "Level 3 bonus", or a pick's name ("Pairing").
+## "Level 3 bonus", or a perk's name ("Pairing").
 static func _perk_source_label(segment_index: int, station_type: StationType, perk: StationPerk) -> String:
-	if perk == station_type.default_perk:
-		return "Default perk"
-	if perk == station_type.perk_for_level(StationManager.get_level(segment_index)):
+	if station_type != null and perk == station_type.perk_for_level(StationManager.get_level(segment_index)):
 		return "Level %d bonus" % StationManager.get_level(segment_index)
 	var colon := perk.description.find(": ")
-	return perk.description.substr(0, colon) if colon > 0 else "Level pick"
+	return perk.description.substr(0, colon) if colon > 0 else "Perk"
 
 
 ## Station flat Flavour lands on Ingredients that pay Flavour (flat_flavour_bonus_for).

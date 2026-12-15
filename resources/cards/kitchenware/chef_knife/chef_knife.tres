@@ -14,5 +14,6 @@ id = "chef_knife"
 name = "Chef's Knife"
 icon = ExtResource("1_icon")
 description = "+10 {flavour}.
-{triggers} the {following} Ingredient twice."
+{triggers} the {following} Ingredient twice.
+Upgraded: 3 times."
 metadata/_custom_type_script = "uid://bxkqr45fqowe7"

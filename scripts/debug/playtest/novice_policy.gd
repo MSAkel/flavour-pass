@@ -35,7 +35,10 @@ const MAX_NOISE := 1.0
 const DISCOVERY_SPAN := 9.0
 ## Chance of acting on a reroll idea at skill 0, rising to 1 at skill 1.
 const REROLL_NERVE_MIN := 0.4
-const MECHANICS: Array[String] = ["merge", "replace", "reroll", "condiments", "technique", "discard"]
+## The last four are the Fresh Board decisions (Meal picks and placement, Station types, Night locks,
+## free levels): before their Day it plays the simple version (playtest_policy.gd).
+const MECHANICS: Array[String] = ["merge", "replace", "reroll", "condiments", "technique", "discard",
+	"meals", "station_types", "locks", "levels"]
 
 var _profile_name := "novice"
 var _skill_start := 0.25
@@ -87,6 +90,48 @@ func describe() -> Dictionary:
 		"known_from": _known_from.duplicate(),
 		"slips": _slips.duplicate(),
 	}
+
+
+#region Fresh board
+
+func choose_meal_offer(offer_ids: Array[String]) -> int:
+	if not _knows("meals"):
+		return _simple_meal_offer(offer_ids)
+	return await super.choose_meal_offer(offer_ids)
+
+
+func place_meals() -> void:
+	if not _knows("meals"):
+		_simple_meal_placement()
+		return
+	await super.place_meals()
+
+
+func choose_station_perk(perk_ids: Array[String]) -> int:
+	# A what-if Hour asks too. It gets the careful answer, so only the real pick can slip.
+	if perk_ids.size() > 1 and not runner.sim.is_simulating and _slip("perk", 1.5):
+		return _rng().randi_range(0, perk_ids.size() - 1)
+	return super.choose_station_perk(perk_ids)
+
+
+func choose_station_types() -> Array[String]:
+	if not _knows("station_types"):
+		return _simple_station_types()
+	return await super.choose_station_types()
+
+
+func choose_locks(limit: int) -> Array[Vector2i]:
+	if not _knows("locks"):
+		return _simple_locks(limit)
+	return await super.choose_locks(limit)
+
+
+func choose_free_levels(count: int) -> Array[int]:
+	if not _knows("levels"):
+		return _simple_free_levels(count)
+	return await super.choose_free_levels(count)
+
+#endregion
 
 
 #region Skill
@@ -227,12 +272,5 @@ func shop(visit: RefCounted) -> void:
 			visit.buy_card(affordable[_rng().randi_range(0, affordable.size() - 1)])
 	await super.shop(visit)
 
-
-func choose_station_perk(segment_index: int) -> int:
-	var options := StationManager.get_choice_options(segment_index)
-	# A what-if Hour asks too. It gets the careful answer, so only the real pick can slip.
-	if options.size() > 1 and not runner.sim.is_simulating and _slip("perk", 1.5):
-		return _rng().randi_range(0, options.size() - 1)
-	return super.choose_station_perk(segment_index)
 
 #endregion

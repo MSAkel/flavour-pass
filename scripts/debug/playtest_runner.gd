@@ -14,8 +14,6 @@ extends Node
 ##   --fuzz            Chaos bot: random legal actions. Fails on invariants and script errors.
 ##   --no-condiments   The bot never buys or drinks condiments.
 ##   --no-overplay     Cards only go on empty spots (no merging or replacing). A/B baseline.
-##   --no-meal-pity    No Meal pity rule (DeckManager.meal_pity_enabled). A/B baseline. Each run's
-##                     details.meal_hands counts hands, hands with no Meal, the longest dry run, pity swaps.
 ##   --after-goal=<rule>  What the bot does once a Day's goal is met with Hours to spare: stop (default,
 ##                     ends the Day for the early-finish gold), continue (plays every Hour of every Day)
 ##                     or continue:<N> (plays on through Day N, then stops). Each Day records
@@ -50,8 +48,9 @@ const DEFAULT_RUN_COUNT := 8
 ## the sim snapshot, so --extra-hours can't roll those back and skips the probe on those days.
 const PROBE_SKIPPED_EVENTS: Array[int] = [
 	EventManager.Type.BLACKOUT,
+	EventManager.Type.SHIFT_SHUFFLE,
 ]
-## --events=<name,name,name>: the Day 3, 6 and 9 events, by EventManager.Type name.
+## --events=<name,name,...>: the Day 3, 6, 9 and 12 events, by EventManager.Type name.
 var _forced_events: Array[int] = []
 ## --technique: Technique ids seated in seat order at the start of every run (a test hook).
 var _forced_technique: Array[String] = []
@@ -103,8 +102,6 @@ var _failed := 0
 ## True while --extra-hours plays out the Hours after the goal. Everything is rolled back after.
 var _probing := false
 var _run_over := false
-## Hands in a row with no Meal so far this run (details.meal_hands).
-var _dry_streak := 0
 var _won := false
 ## Actions and day results for the run in progress. Becomes the report's details.
 var _log: Dictionary = {}
@@ -152,7 +149,7 @@ func _seat_forced_technique() -> void:
 		TechniqueManager.add_technique_to_slot(TechniqueCatalog.get_by_id(_forced_technique[index]), index)
 
 
-## --events: replaces the Day 3, 6 and 9 events, in order (a test hook; legality is not checked).
+## --events: replaces the Day 3, 6, 9 and 12 events, in order (a test hook; legality is not checked).
 func _force_event_schedule() -> void:
 	if _forced_events.is_empty():
 		return
@@ -187,8 +184,6 @@ func _parse_args() -> void:
 			use_condiments = false
 		elif arg == "--no-overplay":
 			TileCard.overplay_enabled = false
-		elif arg == "--no-meal-pity":
-			DeckManager.meal_pity_enabled = false
 		elif arg == "--check-sim":
 			_check_sim = true
 		elif arg == "--ledger":
@@ -422,12 +417,31 @@ func _drive_run() -> void:
 			EconomyManager.amount,
 		])
 		match RoundFlow.get_step():
+			RoundFlow.Step.PREP:
+				if day_round != GameManager.current_round:
+					day_round = GameManager.current_round
+					await _start_day()
+				await _play_prep()
+				RoundFlow.notify_prep_finished()
 			RoundFlow.Step.IDLE:
 				if day_round != GameManager.current_round:
 					day_round = GameManager.current_round
 					await _start_day()
 				await _play_hour()
 				hours += 1
+			RoundFlow.Step.NIGHT:
+				await _play_night()
+				# The Day's record reads the board (Stations), so it closes before the board clears.
+				_close_day()
+				var kept := NightManager.locked_coords.size()
+				RoundFlow.notify_night_confirmed()
+				# Meals stay on their slots; every other card left but the locked ones.
+				var left := 0
+				for cell: BoardCell in map.get_all_cells_with_cards():
+					if not (cell.active_tile_card is MealCard):
+						left += 1
+				if left != kept:
+					_note_invariant("the Night kept %d cards with %d locks" % [left, kept])
 			RoundFlow.Step.SUMMARY:
 				if trace_enabled:
 					_trace_node_owners()
@@ -436,6 +450,14 @@ func _drive_run() -> void:
 			RoundFlow.Step.CARD_PICK:
 				await _draft(true, RoundFlow.get_transition_card_pick_round(), GameManager.remaining_turns)
 				RoundFlow.notify_card_picked()
+			RoundFlow.Step.PERK_PICK:
+				var offered := PerkManager.offer_ids.duplicate()
+				var perk_index: int = await policy.choose_perk(offered)
+				PerkManager.pick(perk_index)
+				if perk_index >= 0 and perk_index < offered.size():
+					_log["perk_picks"].append("%d:%s>%s" % [GameManager.current_round - 1, "|".join(offered), offered[perk_index]])
+				_answer_event_perk_choices()
+				RoundFlow.notify_perk_picked()
 			RoundFlow.Step.MERCHANT:
 				await policy.shop(MERCHANT_VISIT.new(self))
 				EventBus.merchant_closed.emit()
@@ -498,7 +520,6 @@ func _begin_run(chef_id: String, seed_text: String) -> void:
 	_clear_board()
 	map.generate_terrain()
 	_run_over = false
-	_dry_streak = 0
 	_won = false
 	_day = {}
 	_log = {
@@ -520,27 +541,30 @@ func _begin_run(chef_id: String, seed_text: String) -> void:
 		# "round:id|id|id>chosen" for every card offer, rerolled ones included ("rerolled" if none taken).
 		"offers": [],
 		"hour_ledger": [],
-		# One record per Level 3 or 6 station pick: station, level, every option and what was taken.
+		# Station level 3 and 6 picks, as "day:type:level:offered|offered>taken".
 		"station_picks": [],
-		# Station type choices (two setups met, or a switch offer): day:segment:offered>chosen.
+		# Old report field, always empty now (types are set in Prep, see each Day's prep_types).
 		"type_choices": [],
 		"rerolls": 0,
 		# "round@price" for each card-pick reroll paid with Gold.
 		"paid_rerolls": [],
 		"merchant_rerolls": 0,
 		"drinks": [],
+		# Old Station perk picks, always empty now (see perk_picks).
 		"perks": [],
 		# Meal id -> [times served, times Failed], real Hours only.
 		"meal_fires": {},
-		# Hands drawn (Hour draws and Discard redraws), hands with no Meal, the longest run of hands in
-		# a row with no Meal, and the Meal pity swaps (DeckManager._finish_hand_draw).
-		"meal_hands": {"hands": 0, "dry": 0, "longest_dry": 0, "pity": 0},
+		# Hands drawn (Hour draws and Discard redraws).
+		"hands": 0,
 		"technique_moves": 0,
 		"days": [],
 		"invariants": [],
+		# Meals sold in Prep, as "day:meal_id".
+		# Event-Day perk picks, as "day:offered|offered>taken", and their choices as "day:perk_id=choice".
+		"perk_picks": [],
+		# Prep Meal picks, as "day:meal_id".
+		"meal_picks": [],
 	}
-	# DeckManager was reset with the run, so this turn signal draws nothing.
-	EventBus.turn_started.emit()
 	var deck := _build_starting_deck()
 	DeckManager.start_run(deck["cards"], deck["stations"])
 	var deck_ids: Array[String] = []
@@ -549,6 +573,21 @@ func _begin_run(chef_id: String, seed_text: String) -> void:
 	_log["starting_deck"] = deck_ids
 	_log["kitchen"] = deck["stations"]
 	_seat_forced_technique()
+	# Day 1 opens at its Prep (presentation is skipped, so straight there).
+	RoundFlow.prepare_first_day()
+	RoundFlow.play_first_day_intro()
+
+
+## Upgraded cards the run holds: deck cards and board cards (a board card is not in the deck).
+func _upgraded_card_count() -> int:
+	var count := 0
+	for card: TileCard in DeckManager.all_cards():
+		if card.is_upgraded():
+			count += 1
+	for card: TileCard in map.get_all_placed_tile_cards():
+		if card.is_upgraded():
+			count += 1
+	return count
 
 
 func _clear_board() -> void:
@@ -603,6 +642,139 @@ func _play_hour() -> void:
 		})
 	for reason: String in _collect_invariant_failures(score_before):
 		_note_invariant(reason)
+
+
+## The Night: the bot picks its locks, then the board clears (RoundFlow).
+func _play_night() -> void:
+	if not _day.is_empty():
+		var setups := 0
+		for seg in map.get_segment_count():
+			if StationManager.is_setup_met(seg):
+				setups += 1
+		_day["setups_met"] = setups
+		_day["perks"] = PerkManager.owned_ids.duplicate()
+	var locks: Array[Vector2i] = await policy.choose_locks(NightManager.lock_limit())
+	NightManager.set_locks(map, locks)
+	var level_rows: Array[int] = await policy.choose_free_levels(NightManager.free_levels_left)
+	var levels_given: Array[String] = []
+	for seg: int in level_rows:
+		var type_id := StationManager.get_station_type_id(seg)
+		if NightManager.assign_free_level(seg):
+			levels_given.append(type_id)
+	if not _day.is_empty():
+		_day["free_levels"] = levels_given
+	if not _day.is_empty():
+		_day["locks"] = NightManager.locked_coords.size()
+		_day["upgraded"] = _upgraded_card_count()
+	var invariant := _check_night_locks(locks)
+	if not invariant.is_empty():
+		_note_invariant(invariant)
+
+
+## A lock pick past the limit, on an empty spot or on a Meal is a bot bug; the game drops it, so say so.
+func _check_night_locks(locks: Array[Vector2i]) -> String:
+	if locks.size() > NightManager.lock_limit():
+		return "bot picked %d locks with a limit of %d" % [locks.size(), NightManager.lock_limit()]
+	if NightManager.locked_coords.size() != locks.size():
+		return "bot locked an empty spot or a Meal (%d picked, %d kept)" % [locks.size(), NightManager.locked_coords.size()]
+	return ""
+
+
+## Prep: plays the prep hand (DeckManager.PREP_PLAYS, no cook) with the Hour's play valuation.
+func _play_prep() -> void:
+	trace("prep")
+	if MealManager.can_pick():
+		var index: int = await policy.choose_meal_offer(MealManager.offer_ids.duplicate())
+		if index >= 0 and MealManager.pick_offer(index):
+			if not _probing:
+				_log["meal_picks"].append("%d:%s" % [GameManager.current_round, MealManager.owned_ids.back()])
+		elif not MealManager.picked_today:
+			MealManager.skip_offer()
+	# The real flow: the offer closes and the picked Meal joins the prep hand. The bot places Meals on
+	# the board directly (MealManager.place) and plays the prep hand without them. Meals go only on a
+	# Station whose type is home to them, so types are set first, then again after the Prep plays
+	# (only where no placed Meal would have to leave), and the Meals left over are placed then.
+	RoundFlow.notify_meal_offer_done()
+	_apply_station_types(await policy.choose_station_types(), false)
+	await policy.place_meals()
+	DeckManager.drop_meals_from_hand()
+	await _play_hand()
+	_apply_station_types(await policy.choose_station_types(), true)
+	await policy.place_meals()
+	DeckManager.drop_meals_from_hand()
+	# Service needs at least one Station type (the game's Start Service refuses without one).
+	if not StationManager.has_any_station_type():
+		StationManager.set_station_type(0, StationManager.get_station_types()[0].id)
+	if not _day.is_empty():
+		_day["meals_owned"] = MealManager.owned_ids.size()
+		_day["meals_placed"] = MealManager.owned_ids.size() - MealManager.unplaced_ids().size()
+	var invariant := _check_meal_board()
+	if not invariant.is_empty():
+		_note_invariant(invariant)
+	if not _day.is_empty():
+		var type_ids: Array[String] = []
+		for seg in map.get_segment_count():
+			type_ids.append(StationManager.get_station_type_id(seg))
+		_day["prep_types"] = type_ids
+
+
+## Sets each row's type ("" for none). A type is on one row at most, so rows change in passes until
+## nothing moves, and a row whose pick is held by a row that keeps it stays as it is. With keep_meals,
+## a row changes only to a type home to every Meal on it (the Meals stay).
+func _apply_station_types(types: Array[String], keep_meals: bool) -> void:
+	var wanted: Dictionary = {}
+	for seg in mini(types.size(), map.get_segment_count()):
+		if types[seg] == StationManager.get_station_type_id(seg):
+			continue
+		if keep_meals and not _type_keeps_meals(seg, types[seg]):
+			continue
+		wanted[seg] = types[seg]
+	var progress := true
+	while progress and not wanted.is_empty():
+		progress = false
+		for seg: int in wanted.keys():
+			if StationManager.set_station_type(seg, String(wanted[seg])):
+				wanted.erase(seg)
+				progress = true
+	# Swaps (rows trading types): clear the rows still waiting, then try again.
+	if keep_meals:
+		return
+	for seg: int in wanted.keys():
+		StationManager.set_station_type(seg, "")
+	for seg: int in wanted.keys():
+		StationManager.set_station_type(seg, String(wanted[seg]))
+
+
+func _type_keeps_meals(seg: int, type_id: String) -> bool:
+	var station_type := StationManager.get_station_type_by_id(type_id)
+	for cell: BoardCell in StationManager.meal_cells(seg):
+		if station_type == null or not station_type.is_home_to(cell.active_tile_card as MealCard):
+			return false
+	return true
+
+
+## Meals on the board are owned, at most one copy each, only on Meal slots of their home Stations.
+func _check_meal_board() -> String:
+	var seen: Array[String] = []
+	for cell: BoardCell in map.get_all_cells_with_cards():
+		var card := cell.active_tile_card
+		if card is MealCard:
+			if not map.is_meal_slot(cell.coordinates):
+				return "Meal %s off a Meal slot" % card.id
+			if not StationManager.is_meal_home(map.get_segment_index(cell.coordinates), card):
+				return "Meal %s off its home Station" % card.id
+			if not MealManager.owns(card.id):
+				return "Meal %s on the board is not owned" % card.id
+			if card.id in seen:
+				return "Meal %s placed twice" % card.id
+			seen.append(card.id)
+	for card: TileCard in DeckManager.hand:
+		if card is MealCard:
+			return "Meal %s still in the hand after the Meals" % card.id
+	for card: TileCard in DeckManager.all_cards():
+		if card is MealCard:
+			return "Meal %s in the deck" % card.id
+	return ""
 
 
 ## Plays from hand until the Hour ends: after DeckManager.PLAYS_PER_HOUR plays, an empty hand,
@@ -718,7 +890,7 @@ func _apply_hand_action(action: Dictionary) -> bool:
 		cell = legal[0]
 	match card.get_overplay(cell):
 		TileCard.Overplay.MERGE:
-			_log["merges"].append("%d:%s>%d" % [GameManager.current_round, card.id, cell.active_tile_card.star_level + 1])
+			_log["merges"].append("%d:%s" % [GameManager.current_round, card.id])
 		TileCard.Overplay.REPLACE:
 			var old_card := cell.active_tile_card
 			_log["replaces"].append("%d:%s>%s" % [GameManager.current_round, old_card.id, card.id])
@@ -727,7 +899,7 @@ func _apply_hand_action(action: Dictionary) -> bool:
 				"hour": int(_day.get("hours", 0)) + 1,
 				"old": old_card.id,
 				"old_kind": old_card.get_card_kind_label(),
-				"old_stars": old_card.star_level,
+				"old_upgraded": old_card.is_upgraded(),
 				"new": card.id,
 				"new_kind": card.get_card_kind_label(),
 			})
@@ -803,9 +975,7 @@ func _close_day() -> void:
 		stations.append({
 			"type": station_type.id if station_type != null else "",
 			"level": StationManager.get_level(segment_index),
-			# Index of the Level 3 and Level 6 perk this station holds, -1 when none yet.
-			"choice": StationManager.get_choice(segment_index),
-			"capstone": StationManager.get_capstone_choice(segment_index),
+			"setup_met": StationManager.is_setup_met(segment_index),
 		})
 	_day["stations"] = stations
 	# Techniques seated at the Day's end, by slot ("" for an empty slot).
@@ -838,67 +1008,52 @@ func _on_meal_fired(meal: MealCard, served: bool) -> void:
 	fires[meal.id] = counts
 
 
+## Kept event perks waiting for a choice (PerkManager.pending_choices): the policy answers each one.
+## Logged in perk_picks as "day:perk_id=choice".
+func _answer_event_perk_choices() -> void:
+	var guard := 0
+	while not PerkManager.pending_choice().is_empty() and guard < 8:
+		guard += 1
+		var perk_id := PerkManager.pending_choice()
+		var choice := ""
+		if perk_id == EventPerks.UPGRADE_TWO:
+			var picks: Array[TileCard] = policy.choose_event_upgrades(PerkManager.upgradable_cards())
+			PerkManager.resolve_upgrades(picks)
+			var ids: Array[String] = []
+			for card: TileCard in picks:
+				ids.append(card.id)
+			choice = "|".join(ids)
+		else:
+			var options: Array[String] = []
+			for option: String in PerkManager.choice_options(perk_id):
+				if PerkManager.can_choose(perk_id, option):
+					options.append(option)
+			choice = policy.choose_event_perk_option(perk_id, options)
+			if not PerkManager.resolve_choice(choice):
+				PerkManager.skip_choice()
+				choice = ""
+		(_log["perk_picks"] as Array).append("%d:%s=%s" % [GameManager.current_round - 1, perk_id, choice])
+
+
+## A Station type reached level 3 or 6: the policy picks (mid-Hour, so it must not await). What-if
+## Hours ask too; only real picks are logged.
+func _on_station_choice_requested(type_id: String, level: int) -> void:
+	var offered := StationManager.get_pending_choice_perk_ids()
+	var index: int = policy.choose_station_perk(offered) if policy != null else 0
+	StationManager.resolve_choice(index)
+	if not sim.is_simulating and not offered.is_empty():
+		var taken := "|".join(offered) if GameManager.chef.takes_every_station_pick() else offered[clampi(index, 0, offered.size() - 1)]
+		(_log["station_picks"] as Array).append("%d:%s:%d:%s>%s" % [
+			GameManager.current_round, type_id, level, "|".join(offered), taken,
+		])
+
+
 func _on_game_ended() -> void:
 	if sim.is_simulating:
 		return
 	_close_day()
 	_run_over = true
 
-
-func _on_station_choice_requested(segment_index: int) -> void:
-	if StationManager.is_type_choice_pending(segment_index):
-		_answer_type_choice(segment_index)
-		return
-	# Read the pick before it resolves: which station, which level, what was on offer and on the board.
-	# A chef who takes every pick only closes the announcement. There is nothing to choose or log.
-	if GameManager.chef.takes_every_station_pick():
-		StationManager.resolve_choice(segment_index, 0)
-		return
-	var level := StationManager.get_pending_choice_level(segment_index)
-	var station_id := StationManager.get_station_type_id(segment_index)
-	var options := StationManager.get_choice_options(segment_index)
-	var seated: Array[String] = []
-	for cell: BoardCell in map.get_cells_in_segment(segment_index):
-		if cell.active_tile_card != null:
-			seated.append(String(cell.active_tile_card.id))
-	var option_texts: Array[String] = []
-	var matching: Array[int] = []
-	for perk: StationPerk in options:
-		option_texts.append(perk.description)
-		var count := 0
-		for cell: BoardCell in map.get_cells_in_segment(segment_index):
-			if perk.matches(cell.active_tile_card):
-				count += 1
-		matching.append(count)
-	var choice: int = policy.choose_station_perk(segment_index) if policy != null else 0
-	StationManager.resolve_choice(segment_index, choice)
-	if not sim.is_simulating:
-		_log["perks"].append("%d:%d:%d" % [GameManager.current_round, segment_index, choice])
-		(_log["station_picks"] as Array).append({
-			"day": GameManager.current_round,
-			"hour": int(_day.get("hours", 0)) + 1,
-			"segment": segment_index,
-			"station": station_id,
-			"level": level,
-			"options": option_texts,
-			# Cards on the station each option applies to when it was offered.
-			"matching": matching,
-			"chosen": choice,
-			"cards": seated,
-		})
-
-
-## Type choice: the bot keeps the current type, or takes the first one offered (untuned).
-func _answer_type_choice(segment_index: int) -> void:
-	var offered: Array[String] = []
-	for station_type: StationType in StationManager.get_type_options(segment_index):
-		offered.append(station_type.id)
-	var choice: int = policy.choose_station_type(segment_index) if policy != null else 0
-	StationManager.resolve_type_choice(segment_index, choice)
-	if not sim.is_simulating:
-		(_log["type_choices"] as Array).append("%d:%d:%s>%d" % [
-			GameManager.current_round, segment_index, "|".join(offered), choice,
-		])
 
 #endregion
 
@@ -931,21 +1086,11 @@ func trace(message: String) -> void:
 		])
 
 
-## Counts a new hand for details.meal_hands. The dry streak carries across Days, like the pity flag.
+## Counts a new hand (details.hands).
 func _note_hand_drawn() -> void:
 	if _probing:
 		return
-	var stats: Dictionary = _log["meal_hands"]
-	stats["hands"] = int(stats["hands"]) + 1
-	if DeckManager.last_pity_meal != null:
-		stats["pity"] = int(stats["pity"]) + 1
-	for card: TileCard in DeckManager.hand:
-		if card is MealCard:
-			_dry_streak = 0
-			return
-	stats["dry"] = int(stats["dry"]) + 1
-	_dry_streak += 1
-	stats["longest_dry"] = maxi(int(stats["longest_dry"]), _dry_streak)
+	_log["hands"] = int(_log["hands"]) + 1
 
 
 ## A policy's hand discard taken to look for cards its Meal plans lack (details.search_discards).

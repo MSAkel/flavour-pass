@@ -15,5 +15,5 @@ ingredient_tags = Array[StringName]([&"beverage"])
 id = "soda"
 name = "Soda"
 icon = ExtResource("1_icon")
-description = "Meals on the next Station gain +2 {mult}."
+description = "Mains and Sides on its Station and on later Stations gain +10 {flavour}."
 metadata/_custom_type_script = "uid://d4h7dishcrd01"

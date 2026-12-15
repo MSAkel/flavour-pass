@@ -14,5 +14,6 @@ id = "whisk"
 name = "Whisk"
 icon = ExtResource("1_icon")
 description = "+10 {flavour}.
-{garnishes} the {following} 2 Ingredients."
+{garnishes} the {following} 2 Ingredients.
+Upgraded: {garnishes} twice."
 metadata/_custom_type_script = "uid://bxkqr45fqowe7"

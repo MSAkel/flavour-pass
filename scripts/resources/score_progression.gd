@@ -4,7 +4,7 @@ extends Object
 ## Authored round targets and the Endless Mode curve. One table for the whole game.
 
 ## Days in a standard run. Clearing the last one wins. Endless Mode starts after it.
-const RUN_LENGTH_ROUNDS := 9
+const RUN_LENGTH_ROUNDS := 12
 const ENDLESS_MODE_START_ROUND := RUN_LENGTH_ROUNDS + 1
 const MAX_SCORE := 9223372036854775807
 ## One entry per round of a standard run, indexed as AUTHORED_ROUND_SCORES[round - 1].
@@ -23,16 +23,21 @@ const MAX_SCORE := 9223372036854775807
 ## is undone, back to the last step before it, so the deck and end-of-Day pick changes can be judged
 ## against the earlier targets.
 ## Nov 22 2026 (user): Day 2 3315 -> 11000, Day 3 11700 -> 20000, Day 4 28688 -> 30000.
+## Dec 13 2026 (user, Fresh Board Each Day): 12 Days, the board resets every Day. Days 1-9 set by
+## the user in the doc's Agreed plan tab; Days 10-12 are placeholders. All untuned.
 const AUTHORED_ROUND_SCORES: Array[int] = [
-	150,
-	550,
-	2550,
-	5750,
-	9000,
+	200,
+	350,
+	1150,
+	2375,
+	4500,
+	7800,
 	14000,
-	20000,
-	29000,
-	38000,
+	22000,
+	32000,
+	48000,
+	60000,
+	75000,
 ]
 ## Multiplier used by the endless curve. Values above 1 increase the target every round.
 const ENDLESS_GROWTH_FACTOR := 1.5
@@ -61,8 +66,8 @@ static func _get_base_required_score(round_number: int) -> int:
 
 	var endless_round := maxi(1, round_number - ENDLESS_MODE_START_ROUND + 1)
 	var exponent := pow(float(endless_round), ENDLESS_GROWTH_POWER)
-	var round_9_score := AUTHORED_ROUND_SCORES[AUTHORED_ROUND_SCORES.size() - 1]
-	var scaled_score := float(round_9_score) * pow(ENDLESS_GROWTH_FACTOR, exponent)
+	var last_authored_score := AUTHORED_ROUND_SCORES[AUTHORED_ROUND_SCORES.size() - 1]
+	var scaled_score := float(last_authored_score) * pow(ENDLESS_GROWTH_FACTOR, exponent)
 	if is_inf(scaled_score) or scaled_score >= MAX_SCORE:
 		return MAX_SCORE
 	return maxi(1, roundi(scaled_score))

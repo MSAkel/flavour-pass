@@ -46,7 +46,7 @@ func plays_this_turn() -> Array:
 
 ## Plays not used this Turn.
 func plays_left() -> int:
-	return maxi(0, DeckManager.PLAYS_PER_HOUR - RunLedger.turn_plays.size())
+	return maxi(0, DeckManager.plays_per_hour() - RunLedger.turn_plays.size())
 
 
 ## Hand discards (the Discard button) left today, and used today.

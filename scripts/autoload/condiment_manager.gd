@@ -11,6 +11,9 @@ const SHOP_STOCK := 2
 const PACK_GRANT_COUNT := 3
 const TWO_TURN_FUSE := 2
 const BOARD_GROUP := "board_group"
+## HIDDEN (Dec 2026): Bin It's belt slot and Merchant item are not shown while this is true. The feature
+## is kept (counts, targeting, saves, bots) until we decide to bring it back or remove it for good.
+const BIN_IT_UI_HIDDEN := true
 ## Slot index Bin It uses in targeting and the belt UI (one past the belt).
 const BIN_IT_SLOT := BELT_SIZE
 const BIN_IT_PATH := "res://resources/bin_it/bin_it.tres"
@@ -306,6 +309,9 @@ func _tile_drop_failure_message_at_coords(tile_map: Board, coords: Vector2i) -> 
 		return "Needs an occupied spot"
 	if _pending_target_cell != null and cell == _pending_target_cell:
 		return "Pick a different spot"
+	var targeting := get_targeting_condiment()
+	if targeting != null and targeting.effect_type == Condiment.EffectType.DUPLICATE_ORDER and cell.active_tile_card is MealCard:
+		return "Meals can't be copied"
 	return "Can't use here"
 
 
@@ -538,8 +544,8 @@ func _apply_board_effect(condiment: Condiment, cell: BoardCell, cell_b: BoardCel
 		return
 	_record_condiment_used()
 	match condiment.effect_type:
-		Condiment.EffectType.STAR_UP:
-			CondimentBoardEffects.star_up_placed_at(cell, maxi(1, int(condiment.effect_value)))
+		Condiment.EffectType.UPGRADE:
+			CondimentBoardEffects.upgrade_placed_at(cell)
 		Condiment.EffectType.DUPLICATE_ORDER:
 			CondimentBoardEffects.duplicate_order(cell)
 		Condiment.EffectType.SWAP_SPOTS:
@@ -673,14 +679,21 @@ func _tick_two_turn_fuses() -> void:
 
 
 ## condiment defaults to the one being aimed.
-func _is_valid_tile_target(cell: BoardCell, _condiment: Condiment = null) -> bool:
+func _is_valid_tile_target(cell: BoardCell, condiment: Condiment = null) -> bool:
 	if cell == null or cell.active_tile_card == null:
+		return false
+	# Meals are owned, not in the deck: there is nothing to copy (Fresh Board Each Day).
+	var used: Condiment = condiment if condiment != null else get_targeting_condiment()
+	if used != null and used.effect_type == Condiment.EffectType.DUPLICATE_ORDER and cell.active_tile_card is MealCard:
+		return false
+	# Only a regular Ingredient or Kitchenware can be upgraded.
+	if used != null and used.effect_type == Condiment.EffectType.UPGRADE and not cell.active_tile_card.can_upgrade():
 		return false
 	var tile_map := cell.map
 	if tile_map == null:
 		return false
 	# A Meal idling in a locked second slot can still be removed, moved, or changed.
-	if StationManager.is_meal_slot_locked(cell.coordinates) and not EventManager.is_cell_sealed(cell.coordinates):
+	if StationManager.is_meal_slot_locked(cell.coordinates):
 		return true
 	return tile_map.is_tile_interactable(cell.coordinates)
 

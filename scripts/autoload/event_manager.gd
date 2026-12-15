@@ -1,34 +1,34 @@
 extends RunStateOwner
 
 
-# Manages Day events on Days 3, 6 and 9, then every 3 Days in Endless Mode. The Day 3, 6 and 9
+# Manages Day events on Days 3, 6, 9 and 12, then every 3 Days in Endless Mode. The standard
 # events are picked at run start, all different. Endless Mode Days roll from the Day 9 pool.
 # Design: the project doc claude/event-rework-design.md (Nov 26, 2026). Numbers untuned unless noted.
 
 ## Values are saved in run saves, so each event keeps its number. Gaps are removed events
-## (1 Rush Hour, Nov 2026). Renamed events kept their numbers: Fading Sector -> Fading Station,
-## Short Staffed (Rusty Hands) -> Shift Swap, Austerity -> Wages Due, Sealed Hexes -> Sealed Plates,
-## Raised Stakes -> Full Service.
+## (1 Rush Hour, Nov 2026; 8 Sealed Plates and 14 No Repeats, Dec 2026). Renamed events kept their
+## numbers: Fading Sector -> Fading Station, Short Staffed (Rusty Hands) -> Shift Swap -> Shift Shuffle,
+## Austerity -> Wages Due, Raised Stakes -> Full Service.
 enum Type {
 	BLACKOUT = 0,
 	FADING_STATION = 3,
-	SHIFT_SWAP = 6,
+	SHIFT_SHUFFLE = 6,
 	WAGES_DUE = 7,
-	SEALED_PLATES = 8,
 	FULL_SERVICE = 10,
 	REVERSE_SERVICE = 11,
 	OUT_OF_STOCK = 12,
 	EIGHTY_SIXED = 13,
-	NO_REPEATS = 14,
 	BAD_REVIEW = 15,
+	SHORT_PREP = 16,
 }
 
-const EVENT_ROUNDS: Array[int] = [3, 6, ScoreProgression.RUN_LENGTH_ROUNDS]
-const ANY_EVENT_ROUND: Array[int] = [3, 6, ScoreProgression.RUN_LENGTH_ROUNDS]
+## Fresh Board Each Day (Dec 13): events on Days 3, 6, 9 and 12. Day 12 rolls from the Day 9 pool.
+const EVENT_ROUNDS: Array[int] = [3, 6, 9, 12]
+const ANY_EVENT_ROUND: Array[int] = [3, 6, 9, 12]
 const EARLY_EVENT_ROUNDS: Array[int] = [3, 6]
-const LATE_EVENT_ROUNDS: Array[int] = [6, ScoreProgression.RUN_LENGTH_ROUNDS]
+const LATE_EVENT_ROUNDS: Array[int] = [6, 9, 12]
 const FIRST_EVENT_ROUND: Array[int] = [3]
-const FINAL_EVENT_ROUND: Array[int] = [ScoreProgression.RUN_LENGTH_ROUNDS]
+const FINAL_EVENT_ROUND: Array[int] = [9, 12]
 ## Endless Mode: an event every this many Days after the last standard event Day (12, 15, ...),
 ## rolled from the Day 9 pool, never the same event twice in a row (user, Nov 26: any Day 9 event).
 const ENDLESS_EVENT_EVERY := 3
@@ -41,24 +41,25 @@ const WAGES_PER_TURN := 4
 const FULL_SERVICE_SHARE := 0.20
 ## Out of Stock: Ingredient kinds not drawn this Day (user, Nov 26: 2).
 const OUT_OF_STOCK_KIND_COUNT := 2
+## Short Prep: cards that can be played each Turn.
+const SHORT_PREP_PLAYS := 2
 ## 86'd: the most-served Meals on the board that can't be served this Day.
 const EIGHTY_SIXED_COUNT := 2
-## Bad Review: the goal has to be met by the end of this Turn to keep the stars.
+## Bad Review: the goal has to be met by the end of this Turn, or the locked cards leave the board.
 const BAD_REVIEW_LAST_TURN := 3
-## Board tint for the card Bad Review puts at stake.
+## Board tint for the locked cards Bad Review puts at stake.
 const BAD_REVIEW_MODULATE := Color(1.0, 0.62, 0.55, 1.0)
 
 const ALL_EVENTS: Array[Type] = [
 	Type.BLACKOUT,
 	Type.FADING_STATION,
-	Type.SHIFT_SWAP,
+	Type.SHIFT_SHUFFLE,
 	Type.WAGES_DUE,
-	Type.SEALED_PLATES,
+	Type.SHORT_PREP,
 	Type.FULL_SERVICE,
 	Type.REVERSE_SERVICE,
 	Type.OUT_OF_STOCK,
 	Type.EIGHTY_SIXED,
-	Type.NO_REPEATS,
 	Type.BAD_REVIEW,
 ]
 
@@ -73,9 +74,9 @@ const EVENT_INFO := {
 		"description": "One Station has its Ingredient output halved for the whole Day.",
 		"rounds": ANY_EVENT_ROUND,
 	},
-	Type.SHIFT_SWAP: {
-		"name": "Shift Swap",
-		"description": "Every Technique moves one seat down for the Day. The bottom one moves to the top. Techniques can't be moved until the Day ends.",
+	Type.SHIFT_SHUFFLE: {
+		"name": "Shift Shuffle",
+		"description": "The Techniques shuffle seats every Turn. They can't be moved until the Day ends.",
 		"rounds": LATE_EVENT_ROUNDS,
 	},
 	Type.WAGES_DUE: {
@@ -83,9 +84,9 @@ const EVENT_INFO := {
 		"description": "Lose 4 Gold at the start of every Turn.",
 		"rounds": EARLY_EVENT_ROUNDS,
 	},
-	Type.SEALED_PLATES: {
-		"name": "Sealed Plates",
-		"description": "One Meal slot on each Station is sealed for the Day. A Meal on it isn't served.",
+	Type.SHORT_PREP: {
+		"name": "Short Prep",
+		"description": "You can only play 2 cards per Turn.",
 		"rounds": ANY_EVENT_ROUND,
 	},
 	Type.FULL_SERVICE: {
@@ -108,14 +109,9 @@ const EVENT_INFO := {
 		"description": "Your 2 most-served Meals on the board can't be served this Day.",
 		"rounds": LATE_EVENT_ROUNDS,
 	},
-	Type.NO_REPEATS: {
-		"name": "No Repeats",
-		"description": "A Meal that is on more than one Station scores nothing this Day.",
-		"rounds": LATE_EVENT_ROUNDS,
-	},
 	Type.BAD_REVIEW: {
 		"name": "Bad Review",
-		"description": "Reach the target by the end of Turn 3, or your highest-starred card loses all its stars.",
+		"description": "Reach the target by the end of Turn 3, or all locked cards are removed from the board at the end of the Day.",
 		"rounds": EARLY_EVENT_ROUNDS,
 	},
 }
@@ -127,17 +123,14 @@ var active_event: int = -1
 
 ## Fading Station: the Station whose Ingredient output is halved, -1 when none.
 var _halved_segment_index := -1
-## Sealed Plates: spots sealed for the Day (Meal slots, or a regular spot where the slot is locked).
-var _sealed_coords: Array[Vector2i] = []
 ## Out of Stock: Ingredient kinds not drawn this Day.
 var _out_of_stock_kinds: Array[StringName] = []
 ## 86'd: Meal ids that can't be served this Day.
 var _eighty_sixed_ids: Array[String] = []
-## Bad Review: the card at stake, and its spot (saves keep the spot).
-var _bad_review_card: TileCard = null
-var _pending_bad_review_coords := Vector2i(-1, -1)
-## Shift Swap: true while the Techniques sit one seat down.
-var _shift_swapped := false
+## Shift Shuffle: true while the Techniques can't be moved (the Day's start to its end).
+var _seats_locked := false
+## Shift Shuffle: entry i is the seat the Technique now in seat i started the Day in.
+var _shuffle_order: Array[int] = []
 ## Meal id -> times served this run. 86'd picks from it. What-if Hours are not counted.
 var _run_serves: Dictionary = {}
 ## Endless Mode events, worked out from the run seed on demand. Not saved.
@@ -155,7 +148,7 @@ func _ready() -> void:
 	EventBus.meal_fired.connect(_on_meal_fired)
 
 
-# Pick three unique events that are legal for rounds 3, 6, and 9.
+# Pick one unique legal event for each of EVENT_ROUNDS.
 func init_run() -> void:
 	scheduled_events.clear()
 	active_event = -1
@@ -186,8 +179,6 @@ func on_round_advanced(new_round: int) -> void:
 	match active_event:
 		Type.FADING_STATION:
 			_pick_halved_segment()
-		Type.SEALED_PLATES:
-			_pick_sealed_plates()
 		Type.OUT_OF_STOCK:
 			_pick_out_of_stock_kinds()
 
@@ -200,12 +191,12 @@ func on_round_advanced(new_round: int) -> void:
 ## The Day's first Turn is about to start (after the Merchant). Picks what reads the board.
 func on_day_started() -> void:
 	match active_event:
-		Type.SHIFT_SWAP:
-			_apply_shift_swap()
+		Type.SHIFT_SHUFFLE:
+			_apply_shift_shuffle()
 		Type.EIGHTY_SIXED:
 			_pick_eighty_sixed()
 		Type.BAD_REVIEW:
-			_pick_bad_review_card()
+			_refresh_event_card_visuals()
 		Type.FADING_STATION:
 			if _halved_segment_index < 0:
 				_pick_halved_segment()
@@ -216,7 +207,7 @@ func on_day_started() -> void:
 func on_day_ended() -> void:
 	if active_event == Type.BAD_REVIEW:
 		_resolve_bad_review()
-	_undo_shift_swap()
+	_undo_shift_shuffle()
 
 
 ## Plays the event reveal. Returns whether a banner actually started, so the caller
@@ -353,9 +344,9 @@ func is_cooking_reversed() -> bool:
 	return active_event == Type.REVERSE_SERVICE
 
 
-## Shift Swap. Techniques stay in their moved seats until the Day ends.
+## Shift Shuffle. Techniques can't be moved until the Day ends.
 func is_technique_locked() -> bool:
-	return _shift_swapped
+	return _seats_locked
 
 
 ## Out of Stock. DeckManager leaves these cards in the draw pile.
@@ -370,24 +361,20 @@ func is_card_out_of_stock(card: TileCard) -> bool:
 	return false
 
 
-## Sealed Plates. Sealed spots take no new card.
-func is_cell_sealed(coords: Vector2i) -> bool:
-	return _sealed_coords.has(coords)
+## Short Prep. Cards that can be played each Turn today.
+func short_prep_plays() -> int:
+	return SHORT_PREP_PLAYS
 
 
 ## True when today's event stops the card on cell from triggering, scoring or being served:
-## a sealed spot (Sealed Plates), an 86'd Meal, or a Meal on more than one Station (No Repeats).
+## an 86'd Meal.
 func is_card_blocked(cell: BoardCell) -> bool:
 	if active_event == -1 or cell == null or cell.active_tile_card == null:
 		return false
 	match active_event:
-		Type.SEALED_PLATES:
-			return _sealed_coords.has(cell.coordinates)
 		Type.EIGHTY_SIXED:
 			var card := cell.active_tile_card
 			return card.type == TileCard.TileCardType.MEAL and _eighty_sixed_ids.has(card.id)
-		Type.NO_REPEATS:
-			return _is_repeated_meal(cell)
 	return false
 
 
@@ -395,6 +382,8 @@ func _on_turn_started() -> void:
 	match active_event:
 		Type.BLACKOUT:
 			_apply_blackout()
+		Type.SHIFT_SHUFFLE:
+			_shuffle_techniques()
 		Type.WAGES_DUE:
 			_charge_wages()
 		Type.FADING_STATION:
@@ -413,12 +402,9 @@ func _clear_day_state() -> void:
 	_restore_event_disabled_cards()
 	_pending_blackout_coords.clear()
 	_clear_fading_station_visuals()
-	_clear_sealed_cells()
-	_undo_shift_swap()
+	_undo_shift_shuffle()
 	_out_of_stock_kinds.clear()
 	_eighty_sixed_ids.clear()
-	_bad_review_card = null
-	_pending_bad_review_coords = Vector2i(-1, -1)
 	_clear_event_card_modulates()
 
 
@@ -547,20 +533,47 @@ func _clear_fading_station_visuals() -> void:
 #endregion
 
 
-#region Shift Swap
+#region Shift Shuffle
 
-func _apply_shift_swap() -> void:
-	if _shift_swapped:
+## The Day's start locks the seats. Every Turn then shuffles them (seeded `event:shift_shuffle`),
+## and the Day's end puts them back as they were.
+func _apply_shift_shuffle() -> void:
+	if _seats_locked:
 		return
-	TechniqueManager.rotate_slots(1)
-	_shift_swapped = true
+	_seats_locked = true
+	_shuffle_order.clear()
+	for seat in TechniqueManager.SLOT_COUNT:
+		_shuffle_order.append(seat)
 
 
-func _undo_shift_swap() -> void:
-	if not _shift_swapped:
+func _shuffle_techniques() -> void:
+	if not _seats_locked:
 		return
-	_shift_swapped = false
-	TechniqueManager.rotate_slots(-1)
+	var rng := RunRng.create_rng("event:shift_shuffle:r%d:s%d" % [
+		GameManager.current_round,
+		GameManager.turn_stamp,
+	])
+	var seats: Array[int] = []
+	for seat in TechniqueManager.SLOT_COUNT:
+		seats.append(seat)
+	RunRng.shuffle_with(rng, seats)
+	var moved: Array[int] = []
+	for seat in seats:
+		moved.append(_shuffle_order[seat])
+	_shuffle_order = moved
+	TechniqueManager.permute_slots(seats)
+
+
+func _undo_shift_shuffle() -> void:
+	if not _seats_locked:
+		return
+	_seats_locked = false
+	var back: Array[int] = []
+	back.resize(_shuffle_order.size())
+	for seat in _shuffle_order.size():
+		back[_shuffle_order[seat]] = seat
+	_shuffle_order.clear()
+	TechniqueManager.permute_slots(back)
 
 #endregion
 
@@ -569,49 +582,6 @@ func _undo_shift_swap() -> void:
 
 func _charge_wages() -> void:
 	EconomyManager.lose(mini(WAGES_PER_TURN, EconomyManager.amount))
-
-#endregion
-
-
-#region Sealed Plates
-
-## Each Station's second Meal slot. Where difficulty already locks it, a random regular spot instead.
-func _pick_sealed_plates() -> void:
-	_clear_sealed_cells()
-
-	var tile_map := _get_tile_map()
-	if tile_map == null:
-		return
-
-	var rng := RunRng.create_rng("event:sealed_plates:r%d" % GameManager.current_round)
-	for segment in tile_map.get_segment_count():
-		var meal_slots := tile_map.get_meal_slot_coords(segment)
-		if meal_slots.size() >= 2 and not StationManager.is_meal_slot_locked(meal_slots[1]):
-			_sealed_coords.append(meal_slots[1])
-			continue
-		var regular: Array[Vector2i] = []
-		for cell: BoardCell in tile_map.get_cells_in_segment(segment):
-			if not tile_map.is_meal_slot(cell.coordinates):
-				regular.append(cell.coordinates)
-		if regular.is_empty():
-			continue
-		regular.sort_custom(_coords_before)
-		_sealed_coords.append(regular[rng.randi() % regular.size()])
-	_apply_sealed_overlay()
-
-
-func _clear_sealed_cells() -> void:
-	_sealed_coords.clear()
-	var tile_map := _get_tile_map()
-	if tile_map != null:
-		tile_map.clear_event_sealed_overlay()
-
-
-func _apply_sealed_overlay() -> void:
-	var tile_map := _get_tile_map()
-	if tile_map == null:
-		return
-	tile_map.set_event_sealed_overlay(_sealed_coords)
 
 #endregion
 
@@ -712,80 +682,56 @@ func _pick_eighty_sixed() -> void:
 #endregion
 
 
-#region No Repeats
-
-func _is_repeated_meal(cell: BoardCell) -> bool:
-	var card := cell.active_tile_card
-	if card == null or card.type != TileCard.TileCardType.MEAL or cell.map == null:
-		return false
-	var map := cell.map
-	var own_segment := map.get_segment_index(cell.coordinates)
-	for segment in map.get_segment_count():
-		if segment == own_segment:
-			continue
-		for coords: Vector2i in map.get_meal_slot_coords(segment):
-			if not map.map_data.has(coords):
-				continue
-			var other: BoardCell = map.map_data[coords]
-			if other.active_tile_card != null and other.active_tile_card.id == card.id:
-				return true
-	return false
-
-#endregion
-
-
 #region Bad Review
 
-func _pick_bad_review_card() -> void:
-	_bad_review_card = null
+## The cards at stake: every locked card still on the board (last Night's locks). None shown once the
+## Day is over (the Night picks new locks).
+func _bad_review_cells() -> Array[BoardCell]:
+	if RoundFlow.is_transitioning():
+		return []
+	return _locked_cells()
+
+
+func _locked_cells() -> Array[BoardCell]:
+	var cells: Array[BoardCell] = []
 	var tile_map := _get_tile_map()
 	if tile_map == null:
-		return
-	var best: Array[BoardCell] = []
-	var best_stars := 1
-	for cell: BoardCell in tile_map.get_all_cells_with_cards():
-		var stars := cell.active_tile_card.star_level
-		if stars > best_stars:
-			best_stars = stars
-			best.clear()
-		if stars == best_stars and stars > 1:
-			best.append(cell)
-	if best.is_empty():
-		return
-	best.sort_custom(_cell_before)
-	var rng := RunRng.create_rng("event:bad_review:r%d" % GameManager.current_round)
-	_bad_review_card = best[rng.randi() % best.size()].active_tile_card
-	_refresh_event_card_visuals()
+		return cells
+	for coords: Vector2i in NightManager.locked_coords:
+		var cell := tile_map.map_data.get(coords) as BoardCell
+		if cell != null and cell.active_tile_card != null:
+			cells.append(cell)
+	return cells
 
 
+## Day end: unless the goal was met by the end of BAD_REVIEW_LAST_TURN, every locked card leaves the
+## board and goes back into the draw pile (not destroyed), so the Night can't lock it again.
 func _resolve_bad_review() -> void:
-	var card := _bad_review_card
-	_bad_review_card = null
-	if card == null or not is_instance_valid(card):
-		return
+	_clear_event_card_modulates()
 	if GameManager.get_turn_number() <= BAD_REVIEW_LAST_TURN:
-		_clear_event_card_modulates()
 		return
+	for cell: BoardCell in _locked_cells():
+		var card_name := cell.active_tile_card.name
+		CondimentBoardEffects.return_placed_to_deck(cell, DeckManager.Destination.SHUFFLE)
+		if cell.map != null and not PlaytestContext.skip_presentation:
+			cell.map.create_floating_text(cell.map.floating_text_position_for_cell(cell.coordinates),
+				"%s removed" % card_name, Color(1.0, 0.45, 0.45, 1.0))
 	var tile_map := _get_tile_map()
-	var cell := tile_map.get_cell_for_tile_card(card) if tile_map != null else null
-	if cell == null:
-		return
-	card.star_level = 1
-	cell.clear_tile_card_event_modulate()
-	cell.refresh_tile_card_visual_state()
+	if tile_map != null:
+		tile_map.refresh_board_output_chips()
 
 #endregion
 
 
 #region Board visuals
 
-## Tints 86'd and repeated Meals, sealed cards and the Bad Review card.
+## Tints 86'd Meals and the Bad Review cards.
 func _refresh_event_card_visuals() -> void:
 	var tile_map := _get_tile_map()
 	if tile_map == null:
 		return
 	match active_event:
-		Type.EIGHTY_SIXED, Type.NO_REPEATS, Type.SEALED_PLATES:
+		Type.EIGHTY_SIXED:
 			for cell: BoardCell in tile_map.get_all_cells_with_cards():
 				if is_card_blocked(cell):
 					cell.set_tile_card_event_modulate(BoardCell.CARD_INACTIVE_MODULATE)
@@ -793,10 +739,8 @@ func _refresh_event_card_visuals() -> void:
 					cell.clear_tile_card_event_modulate()
 			tile_map.refresh_board_output_chips()
 		Type.BAD_REVIEW:
-			if _bad_review_card != null and is_instance_valid(_bad_review_card):
-				var cell := tile_map.get_cell_for_tile_card(_bad_review_card)
-				if cell != null:
-					cell.set_tile_card_event_modulate(BAD_REVIEW_MODULATE)
+			for cell: BoardCell in _bad_review_cells():
+				cell.set_tile_card_event_modulate(BAD_REVIEW_MODULATE)
 
 
 func _clear_event_card_modulates() -> void:
@@ -828,8 +772,9 @@ func _active_detail() -> String:
 					names.append(_meal_name(meal_id))
 				return "Today: %s." % " and ".join(names)
 		Type.BAD_REVIEW:
-			if _bad_review_card != null and is_instance_valid(_bad_review_card):
-				return "At stake: %s (%d stars)." % [_bad_review_card.name, _bad_review_card.star_level]
+			var at_stake := _bad_review_cells().size()
+			if at_stake > 0:
+				return "At stake: %d locked card%s." % [at_stake, "" if at_stake == 1 else "s"]
 		Type.FULL_SERVICE:
 			return "Each Turn needs at least %d." % get_full_service_threshold()
 	return ""
@@ -913,8 +858,6 @@ func debug_activate_event(event_type: int) -> void:
 	match active_event:
 		Type.FADING_STATION:
 			_pick_halved_segment()
-		Type.SEALED_PLATES:
-			_pick_sealed_plates()
 		Type.OUT_OF_STOCK:
 			_pick_out_of_stock_kinds()
 	on_day_started()
@@ -946,21 +889,13 @@ func run_state_key() -> String:
 
 
 func capture_run_state() -> Dictionary:
-	var sealed: Array = []
-	for coords in _sealed_coords:
-		sealed.append([coords.x, coords.y])
 	var blackout: Array = []
-	var bad_review: Array = []
 	var tile_map := _get_tile_map()
 	if tile_map != null:
 		for card: TileCard in _disabled_prior_states:
 			var cell := tile_map.get_cell_for_tile_card(card) if is_instance_valid(card) else null
 			if cell != null:
 				blackout.append([cell.coordinates.x, cell.coordinates.y])
-		if _bad_review_card != null and is_instance_valid(_bad_review_card):
-			var target := tile_map.get_cell_for_tile_card(_bad_review_card)
-			if target != null:
-				bad_review = [target.coordinates.x, target.coordinates.y]
 	var kinds: Array = []
 	for kind: StringName in _out_of_stock_kinds:
 		kinds.append(String(kind))
@@ -969,11 +904,10 @@ func capture_run_state() -> Dictionary:
 		"scheduled_events": scheduled_events.duplicate(),
 		"active_event": active_event,
 		"halved_segment_index": _halved_segment_index,
-		"sealed_coords": sealed,
 		"out_of_stock_kinds": kinds,
 		"eighty_sixed_ids": _eighty_sixed_ids.duplicate(),
-		"bad_review_coords": bad_review,
-		"shift_swapped": _shift_swapped,
+		"shift_swapped": _seats_locked,
+		"shuffle_order": _shuffle_order.duplicate(),
 		"run_serves": _run_serves.duplicate(),
 	}
 
@@ -1007,11 +941,6 @@ func apply_run_state(state: Dictionary) -> void:
 	if active_event != -1 and round_index >= 0 and round_index < scheduled_events.size():
 		active_event = scheduled_events[round_index]
 	_halved_segment_index = int(state.get("halved_segment_index", -1))
-	_sealed_coords.clear()
-	for coords_data: Variant in state.get("sealed_coords", []):
-		if coords_data is not Array or coords_data.size() < 2:
-			continue
-		_sealed_coords.append(Vector2i(int(coords_data[0]), int(coords_data[1])))
 	_disabled_prior_states.clear()
 	_pending_blackout_coords.clear()
 	for coords_data: Variant in state.get("blackout_coords", []):
@@ -1023,13 +952,14 @@ func apply_run_state(state: Dictionary) -> void:
 	_eighty_sixed_ids.clear()
 	for meal_id: Variant in state.get("eighty_sixed_ids", []):
 		_eighty_sixed_ids.append(str(meal_id))
-	_bad_review_card = null
-	_pending_bad_review_coords = Vector2i(-1, -1)
-	var review: Array = state.get("bad_review_coords", [])
-	if review.size() >= 2:
-		_pending_bad_review_coords = Vector2i(int(review[0]), int(review[1]))
 	# TechniqueManager restores its slots as saved, already moved.
-	_shift_swapped = bool(state.get("shift_swapped", false))
+	_seats_locked = bool(state.get("shift_swapped", false))
+	_shuffle_order.clear()
+	for seat: Variant in state.get("shuffle_order", []):
+		_shuffle_order.append(int(seat))
+	if _shuffle_order.size() != TechniqueManager.SLOT_COUNT:
+		_shuffle_order.clear()
+		_seats_locked = false
 	_run_serves = (state.get("run_serves", {}) as Dictionary).duplicate()
 	_tile_map = null
 
@@ -1046,19 +976,10 @@ func restore_banner_after_load() -> void:
 func refresh_event_visuals() -> void:
 	_reapply_saved_blackout()
 	var tile_map := _get_tile_map()
-	if _pending_bad_review_coords.x >= 0 and tile_map != null:
-		if tile_map.map_data.has(_pending_bad_review_coords):
-			var cell: BoardCell = tile_map.map_data[_pending_bad_review_coords]
-			_bad_review_card = cell.active_tile_card
-	_pending_bad_review_coords = Vector2i(-1, -1)
 
 	if active_event == Type.FADING_STATION and _halved_segment_index >= 0:
 		_apply_fading_station_visuals()
 	elif tile_map != null:
 		tile_map.clear_event_segment_highlight()
 
-	if active_event == Type.SEALED_PLATES and not _sealed_coords.is_empty():
-		_apply_sealed_overlay()
-	elif tile_map != null:
-		tile_map.clear_event_sealed_overlay()
 	_refresh_event_card_visuals()

@@ -1,20 +1,30 @@
 extends Control
 
-## Brief center-screen day announcement after the merchant. Flies into the run HUD's day label,
-## which only shows the new day once this lands. RoundFlow holds the first Hour until it finishes.
+## Center-screen phase overlay: a band across the screen with the phase name in it.
+## The Day intro plays two overlays in a row: "Day N", then "Prep". The HUD's day label takes the new
+## day once "Day N" has gone (day_intro_landed). RoundFlow holds Prep until the whole intro finishes.
+## The same overlay announces the other phases (RoundFlow: Service, Night).
+##
+## Each overlay expands, holds, then shrinks: the band opens first and the title follows a beat later;
+## on the way out the title shrinks first, then the band closes. Timings untuned.
 
-const IN_DURATION := 0.24
-const HOLD_DURATION := 0.5
-const FLY_DURATION := 0.5
-# Short beat after the merge so the HUD pop reads before play resumes.
-const SETTLE_DURATION := 0.16
-const INTRO_SCALE := Vector2(0.7, 0.7)
-const FLY_ARC_HEIGHT := 70.0
+const BAND_IN_DURATION := 0.28
+## Edge lines sweep across a little slower than the band opens.
+const LINE_IN_DURATION := 0.4
+## How long after the band starts opening the title starts expanding.
+const TITLE_DELAY := 0.12
+const TITLE_IN_DURATION := 0.3
+const HOLD_DURATION := 0.55
+const TITLE_OUT_DURATION := 0.18
+const BAND_OUT_DURATION := 0.22
+## Short beat between "Day N" and "Prep", and after the last overlay before play resumes.
+const GAP_DURATION := 0.08
 
-@onready var _band: TextureRect = %Band
-@onready var _day_label: Label = %DayLabel
+@onready var _band: Control = %Band
+@onready var _top_line: ColorRect = %TopLine
+@onready var _bottom_line: ColorRect = %BottomLine
+@onready var _title: Label = %TitleLabel
 
-var _day := 0
 var _tween: Tween
 
 
@@ -22,9 +32,10 @@ func _ready() -> void:
 	hide()
 	PadMenu.register(self, focus_default, is_gamepad_menu_active)
 	EventBus.day_intro_requested.connect(_on_day_intro_requested)
+	EventBus.phase_intro_requested.connect(_on_phase_intro_requested)
 
 
-## InputManager menu hook. Gameplay input waits until the day has landed.
+## InputManager menu hook. Gameplay input waits until the overlay is gone.
 func is_gamepad_menu_active() -> bool:
 	return visible
 
@@ -34,70 +45,103 @@ func focus_default() -> void:
 	pass
 
 
+## "Day N" pops and goes (the HUD takes the new day), then "Prep" pops and goes.
 func _on_day_intro_requested(day: int) -> void:
-	_day = day
-	_day_label.text = "%s %d" % [GameTerms.DAY, day]
-	_day_label.pivot_offset = _day_label.size * 0.5
-	_day_label.position = (size - _day_label.size) * 0.5
-	_day_label.scale = INTRO_SCALE
-	_day_label.modulate.a = 0.0
-	_day_label.show()
-	_band.modulate.a = 0.0
+	_open()
+	_tween = create_tween()
+	_append_overlay(_tween, "%s %d" % [GameTerms.DAY, day])
+	_tween.tween_callback(func() -> void: EventBus.day_intro_landed.emit(day))
+	_tween.tween_interval(_scaled(GAP_DURATION))
+	_append_overlay(_tween, RoundFlow.PREP_TITLE)
+	_tween.tween_interval(_scaled(GAP_DURATION))
+	_tween.tween_callback(_finish_day)
+
+
+## Service and Night: one overlay.
+func _on_phase_intro_requested(title: String) -> void:
+	_open()
+	_tween = create_tween()
+	_append_overlay(_tween, title)
+	_tween.tween_callback(_finish_phase)
+
+
+func _open() -> void:
+	_kill_tween()
+	_reset_closed()
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	show()
-	AudioManager.play_sfx(UISounds.CARD_REVEAL)
 
-	var intro_in := IN_DURATION / GameClock.game_speed
-	_kill_tween()
-	_tween = create_tween()
-	_tween.set_parallel(true)
-	_tween.tween_property(_band, "modulate:a", 1.0, intro_in)
-	_tween.tween_property(_day_label, "modulate:a", 1.0, intro_in)
-	_tween.tween_property(_day_label, "scale", Vector2.ONE, intro_in).set_trans(Tween.TRANS_BACK).set_ease(
+
+## Adds one overlay to the sequence: band opens, title expands, hold, title shrinks, band closes.
+func _append_overlay(tween: Tween, text: String) -> void:
+	tween.tween_callback(_prepare_overlay.bind(text))
+
+	var band_in := _scaled(BAND_IN_DURATION)
+	var line_in := _scaled(LINE_IN_DURATION)
+	var title_in := _scaled(TITLE_IN_DURATION)
+	var title_delay := _scaled(TITLE_DELAY)
+	# Opening: everything below runs together, the title on a delay.
+	tween.tween_property(_band, "scale:y", 1.0, band_in).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(_top_line, "scale:x", 1.0, line_in).set_trans(Tween.TRANS_CUBIC).set_ease(
 		Tween.EASE_OUT
 	)
-	_tween.chain().tween_interval(HOLD_DURATION / GameClock.game_speed)
-	_tween.chain().tween_callback(_fly_to_hud)
-
-
-func _fly_to_hud() -> void:
-	var target := get_tree().get_first_node_in_group("run_day_label") as Label
-	if target == null:
-		_land()
-		return
-
-	var start := _day_label.position
-	var destination := target.get_global_rect().get_center() - _day_label.size * 0.5
-	var end_scale := Vector2.ONE * (
-		float(target.get_theme_font_size("font_size")) / float(_day_label.get_theme_font_size("font_size"))
+	tween.parallel().tween_property(_bottom_line, "scale:x", 1.0, line_in).set_trans(Tween.TRANS_CUBIC).set_ease(
+		Tween.EASE_OUT
 	)
-	var duration := FLY_DURATION / GameClock.game_speed
-	_kill_tween()
-	_tween = create_tween()
-	_tween.set_parallel(true)
-	_tween.tween_method(
-		func(t: float) -> void:
-			_day_label.position = start.lerp(destination, t) + Vector2(0.0, -sin(t * PI) * FLY_ARC_HEIGHT)
-			_day_label.scale = Vector2.ONE.lerp(end_scale, t),
-		0.0, 1.0, duration
-	).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	_tween.tween_property(_band, "modulate:a", 0.0, duration * 0.7)
-	_tween.chain().tween_callback(_land)
+	tween.parallel().tween_property(_title, "scale", Vector2.ONE, title_in).set_delay(title_delay).set_trans(
+		Tween.TRANS_BACK
+	).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(_title, "modulate:a", 1.0, title_in * 0.5).set_delay(title_delay)
+
+	tween.tween_interval(_scaled(HOLD_DURATION))
+
+	# Closing: the title shrinks away, then the band closes.
+	var title_out := _scaled(TITLE_OUT_DURATION)
+	var band_out := _scaled(BAND_OUT_DURATION)
+	tween.tween_property(_title, "scale", Vector2.ZERO, title_out).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(_title, "modulate:a", 0.0, title_out).set_delay(title_out * 0.5)
+	tween.tween_property(_band, "scale:y", 0.0, band_out).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(_band, "modulate:a", 0.0, band_out).set_delay(band_out * 0.5)
 
 
-func _land() -> void:
-	_day_label.hide()
-	EventBus.day_intro_landed.emit(_day)
-	_kill_tween()
-	_tween = create_tween()
-	_tween.tween_interval(SETTLE_DURATION / GameClock.game_speed)
-	_tween.tween_callback(_finish)
+func _prepare_overlay(text: String) -> void:
+	_title.text = text
+	_reset_closed()
+	AudioManager.play_sfx(UISounds.CARD_REVEAL)
 
 
-func _finish() -> void:
+## Band and title shrunk to nothing, pivots at their centers; the top line sweeps in from the right,
+## the bottom line from the left.
+func _reset_closed() -> void:
+	_band.pivot_offset = _band.size * 0.5
+	_band.scale = Vector2(1.0, 0.0)
+	_band.modulate.a = 1.0
+	_top_line.pivot_offset = Vector2(_top_line.size.x, 0.0)
+	_top_line.scale = Vector2(0.0, 1.0)
+	_bottom_line.pivot_offset = Vector2.ZERO
+	_bottom_line.scale = Vector2(0.0, 1.0)
+	_title.pivot_offset = _title.size * 0.5
+	_title.scale = Vector2.ZERO
+	_title.modulate.a = 0.0
+
+
+func _finish_day() -> void:
+	_close()
+	EventBus.day_intro_finished.emit()
+
+
+func _finish_phase() -> void:
+	_close()
+	EventBus.phase_intro_finished.emit()
+
+
+func _close() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hide()
-	EventBus.day_intro_finished.emit()
+
+
+func _scaled(duration: float) -> float:
+	return duration / GameClock.game_speed
 
 
 func _kill_tween() -> void:

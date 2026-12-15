@@ -55,7 +55,9 @@ static func draw_shelf_stock(
 	]:
 		var kind_rng := RunRng.create_rng("%s:k%d" % [stream_name, kind])
 		var candidates: Array[Card] = []
-		if kind == MerchantPacks.Kind.TECHNIQUES:
+		if kind == MerchantPacks.Kind.MEALS and not MerchantPacks.MEALS_SOLD:
+			pass
+		elif kind == MerchantPacks.Kind.TECHNIQUES:
 			for technique in TechniqueCatalog.draw(slots, kind_rng, exclude_technique_ids):
 				candidates.append(technique)
 		else:

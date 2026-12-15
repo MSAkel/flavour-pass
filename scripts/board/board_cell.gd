@@ -65,12 +65,9 @@ func _fit_card_ui(card_ui_node: CardIconUI) -> void:
 	card_ui_node.position = (CELL_TILE_SIZE - CELL_CARD_SIZE) * 0.5
 
 
-## True when this cell cannot receive a new card. Sealed Plates and a station's second Meal slot
-## before level 3 both count.
+## True when this cell cannot receive a new card: a station's second Meal slot before level 3.
 func is_placement_blocked() -> bool:
-	if StationManager.is_meal_slot_locked(coordinates):
-		return true
-	return EventManager.is_cell_sealed(coordinates)
+	return StationManager.is_meal_slot_locked(coordinates)
 
 
 func place_tile_card(card: TileCard, animate: bool = true) -> void:
@@ -80,8 +77,9 @@ func place_tile_card(card: TileCard, animate: bool = true) -> void:
 	
 	# Each tile needs its own card instance. hand/pool cards often share one .tres reference.
 	active_tile_card = card.duplicate(true)
-	# Stars are not a stored property, so duplicate() drops them. A deck card with stars keeps them.
-	active_tile_card.star_level = maxi(1, card.star_level)
+	# Upgraded is not a stored property, so duplicate() drops it. The board card is that same card
+	# (the deck card leaves the piles), so it keeps its quality.
+	active_tile_card.upgraded = card.upgraded
 	# Index this occupant before chip refresh walks the board.
 	_notify_occupancy_changed(null, active_tile_card)
 	var new_card_ui: CardIconUI = CARD_ICON_UI.instantiate()
@@ -183,6 +181,17 @@ func remove_tile_card() -> void:
 		map.refresh_dish_output_chips()
 
 
+## Takes the placed card off this tile like remove_tile_card, but hands its map UI back alive
+## instead of freeing it (the Night's board-clear animation flies it, then frees it).
+func detach_tile_card() -> CardIconUI:
+	if active_tile_card == null:
+		return null
+	var card_ui := card_icon_ui
+	card_icon_ui = null
+	remove_tile_card()
+	return card_ui
+
+
 # Play the card trigger animation without applying the effect.
 func play_tile_card_activation_animation() -> void:
 	if active_tile_card == null or card_icon_ui == null:
@@ -231,11 +240,11 @@ func play_tile_card_serve_burst(retriggered: bool) -> void:
 	card_icon_ui.play_serve_burst(retriggered)
 
 
-## Shared star-gain effect on this spot's card (CardIconUI.play_star_gain).
-func play_star_gain() -> void:
+## Shared upgrade effect on this spot's card (CardIconUI.play_upgrade_effect).
+func play_upgrade_effect() -> void:
 	if card_icon_ui == null or active_tile_card == null:
 		return
-	card_icon_ui.play_star_gain(active_tile_card.star_level)
+	card_icon_ui.play_upgrade_effect()
 
 
 func start_garnish_badge(stacks: int = 1) -> void:

@@ -156,7 +156,7 @@ func on_meal_failed(_ctx: TechniqueContext, _tile: BoardCell, _meal: TileCard) -
 	pass
 
 
-## A hand card was just played onto tile (placed or merged; merged is true for a star merge).
+## A hand card was just played onto tile (placed or merged; merged is true when it merged onto its copy, upgrading it).
 ## completed_meals are the Meal spots on that Station whose recipe this play completed.
 ## RunLedger.turn_plays already holds this play.
 func on_card_played(_ctx: TechniqueContext, _tile: BoardCell, _merged: bool, _completed_meals: Array[BoardCell]) -> void:

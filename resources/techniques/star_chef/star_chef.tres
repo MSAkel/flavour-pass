@@ -6,5 +6,5 @@
 script = ExtResource("1_script")
 id = "star_chef"
 name = "Star Chef"
-description = "Merging a card for a star this Turn gives +3 {mult} this Turn"
+description = "Merging a card onto its copy this Turn gives +3 {mult} this Turn"
 rarity = 1

@@ -20,11 +20,9 @@ var top_meal_id: String = ""
 ## Meal id -> serves today. Follows dishes_plated_day like dishes_plated_today.
 var meal_serves_today: Dictionary[String, int] = {}
 ## Every serve today, in order (retriggered serves included). Entries: id, course (int), family
-## (int), segment, turn, appetizer_bonus (the +Mult each Main served later today gains from it).
+## (int), segment, turn, boosts (what the serve gives Meals served later today, see MealCard.ServeBoost).
 ## Follows dishes_plated_day. Meal rules read it for "earlier this Day".
 var serves_today: Array = []
-## Stars added to placed cards anywhere on the board today (Beurre Blanc Cod). Follows dishes_plated_day.
-var stars_added_today: int = 0
 ## Gifts a served Meal left for the next Station down (board position). See NextStationGift.
 ## Follows dishes_plated_day: whatever the target never cooked for is gone at Day end.
 var next_station_gifts: Array[NextStationGift] = []
@@ -62,7 +60,6 @@ func reset_for_new_run() -> void:
 	top_meal_id = ""
 	meal_serves_today.clear()
 	serves_today.clear()
-	stars_added_today = 0
 	next_station_gifts.clear()
 	EventBus.next_station_gifts_changed.emit()
 	cards_destroyed = 0
@@ -95,7 +92,6 @@ func capture_run_state() -> Dictionary:
 		"top_meal_id": top_meal_id,
 		"meal_serves_today": meal_serves_today.duplicate(),
 		"serves_today": serves_today.duplicate(true),
-		"stars_added_today": stars_added_today,
 		"next_station_gifts": _gifts_to_save(),
 		"cards_destroyed": cards_destroyed,
 		"condiments_used": condiments_used,
@@ -119,7 +115,6 @@ func apply_run_state(state: Dictionary) -> void:
 	top_meal_id = str(state.get("top_meal_id", ""))
 	meal_serves_today.assign(state.get("meal_serves_today", {}) as Dictionary)
 	serves_today = (state.get("serves_today", []) as Array).duplicate(true)
-	stars_added_today = int(state.get("stars_added_today", 0))
 	next_station_gifts = _gifts_from_save(state.get("next_station_gifts", []) as Array)
 	cards_destroyed = int(state.get("cards_destroyed", 0))
 	condiments_used = int(state.get("condiments_used", 0))
@@ -162,7 +157,17 @@ func record_card_played(card: TileCard, cell: BoardCell, merged: bool) -> void:
 	})
 
 
-func record_dish_plated(meal: TileCard = null, segment: int = -1, appetizer_bonus: float = 0.0) -> void:
+## A play was taken back (a Prep card returned to the hand): drops the latest logged play of card_id,
+## so the play it gives back is not counted twice.
+func forget_card_played(card_id: String) -> void:
+	for i in range(turn_plays.size() - 1, -1, -1):
+		var entry := turn_plays[i] as Dictionary
+		if String(entry.get("id", "")) == card_id:
+			turn_plays.remove_at(i)
+			return
+
+
+func record_dish_plated(meal: TileCard = null, segment: int = -1, boosts: Array = []) -> void:
 	dishes_plated += 1
 	_sync_plated_day()
 	dishes_plated_today += 1
@@ -177,7 +182,7 @@ func record_dish_plated(meal: TileCard = null, segment: int = -1, appetizer_bonu
 		"family": int(as_meal.family) if as_meal != null else 0,
 		"segment": segment,
 		"turn": GameManager.get_turn_number(),
-		"appetizer_bonus": appetizer_bonus,
+		"boosts": boosts,
 	})
 	if top_meal_id != meal.id and meal_serves[meal.id] > meal_serves.get(top_meal_id, 0):
 		top_meal_id = meal.id
@@ -193,17 +198,6 @@ func meal_serves_today_of(meal_id: String) -> int:
 func get_serves_today() -> Array:
 	_sync_plated_day()
 	return serves_today
-
-
-## A placed card gained stars (CondimentBoardEffects.star_up_placed_at).
-func record_stars_added(count: int = 1) -> void:
-	_sync_plated_day()
-	stars_added_today += maxi(count, 0)
-
-
-func get_stars_added_today() -> int:
-	_sync_plated_day()
-	return stars_added_today
 
 
 ## A served Meal left a gift for the Station at target (board position). See next_station_gifts.
@@ -264,7 +258,6 @@ func _sync_plated_day() -> void:
 	dishes_plated_today = 0
 	meal_serves_today.clear()
 	serves_today.clear()
-	stars_added_today = 0
 	next_station_gifts.clear()
 
 

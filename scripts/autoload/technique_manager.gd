@@ -3,7 +3,8 @@ extends RunStateOwner
 ## Run-long technique column. Owns the seated technique and fans engine events out to their hooks.
 
 ## One slot per station on the shared board.
-const SLOT_COUNT := 4
+## Fresh Board Each Day: 5 seats, up from 4.
+const SLOT_COUNT := 5
 
 ## Seated technique by slot. Null means empty. Slot index equals the linked station index.
 var slots: Array[TechniqueCard] = []
@@ -82,7 +83,7 @@ func add_technique_to_slot(template: TechniqueCard, slot: int) -> int:
 	return slot
 
 
-## Technique stay put while the Hour is firing, and for the whole Day under Shift Swap.
+## Technique stay put while the Hour is firing, and for the whole Day under Shift Shuffle.
 func can_rearrange() -> bool:
 	return not GameManager.is_processing_turn and not EventManager.is_technique_locked()
 
@@ -117,16 +118,17 @@ func sell_technique(slot: int) -> int:
 	return value
 
 
-## Shift Swap. Every technique member moves steps seats down (negative: up), wrapping around.
-func rotate_slots(steps: int) -> void:
+## Shift Shuffle. Seat i takes the Technique that sat in seat order[i] (a permutation of the seats).
+func permute_slots(order: Array[int]) -> void:
+	if order.size() != SLOT_COUNT:
+		return
 	var moved_slots: Array[TechniqueCard] = []
 	moved_slots.resize(SLOT_COUNT)
 	var moved_state: Array[Dictionary] = []
 	moved_state.resize(SLOT_COUNT)
 	for i in SLOT_COUNT:
-		var target := posmod(i + steps, SLOT_COUNT)
-		moved_slots[target] = slots[i]
-		moved_state[target] = _hour_state[i]
+		moved_slots[i] = slots[order[i]]
+		moved_state[i] = _hour_state[order[i]]
 	for i in SLOT_COUNT:
 		slots[i] = moved_slots[i]
 		_hour_state[i] = moved_state[i]

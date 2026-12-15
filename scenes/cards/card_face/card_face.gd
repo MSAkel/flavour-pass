@@ -18,8 +18,9 @@ const SELECTED_TINT := Color(1.15, 1.1, 0.75, 1.0)
 # it fits. The face can't grow, so the floor stays at the 14 minimum at every Text size; the card's
 # tooltip shows the full text at the scaled size.
 const NAME_MIN_FONT_SIZE := UiText.MIN_SIZE
-const NAME_MAX_WIDTH := 150.0
-const TYPE_LABEL_MIN_FONT_SIZE := UiText.MIN_SIZE
+const NAME_MAX_WIDTH := 178.0
+const SUB_LABEL_MIN_FONT_SIZE := UiText.MIN_SIZE
+const BANNER_TEXT_MARGIN := 16.0
 const DESCRIPTION_MIN_FONT_SIZE := UiText.MIN_SIZE
 # Meal requirement row above the rules text. Kind slots ("any Vegetable") sit on a round
 # backdrop so they read apart from named cards, which show their own icon bare.
@@ -41,9 +42,10 @@ const BANNER_DARKEN := 0.12
 
 @onready var _background: TextureRect = %Background
 @onready var _name_banner: PanelContainer = %NameBanner
+@onready var _banner_label: Label = %BannerLabel
 @onready var _name_label: Label = %NameLabel
 @onready var _icon: CardIcon = %Icon
-@onready var _type_label: Label = %TypeLabel
+@onready var _sub_label: Label = %SubLabel
 @onready var _description: RichTextLabel = %Description
 @onready var _requirement_icons: HBoxContainer = %RequirementIcons
 @onready var _selection_glow: Panel = %SelectionGlow
@@ -51,8 +53,12 @@ const BANNER_DARKEN := 0.12
 
 # Largest text sizes at 100%, read from the scene so the look is tuned in one place.
 @onready var _name_font_size := UiText.base_size(_name_label, &"font_size")
-@onready var _type_label_font_size := UiText.base_size(_type_label, &"font_size")
+@onready var _banner_font_size := UiText.base_size(_banner_label, &"font_size")
+@onready var _sub_label_font_size := UiText.base_size(_sub_label, &"font_size")
 @onready var _description_font_size := UiText.base_size(_description, &"normal_font_size")
+
+# Name colour authored in the scene, restored for cards without a rarity tint.
+@onready var _name_color: Color = _name_label.get_theme_color("font_color")
 
 var _keyword_color := CardKeywordGlossary.COLOR
 var _card: Card = null
@@ -65,7 +71,7 @@ func _ready() -> void:
 func _on_text_scale_changed(_scale: float) -> void:
 	if _card != null:
 		_apply_name(_card)
-		_apply_type_label(_card)
+		_apply_banner_and_sub(_card)
 		_apply_description(_card)
 
 
@@ -77,7 +83,7 @@ func set_card(card: Card) -> void:
 	_apply_design(card)
 	_icon.setup(card)
 	_apply_name(card)
-	_apply_type_label(card)
+	_apply_banner_and_sub(card)
 	_apply_requirement_icons(card)
 	_apply_description(card)
 
@@ -99,6 +105,7 @@ func set_sold(sold: bool) -> void:
 	_sold_overlay.visible = sold
 
 
+## The card name sits under the icon. Techniques tint it by rarity.
 func _apply_name(card: Card) -> void:
 	_name_label.text = card.name
 	_name_label.add_theme_font_size_override("font_size", _fitted_font_size(
@@ -108,29 +115,43 @@ func _apply_name(card: Card) -> void:
 		maxi(UiText.size(_name_font_size), NAME_MIN_FONT_SIZE),
 		NAME_MIN_FONT_SIZE
 	))
-	_name_label.add_theme_color_override(
-		"font_color",
-		Color.WHITE if card is TileCard else RARITY_NAME_COLORS.get(card.rarity, Color.WHITE)
-	)
-
-
-func _apply_type_label(card: Card) -> void:
-	var label := card.get_card_kind_label()
 	if card is TileCard:
-		var tile_card := card as TileCard
-		label = tile_card.get_card_type_display()
-		# Ingredients show their tag alone. The art already shows the type.
-		var tag_label := tile_card.get_distinct_recipe_tag_label()
-		if tile_card.type == TileCard.TileCardType.INGREDIENT and not tag_label.is_empty():
-			label = tag_label
-	_type_label.text = label
-	_type_label.add_theme_font_size_override("font_size", _fitted_font_size(
-		_type_label.get_theme_font("font"),
-		label,
-		# Width from the anchors: the label itself grows with long text, so its size can't be trusted.
-		size.x - _type_label.offset_left + _type_label.offset_right,
-		maxi(UiText.size(_type_label_font_size), TYPE_LABEL_MIN_FONT_SIZE),
-		TYPE_LABEL_MIN_FONT_SIZE
+		_name_label.add_theme_color_override("font_color", _name_color)
+	else:
+		_name_label.add_theme_color_override("font_color", RARITY_NAME_COLORS.get(card.rarity, Color.WHITE))
+
+
+## The banner shows the card type; small text under the name shows an Ingredient's kind, or a Meal's family and course.
+func _apply_banner_and_sub(card: Card) -> void:
+	var type_text := card.get_card_kind_label()
+	if card is TileCard:
+		type_text = GameTerms.get_tile_card_type_label(card as TileCard)
+	_banner_label.text = type_text
+	_banner_label.add_theme_font_size_override("font_size", _fitted_font_size(
+		_banner_label.get_theme_font("font"),
+		type_text,
+		_name_banner.custom_minimum_size.x - BANNER_TEXT_MARGIN,
+		maxi(UiText.size(_banner_font_size), NAME_MIN_FONT_SIZE),
+		NAME_MIN_FONT_SIZE
+	))
+	var sub_text := ""
+	if card is TileCard and (card as TileCard).type == TileCard.TileCardType.INGREDIENT:
+		sub_text = (card as TileCard).get_distinct_recipe_tag_label()
+	elif card is MealCard:
+		var meal := card as MealCard
+		var parts: Array[String] = []
+		for part: String in [MealRules.family_label(meal.family), MealRules.course_label(meal.course)]:
+			if not part.is_empty():
+				parts.append(part)
+		sub_text = " · ".join(parts)
+	_sub_label.text = sub_text
+	_sub_label.visible = not sub_text.is_empty()
+	_sub_label.add_theme_font_size_override("font_size", _fitted_font_size(
+		_sub_label.get_theme_font("font"),
+		sub_text,
+		size.x - _sub_label.offset_left + _sub_label.offset_right,
+		maxi(UiText.size(_sub_label_font_size), SUB_LABEL_MIN_FONT_SIZE),
+		SUB_LABEL_MIN_FONT_SIZE
 	))
 
 

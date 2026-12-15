@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[node name="PerkChoiceButton" type="Button"]
+custom_minimum_size = Vector2(260, 56)
+text = "Choice"
+autowrap_mode = 3

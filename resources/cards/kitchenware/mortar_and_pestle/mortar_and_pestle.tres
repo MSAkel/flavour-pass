@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="TileCard" format=3 uid="uid://tw8bqkd3qe16"]
+[gd_resource type="Resource" format=3 uid="uid://tw8bqkd3qe16"]
 
 [ext_resource type="Texture2D" uid="uid://lq841w3i0chu" path="res://assets/icons/kitchenware/mortar_and_pestle.png" id="1_icon"]
-[ext_resource type="Script" path="res://resources/cards/kitchenware/mortar_and_pestle/mortar_and_pestle.gd" id="2_script"]
+[ext_resource type="Script" uid="uid://b0sa63u3re8ah" path="res://resources/cards/kitchenware/mortar_and_pestle/mortar_and_pestle.gd" id="2_script"]
 
 [resource]
 script = ExtResource("2_script")
@@ -13,5 +13,6 @@ id = "mortar_and_pestle"
 name = "Mortar & Pestle"
 icon = ExtResource("1_icon")
 description = "+10 {flavour}.
-The next Ingredient on its Station also counts as a Seasoning."
+The next Ingredient on its Station also counts as a Seasoning.
+Upgraded: the next 2 ingredients."
 metadata/_custom_type_script = "uid://bxkqr45fqowe7"

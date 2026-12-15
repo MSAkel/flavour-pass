@@ -1,14 +1,14 @@
 extends MealCard
 
-## +10 Flavour for each star level above the first on the Cheese on its Station.
+## +30 Flavour while the Cheese on its Station is upgraded. Untuned.
 const CHEESE_ID := "cheese"
-const FLAVOUR_PER_STAR := 10.0
+const UPGRADED_CHEESE_FLAVOUR := 30
 
 
 func _meal_outputs(tile: BoardCell, _preview: bool) -> Dictionary:
-	var stars := 0
+	var flavour := 0
 	if tile != null:
 		for card: TileCard in _own_station_cards(tile):
-			if card.id == CHEESE_ID:
-				stars += maxi(card.star_level - 1, 0)
-	return {"flavour": int(round(FLAVOUR_PER_STAR * float(stars))), "additive_mult": _get_production_amount()}
+			if card.id == CHEESE_ID and card.is_upgraded():
+				flavour = UPGRADED_CHEESE_FLAVOUR
+	return {"flavour": flavour, "additive_mult": _get_production_amount()}

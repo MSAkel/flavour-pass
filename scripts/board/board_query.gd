@@ -13,6 +13,9 @@ enum SeatFilter {
 	ACTIVE,
 	## Occupant another card may queue or target this Hour.
 	TRIGGERABLE,
+	## Occupant that is not disabled or blocked, on any Station, cooking or not. For cards that read
+	## their neighbours rather than fire them.
+	PRESENT,
 }
 
 var _map: Board
@@ -156,6 +159,9 @@ func card_on_cell(
 		SeatFilter.TRIGGERABLE:
 			if not _map.is_tile_card_triggerable(cell):
 				return null
+		SeatFilter.PRESENT:
+			if not _map.is_tile_card_present(cell):
+				return null
 		_:
 			pass
 	if filter_type != null and not TileCard.matches_type_filter(cell.active_tile_card.type, filter_type):
@@ -184,6 +190,14 @@ func adjacent_cards(tile: BoardCell, filter_type: Variant = null) -> Array[TileC
 	if tile == null:
 		return []
 	return cards_from_cells(adjacent_cells(tile.coordinates), filter_type)
+
+
+## Neighbours that count as there whichever Station cooks (SeatFilter.PRESENT): Ingredient kind
+## rules and the Seasoning bonus read these, so a card next to another Station still sees it.
+func adjacent_present_cards(tile: BoardCell, filter_type: Variant = null) -> Array[TileCard]:
+	if tile == null:
+		return []
+	return cards_from_cells(adjacent_cells(tile.coordinates), filter_type, SeatFilter.PRESENT)
 
 
 ## Adjacent cells that fire after tile, earliest-first.

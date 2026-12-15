@@ -30,8 +30,9 @@ const INGREDIENT_KIND_TAGS: Array[StringName] = [
 ## each"); the pool counts those cards too. 0 for no pool.
 @export var pooled_tags: Array[StringName] = []
 @export var pooled_count: int = 0
-## Works from the moment the Station forms, on top of the level perk and the picks (Stations PR 1).
-@export var default_perk: StationPerk
+## Meal families (MealCard.Family values) this Station is home to: only those Meals may sit on its
+## Meal slots (is_home_to). Grain Meals are at home on every Station, so Grain is never listed.
+@export var home_families: Array[int] = []
 ## Perk active at levels 1 to 6. Index 0 is level 1. Each one replaces the previous level's perk.
 @export var level_perks: Array[StationPerk] = []
 ## Two options offered at level 3. The pick stays for the rest of the run, on top of the level perk.
@@ -175,10 +176,27 @@ func get_requirements_text(separator: String = " · ") -> String:
 
 
 ## Perk for a level, or null below level 1.
+## Levels have no cap (Fresh Board Each Day): past the last authored level the flat Flavour keeps
+## climbing by LEVEL_FLAVOUR_PER_LEVEL, on a copy of the last level's perk.
 func perk_for_level(level: int) -> StationPerk:
 	if level <= 0 or level_perks.is_empty():
 		return null
-	return level_perks[mini(level, level_perks.size()) - 1]
+	if _extended_perks.has(level):
+		return _extended_perks[level] as StationPerk
+	# For now every level gives the same flat Flavour (LEVEL_FLAVOUR_PER_LEVEL per level above 1, so
+	# level 1 gives none), whatever the authored ladder says. The authored perk supplies the target
+	# and text; levels past the last authored one reuse its perk.
+	var authored := level_perks[mini(level, level_perks.size()) - 1]
+	var perk := authored.duplicate() as StationPerk
+	perk.flat_flavour = LEVEL_FLAVOUR_PER_LEVEL * (level - 1)
+	perk.description = authored.description.replace("+%d" % authored.flat_flavour, "+%d" % perk.flat_flavour)
+	_extended_perks[level] = perk
+	return perk
+
+
+## Flat Flavour each level above 1 gives its Station's matching cards. Untuned.
+const LEVEL_FLAVOUR_PER_LEVEL := 15
+var _extended_perks: Dictionary = {}
 
 
 ## What a level's perk adds to the level before: its sentences that are new, with {tokens} intact.
@@ -231,3 +249,10 @@ func _count_ingredient_kinds(cards: Array[TileCard]) -> int:
 				kinds[kind] = true
 				break
 	return kinds.size()
+
+
+## True when a Meal of this family may sit on this Station's Meal slots. Grain is at home everywhere.
+func is_home_to(meal: MealCard) -> bool:
+	if meal == null:
+		return false
+	return int(meal.family) == MealCard.Family.GRAIN or home_families.has(int(meal.family))

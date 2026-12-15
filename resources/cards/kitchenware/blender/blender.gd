@@ -3,6 +3,7 @@ extends TileCard
 ## +10 Flavour. Blended: the next 2 Ingredients on its Station
 ## each also count as the other's kinds, for recipes and "for each" effects (not Station setups).
 ## With only one Ingredient after it, nothing is Blended. See KitchenwarePrep.
+## Upgraded: the two Blended Ingredients are also Garnished.
 
 const TARGET_COUNT := 2
 
@@ -15,6 +16,8 @@ func _on_activate_tile_card(tile: BoardCell) -> void:
 		return
 	for target: TileCard in targets:
 		_create_targeted_ability_floating_text(tile, ICON_FLAVOUR, target)
+		for _i in upgrade_bonus():
+			target.add_garnish()
 	_pay_kitchenware_output(tile, targets.size())
 
 

@@ -9,7 +9,7 @@ extends RefCounted
 ## Event: [kind, source, value, segment, scales]
 ##   kind    "f" Flavour, "a" +Mult, "x" xMult factor (already boosted), "g" Gold
 ##   source  id of the card whose activation paid it, "" when no card was activating
-##   scales  [garnish, star, chef, station, queued] of that activation, or [] outside one.
+##   scales  [garnish, upgraded, chef, station, queued] of that activation, or [] outside one.
 ##           Their product is the whole output scale, so a reader can take one back out.
 
 static var recording := false

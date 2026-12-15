@@ -206,7 +206,8 @@ func _stations() -> Array:
 			"needs": needs,
 			"setup": setup,
 			"setup_text": station.get_requirements_text(),
-			"default_perk": _text(station.default_perk.description) if station.default_perk != null else {},
+			# The Meal families it takes on its Meal slots (Grain Meals go on every Station).
+			"home_families": station.home_families.map(func(family: int) -> String: return MealRules.family_label(family)),
 			"level_perks": _perks(station.level_perks),
 			"choices": _perks(station.choice_options),
 			"capstones": _perks(station.capstone_options),

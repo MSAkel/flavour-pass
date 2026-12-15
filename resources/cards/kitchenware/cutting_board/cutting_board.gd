@@ -1,6 +1,6 @@
 extends TileCard
 
-## +10 Flavour. Passed: the next Ingredient on its Station also
+## +10 Flavour. Passed: the next Ingredient (2 when upgraded) on its Station also
 ## counts on the next Station down, for that Station's Meals (recipes and their effects). Its
 ## Flavour is only paid at home, and it does not count toward the lower Station's setup.
 ## The bottom Station has nowhere to pass. See KitchenwarePrep.
@@ -18,7 +18,7 @@ func _on_activate_tile_card(tile: BoardCell) -> void:
 
 
 func apply_board_prep(tile: BoardCell, board: BoardQuery) -> void:
-	for target: TileCard in board.next_ingredients_on_station(tile, TARGET_COUNT):
+	for target: TileCard in board.next_ingredients_on_station(tile, TARGET_COUNT + upgrade_bonus()):
 		board.pass_card_down(tile, target)
 
 
@@ -35,4 +35,4 @@ func _passed_cards(tile: BoardCell) -> Array[TileCard]:
 	var board := _board(tile)
 	if board == null or _get_next_segment_index(tile) < 0:
 		return []
-	return board.next_ingredients_on_station(tile, TARGET_COUNT)
+	return board.next_ingredients_on_station(tile, TARGET_COUNT + upgrade_bonus())
