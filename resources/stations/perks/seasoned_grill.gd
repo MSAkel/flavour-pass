@@ -1,30 +1,15 @@
 extends StationPerk
 
-## Seasoned Grill: at the end of each Day, Seafood meals served (not Failed) on this station that Day
-## gain growth_per_day output for good. The growth is stored on the Meal and works on this station.
-const GROWTH_KEY := "seasoned_grill"
-@export var growth_per_day: float = 0.1
+## Seasoned Grill (for now): every Beef card is named Wagyu Beef while this perk is owned
+## (card_name), and the Beef on every Station gets output_scale (x2 Flavour) while the Grilling
+## Station's setup is met. target_card_ids names the Beef.
+const BEEF_ID := "beef"
+const WAGYU_NAME := "Wagyu Beef"
 
 
-func output_scale_on_station(_seg: int, _tile: BoardCell, card: TileCard) -> float:
-	if not card is MealCard:
-		return 1.0
-	return 1.0 + float(card.perk_growth.get(GROWTH_KEY, 0.0))
+func output_scale_elsewhere(seg: int, _card_seg: int, tile: BoardCell, card: TileCard) -> float:
+	return output_scale_on_station(seg, tile, card)
 
 
-func on_meal_served(seg: int, meal_seg: int, tile: BoardCell, meal: MealCard) -> void:
-	if meal_seg != seg or not StationManager.meal_in_family(meal, MealCard.Family.SEAFOOD):
-		return
-	var served: Array = StationManager.get_state(seg).get_or_add("day_served", [])
-	var key := "%d,%d" % [tile.coordinates.x, tile.coordinates.y]
-	if not key in served:
-		served.append(key)
-
-
-func on_day_ended(seg: int) -> void:
-	var served: Array = StationManager.get_state(seg).get("day_served", [])
-	for cell: BoardCell in StationManager.meal_cells(seg):
-		var key := "%d,%d" % [cell.coordinates.x, cell.coordinates.y]
-		if key in served:
-			var meal := cell.active_tile_card
-			meal.perk_growth[GROWTH_KEY] = float(meal.perk_growth.get(GROWTH_KEY, 0.0)) + growth_per_day
+func card_name(card_id: String) -> String:
+	return WAGYU_NAME if card_id == BEEF_ID else ""

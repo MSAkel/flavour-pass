@@ -46,20 +46,24 @@ flat_flavour = 10
 
 [sub_resource type="Resource" id="choice_0"]
 script = ExtResource("s_hot_oil")
-description = "Hot Oil: the first Ingredient to {trigger} here each Turn triggers again"
+title = "Hot Oil"
+description = "The first Ingredient to {trigger} here each Turn triggers again"
 
 [sub_resource type="Resource" id="choice_1"]
 script = ExtResource("s_tempura")
-description = "Tempura: the Deep Fryer triggers Seafood and Vegetables on this station once more"
+title = "Tempura"
+description = "The Deep Fryer triggers Seafood and Vegetables on this station once more"
 target_tags = Array[StringName]([&"seafood", &"vegetable"])
 
 [sub_resource type="Resource" id="capstone_0"]
 script = ExtResource("s_fish_and_chips")
-description = "Fish & Chips: while a Fish Station is adjacent, Seafood Meals on this station also count as Sides"
+title = "Fish & Chips"
+description = "While a Fish Station is adjacent, Seafood Meals on this station also count as Sides"
 
 [sub_resource type="Resource" id="capstone_1"]
 script = ExtResource("s_pub_grub")
-description = "Pub Grub: each Ingredient {trigger} here gives every Beer on a Bar +0.5 {mult} for the rest of the Day"
+title = "Pub Grub"
+description = "Each Ingredient {trigger} here gives every Beer on a Bar +0.5 {mult} for the rest of the Day"
 mult_per_trigger = 0.5
 
 [resource]

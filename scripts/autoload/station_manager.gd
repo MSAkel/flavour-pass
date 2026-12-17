@@ -308,7 +308,9 @@ func get_active_perks(segment_index: int) -> Array[StationPerk]:
 	var level_perk := station_type.perk_for_level(get_level(segment_index))
 	if level_perk != null:
 		perks.append(level_perk)
-	perks.append_array(PerkManager.station_perks_for_type(station_type.id))
+	for perk: StationPerk in PerkManager.station_perks_for_type(station_type.id):
+		if perk.enabled:
+			perks.append(perk)
 	return perks
 
 
@@ -489,8 +491,7 @@ func gets_extra_fryer_trigger(tile: BoardCell, card: TileCard) -> bool:
 	return false
 
 
-## Garnishes target from a card's activation, with the usual float. Returns false at the cap.
-## extra adds more stacks on top (Sunday Roast, Sauce level 3 option B).
+## Garnishes target from a card's activation, stacks times, with the usual float. Returns false at the cap.
 func garnish_from(source_tile: BoardCell, source_card: TileCard, target: TileCard, stacks: int = 1) -> bool:
 	if target == null:
 		return false
@@ -502,16 +503,6 @@ func garnish_from(source_tile: BoardCell, source_card: TileCard, target: TileCar
 		source_card._create_garnish_floating_text(source_tile, target)
 	return landed
 
-
-## Garnish given by a Next Station Meal. Perks on the target's station can make it count twice.
-func sauce_garnish(source_tile: BoardCell, source_card: TileCard, target_tile: BoardCell, target: TileCard, stacks: int = 1) -> bool:
-	var source_seg := segment_of_tile(source_tile)
-	var target_seg := segment_of_tile(target_tile)
-	var extra := 0
-	if target_seg >= 0:
-		for perk: StationPerk in get_active_perks(target_seg):
-			extra += perk.extra_sauce_garnish_stacks(target_seg, source_seg)
-	return garnish_from(source_tile, source_card, target, stacks + extra)
 
 #endregion --- Helpers for perk scripts ---
 
@@ -613,6 +604,14 @@ func on_meal_served(tile: BoardCell, meal: MealCard) -> void:
 	for seg in _stations.size():
 		for perk: StationPerk in get_active_perks(seg):
 			perk.on_meal_served(seg, meal_seg, tile, meal)
+
+
+## The cooking Station's cards are done (BoardTurnResolver), before the Techniques' after-the-cards phase.
+func on_station_finished(segment_index: int) -> void:
+	if _board == null:
+		return
+	for perk: StationPerk in get_active_perks(segment_index):
+		perk.on_station_finished(segment_index, _board)
 
 
 ## Before the first card of an Hour triggers. Clears per-Hour perk flags first.

@@ -1,9 +1,0 @@
-[gd_resource type="Resource" format=3]
-
-[ext_resource type="Script" uid="uid://dlsfv6urtcl3e" path="res://resources/techniques/ramekins/ramekins.gd" id="1_script"]
-
-[resource]
-script = ExtResource("1_script")
-id = "ramekins"
-name = "Ramekins"
-description = "When a Meal that boosts the next Station is served, the Meal served after it gives its Station +3 {mult}"

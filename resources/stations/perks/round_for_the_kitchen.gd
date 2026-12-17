@@ -1,17 +1,16 @@
 extends StationPerk
 
-## Round for the Kitchen: the first Beverage served here each Hour Garnishes one Ingredient on each
-## station on either side.
+## Round for the Kitchen: Beverages served on this station gain bonus_flavour when a Meat or Seafood
+## Main was served on another station earlier today (RunLedger.serves_today).
+@export var bonus_flavour: float = 100.0
 
 
-func on_meal_served(seg: int, meal_seg: int, tile: BoardCell, meal: MealCard) -> void:
-	if meal_seg != seg or not StationManager.meal_is_course(meal, tile, MealCard.Course.BEVERAGE):
-		return
-	var state := StationManager.get_state(seg)
-	if state.get("hour_round", false):
-		return
-	state["hour_round"] = true
-	for side: int in StationManager.adjacent_segments(seg):
-		for cell: BoardCell in StationManager.ingredient_cells(side):
-			if StationManager.garnish_from(tile, meal, cell.active_tile_card):
-				break
+func meal_flavour(seg: int, tile: BoardCell, meal: MealCard, _preview: bool) -> float:
+	if not StationManager.meal_is_course(meal, tile, MealCard.Course.BEVERAGE):
+		return 0.0
+	for serve: Dictionary in RunLedger.serves_today:
+		if int(serve.get("segment", -1)) == seg or int(serve.get("course", -1)) != MealCard.Course.MAIN:
+			continue
+		if int(serve.get("family", -1)) in [MealCard.Family.MEAT, MealCard.Family.SEAFOOD]:
+			return bonus_flavour
+	return 0.0

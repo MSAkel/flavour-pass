@@ -9,7 +9,14 @@ extends Resource
 ## State key (hour_ prefixed, so it clears every Turn) for give_station_mult.
 const STATION_MULT_STATE_KEY := "hour_station_mult_%d"
 
+## Name shown for a level 3 or 6 pick (the pick screen, the Station menu, the Collection). Level
+## perks have none.
+@export var title: String = ""
+## Rules text only: no name, no Station prefix. The name is title.
 @export_multiline var description: String = ""
+## False for a placeholder pick (its text is "WIP"): it can still be picked but does nothing
+## (StationManager.get_active_perks skips it).
+@export var enabled: bool = true
 ## Matches cards carrying any of these tags. TAG_KITCHENWARE matches by card type.
 @export var target_tags: Array[StringName] = []
 ## Matches these card ids exactly, for perks such as "Steak Flavour is tripled".
@@ -24,6 +31,11 @@ const STATION_MULT_STATE_KEY := "hour_station_mult_%d"
 @export var flat_flavour: int = 0
 ## Multiplies a matching card's output for the whole activation. 1.0 means no change.
 @export var output_scale: float = 1.0
+
+
+## "Title: rules text" for lists that show both on one line (Collection, catalog export).
+func full_text() -> String:
+	return "%s: %s" % [title, description] if not title.is_empty() else description
 
 
 func matches(card: TileCard) -> bool:
@@ -43,11 +55,13 @@ func matches(card: TileCard) -> bool:
 	return false
 
 
-## True when meal matches this perk's Meal targets (course, family or Next Station Meal). Courses a
-## perk on the Meal's station adds count (Fish & Chips).
+## True when meal matches this perk's Meal targets (id, course, family or Next Station Meal). Courses
+## a perk on the Meal's station adds count (Fish & Chips).
 func matches_meal(meal: MealCard, tile: BoardCell) -> bool:
 	if meal == null:
 		return false
+	if meal.id in target_card_ids:
+		return true
 	for course: int in target_meal_courses:
 		if StationManager.meal_is_course(meal, tile, course):
 			return true
@@ -107,11 +121,6 @@ func on_day_ended(_seg: int) -> void:
 	pass
 
 
-## Extra Garnish stacks a Garnish given to a card on this station by a Next Station Meal counts for.
-func extra_sauce_garnish_stacks(_seg: int, _source_seg: int) -> int:
-	return 0
-
-
 ## True when a Meal on this station counts as an extra course (Fish & Chips: Seafood counts as Side).
 func meal_counts_as_course(_seg: int, _meal: MealCard, _course: int) -> bool:
 	return false
@@ -119,11 +128,6 @@ func meal_counts_as_course(_seg: int, _meal: MealCard, _course: int) -> bool:
 
 ## True when the Deep Fryer triggers this Ingredient on this station once more (Tempura).
 func gets_extra_fryer_trigger(_seg: int, _card: TileCard) -> bool:
-	return false
-
-
-## True when Beverages on this station also count as served on the station at other_seg (Pairing).
-func shares_beverages_with(_seg: int, _other_seg: int) -> bool:
 	return false
 
 
@@ -136,6 +140,18 @@ func meal_flavour(_seg: int, _tile: BoardCell, _meal: MealCard, _preview: bool) 
 ## +Mult a Meal on this station adds to its own output, before its scales (Fish, Roasting).
 func meal_additive_mult(_seg: int, _tile: BoardCell, _meal: MealCard, _preview: bool) -> float:
 	return 0.0
+
+
+## A name every card with this id shows while the perk is owned, or "" for its own name (Seasoned
+## Grill: Wagyu Beef). Works whatever the Station's setup (PerkManager.card_name).
+func card_name(_card_id: String) -> String:
+	return ""
+
+
+## This station cooked: its last card and retriggers are done, before the Techniques' after-the-cards
+## phase (TechniqueManager.station_finished_at).
+func on_station_finished(_seg: int, _board: Board) -> void:
+	pass
 
 
 ## A card on this station was just triggered again by something (a retrigger), after it paid.

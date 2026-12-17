@@ -6,7 +6,6 @@
 [ext_resource type="Script" path="res://resources/stations/perks/per_hour_flat.gd" id="s_per_hour_flat"]
 [ext_resource type="Script" path="res://resources/stations/perks/low_and_slow.gd" id="s_low_and_slow"]
 [ext_resource type="Script" path="res://resources/stations/perks/serve_bonus.gd" id="s_serve_bonus"]
-[ext_resource type="Script" path="res://resources/stations/perks/sunday_roast.gd" id="s_sunday_roast"]
 [ext_resource type="Script" path="res://resources/stations/perks/roast_dinner.gd" id="s_roast_dinner"]
 
 [sub_resource type="Resource" id="level_1"]
@@ -47,23 +46,27 @@ per_hour = 6
 
 [sub_resource type="Resource" id="choice_0"]
 script = ExtResource("s_low_and_slow")
-description = "Low and Slow: Meals that were on this station when the Day started gain x1.5 output"
+title = "Low and Slow"
+description = "Meals that were on this station when the Day started gain x1.5 output"
 output_scale = 1.5
 
 [sub_resource type="Resource" id="choice_1"]
 script = ExtResource("s_serve_bonus")
-description = "Roast Potatoes: Sides served on this station gain +4 {mult}"
+title = "Roast Potatoes"
+description = "Sides served on this station gain +4 {mult}"
 target_meal_courses = Array[int]([6])
 bonus_mult = 4.0
 
 [sub_resource type="Resource" id="capstone_0"]
-script = ExtResource("s_sunday_roast")
-description = "Sunday Roast: a {garnish} from a Meal on an adjacent Sauce Station counts twice on Meals here"
-extra_stacks = 1
+script = ExtResource("2_perk")
+title = "-"
+description = "WIP"
+enabled = false
 
 [sub_resource type="Resource" id="capstone_1"]
 script = ExtResource("s_roast_dinner")
-description = "Roast Dinner: while a Meat Meal is being served here, Sides on the next station gain x2 output"
+title = "Roast Dinner"
+description = "While a Meat Meal is being served here, Sides on the next station gain x2 output"
 output_scale = 2.0
 
 [resource]

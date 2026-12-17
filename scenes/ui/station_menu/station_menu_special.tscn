@@ -14,7 +14,7 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.478, 0.29, 0.157, 1)
 theme_override_fonts/font = ExtResource("2_font")
-text = "Pairing"
+text = "Perk name"
 horizontal_alignment = 1
 
 [node name="Description" type="RichTextLabel" parent="."]

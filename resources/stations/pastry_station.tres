@@ -10,24 +10,28 @@
 
 [sub_resource type="Resource" id="capstone_0"]
 script = ExtResource("s_cafe")
-description = "Café: Desserts served here gain +2 {mult} for each Beverage being served at a Bar"
+title = "Café"
+description = "Desserts served here gain +2 {mult} for each Beverage being served at a Bar"
 
 [sub_resource type="Resource" id="capstone_1"]
 script = ExtResource("s_level_spill")
+title = "Fruit Tart"
+description = "Fruits on an adjacent Bar also gain this station's level {flavour}"
 partner_type_id = "bar_station"
-description = "Fruit Tart: Fruits on an adjacent Bar also gain this station's level {flavour}"
 target_tags = Array[StringName]([&"fruit"])
 
 [sub_resource type="Resource" id="choice_0"]
 script = ExtResource("s_morning_bake")
-description = "Morning Bake: Desserts on this station start each Day at x2 output and lose x0.2 each Turn"
+title = "Morning Bake"
+description = "Desserts on this station start each Day at x2 output and lose x0.2 each Turn"
 target_meal_courses = Array[int]([5])
 output_scale = 2.0
 
 [sub_resource type="Resource" id="choice_1"]
 script = ExtResource("s_serve_bonus")
-bonus_gold = 1
+title = "Fine Pastry"
 description = "Desserts served on this station give +1 Gold"
+bonus_gold = 1
 target_meal_courses = Array[int]([5])
 
 [sub_resource type="Resource" id="level_1"]

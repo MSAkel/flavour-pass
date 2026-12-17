@@ -116,9 +116,9 @@ func show_station(station_type: StationType) -> void:
 	_add_kitchen("Home to", _effect_bbcode(_home_families_text(station_type)), false)
 	var perk_lines: PackedStringArray = []
 	for perk: StationPerk in station_type.choice_options:
-		perk_lines.append("• Level %d: %s" % [StationManager.CHOICE_LEVEL, perk.description])
+		perk_lines.append("• Level %d: %s" % [StationManager.CHOICE_LEVEL, perk.full_text()])
 	for perk: StationPerk in station_type.capstone_options:
-		perk_lines.append("• Level %d: %s" % [StationManager.CAPSTONE_LEVEL, perk.description])
+		perk_lines.append("• Level %d: %s" % [StationManager.CAPSTONE_LEVEL, perk.full_text()])
 	if not perk_lines.is_empty():
 		_add_kitchen("Perk picks (keep one at each level)", _effect_bbcode("\n".join(perk_lines)), false)
 	var levels := _add_rows_section("Levels")

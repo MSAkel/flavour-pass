@@ -58,12 +58,11 @@ static func _perk_breakdown(board: Board, segment_index: int, perk: StationPerk)
 	return row
 
 
-## "Level 3 bonus", or a perk's name ("Pairing").
+## "Level 3 bonus", or a perk's title.
 static func _perk_source_label(segment_index: int, station_type: StationType, perk: StationPerk) -> String:
 	if station_type != null and perk == station_type.perk_for_level(StationManager.get_level(segment_index)):
 		return "Level %d bonus" % StationManager.get_level(segment_index)
-	var colon := perk.description.find(": ")
-	return perk.description.substr(0, colon) if colon > 0 else "Perk"
+	return perk.title if not perk.title.is_empty() else "Perk"
 
 
 ## Station flat Flavour lands on Ingredients that pay Flavour (flat_flavour_bonus_for).

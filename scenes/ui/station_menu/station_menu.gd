@@ -113,7 +113,7 @@ func _fill_specials(segment_index: int, station_type: StationType) -> void:
 	for perk: StationPerk in perks:
 		var special := special_scene.instantiate() as StationMenuSpecial
 		_specials.add_child(special)
-		special.setup(perk.description)
+		special.setup(perk.title, perk.description)
 	# No perks yet: the section and its title stay hidden.
 	_specials.visible = not perks.is_empty()
 	_specials_divider.visible = _specials.visible

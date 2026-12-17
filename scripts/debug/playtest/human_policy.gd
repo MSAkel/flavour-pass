@@ -289,7 +289,8 @@ func choose_station_perk(perk_ids: Array[String]) -> int:
 		if perk == null:
 			continue
 		var type_id := PerkManager.station_type_of(perk_ids[index])
-		var value := 0.0
+		# A WIP placeholder does nothing: any working perk beats it.
+		var value := 0.0 if perk.enabled else -1.0
 		for seg in runner.map.get_segment_count():
 			if StationManager.get_station_type_id(seg) != type_id:
 				continue

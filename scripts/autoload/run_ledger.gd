@@ -26,6 +26,7 @@ var serves_today: Array = []
 ## Gifts a served Meal left for the next Station down (board position). See NextStationGift.
 ## Follows dishes_plated_day: whatever the target never cooked for is gone at Day end.
 var next_station_gifts: Array[NextStationGift] = []
+## Cards destroyed this run, board and deck (Lean Kitchen).
 var cards_destroyed: int = 0
 var condiments_used: int = 0
 var retriggers_this_hour: int = 0

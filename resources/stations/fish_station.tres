@@ -46,26 +46,30 @@ flat_flavour = 25
 
 [sub_resource type="Resource" id="choice_0"]
 script = ExtResource("s_seafood_platter")
-description = "Seafood Platter: Seafood on this station gains x0.20 output for each different Seafood here"
+title = "Seafood Platter"
+description = "Seafood on this station gains x0.20 output for each different Seafood here"
 target_tags = Array[StringName]([&"seafood"])
 per_kind = 0.2
 
 [sub_resource type="Resource" id="choice_1"]
 script = ExtResource("s_serve_bonus")
-description = "Seafood Meals served here gain +4 {mult} while a Sauce Station is on the board"
+title = "Cocktail Sauce"
+description = "Seafood Meals served here gain +3 {mult} while a Sauce Station is on the board"
 target_meal_families = Array[int]([2])
-bonus_mult = 4.0
 requires_type_id = "sauce_station"
+bonus_mult = 3.0
 
 [sub_resource type="Resource" id="capstone_0"]
 script = ExtResource("s_leche_de_tigre")
-description = "Leche de Tigre: Seafood on this station gains +10 {flavour} for each Vegetable on an adjacent Cold Station"
+title = "Leche de Tigre"
+description = "Seafood on this station gains +10 {flavour} for each Vegetable on an adjacent Cold Station"
 target_tags = Array[StringName]([&"seafood"])
 flat_flavour = 10
 
 [sub_resource type="Resource" id="capstone_1"]
 script = ExtResource("s_surf_and_turf")
-description = "Surf & Turf: Seafood Meals on this station gain x1.5 output while a Meat Meal is being served on a Grilling Station"
+title = "Surf & Turf"
+description = "Seafood Meals on this station gain x1.5 output while a Meat Meal is being served on a Grilling Station"
 output_scale = 1.5
 
 [resource]

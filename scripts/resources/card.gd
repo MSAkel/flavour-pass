@@ -10,7 +10,12 @@ enum Rarity {
 }
 
 @export var id: String
-@export var name: String
+## Reads as the name an owned Station perk gives the card, if any (PerkManager.card_name: Seasoned
+## Grill's Wagyu Beef).
+@export var name: String:
+	get:
+		var renamed := PerkManager.card_name(id) if not id.is_empty() else ""
+		return renamed if not renamed.is_empty() else name
 @export var icon: Texture2D
 @export_multiline var description: String
 @export var rarity: Rarity

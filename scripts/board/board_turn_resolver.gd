@@ -61,6 +61,7 @@ func _resolve_cooking_station() -> void:
 
 	_resolving_technique_trigger = false
 	pending_trigger_queue.clear()
+	map.guest_cells.clear()
 	_clear_trigger_link_sessions()
 	_skip_presentation_steps = 0
 	ScoreStreak.reset()
@@ -120,9 +121,11 @@ func _start_station_technique(segment_index: int) -> void:
 	await _wait_between_tile_activations()
 
 
-## Techniques act on the cooking Station once its last spot and retriggers are done, one seat at a
-## time from the left, so each +Mult and xMult lands in seat order.
+## Station perks, then Techniques, act on the cooking Station once its last spot and retriggers are
+## done, the Techniques one seat at a time from the left, so each +Mult and xMult lands in seat order.
 func _finish_station_technique(segment_index: int) -> void:
+	# Station perks that act on the whole Station (Sauce x1.75 Mult) go first.
+	StationManager.on_station_finished(segment_index)
 	for slot in TechniqueManager.SLOT_COUNT:
 		if not TechniqueManager.station_finished_at(map, segment_index, slot):
 			continue
@@ -142,7 +145,11 @@ func _resolve_card_activation(tile: BoardCell) -> void:
 		if target_cell == null or target_cell.active_tile_card == null:
 			_resolve_trigger_link_entry(entry)
 			continue
+		var guest: bool = entry.get("guest", false)
+		if guest:
+			map.guest_cells.append(target_cell)
 		if not _would_activate_tile_card_on_tile(target_cell):
+			map.guest_cells.erase(target_cell)
 			_resolve_trigger_link_entry(entry)
 			continue
 		await _wait_between_tile_activations()
@@ -153,6 +160,8 @@ func _resolve_card_activation(tile: BoardCell) -> void:
 			source_cell,
 			int(entry.get("technique_slot", -1)),
 		)
+		if guest:
+			map.guest_cells.erase(target_cell)
 		_resolve_trigger_link_entry(entry)
 		if _note_storm_activation(source_cell, target_cell):
 			aborted_retrigger_storm = true
@@ -439,6 +448,22 @@ func queue_tile_card_triggers(
 ## Extra fires requested by the technique member in technique_slot. The bolt starts at that technique member's cell.
 func queue_technique_triggers(cards: Array[TileCard], technique_slot: int) -> int:
 	return queue_tile_card_triggers(cards, [], null, technique_slot)
+
+
+## One extra fire for a card on any Station, the cooking one or not (Complimentary Dish): it fires
+## as a guest of the cooking Station for that one trigger. Returns 1 when queued.
+func queue_guest_trigger(card: TileCard, technique_slot: int) -> int:
+	var target_cell := map.get_cell_for_tile_card(card)
+	if target_cell == null or not map.is_tile_card_present(target_cell):
+		return 0
+	pending_trigger_queue.append({
+		"card": card,
+		"activation_scale": 1.0,
+		"source_cell": null,
+		"technique_slot": technique_slot,
+		"guest": true,
+	})
+	return 1
 
 
 ## Runs callback after every trigger queued from source_cell resolves.

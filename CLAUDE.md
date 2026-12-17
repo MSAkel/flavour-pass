@@ -297,7 +297,9 @@ event and UI text say Turn). Code, save keys and these notes still say Hour.
   before Garnish is spent (Glazing). A retrigger is a trigger in every way, Meals included; first-serve
   effects (Daily Special, Second Helping, Sourdough Starter) ignore a retriggered serve, plain-serve
   effects and Station levelling count it. Copycat Recipe runs its own copy of the next seat's
-  Technique (own counters, every hook); in the last seat it copies nothing.
+  Technique (own counters, every hook); in the last seat it copies nothing. Complimentary Dish serves a Meal on a Station that
+  isn't cooking: `TechniqueContext.serve_from_any_station` queues a guest trigger
+  (`BoardTurnResolver.queue_guest_trigger`, `Board.guest_cells`) that lets that one card fire.
 - Technique hooks beyond the phases: `on_card_played` (every play, logged in `RunLedger.turn_plays`
   with the Meals whose recipe it completed), `on_meal_failed`, `on_turn_ended`, `output_scale_for`
   (House Special, joins `StationManager.output_scale_for`), `garnish_scale_per_stack` (Gilded),
@@ -618,6 +620,14 @@ Board Each Day" (types set in Prep, home families, type levels). All numbers unt
   Owned perks join `get_active_perks` for their type.
 - Station menu (badge hover): level perk and perks taken in House Specials, a status line
   for an unmet setup, and "Extra Flavour and Mult": `StationManager.get_bonus_breakdown` lists each
+- Level 3 and 6 picks (`StationPerk`): `title` is the name shown (pick screen, Station menu,
+  Collection), `description` only the rules text, never a name or an "On <type>:" prefix
+  (`PerkManager.title` / `description`; `full_text()` for one-line lists). `enabled = false` marks a
+  "WIP" placeholder: it can be picked but does nothing (`get_active_perks` skips it; the human bot
+  picks it last). Station perk text and numbers: the Station perks doc. A perk can rename a card
+  everywhere while owned (`StationPerk.card_name`, read by `Card.name`: Seasoned Grill's Wagyu Beef)
+  and act once the cooking Station's cards are done (`on_station_finished`, before the Techniques'
+  after-the-cards phase: the Sauce x1.75 Mult).
   source (the level's +Mult, the level perk, each perk, other Stations, the Station
   above) with its Flavour (before multipliers), +Mult and output scales right now.
 - **Bin It is HIDDEN** (`CondimentManager.BIN_IT_UI_HIDDEN`, Dec 2026): no belt slot, no Merchant item. The code, count and saves stay until it is decided whether to bring the feature back or remove it. Set the flag false to show it.

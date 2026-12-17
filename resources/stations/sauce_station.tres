@@ -3,8 +3,7 @@
 [ext_resource type="Script" uid="uid://rpgwnpjas3xh" path="res://scripts/resources/station_type.gd" id="1_type"]
 [ext_resource type="Script" uid="uid://dsqcvvw2je1ns" path="res://scripts/resources/station_perk.gd" id="2_perk"]
 [ext_resource type="Texture2D" path="res://assets/icons/food/ingredients/dairy/cheese.png" id="3_icon"]
-[ext_resource type="Script" path="res://resources/stations/perks/sauce_garnish.gd" id="s_sauce_garnish"]
-[ext_resource type="Script" path="res://resources/stations/perks/mother_sauce.gd" id="s_mother_sauce"]
+[ext_resource type="Script" path="res://resources/stations/perks/station_xmult.gd" id="s_station_xmult"]
 [ext_resource type="Script" path="res://resources/stations/perks/serve_bonus.gd" id="s_serve_bonus"]
 
 [sub_resource type="Resource" id="level_1"]
@@ -44,26 +43,30 @@ target_tags = Array[StringName]([&"seasoning", &"dairy"])
 flat_flavour = 12
 
 [sub_resource type="Resource" id="choice_0"]
-script = ExtResource("s_sauce_garnish")
-description = "Each Meal served here that boosts the next Station gives a {garnish} to a random Meat or Seafood Meal"
+script = ExtResource("s_serve_bonus")
+title = "-"
+description = "Meat and Seafood Meals on the next station gain +2 {mult}"
 target_meal_families = Array[int]([1, 2])
-stacks = 1
+bonus_mult = 2.0
+scope = 1
 
 [sub_resource type="Resource" id="choice_1"]
-script = ExtResource("s_sauce_garnish")
-description = "Each Meal served here that boosts the next Station gives two {garnish} to a random Vegetable Meal"
-target_meal_families = Array[int]([3])
-stacks = 2
+script = ExtResource("s_station_xmult")
+title = "-"
+description = "x1.75 {mult} on this station"
+factor = 1.75
 
 [sub_resource type="Resource" id="capstone_0"]
-script = ExtResource("s_mother_sauce")
-description = "Mother Sauce: the first Meal served here each Turn that boosts the next Station gives a {garnish} to a Meal on each station either side"
+script = ExtResource("2_perk")
+title = "WIP"
+description = "WIP"
+enabled = false
 
 [sub_resource type="Resource" id="capstone_1"]
-script = ExtResource("s_serve_bonus")
-description = "Reduction: Meals served here that boost the next Station gain +2 {mult} for each Turn played today"
-target_next_station_meals = true
-bonus_mult_per_hour = 2.0
+script = ExtResource("2_perk")
+title = "WIP"
+description = "WIP"
+enabled = false
 
 [resource]
 script = ExtResource("1_type")

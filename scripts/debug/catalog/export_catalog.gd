@@ -158,7 +158,7 @@ func _condiments() -> Array:
 func _perks(perks: Array) -> Array:
 	var result: Array = []
 	for perk: StationPerk in perks:
-		result.append(_text(perk.description))
+		result.append(_text(perk.full_text()))
 	return result
 
 

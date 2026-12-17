@@ -115,6 +115,9 @@ signal cooking_segment_changed
 
 ## Station (segment index) that cooks while an Hour resolves, -1 outside resolution. Only its cards
 ## fire, are retriggered or score. Set by BoardTurnResolver.resolve_turn.
+## Cells on other Stations allowed to fire while cooking_segment cooks, each for one queued trigger
+## (BoardTurnResolver.queue_guest_trigger: Complimentary Dish).
+var guest_cells: Array[BoardCell] = []
 var cooking_segment: int = -1:
 	set(value):
 		if cooking_segment == value:
@@ -880,7 +883,7 @@ func get_all_placed_tile_cards(card_type: Variant = null) -> Array[TileCard]:
 func is_tile_card_active(cell: BoardCell) -> bool:
 	if cell == null or cell.active_tile_card == null:
 		return false
-	if cooking_segment >= 0 and get_segment_index(cell.coordinates) != cooking_segment:
+	if cooking_segment >= 0 and get_segment_index(cell.coordinates) != cooking_segment and not cell in guest_cells:
 		return false
 	return is_tile_card_present(cell)
 

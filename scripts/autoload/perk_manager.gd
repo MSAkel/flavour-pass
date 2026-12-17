@@ -100,18 +100,24 @@ func station_perks_for_type(type_id: String) -> Array[StationPerk]:
 	return perks
 
 
-## Player-facing name: an event perk's name, or the Station perk's name (its text before ":") and type.
+## The name an owned Station perk gives every card with this id (StationPerk.card_name), or "".
+## Card.name reads it.
+func card_name(card_id: String) -> String:
+	for perk_id: String in owned_ids:
+		var perk := station_perk(perk_id)
+		if perk != null:
+			var renamed := perk.card_name(card_id)
+			if not renamed.is_empty():
+				return renamed
+	return ""
+
+
+## Player-facing name: the event perk's or Station perk's title.
 static func title(perk_id: String) -> String:
 	if EventPerks.is_event_perk(perk_id):
 		return EventPerks.title(perk_id)
 	var perk := station_perk(perk_id)
-	var station_type := StationManager.get_station_type_by_id(station_type_of(perk_id))
-	var type_name := station_type.display_name if station_type != null else ""
-	if perk == null:
-		return perk_id
-	if not perk.description.contains(":"):
-		return "%s perk" % type_name
-	return "%s (%s)" % [perk.description.get_slice(":", 0).strip_edges(), type_name]
+	return perk.title if perk != null else perk_id
 
 
 ## Player-facing rules text ({tokens} intact).
@@ -119,15 +125,7 @@ static func description(perk_id: String) -> String:
 	if EventPerks.is_event_perk(perk_id):
 		return EventPerks.description(perk_id)
 	var perk := station_perk(perk_id)
-	if perk == null:
-		return ""
-	var station_type := StationManager.get_station_type_by_id(station_type_of(perk_id))
-	var text := perk.description
-	if text.contains(":"):
-		text = text.substr(text.find(":") + 1).strip_edges()
-	var type_name := station_type.display_name if station_type != null else "Station"
-	var plural := type_name + "s" if type_name.ends_with("Station") else type_name + " Stations"
-	return "On %s: %s" % [plural, text]
+	return perk.description if perk != null else ""
 
 #endregion
 

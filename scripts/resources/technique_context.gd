@@ -62,10 +62,6 @@ func draw_pile_size() -> int:
 	return DeckManager.draw_pile.size()
 
 
-func deck_size() -> int:
-	return DeckManager.deck_size()
-
-
 ## Retriggers so far this Turn, on every card.
 func retriggers_this_turn() -> int:
 	return RunLedger.retriggers_this_hour
@@ -160,6 +156,15 @@ func queue_triggers(cards: Array[TileCard]) -> int:
 		for card: TileCard in cards:
 			_fly_effect(TileCard.ICON_FIRE, map.get_cell_for_tile_card(card))
 	return queued
+
+
+## Serves a Meal on any Station once more, the cooking one or not (Complimentary Dish). True when queued.
+func serve_from_any_station(meal: TileCard) -> bool:
+	if map == null or meal == null or map.turn_resolver.queue_guest_trigger(meal, slot) == 0:
+		return false
+	pulse()
+	_fly_effect(TileCard.ICON_FIRE, map.get_cell_for_tile_card(meal))
+	return true
 
 
 ## A Garnish this Technique just gave: the activation beat plus the Garnish icon flying from the
