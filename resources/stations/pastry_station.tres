@@ -27,7 +27,7 @@ output_scale = 2.0
 [sub_resource type="Resource" id="choice_1"]
 script = ExtResource("s_serve_bonus")
 bonus_gold = 1
-description = "Desserts served on this station give +1 Gold"
+description = "Fine Pastry: Desserts served on this station give +1 Gold"
 target_meal_courses = Array[int]([5])
 
 [sub_resource type="Resource" id="level_1"]

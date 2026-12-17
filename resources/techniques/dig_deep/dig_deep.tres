@@ -8,3 +8,4 @@ id = "dig_deep"
 name = "Dig Deep"
 description = "Each Discard button use gains +1 {mult} for the rest of the Day"
 rarity = 1
+price_override = 5

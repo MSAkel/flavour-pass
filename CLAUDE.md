@@ -243,7 +243,16 @@ Design: the "Agreed plan" tab of the Claude Doc "Fresh Board Each Day". All numb
   destroy, so a Ward doesn't block it and destroy Techniques don't hear it.
 - Perks (`PerkManager`): owned perks come from the Station level 3 and 6 picks (see Stations), id
   `<type id>:choice|capstone:<index>`, working on every Station of that type while its setup is met.
-  Event perks share `owned_ids` (see Event perks).
+  Event perks share `owned_ids` (see Event perks). Station perk texts and numbers: the Station perks
+  doc (handoff "Station perks handoff, doc edits", Dec 17 2026). A WIP perk (`StationPerk.work_in_progress`:
+  Pan Drippings, Charred Vegetables, both Sauce level 6, Roasting level 6 first) is a plain
+  `StationPerk` that does nothing; the human bot never takes one over a real option. Some act
+  while owned, wherever the card is: `owned_output_scale`, `owned_card_name` (Seasoned Grill: every
+  Beef is Wagyu Beef, x2 Flavour; names shown through `Card.get_display_name`). `on_station_finished`
+  runs after the cooking Station's cards, before the Techniques' after-the-cards phase (Sauce x1.75).
+  Complimentary Dish serves a Meal from a Station that isn't cooking through
+  `Board.allow_guest_trigger` (one fire, scored on its own row). `RunLedger.cards_destroyed` counts
+  board and deck destroys (Lean Kitchen).
 - **Event perks** (user, Dec 15 2026; `EventPerks`, `scripts/helpers/rules/event_perks.gd`): after each
   event Day but the last, the reward screen offers `PerkManager.OFFER_SIZE` (2) not owned yet
   (`perk_offer:<n>` stream), keep 1, every chef (Chef de Cuisine keeps both only at Station level picks). The pool is only these 16 (names are

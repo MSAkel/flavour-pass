@@ -5,8 +5,6 @@
 [ext_resource type="Texture2D" path="res://assets/icons/food/ingredients/meats/steak.png" id="3_icon"]
 [ext_resource type="Script" path="res://resources/stations/perks/open_flame.gd" id="s_open_flame"]
 [ext_resource type="Script" path="res://resources/stations/perks/seasoned_grill.gd" id="s_seasoned_grill"]
-[ext_resource type="Script" path="res://resources/stations/perks/pan_drippings.gd" id="s_pan_drippings"]
-[ext_resource type="Script" path="res://resources/stations/perks/level_spill.gd" id="s_level_spill"]
 
 [sub_resource type="Resource" id="level_1"]
 script = ExtResource("2_perk")
@@ -52,18 +50,18 @@ chance = 0.25
 
 [sub_resource type="Resource" id="choice_1"]
 script = ExtResource("s_seasoned_grill")
-description = "Seasoned Grill: at the end of each Day, Seafood Meals served on this station gain x0.1 output"
-growth_per_day = 0.1
+description = "Seasoned Grill: Turn your Beef into Wagyu Beef"
+target_card_ids = Array[String](["beef"])
 
 [sub_resource type="Resource" id="capstone_0"]
-script = ExtResource("s_pan_drippings")
-description = "Pan Drippings: each Meat Meal served here gives a {garnish} to a Meal on an adjacent Sauce Station that boosts the next Station"
+script = ExtResource("2_perk")
+description = "Pan Drippings: WIP"
+work_in_progress = true
 
 [sub_resource type="Resource" id="capstone_1"]
-script = ExtResource("s_level_spill")
-description = "Charred Vegetables: Vegetables on an adjacent Cold Station also gain this station's level {flavour}"
-target_tags = Array[StringName]([&"vegetable"])
-partner_type_id = "cold_station"
+script = ExtResource("2_perk")
+description = "Charred Vegetables: WIP"
+work_in_progress = true
 
 [resource]
 script = ExtResource("1_type")

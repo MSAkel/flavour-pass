@@ -77,7 +77,7 @@ func show_card(card: Card, anchor_rect: Rect2) -> void:
 	_shown_card = card
 	target_rect = anchor_rect
 	card_icon.setup(card)
-	card_name_label.text = card.name
+	card_name_label.text = card.get_display_name()
 	_set_rarity_badge(card)
 	_set_subtitle("")
 	card_chip_line.hide()
@@ -107,7 +107,7 @@ func _refresh_spot_card() -> void:
 	if cell.active_tile_card != null:
 		var card := cell.active_tile_card
 		card_icon.setup(card)
-		card_name_label.text = card.name
+		card_name_label.text = card.get_display_name()
 		# Spot cards have no rarity. Only technique show the badge.
 		_hide_rarity_badge()
 		_set_subtitle(card.get_inspect_subtitle())

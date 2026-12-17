@@ -123,6 +123,8 @@ func _start_station_technique(segment_index: int) -> void:
 ## Techniques act on the cooking Station once its last spot and retriggers are done, one seat at a
 ## time from the left, so each +Mult and xMult lands in seat order.
 func _finish_station_technique(segment_index: int) -> void:
+	# Station perks that act on the whole Station's Mult (Sauce's x1.75) go first.
+	StationManager.on_station_finished(map, segment_index)
 	for slot in TechniqueManager.SLOT_COUNT:
 		if not TechniqueManager.station_finished_at(map, segment_index, slot):
 			continue
@@ -291,6 +293,7 @@ func _activate_tile_card_on_tile(
 	_resolving_technique_trigger = technique_slot >= 0
 	tile.apply_tile_card_activation(activation_scale)
 	_resolving_technique_trigger = false
+	map.end_guest_trigger(tile)
 	if serves_before >= 0 and RunLedger.get_serves_today().size() > serves_before:
 		tile.play_tile_card_serve_burst(from_trigger)
 	# A retrigger is a trigger; Station perks that count retriggers hear about it (Fry).

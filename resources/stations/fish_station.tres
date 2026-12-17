@@ -52,9 +52,9 @@ per_kind = 0.2
 
 [sub_resource type="Resource" id="choice_1"]
 script = ExtResource("s_serve_bonus")
-description = "Seafood Meals served here gain +4 {mult} while a Sauce Station is on the board"
+description = "Cocktail Sauce: Seafood Meals served here gain +3 {mult} while a Sauce Station is on the board"
 target_meal_families = Array[int]([2])
-bonus_mult = 4.0
+bonus_mult = 3.0
 requires_type_id = "sauce_station"
 
 [sub_resource type="Resource" id="capstone_0"]

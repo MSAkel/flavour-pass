@@ -1,17 +1,18 @@
 extends StationPerk
 
-## Round for the Kitchen: the first Beverage served here each Hour Garnishes one Ingredient on each
-## station on either side.
+## Round for the Kitchen: Beverages served here gain bonus_flavour while a Meat or Seafood Main has
+## been served on another Station earlier today. One Station cooks per Turn, so "is served" reads
+## today's serves (RunLedger.serves_today).
+const PARTNER_FAMILIES: Array[int] = [MealCard.Family.MEAT, MealCard.Family.SEAFOOD]
+@export var bonus_flavour: float = 100.0
 
 
-func on_meal_served(seg: int, meal_seg: int, tile: BoardCell, meal: MealCard) -> void:
-	if meal_seg != seg or not StationManager.meal_is_course(meal, tile, MealCard.Course.BEVERAGE):
-		return
-	var state := StationManager.get_state(seg)
-	if state.get("hour_round", false):
-		return
-	state["hour_round"] = true
-	for side: int in StationManager.adjacent_segments(seg):
-		for cell: BoardCell in StationManager.ingredient_cells(side):
-			if StationManager.garnish_from(tile, meal, cell.active_tile_card):
-				break
+func meal_flavour(seg: int, tile: BoardCell, meal: MealCard, _preview: bool) -> float:
+	if not StationManager.meal_is_course(meal, tile, MealCard.Course.BEVERAGE):
+		return 0.0
+	for entry: Dictionary in RunLedger.get_serves_today():
+		if int(entry.get("segment", -1)) == seg:
+			continue
+		if int(entry.get("course", 0)) == MealCard.Course.MAIN and int(entry.get("family", 0)) in PARTNER_FAMILIES:
+			return bonus_flavour
+	return 0.0

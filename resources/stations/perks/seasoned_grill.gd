@@ -1,30 +1,22 @@
 extends StationPerk
 
-## Seasoned Grill: at the end of each Day, Seafood meals served (not Failed) on this station that Day
-## gain growth_per_day output for good. The growth is stored on the Meal and works on this station.
-const GROWTH_KEY := "seasoned_grill"
-@export var growth_per_day: float = 0.1
+## Seasoned Grill (handoff Dec 17 2026, "for now"): while owned, every Beef card is called Wagyu Beef
+## and its Flavour output is doubled, on any Station. target_card_ids names Beef so the bots' pick
+## counts it; the doubling goes through owned_output_scale, not the per-Station scale.
+const BEEF_ID := "beef"
+const WAGYU_NAME := "Wagyu Beef"
+@export var flavour_scale: float = 2.0
 
 
-func output_scale_on_station(_seg: int, _tile: BoardCell, card: TileCard) -> float:
-	if not card is MealCard:
+func output_scale_on_station(_seg: int, _tile: BoardCell, _card: TileCard) -> float:
+	return 1.0
+
+
+func owned_output_scale(card: TileCard) -> float:
+	if card == null or card.id != BEEF_ID or card.product != TileCard.Product.FLAVOUR:
 		return 1.0
-	return 1.0 + float(card.perk_growth.get(GROWTH_KEY, 0.0))
+	return flavour_scale
 
 
-func on_meal_served(seg: int, meal_seg: int, tile: BoardCell, meal: MealCard) -> void:
-	if meal_seg != seg or not StationManager.meal_in_family(meal, MealCard.Family.SEAFOOD):
-		return
-	var served: Array = StationManager.get_state(seg).get_or_add("day_served", [])
-	var key := "%d,%d" % [tile.coordinates.x, tile.coordinates.y]
-	if not key in served:
-		served.append(key)
-
-
-func on_day_ended(seg: int) -> void:
-	var served: Array = StationManager.get_state(seg).get("day_served", [])
-	for cell: BoardCell in StationManager.meal_cells(seg):
-		var key := "%d,%d" % [cell.coordinates.x, cell.coordinates.y]
-		if key in served:
-			var meal := cell.active_tile_card
-			meal.perk_growth[GROWTH_KEY] = float(meal.perk_growth.get(GROWTH_KEY, 0.0)) + growth_per_day
+func owned_card_name(card: TileCard) -> String:
+	return WAGYU_NAME if card != null and card.id == BEEF_ID else ""

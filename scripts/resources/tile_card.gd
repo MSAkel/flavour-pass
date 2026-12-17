@@ -201,6 +201,10 @@ func apply_placed_save_state(_data: Dictionary) -> void:
 	pass
 
 
+func get_display_name() -> String:
+	return PerkManager.card_display_name(self)
+
+
 func get_product_icon() -> Texture2D:
 	return FeastStatIcons.get_product_icon(product)
 

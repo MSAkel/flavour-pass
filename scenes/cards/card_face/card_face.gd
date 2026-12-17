@@ -107,10 +107,11 @@ func set_sold(sold: bool) -> void:
 
 ## The card name sits under the icon. Techniques tint it by rarity.
 func _apply_name(card: Card) -> void:
-	_name_label.text = card.name
+	var shown_name := card.get_display_name()
+	_name_label.text = shown_name
 	_name_label.add_theme_font_size_override("font_size", _fitted_font_size(
 		_name_label.get_theme_font("font"),
-		card.name,
+		shown_name,
 		NAME_MAX_WIDTH,
 		maxi(UiText.size(_name_font_size), NAME_MIN_FONT_SIZE),
 		NAME_MIN_FONT_SIZE

@@ -236,10 +236,10 @@ const MECH = [
 /* Hand mapping of each technique: what it relies on (needs) and what it affects (gives). main = its headline mechanic. */
 const MAP = {
   basting:           { main: "garnish", needs: ["garnish", "ingredient"], gives: ["garnish"] },
-  batch_prep:        { main: "ingredient", needs: ["ingredient"], gives: ["mult_add"], note: "Counts Ingredients that share a kind." },
   brine:             { main: "Seafood", needs: ["Seafood", "hour"], gives: ["garnish"] },
   cookbook:          { main: "meal", needs: ["meal", "day"], gives: ["mult_x"], note: "Grows every Day with Meal variety." },
   copycat_recipe:    { main: "technique", needs: ["technique"], gives: ["technique"] },
+  complimentary_dish: { main: "meal", needs: ["meal", "chance"], gives: ["retrigger", "other_stations", "cat_side", "beverage", "cat_appetizer"], note: "Serves a Meal from any Station." },
   daily_special:     { main: "meal", needs: ["meal", "hour"], gives: ["gold"] },
   deglaze:           { main: "destroy", needs: ["destroy"], gives: ["mult_add"] },
   double_shot:       { main: "beverage", needs: ["beverage", "chance"], gives: ["retrigger"] },
@@ -263,7 +263,6 @@ const MAP = {
   prep_cook:         { main: "ingredient", needs: ["ingredient"], gives: ["flavour"] },
   preserving:        { main: "garnish", needs: ["garnish", "hour"], gives: ["garnish"] },
   prix_fixe:         { main: "gold", needs: ["day"], gives: ["gold"] },
-  ramekins:          { main: "cat_sauce", needs: ["cat_sauce", "meal"], gives: ["mult_add", "other_stations"] },
   resting:           { main: "cat_meat", needs: ["cat_meat", "hour"], gives: ["mult_add"] },
   rolling_boil:      { main: "trigger", needs: ["trigger", "hour"], gives: ["mult_x"] },
   second_helping:    { main: "meal", needs: ["meal", "hour"], gives: ["retrigger"] },
@@ -287,7 +286,7 @@ const MAP = {
   star_chef:         { main: "stars", needs: ["hand", "stars"], gives: ["mult_add"], note: "Merges this Turn." },
   clean_station:     { main: "hand", needs: ["hand", "day"], gives: ["mult_add"], note: "Discards left." },
   dig_deep:          { main: "hand", needs: ["hand", "day"], gives: ["mult_add"], note: "Discards used." },
-  lean_kitchen:      { main: "hand", needs: ["hand"], gives: ["mult_x"], note: "Deck under 30 cards." },
+  lean_kitchen:      { main: "destroy", needs: ["destroy"], gives: ["mult_x"], note: "Cards destroyed this run." },
   pantry_count:      { main: "hand", needs: ["hand"], gives: ["flavour"], note: "Draw pile size." },
   mixology:          { main: "beverage", needs: ["beverage", "meal"], gives: ["flavour"] },
   house_special:     { main: "meal", needs: ["meal"], gives: ["mult_x"], note: "x1.5 output on the most-served Meal." },

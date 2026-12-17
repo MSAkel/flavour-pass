@@ -227,7 +227,9 @@ func choose_station_types() -> Array[String]:
 			score += meal_home_score(seg, station_type, TYPE_FAMILY_WEIGHT, TYPE_FAMILY_WEIGHT * 0.5)
 			score += TYPE_LEVEL_WEIGHT * float(StationManager.get_type_level(station_type.id) - 1)
 			score += TYPE_SHARED_WEIGHT * float(picks.count(station_type.id))
-			score += TYPE_PERK_WEIGHT * float(PerkManager.station_perks_for_type(station_type.id).size())
+			for perk: StationPerk in PerkManager.station_perks_for_type(station_type.id):
+				if not perk.work_in_progress:
+					score += TYPE_PERK_WEIGHT
 			if score > best_score:
 				best_score = score
 				best = station_type.id
@@ -280,7 +282,8 @@ func choose_perk(offer_ids: Array[String]) -> int:
 
 
 ## A Station type's level 3 or 6 pick: the perk that applies to the most cards, counting those on
-## the type's rows in full and the deck's at half. Mid-Hour, so no what-if Hours. Untuned.
+## the type's rows in full and the deck's at half, never a WIP placeholder over a real perk. Mid-Hour,
+## so no what-if Hours. Untuned.
 func choose_station_perk(perk_ids: Array[String]) -> int:
 	var best_index := 0
 	var best_value := -INF
@@ -289,7 +292,8 @@ func choose_station_perk(perk_ids: Array[String]) -> int:
 		if perk == null:
 			continue
 		var type_id := PerkManager.station_type_of(perk_ids[index])
-		var value := 0.0
+		# A WIP placeholder does nothing: any real option beats it.
+		var value := -1.0 if perk.work_in_progress else 0.0
 		for seg in runner.map.get_segment_count():
 			if StationManager.get_station_type_id(seg) != type_id:
 				continue

@@ -18,6 +18,11 @@ enum Rarity {
 const DEFAULT_PRICE := 2
 
 
+## Name shown on faces and panels. A Station perk can rename a TileCard during a run (Wagyu Beef).
+func get_display_name() -> String:
+	return name
+
+
 ## Description shown on faces and panels. Cards with live counters extend it.
 func get_description_text() -> String:
 	return description

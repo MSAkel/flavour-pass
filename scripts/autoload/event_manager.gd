@@ -66,27 +66,27 @@ const ALL_EVENTS: Array[Type] = [
 const EVENT_INFO := {
 	Type.BLACKOUT: {
 		"name": "Blackout",
-		"description": "Every Turn, 2 cards on the Station that cooks that Turn are disabled.",
+		"description": "Every Turn, 2 cards on the cooking station are disabled",
 		"rounds": LATE_EVENT_ROUNDS,
 	},
 	Type.FADING_STATION: {
 		"name": "Fading Station",
-		"description": "One Station has its Ingredient output halved for the whole Day.",
+		"description": "One Station has its Ingredient output halved for the whole day.",
 		"rounds": ANY_EVENT_ROUND,
 	},
 	Type.SHIFT_SHUFFLE: {
 		"name": "Shift Shuffle",
-		"description": "The Techniques shuffle seats every Turn. They can't be moved until the Day ends.",
+		"description": "The Techniques shuffle seats every turn. They can't be moved until the day ends.",
 		"rounds": LATE_EVENT_ROUNDS,
 	},
 	Type.WAGES_DUE: {
 		"name": "Wages Due",
-		"description": "Lose 4 Gold at the start of every Turn.",
+		"description": "Lose 4 Gold at the start of every turn.",
 		"rounds": EARLY_EVENT_ROUNDS,
 	},
 	Type.SHORT_PREP: {
 		"name": "Short Prep",
-		"description": "You can only play 2 cards per Turn.",
+		"description": "You can only play 2 cards per turn.",
 		"rounds": ANY_EVENT_ROUND,
 	},
 	Type.FULL_SERVICE: {

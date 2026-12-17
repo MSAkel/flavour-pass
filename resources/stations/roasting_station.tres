@@ -6,7 +6,6 @@
 [ext_resource type="Script" path="res://resources/stations/perks/per_hour_flat.gd" id="s_per_hour_flat"]
 [ext_resource type="Script" path="res://resources/stations/perks/low_and_slow.gd" id="s_low_and_slow"]
 [ext_resource type="Script" path="res://resources/stations/perks/serve_bonus.gd" id="s_serve_bonus"]
-[ext_resource type="Script" path="res://resources/stations/perks/sunday_roast.gd" id="s_sunday_roast"]
 [ext_resource type="Script" path="res://resources/stations/perks/roast_dinner.gd" id="s_roast_dinner"]
 
 [sub_resource type="Resource" id="level_1"]
@@ -57,9 +56,9 @@ target_meal_courses = Array[int]([6])
 bonus_mult = 4.0
 
 [sub_resource type="Resource" id="capstone_0"]
-script = ExtResource("s_sunday_roast")
-description = "Sunday Roast: a {garnish} from a Meal on an adjacent Sauce Station counts twice on Meals here"
-extra_stacks = 1
+script = ExtResource("2_perk")
+description = "-: WIP"
+work_in_progress = true
 
 [sub_resource type="Resource" id="capstone_1"]
 script = ExtResource("s_roast_dinner")

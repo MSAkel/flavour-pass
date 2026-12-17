@@ -504,6 +504,7 @@ func remove_card(card: TileCard) -> bool:
 		if index >= 0:
 			pile.remove_at(index)
 			piles_changed.emit()
+			RunLedger.record_card_destroyed(card)
 			TechniqueManager.after_deck_card_destroyed(card)
 			return true
 	return false

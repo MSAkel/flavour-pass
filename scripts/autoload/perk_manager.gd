@@ -100,6 +100,25 @@ func station_perks_for_type(type_id: String) -> Array[StationPerk]:
 	return perks
 
 
+## Every owned Station perk, whatever its type and whether a Station of that type is on the board.
+func owned_station_perks() -> Array[StationPerk]:
+	var perks: Array[StationPerk] = []
+	for perk_id: String in owned_ids:
+		var perk := station_perk(perk_id)
+		if perk != null:
+			perks.append(perk)
+	return perks
+
+
+## The name card shows: its own, or the one an owned Station perk gives it (Wagyu Beef).
+func card_display_name(card: TileCard) -> String:
+	for perk: StationPerk in owned_station_perks():
+		var renamed := perk.owned_card_name(card)
+		if not renamed.is_empty():
+			return renamed
+	return card.name
+
+
 ## Player-facing name: an event perk's name, or the Station perk's name (its text before ":") and type.
 static func title(perk_id: String) -> String:
 	if EventPerks.is_event_perk(perk_id):

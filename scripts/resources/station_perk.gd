@@ -24,6 +24,9 @@ const STATION_MULT_STATE_KEY := "hour_station_mult_%d"
 @export var flat_flavour: int = 0
 ## Multiplies a matching card's output for the whole activation. 1.0 means no change.
 @export var output_scale: float = 1.0
+## A placeholder ("WIP") that keeps its slot on the pick screen but does nothing yet. The bots skip
+## it when the other option is real.
+@export var work_in_progress: bool = false
 
 
 func matches(card: TileCard) -> bool:
@@ -107,11 +110,6 @@ func on_day_ended(_seg: int) -> void:
 	pass
 
 
-## Extra Garnish stacks a Garnish given to a card on this station by a Next Station Meal counts for.
-func extra_sauce_garnish_stacks(_seg: int, _source_seg: int) -> int:
-	return 0
-
-
 ## True when a Meal on this station counts as an extra course (Fish & Chips: Seafood counts as Side).
 func meal_counts_as_course(_seg: int, _meal: MealCard, _course: int) -> bool:
 	return false
@@ -119,11 +117,6 @@ func meal_counts_as_course(_seg: int, _meal: MealCard, _course: int) -> bool:
 
 ## True when the Deep Fryer triggers this Ingredient on this station once more (Tempura).
 func gets_extra_fryer_trigger(_seg: int, _card: TileCard) -> bool:
-	return false
-
-
-## True when Beverages on this station also count as served on the station at other_seg (Pairing).
-func shares_beverages_with(_seg: int, _other_seg: int) -> bool:
 	return false
 
 
@@ -136,6 +129,23 @@ func meal_flavour(_seg: int, _tile: BoardCell, _meal: MealCard, _preview: bool) 
 ## +Mult a Meal on this station adds to its own output, before its scales (Fish, Roasting).
 func meal_additive_mult(_seg: int, _tile: BoardCell, _meal: MealCard, _preview: bool) -> float:
 	return 0.0
+
+
+## The cooking Station's cards and retriggers are done, before the Techniques' after-the-cards phase.
+## Only called for the Station that cooks (seg is the cooking Station).
+func on_station_finished(_seg: int, _map: Board) -> void:
+	pass
+
+
+## Output scale while this perk is owned, for a card on any Station, whether or not a Station of the
+## perk's type is on the board (Seasoned Grill's Wagyu Beef).
+func owned_output_scale(_card: TileCard) -> float:
+	return 1.0
+
+
+## The name a card shows while this perk is owned, or "" to keep its own (Seasoned Grill's Wagyu Beef).
+func owned_card_name(_card: TileCard) -> String:
+	return ""
 
 
 ## A card on this station was just triggered again by something (a retrigger), after it paid.

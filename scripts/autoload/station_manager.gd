@@ -502,17 +502,6 @@ func garnish_from(source_tile: BoardCell, source_card: TileCard, target: TileCar
 		source_card._create_garnish_floating_text(source_tile, target)
 	return landed
 
-
-## Garnish given by a Next Station Meal. Perks on the target's station can make it count twice.
-func sauce_garnish(source_tile: BoardCell, source_card: TileCard, target_tile: BoardCell, target: TileCard, stacks: int = 1) -> bool:
-	var source_seg := segment_of_tile(source_tile)
-	var target_seg := segment_of_tile(target_tile)
-	var extra := 0
-	if target_seg >= 0:
-		for perk: StationPerk in get_active_perks(target_seg):
-			extra += perk.extra_sauce_garnish_stacks(target_seg, source_seg)
-	return garnish_from(source_tile, source_card, target, stacks + extra)
-
 #endregion --- Helpers for perk scripts ---
 
 
@@ -535,6 +524,8 @@ func output_scale_for(tile: BoardCell, card: TileCard) -> float:
 		var neighbour := cell.active_tile_card
 		if neighbour != null and neighbour != card:
 			scale *= neighbour.station_output_scale_for(card)
+	for perk: StationPerk in PerkManager.owned_station_perks():
+		scale *= perk.owned_output_scale(card)
 	scale *= TechniqueManager.output_scale_for(tile, card)
 	return scale
 
@@ -613,6 +604,13 @@ func on_meal_served(tile: BoardCell, meal: MealCard) -> void:
 	for seg in _stations.size():
 		for perk: StationPerk in get_active_perks(seg):
 			perk.on_meal_served(seg, meal_seg, tile, meal)
+
+
+## The cooking Station's cards are done (BoardTurnResolver), before the Techniques' after-the-cards
+## phase: its perks finish here (Sauce's x1.75 Mult).
+func on_station_finished(map: Board, segment_index: int) -> void:
+	for perk: StationPerk in get_active_perks(segment_index):
+		perk.on_station_finished(segment_index, map)
 
 
 ## Before the first card of an Hour triggers. Clears per-Hour perk flags first.

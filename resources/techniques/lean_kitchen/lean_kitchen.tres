@@ -6,5 +6,5 @@
 script = ExtResource("1_script")
 id = "lean_kitchen"
 name = "Lean Kitchen"
-description = "x0.1 {mult} for each card your deck has below 30"
+description = "x0.1 {mult} for each destroyed card"
 rarity = 2

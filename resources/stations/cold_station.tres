@@ -45,21 +45,21 @@ flat_flavour = 25
 
 [sub_resource type="Resource" id="choice_0"]
 script = ExtResource("s_salad_growth")
-description = "Vegetables on this station gain +2 {flavour} for every Vegetable Meal served on any station"
+description = "Organic Greens: Vegetables on this station gain +2 {flavour} for every Vegetable Meal served on any station"
 target_tags = Array[StringName]([&"vegetable"])
 flat_flavour = 2
 
 [sub_resource type="Resource" id="choice_1"]
 script = ExtResource("2_perk")
-description = "Vegetable Meals on this station gain x1.5 output"
+description = "Seasoned Salads: Vegetable Meals on this station gain x1.25 output"
 target_meal_families = Array[int]([3])
-output_scale = 1.5
+output_scale = 1.25
 
 [sub_resource type="Resource" id="capstone_0"]
 script = ExtResource("s_adjacent_type_scale")
-description = "Side of Roast: Meals on this station gain x2 output while a Roasting Station is adjacent"
+description = "Side of Roast: Meals on this station gain x1.5 output while a Roasting Station is adjacent"
 partner_type_id = "roasting_station"
-output_scale = 2.0
+output_scale = 1.5
 
 [sub_resource type="Resource" id="capstone_1"]
 script = ExtResource("s_amuse_bouche")

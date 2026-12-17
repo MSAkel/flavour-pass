@@ -124,6 +124,8 @@ var cooking_segment: int = -1:
 ## Playtest bot only: a what-if Hour cooks this Station instead of the Hour's own (-1 = off).
 ## PlaytestSim sets it so the bot can value a card on a Station that cooks later in the Day.
 var playtest_cooking_override: int = -1
+## Cells off the cooking Station allowed to fire once this Turn (allow_guest_trigger).
+var _guest_trigger_cells: Array[BoardCell] = []
 
 
 func _ready() -> void:
@@ -880,9 +882,21 @@ func get_all_placed_tile_cards(card_type: Variant = null) -> Array[TileCard]:
 func is_tile_card_active(cell: BoardCell) -> bool:
 	if cell == null or cell.active_tile_card == null:
 		return false
-	if cooking_segment >= 0 and get_segment_index(cell.coordinates) != cooking_segment:
+	if cooking_segment >= 0 and get_segment_index(cell.coordinates) != cooking_segment \
+			and not cell in _guest_trigger_cells:
 		return false
 	return is_tile_card_present(cell)
+
+
+## Lets a card on a Station that isn't cooking fire once this Turn (Complimentary Dish serves a Meal
+## from any Station). It stays allowed until it fires (end_guest_trigger) or the Turn's results reset.
+func allow_guest_trigger(cell: BoardCell) -> void:
+	if cell != null and not cell in _guest_trigger_cells:
+		_guest_trigger_cells.append(cell)
+
+
+func end_guest_trigger(cell: BoardCell) -> void:
+	_guest_trigger_cells.erase(cell)
 
 
 ## True when a placed card counts as there for cards that read their neighbours (kind rules, the
@@ -1173,6 +1187,7 @@ func get_cells_in_segment(segment_index: int) -> Array[BoardCell]:
 
 ## Clears per-segment turn totals at the start of turn resolution.
 func reset_hour_results() -> void:
+	_guest_trigger_cells.clear()
 	_layout.reset_turn_results()
 	EventBus.hour_results_reset.emit()
 
