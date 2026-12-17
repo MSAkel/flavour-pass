@@ -9,6 +9,7 @@
 [ext_resource type="Shader" uid="uid://i50fn8bv7qcf" path="res://scenes/ui/menu_background/menu_background_drift.gdshader" id="9_drift"]
 [ext_resource type="PackedScene" path="res://scenes/ui/profiles/profile_panel.tscn" id="10_profiles"]
 [ext_resource type="Texture2D" uid="uid://tskega4sqyvh" path="res://assets/title/soda_bubble.png" id="11_bubble"]
+[ext_resource type="PackedScene" path="res://scenes/ui/unlock_reveal/unlock_reveal.tscn" id="12_unlock_reveal"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_drift"]
 shader = ExtResource("9_drift")
@@ -338,6 +339,9 @@ layout_mode = 1
 
 [node name="ProfilePanel" parent="." unique_id=1969258160 instance=ExtResource("10_profiles")]
 visible = false
+layout_mode = 1
+
+[node name="UnlockReveal" parent="." unique_id=1969258161 instance=ExtResource("12_unlock_reveal")]
 layout_mode = 1
 
 [connection signal="pressed" from="MenuContainer/MenuItemsContainer/ContinueButton" to="." method="_on_continue_pressed"]

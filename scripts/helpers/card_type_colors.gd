@@ -6,6 +6,7 @@ extends RefCounted
 const INGREDIENT := Color(0.1764706, 0.49019608, 0.50980395, 1.0)
 const KITCHENWARE := Color(0.34117648, 0.5372549, 0.30588236, 1.0)
 const MEAL := Color(0.6862745, 0.29803923, 0.28235295, 1.0)
+const TECHNIQUE := Color(0.38, 0.27, 0.46, 1.0)
 
 
 static func for_card(card: Card) -> Color:
@@ -17,7 +18,6 @@ static func for_card(card: Card) -> Color:
 				return MEAL
 			TileCard.TileCardType.KITCHENWARE:
 				return KITCHENWARE
-	# Technique cards borrow the Kitchenware accent until they get their own.
 	if card is TechniqueCard:
-		return KITCHENWARE
+		return TECHNIQUE
 	return INGREDIENT

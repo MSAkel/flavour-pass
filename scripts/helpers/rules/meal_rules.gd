@@ -79,7 +79,11 @@ static func home_station_message(meal: MealCard) -> String:
 		return "Not this %s's home %s" % [GameTerms.MEAL, GameTerms.STATION]
 	if int(meal.family) == MealCard.Family.GRAIN:
 		return "Set this %s's type first" % GameTerms.STATION
-	return "%s %ss go on: %s" % [family_label(int(meal.family)), GameTerms.MEAL, ", ".join(names)]
+	# "Requires Fish, Sauce or Fry".
+	var listed := names[-1]
+	if names.size() > 1:
+		listed = "%s or %s" % [", ".join(names.slice(0, names.size() - 1)), names[-1]]
+	return "Requires %s" % listed
 
 
 static func header_label(meal: MealCard) -> String:

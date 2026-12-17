@@ -42,7 +42,7 @@ const TECHNIQUES := "Techniques"
 
 
 static func day_label(day_number: int) -> String:
-	return "%s %d/%d" % [DAY, day_number, ScoreProgression.RUN_LENGTH_ROUNDS]
+	return "%s %d" % [DAY, day_number]
 
 
 static func get_tile_card_type_label(card: TileCard) -> String:

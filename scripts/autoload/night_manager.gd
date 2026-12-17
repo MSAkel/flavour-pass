@@ -11,9 +11,6 @@ extends RunStateOwner
 ## LAST_LOCK_GAIN_DAY; after that only perks add locks (bonus_locks). All numbers untuned.
 
 signal locks_changed
-## A board card was clicked at the Night (or NO_SPOT: the pick was dropped). The Night panel opens
-## its Lock button above it (NightCardActions).
-signal card_picked(coords: Vector2i)
 
 const START_LOCK_LIMIT := 1
 const LOCKS_PER_NIGHT := 1
@@ -24,8 +21,6 @@ const LAST_LOCK_GAIN_DAY := 12
 var bonus_locks := 0
 ## Board spots holding a locked card, in the order they were locked.
 var locked_coords: Array[Vector2i] = []
-## The board spot whose Lock button is open, or NO_SPOT. UI state, not saved.
-var picked_coords := NO_SPOT
 ## Free Station levels left to assign tonight (StationManager.FREE_LEVELS_PER_NIGHT each Night).
 var free_levels_left := StationManager.FREE_LEVELS_PER_NIGHT
 
@@ -35,7 +30,6 @@ const NO_SPOT := Vector2i(-1, -1)
 func reset_for_new_run() -> void:
 	bonus_locks = 0
 	locked_coords.clear()
-	picked_coords = NO_SPOT
 	free_levels_left = StationManager.FREE_LEVELS_PER_NIGHT
 	locks_changed.emit()
 	MealManager.reset_for_new_run()
@@ -66,7 +60,6 @@ func on_night_started(board: Board) -> void:
 	locked_coords = kept
 	_refresh_badges(board)
 	locks_changed.emit()
-	pick_card(board, NO_SPOT)
 
 
 ## True when the card on cell can be locked: any card but a Meal (Meals stay on the board anyway).
@@ -85,17 +78,6 @@ func toggle_lock(board: Board, coords: Vector2i) -> bool:
 	_refresh_badges(board)
 	locks_changed.emit()
 	return true
-
-
-## A click on a board card at the Night picks it, so its Lock button opens; a click on the picked
-## card again, or NO_SPOT, drops the pick. False when the spot holds no card that can be locked.
-func pick_card(board: Board, coords: Vector2i) -> bool:
-	var has_card := can_lock(_cell_at(board, coords))
-	var next := coords if has_card and coords != picked_coords else NO_SPOT
-	if next != picked_coords:
-		picked_coords = next
-		card_picked.emit(picked_coords)
-	return has_card
 
 
 ## Spends one of tonight's free levels on the type of the Station on row segment_index.
@@ -138,9 +120,6 @@ func clear_board(board: Board) -> Array[CardIconUI]:
 	var flying: Array[CardIconUI] = []
 	if board == null:
 		return flying
-	if picked_coords != NO_SPOT:
-		picked_coords = NO_SPOT
-		card_picked.emit(NO_SPOT)
 	# Free levels not given tonight are lost; the next Night brings new ones.
 	free_levels_left = StationManager.FREE_LEVELS_PER_NIGHT
 	for cell: BoardCell in board.get_all_cells_with_cards():

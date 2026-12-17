@@ -180,9 +180,9 @@ func headless_use_slot(index: int, cell: BoardCell = null, cell_b: BoardCell = n
 	if condiment.needs_two_tile_target():
 		if cell == null or cell_b == null:
 			return false
-		if cell.active_tile_card == null or cell_b.active_tile_card == null:
+		if cell.active_tile_card == null:
 			return false
-		if not _is_valid_tile_target(cell, condiment) or not _is_valid_tile_target(cell_b, condiment):
+		if not _is_valid_tile_target(cell, condiment) or not _is_valid_second_target(cell, cell_b, condiment):
 			return false
 		_take_slot(index)
 		cancel_targeting()
@@ -209,13 +209,13 @@ func apply_to_cell(cell: BoardCell) -> void:
 	if condiment == null or cell == null:
 		return
 	if condiment.needs_two_tile_target():
-		if cell.active_tile_card == null or not _is_valid_tile_target(cell):
-			return
 		if _pending_target_cell == null:
+			if cell.active_tile_card == null or not _is_valid_tile_target(cell):
+				return
 			_pending_target_cell = cell
 			_stamp_map_target_highlights()
 			return
-		if cell == _pending_target_cell:
+		if cell == _pending_target_cell or not _is_valid_second_target(_pending_target_cell, cell, condiment):
 			return
 		await _consume_two_tile(slot, condiment, _pending_target_cell, cell)
 		return
@@ -254,13 +254,12 @@ func _try_apply_to_cell(
 		return false
 	var condiment := get_targeting_condiment()
 	if condiment != null and condiment.needs_two_tile_target():
-		if cell == null or cell.active_tile_card == null or not _is_valid_tile_target(cell):
-			if silent_on_miss:
-				return false
-			if tile_map != null:
-				_show_tile_drop_failure_at_coords(tile_map, coords)
-			return false
-		if _pending_target_cell != null and cell == _pending_target_cell:
+		var valid := cell != null and (
+			_is_valid_second_target(_pending_target_cell, cell, condiment)
+			if _pending_target_cell != null
+			else cell.active_tile_card != null and _is_valid_tile_target(cell)
+		)
+		if not valid or (_pending_target_cell != null and cell == _pending_target_cell):
 			if silent_on_miss:
 				return false
 			if tile_map != null:
@@ -305,6 +304,11 @@ func _tile_drop_failure_message_at_coords(tile_map: Board, coords: Vector2i) -> 
 	if not tile_map.is_tile_interactable(coords):
 		return "Can't use on this tile"
 	var cell: BoardCell = tile_map.map_data.get(coords)
+	var aimed := get_targeting_condiment()
+	if aimed != null and aimed.effect_type == Condiment.EffectType.MOVE_CARD and _pending_target_cell != null:
+		if cell != null and cell != _pending_target_cell and cell.active_tile_card != null:
+			return "Needs an empty spot"
+		return "Card can't go there"
 	if cell == null or cell.active_tile_card == null:
 		return "Needs an occupied spot"
 	if _pending_target_cell != null and cell == _pending_target_cell:
@@ -551,6 +555,9 @@ func _apply_board_effect(condiment: Condiment, cell: BoardCell, cell_b: BoardCel
 		Condiment.EffectType.SWAP_SPOTS:
 			if cell_b != null:
 				CondimentBoardEffects.swap_spots(cell, cell_b)
+		Condiment.EffectType.MOVE_CARD:
+			if cell_b != null:
+				CondimentBoardEffects.move_card(cell, cell_b)
 		_:
 			_apply_to_card(condiment, cell)
 
@@ -698,11 +705,29 @@ func _is_valid_tile_target(cell: BoardCell, condiment: Condiment = null) -> bool
 	return tile_map.is_tile_interactable(cell.coordinates)
 
 
+## The second pick of a two-spot condiment, after from was picked. Swap Spots takes another seated
+## card; Move Card an empty spot the picked card can go on.
+func _is_valid_second_target(from: BoardCell, to: BoardCell, condiment: Condiment = null) -> bool:
+	if from == null or to == null or from == to:
+		return false
+	var used: Condiment = condiment if condiment != null else get_targeting_condiment()
+	if used != null and used.effect_type == Condiment.EffectType.MOVE_CARD:
+		return from.map != null and from.map.can_move_placed_card_to(from, to) \
+			and from.map.is_tile_interactable(to.coordinates)
+	return to.active_tile_card != null and _is_valid_tile_target(to, used)
+
+
 func _stamp_map_target_highlights() -> void:
 	var tile_map := _tile_map()
 	if tile_map == null:
 		return
 	var coords: Array[Vector2i] = []
+	if _pending_target_cell != null:
+		for cell: BoardCell in tile_map.map_data.values():
+			if _is_valid_second_target(_pending_target_cell, cell):
+				coords.append(cell.coordinates)
+		tile_map.set_condiment_target_highlights(coords)
+		return
 	for cell in tile_map.get_all_cells_with_cards():
 		if _is_valid_tile_target(cell):
 			coords.append(cell.coordinates)

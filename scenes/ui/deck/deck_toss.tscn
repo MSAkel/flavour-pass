@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/deck/deck_toss.gd" id="1_script"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
+blend_mode = 1
+
+[sub_resource type="Curve" id="Curve_trail"]
+_data = [Vector2(0, 0), 0.0, 1.6, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Gradient" id="Gradient_side"]
+offsets = PackedFloat32Array(0, 0.55, 1)
+colors = PackedColorArray(1, 0.72, 0.3, 0, 1, 0.8, 0.42, 0.45, 1, 0.95, 0.78, 0.9)
+
+[sub_resource type="Gradient" id="Gradient_core"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(1, 0.85, 0.5, 0, 1, 0.92, 0.7, 0.6, 1, 1, 0.95, 1)
+
+[node name="DeckToss" type="Control"]
+z_index = 10
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="Trails" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="TrailLeft" type="Line2D" parent="Trails"]
+material = SubResource("CanvasItemMaterial_add")
+width = 2.0
+width_curve = SubResource("Curve_trail")
+gradient = SubResource("Gradient_side")
+joint_mode = 2
+begin_cap_mode = 2
+end_cap_mode = 2
+antialiased = true
+
+[node name="TrailCenter" type="Line2D" parent="Trails"]
+material = SubResource("CanvasItemMaterial_add")
+width = 3.0
+width_curve = SubResource("Curve_trail")
+gradient = SubResource("Gradient_core")
+joint_mode = 2
+begin_cap_mode = 2
+end_cap_mode = 2
+antialiased = true
+
+[node name="TrailRight" type="Line2D" parent="Trails"]
+material = SubResource("CanvasItemMaterial_add")
+width = 2.0
+width_curve = SubResource("Curve_trail")
+gradient = SubResource("Gradient_side")
+joint_mode = 2
+begin_cap_mode = 2
+end_cap_mode = 2
+antialiased = true
+
+[node name="CardHolder" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2

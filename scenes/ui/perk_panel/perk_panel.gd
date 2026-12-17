@@ -19,8 +19,11 @@ const CULL_KIND_BODY := "Choose an Ingredient kind to destroy from your deck."
 @onready var _options: HBoxContainer = %Options
 @onready var _choice_grid: GridContainer = %ChoiceGrid
 @onready var _body: Label = %Body
+@onready var _center: Control = $Center
 
 var _finishing := false
+## The taken perk is flying into the chef portrait (PerkPickFlight); presses wait.
+var _flying := false
 
 
 func _ready() -> void:
@@ -35,6 +38,7 @@ func _on_show() -> void:
 	if PlaytestContext.skip_presentation:
 		return
 	_finishing = false
+	_flying = false
 	UiManager.show_panel(self)
 	if PerkManager.offer_ids.is_empty():
 		# A Continue after the pick: answer what is still waiting.
@@ -63,6 +67,7 @@ func focus_default() -> void:
 func _build() -> void:
 	_clear(_options)
 	_clear(_choice_grid)
+	_center.modulate.a = 1.0
 	_options.show()
 	_choice_grid.hide()
 	_title.text = TITLE
@@ -76,6 +81,14 @@ func _build() -> void:
 		button.text = "Take"
 		button.pressed.connect(_on_take_pressed.bind(i))
 		_options.add_child(option)
+	PerkPickFlight.appear(_option_controls())
+
+
+func _option_controls() -> Array[Control]:
+	var controls: Array[Control] = []
+	for child: Node in _options.get_children():
+		controls.append(child as Control)
+	return controls
 
 
 func _clear(container: Node) -> void:
@@ -87,11 +100,18 @@ func _clear(container: Node) -> void:
 ## Works outside RoundFlow's PERK_PICK step too: the sandbox opens the panel mid-run (its
 ## notify_perk_picked is then ignored).
 func _on_take_pressed(index: int) -> void:
-	if PerkManager.offer_ids.is_empty():
+	if _flying or PerkManager.offer_ids.is_empty():
 		return
 	AudioManager.play_sfx(UISounds.CLICK)
 	PerkManager.pick(index)
 	RunSaveManager.request_autosave()
+	# The taken card flies into the chef portrait before a choice or the Merchant.
+	_flying = true
+	var taken: Array[Control] = [_options.get_child(index) as Control]
+	await PerkPickFlight.play(taken, self, _center, PerkPickFlight.chef_portrait_target(get_tree()))
+	_flying = false
+	if not is_inside_tree():
+		return
 	_continue()
 
 
@@ -114,6 +134,7 @@ func _continue() -> void:
 func _build_choice(perk_id: String) -> void:
 	_clear(_options)
 	_clear(_choice_grid)
+	_center.modulate.a = 1.0
 	_options.hide()
 	_choice_grid.show()
 	_title.text = PerkManager.title(perk_id)

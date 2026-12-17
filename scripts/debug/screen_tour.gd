@@ -208,10 +208,6 @@ func _run_screens() -> void:
 			if picker != null:
 				picker.hide()
 			StationManager.resolve_choice(0)
-	if occupied.size() > 1:
-		NightManager.pick_card(night_board, (occupied[1] as BoardCell).coordinates)
-		await _shot("17b_night_card_actions")
-		NightManager.pick_card(night_board, NightManager.NO_SPOT)
 	var night :=get_tree().get_first_node_in_group("run_night_panel") as Control
 	if night != null:
 		(night.get_node("%ConfirmButton") as Button).pressed.emit()

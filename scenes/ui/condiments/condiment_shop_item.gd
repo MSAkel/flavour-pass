@@ -67,6 +67,11 @@ func set_price(new_price: int) -> void:
 	refresh_purchase_tray()
 
 
+## Screen-space center of the bottle art, where a bought condiment starts its flight to the belt.
+func get_icon_global_center() -> Vector2:
+	return _icon.get_global_rect().get_center()
+
+
 func mark_sold() -> void:
 	_sold = true
 	set_merchant_locked(false)

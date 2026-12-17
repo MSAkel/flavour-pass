@@ -421,7 +421,17 @@ func capture_run_state() -> Dictionary:
 			saved_slots.append({})
 		else:
 			saved_slots.append({"id": technique.id, "state": technique.run_state.duplicate(true)})
-	return {"slots": saved_slots}
+	# This Turn's counters, for a save taken between plays (Condiment Rack counts Condiments used
+	# before End Turn). Only plain values: card references live only while the cards resolve.
+	var hour_state: Array = []
+	for seat_state: Dictionary in _hour_state:
+		var plain := {}
+		for key: Variant in seat_state:
+			var value: Variant = seat_state[key]
+			if value is int or value is float or value is bool or value is String:
+				plain[key] = value
+		hour_state.append(plain)
+	return {"slots": saved_slots, "hour_state": hour_state}
 
 
 func apply_run_state(state: Dictionary) -> void:
@@ -437,6 +447,10 @@ func apply_run_state(state: Dictionary) -> void:
 			slots[i] = template.duplicate(true)
 			slots[i].run_state = (saved.get("state", {}) as Dictionary).duplicate(true)
 	_reset_hour_state()
+	var saved_hour_state: Array = state.get("hour_state", [])
+	for i in mini(SLOT_COUNT, saved_hour_state.size()):
+		if saved_hour_state[i] is Dictionary:
+			_hour_state[i] = (saved_hour_state[i] as Dictionary).duplicate()
 	EventBus.technique_roster_changed.emit()
 
 

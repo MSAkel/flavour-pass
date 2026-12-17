@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://en5mfg6qw5q1" path="res://assets/card/card_ingredient.png" id="2_ingredient"]
 [ext_resource type="Texture2D" uid="uid://bsx03dxjdg6sw" path="res://assets/card/card_kitchenware.png" id="3_kitchenware"]
 [ext_resource type="Texture2D" uid="uid://5etareh0cg22" path="res://assets/card/card_meal.png" id="4_meal"]
+[ext_resource type="Texture2D" path="res://assets/card/card_technique.png" id="5_technique"]
 [ext_resource type="PackedScene" uid="uid://dgghwt6uw18en" path="res://scenes/cards/card_icon/card_icon.tscn" id="7_cardicon"]
 [ext_resource type="StyleBox" uid="uid://bv2du6uv7wusn" path="res://themes/card_selection_glow_stylebox.tres" id="10_glow"]
 
@@ -41,12 +42,15 @@ script = ExtResource("1_face")
 ingredient_art = ExtResource("2_ingredient")
 kitchenware_art = ExtResource("3_kitchenware")
 meal_art = ExtResource("4_meal")
+technique_art = ExtResource("5_technique")
 ingredient_keyword_color = Color(0.07, 0.24, 0.26, 1)
 kitchenware_keyword_color = Color(0.12, 0.25, 0.13, 1)
 meal_keyword_color = Color(0.33, 0.12, 0.11, 1)
+technique_keyword_color = Color(0.15, 0.06, 0.22, 1)
 ingredient_banner_width = 68.0
 kitchenware_banner_width = 94.0
 meal_banner_width = 68.0
+technique_banner_width = 94.0
 
 [node name="Background" type="TextureRect" parent="." unique_id=932652994]
 unique_name_in_owner = true

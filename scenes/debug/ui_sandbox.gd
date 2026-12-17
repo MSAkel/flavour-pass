@@ -3,6 +3,8 @@ extends Control
 ## Run this scene directly (F6) to preview end-of-run and shop UI without playing a full run.
 ## Each button seeds plausible autoload state, then opens the target panel the same way
 ## the live game does via UiManager or EventBus.
+## The deck pile, condiment belt and Technique row sit beside the Merchant as on the run screen, so
+## its buys play their animations: cards toss into the pile, bottles and Techniques fly to their slot.
 
 
 @onready var _trigger_panel: PanelContainer = $TriggerPanel
@@ -11,6 +13,9 @@ extends Control
 func _ready() -> void:
 	_bootstrap_run_state()
 	_build_trigger_buttons()
+	# The live game's RoundFlow ignores Leave here (no run is in its Merchant step), so the sandbox
+	# plays the new Day's intro itself: the Merchant's exit, then "Day N".
+	EventBus.merchant_closed.connect(_on_merchant_closed)
 
 
 func _bootstrap_run_state() -> void:
@@ -44,6 +49,7 @@ func _build_trigger_buttons() -> void:
 	_add_trigger_button(button_box, "Victory screen", _show_victory)
 	_add_trigger_button(button_box, "Game over screen", _show_game_over)
 	_add_trigger_button(button_box, "Merchant", _show_merchant)
+	_add_trigger_button(button_box, "Day intro", _show_day_intro)
 	_add_trigger_button(button_box, "Round complete", _show_round_complete)
 	_add_trigger_button(button_box, "Card selection", _show_card_selection)
 	_add_trigger_button(button_box, "Hide active panel", _hide_active_panel)
@@ -76,6 +82,18 @@ func _show_game_over() -> void:
 func _show_merchant() -> void:
 	_hide_active_panel()
 	UiManager.show_merchant_panel.emit()
+
+
+## Leave in the Merchant: the new Day's intro plays, as after a real Merchant visit.
+func _on_merchant_closed() -> void:
+	if RoundFlow.get_step() == RoundFlow.Step.MERCHANT:
+		return
+	EventBus.day_intro_requested.emit(GameManager.current_round)
+
+
+func _show_day_intro() -> void:
+	_hide_active_panel()
+	EventBus.day_intro_requested.emit(GameManager.current_round)
 
 
 func _show_round_complete() -> void:

@@ -264,9 +264,9 @@ func _on_event_reveal_closed() -> void:
 	_event_reveal_open = false
 
 
-## The Night: clicking a placed card (not a Meal) opens its Lock button (NightManager.pick_card,
-## NightCardActions); a click anywhere else closes them. Read in _input because the card UI's button
-## sits over the spot and takes the click first. Clicks on the buttons themselves are left to them.
+## The Night: a left click on a placed card (not a Meal) locks or unlocks it at once
+## (click_phase_cell). Read in _input because the card UI's button sits over the spot and takes the
+## click first.
 func _input(event: InputEvent) -> void:
 	if RoundFlow.is_in_prep():
 		_prep_input(event)
@@ -275,21 +275,17 @@ func _input(event: InputEvent) -> void:
 		return
 	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
 		return
-	var actions := get_tree().get_first_node_in_group(NightCardActions.GROUP) as NightCardActions
-	if actions != null and actions.has_mouse():
-		return
 	var coords := _mouse_map_coords()
 	var cell := map_data.get(coords) as BoardCell
 	if cell == null or cell.active_tile_card == null:
-		NightManager.pick_card(self, NightManager.NO_SPOT)
 		return
 	click_phase_cell(coords)
 	get_viewport().set_input_as_handled()
 
 
 ## A click (or the pad's A) on a spot in Prep or at the Night: Prep picks, moves or swaps the
-## unlocked board cards (_prep_move_click); the Night opens the card's Lock button. True when it did
-## something.
+## unlocked board cards (_prep_move_click); the Night locks or unlocks the card (_night_lock_click).
+## True when it did something.
 func click_phase_cell(coords: Vector2i) -> bool:
 	var cell := map_data.get(coords) as BoardCell
 	if cell == null:
@@ -298,10 +294,26 @@ func click_phase_cell(coords: Vector2i) -> bool:
 	if RoundFlow.is_in_prep():
 		done = _prep_move_click(cell)
 	elif RoundFlow.is_in_night() and cell.active_tile_card != null:
-		done = NightManager.pick_card(self, coords)
+		done = _night_lock_click(cell)
 	if done:
 		AudioManager.play_sfx(UISounds.CLICK)
 	return done
+
+
+## Shown when a card is clicked at the Night with every lock used. Player-facing.
+const NO_LOCKS_LEFT_MESSAGE := "No locks left tonight"
+
+
+## The Night: locks or unlocks the card on cell (NightManager.toggle_lock). A Meal does nothing; a
+## card with no lock left says so.
+func _night_lock_click(cell: BoardCell) -> bool:
+	if not NightManager.can_lock(cell):
+		return false
+	if NightManager.toggle_lock(self, cell.coordinates):
+		return true
+	if not PlaytestContext.skip_presentation:
+		create_floating_text(floating_text_position_for_cell(cell.coordinates), NO_LOCKS_LEFT_MESSAGE, Color(1.0, 0.45, 0.45, 1.0))
+	return false
 
 
 ## Prep: placed cards that aren't locked (a Meal, or a card placed this Prep) move by drag and drop or
@@ -1461,6 +1473,30 @@ func swap_placed_tile_cards(cell_a: BoardCell, cell_b: BoardCell) -> void:
 	cell_b.remove_tile_card()
 	cell_a.restore_placed_tile_card(card_b)
 	cell_b.restore_placed_tile_card(card_a)
+
+
+## True when the card on from can move to the empty spot to: the spot takes it (Meals only on a home
+## Meal slot), isn't blocked and the card isn't locked.
+func can_move_placed_card_to(from: BoardCell, to: BoardCell) -> bool:
+	if from == null or to == null or from == to or from.active_tile_card == null:
+		return false
+	if to.active_tile_card != null or to.is_placement_blocked():
+		return false
+	if NightManager.is_locked(from.coordinates) or NightManager.is_locked(to.coordinates):
+		return false
+	return from.active_tile_card.can_place_on_tile(to)
+
+
+## Moves a placed card to an empty spot, keeping everything it carries. False when it can't.
+func move_placed_tile_card(from: BoardCell, to: BoardCell) -> bool:
+	if not can_move_placed_card_to(from, to):
+		return false
+	var card := from.active_tile_card
+	from.remove_tile_card()
+	to.restore_placed_tile_card(card)
+	refresh_board_output_chips()
+	StationManager.evaluate_station_types()
+	return true
 
 
 ## Removes a placed card from its tile and cancels queued triggers targeting it.

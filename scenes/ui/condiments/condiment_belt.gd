@@ -24,9 +24,13 @@ var _awaiting_consume := false
 var _controller_focus_index := -1
 ## Where the press that began the drag landed. Released there, a drag counts as a click.
 var _drag_press_position := Vector2.ZERO
+## Set by the merchant just before a bought condiment joins the belt: the slot it fills
+## flies in from this screen point.
+var _arrival_origin := Vector2.INF
 
 
 func _ready() -> void:
+	add_to_group("condiment_belt")
 	# _process only moves the drag ghost.
 	set_process(false)
 	for i in CondimentManager.BELT_SIZE + (0 if CondimentManager.BIN_IT_UI_HIDDEN else 1):
@@ -133,7 +137,23 @@ func _on_use_failed(condiment: Condiment) -> void:
 
 func _on_belt_changed() -> void:
 	_sell_prompt.close()
+	var was_empty: Array[bool] = []
+	for slot: CondimentSlot in _slots:
+		was_empty.append(slot.condiment == null)
 	_refresh()
+	if _arrival_origin == Vector2.INF:
+		return
+	var origin := _arrival_origin
+	_arrival_origin = Vector2.INF
+	for i in _slots.size():
+		if was_empty[i] and _slots[i].condiment != null:
+			_slots[i].play_arrival(origin)
+			return
+
+
+## The next condiment to fill a slot flies there from from_global_center (a merchant shelf bottle).
+func set_next_arrival_origin(from_global_center: Vector2) -> void:
+	_arrival_origin = from_global_center
 
 
 ## The belt is usable in the run and the merchant. In the merchant it shares the shop's z_index.

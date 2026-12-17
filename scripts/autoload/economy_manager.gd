@@ -228,6 +228,8 @@ func capture_run_state() -> Dictionary:
 		"spent_this_round": _spent_this_round,
 		"rerolls_remaining": _rerolls_remaining,
 		"paid_rerolls": _paid_rerolls,
+		# The Day Complete screen's Gold rows, for a save taken while it is open.
+		"last_speed_reward": _last_speed_reward.duplicate(),
 	}
 
 
@@ -237,6 +239,10 @@ func apply_run_state(state: Dictionary) -> void:
 	_earned_this_turn = int(state.get("earned_this_turn", 0))
 	_spent_this_round = int(state.get("spent_this_round", 0))
 	_last_speed_reward = {}
+	var reward: Variant = state.get("last_speed_reward", {})
+	if reward is Dictionary:
+		for key: Variant in reward:
+			_last_speed_reward[String(key)] = int(reward[key])
 	_rerolls_remaining = maxi(0, int(state.get("rerolls_remaining", get_free_rerolls_per_day())))
 	_paid_rerolls = maxi(0, int(state.get("paid_rerolls", 0)))
 	EventBus.gold_changed.emit(_amount)

@@ -881,6 +881,23 @@ func _request_choice() -> void:
 	EventBus.station_choice_requested.emit(get_pending_choice_type(), get_pending_choice_level())
 
 
+## Sandbox: opens the level pick for a random Station type at a random pick level (3 or 6),
+## whatever the real levels are. Does nothing while a pick is already waiting.
+func debug_open_random_pick() -> void:
+	if has_pending_choice():
+		return
+	var candidates: Array[Dictionary] = []
+	for station_type: StationType in get_station_types():
+		if not station_type.choice_options.is_empty():
+			candidates.append({"type": station_type.id, "level": CHOICE_LEVEL})
+		if not station_type.capstone_options.is_empty():
+			candidates.append({"type": station_type.id, "level": CAPSTONE_LEVEL})
+	if candidates.is_empty():
+		return
+	_pending_picks.append(candidates.pick_random())
+	EventBus.station_choice_requested.emit(get_pending_choice_type(), get_pending_choice_level())
+
+
 ## Re-opens a pick that was waiting when the run was saved.
 func restore_pending_choice_after_load() -> void:
 	if has_pending_choice():

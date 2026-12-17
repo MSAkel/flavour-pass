@@ -33,12 +33,15 @@ const BANNER_DARKEN := 0.12
 @export var ingredient_art: Texture2D
 @export var kitchenware_art: Texture2D
 @export var meal_art: Texture2D
+@export var technique_art: Texture2D
 @export var ingredient_keyword_color: Color
 @export var kitchenware_keyword_color: Color
 @export var meal_keyword_color: Color
+@export var technique_keyword_color: Color
 @export var ingredient_banner_width: float
 @export var kitchenware_banner_width: float
 @export var meal_banner_width: float
+@export var technique_banner_width: float
 
 @onready var _background: TextureRect = %Background
 @onready var _name_banner: PanelContainer = %NameBanner
@@ -205,6 +208,10 @@ func _apply_design(card: Card) -> void:
 		_background.texture = meal_art
 		_keyword_color = meal_keyword_color
 		_name_banner.custom_minimum_size.x = meal_banner_width
+	elif accent == CardTypeColors.TECHNIQUE:
+		_background.texture = technique_art
+		_keyword_color = technique_keyword_color
+		_name_banner.custom_minimum_size.x = technique_banner_width
 	elif accent == CardTypeColors.KITCHENWARE:
 		_background.texture = kitchenware_art
 		_keyword_color = kitchenware_keyword_color

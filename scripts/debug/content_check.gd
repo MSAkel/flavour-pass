@@ -209,6 +209,12 @@ func _check_unlock_all() -> void:
 			problems.append("difficulty Level %d stays locked for %s" % [last_difficulty + 1, chef.id])
 		if not ChefProgression.is_chef_unlocked(chef.id):
 			problems.append("chef %s stays locked" % chef.id)
+	for key: String in ContentUnlocks.RUN_END_UNLOCKS:
+		var item := UnlockedItem.from_key(key)
+		if item == null or not ContentUnlocks.is_unlocked(item):
+			problems.append("%s stays locked" % key)
+		elif item.kind == UnlockedItem.KIND_TECHNIQUE and TechniqueCatalog.get_by_id(item.id) == null:
+			problems.append("%s names no Technique" % key)
 	ProfileManager.unlock_all_override = 0
 	if ChefProgression.reward_level_for_xp(0) != 1:
 		problems.append("chef rewards unlocked without the flag")

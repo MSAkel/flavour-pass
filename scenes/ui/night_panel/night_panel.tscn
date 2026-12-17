@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/night_panel/night_panel.gd" id="1_script"]
-[ext_resource type="PackedScene" path="res://scenes/ui/night_panel/night_card_actions.tscn" id="2_actions"]
 
 [sub_resource type="StyleBoxFlat" id="Card"]
 content_margin_left = 28.0
@@ -65,7 +64,7 @@ theme_type_variation = &"BodyLabel"
 custom_minimum_size = Vector2(320, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.28235295, 0.18431373, 0.05882353, 1)
-text = "Click a card on the board to Lock it. Locked cards stay for tomorrow; the rest go back to your deck. Meals stay on their slots."
+text = "Click a card on the board to Lock it, again to unlock it. Locked cards stay for tomorrow; the rest go back to your deck. Meals stay on their slots."
 autowrap_mode = 3
 
 [node name="LocksLabel" type="Label" parent="Card/Stack"]
@@ -98,6 +97,3 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 text = "Close for the Night"
-
-[node name="CardActions" parent="." instance=ExtResource("2_actions")]
-layout_mode = 0

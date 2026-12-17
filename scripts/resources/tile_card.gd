@@ -113,10 +113,11 @@ const UPGRADED_INGREDIENT_SCALE := 1.5
 enum Overplay { NONE, PLACE, MERGE, REPLACE }
 ## Debug A/B switch for the playtest runner. False keeps cards to empty spots.
 static var overplay_enabled := true
-## Playing a different card onto a placed one sends the board card to the discard pile (not a destroy,
-## so a Ward does not block it) and takes the spot. Nothing replaces a Meal with a non-Meal (Meal slots
-## take Meals only).
-const REPLACE_ENABLED := true
+## Off: a card played onto a placed one must be the same card (a merge that upgrades it). On: a different
+## card sends the board card to the discard pile (not a destroy, so a Ward does not block it) and takes
+## the spot. A hand Meal swapping out a placed Meal in Prep is allowed either way (it goes back to the
+## hand, still owned).
+const REPLACE_ENABLED := false
 
 var activation_count: int = 0
 var is_active: bool = true
@@ -483,14 +484,14 @@ func get_overplay(cell: BoardCell) -> Overplay:
 		# A upgraded card takes no more copies, and Meals never merge.
 		return Overplay.NONE
 	if occupant.id != id:
-		if not REPLACE_ENABLED:
-			return Overplay.NONE
-		return Overplay.REPLACE
+		if REPLACE_ENABLED or (type == TileCardType.MEAL and occupant is MealCard):
+			return Overplay.REPLACE
+		return Overplay.NONE
 	return Overplay.MERGE
 
 
 # Empty spot: place. Same card: merge, which uses up the played card for good and turns the board card
-# upgraded. Different card (only with REPLACE_ENABLED): the occupant goes to the discard pile (a Meal
+# upgraded. Different card (a Meal onto a Meal, or anything with REPLACE_ENABLED): the occupant goes to the discard pile (a Meal
 # swapped out by a Meal goes back to the hand).
 ## Every play is logged (RunLedger.turn_plays) and goes to the Techniques' on_card_played, with the
 ## Meals on that Station whose recipe this play completed.

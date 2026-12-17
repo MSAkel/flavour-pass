@@ -4,7 +4,7 @@ extends Object
 ## Authored round targets and the Endless Mode curve. One table for the whole game.
 
 ## Days in a standard run. Clearing the last one wins. Endless Mode starts after it.
-const RUN_LENGTH_ROUNDS := 12
+const RUN_LENGTH_ROUNDS := 9
 const ENDLESS_MODE_START_ROUND := RUN_LENGTH_ROUNDS + 1
 const MAX_SCORE := 9223372036854775807
 ## One entry per round of a standard run, indexed as AUTHORED_ROUND_SCORES[round - 1].
@@ -25,19 +25,17 @@ const MAX_SCORE := 9223372036854775807
 ## Nov 22 2026 (user): Day 2 3315 -> 11000, Day 3 11700 -> 20000, Day 4 28688 -> 30000.
 ## Dec 13 2026 (user, Fresh Board Each Day): 12 Days, the board resets every Day. Days 1-9 set by
 ## the user in the doc's Agreed plan tab; Days 10-12 are placeholders. All untuned.
+## Dec 17 2026 (user): a run is 9 Days; the Day 10-12 placeholders are gone (Endless grows from Day 9).
 const AUTHORED_ROUND_SCORES: Array[int] = [
 	200,
 	350,
-	1150,
-	2375,
-	4500,
-	7800,
+	950,
+	2075,
+	4100,
+	7300,
 	14000,
 	22000,
 	32000,
-	48000,
-	60000,
-	75000,
 ]
 ## Multiplier used by the endless curve. Values above 1 increase the target every round.
 const ENDLESS_GROWTH_FACTOR := 1.5

@@ -70,6 +70,20 @@ func get_distinct_recipe_tag_label() -> String:
 	return label
 
 
+## Card face and tooltip: the base Mult from the recipe's named Ingredients (+1 each) on its own
+## first line, then the Meal's own text. Meals with an authored base (Crème Brûlée, Grilled Steak)
+## already say it in their text.
+func get_description_text() -> String:
+	var text := super.get_description_text()
+	var named := recipe_required_card_ids.size()
+	if product not in [Product.MULTIPLIER, Product.HYBRID] or named <= 0 or base_production_amount != named:
+		return text
+	var base_line := "+%d {mult}" % base_production_amount
+	if text.is_empty():
+		return base_line
+	return base_line + String.chr(10) + text
+
+
 ## What one fire of this Meal produces. multiplicative_mult of 1.0 means none.
 class Output:
 	var flavour := 0

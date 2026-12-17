@@ -23,12 +23,22 @@ static func get_all() -> Array[TechniqueCard]:
 	return _pool
 
 
+## Every Technique the player has unlocked (ContentUnlocks), for lists the player browses.
+static func get_unlocked() -> Array[TechniqueCard]:
+	var unlocked: Array[TechniqueCard] = []
+	for technique: TechniqueCard in get_all():
+		if ContentUnlocks.is_technique_unlocked(technique.id):
+			unlocked.append(technique)
+	return unlocked
+
+
 static func get_by_id(technique_id: String) -> TechniqueCard:
 	ensure_loaded()
 	return _by_id.get(technique_id) as TechniqueCard
 
 
-## Rarity-weighted draft with no repeats. exclude_ids keeps owned technique off the shelf.
+## Rarity-weighted draft with no repeats. exclude_ids keeps owned technique off the shelf; locked
+## ones (ContentUnlocks) are never drawn.
 static func draw(
 	count: int,
 	rng: RandomNumberGenerator,
@@ -37,7 +47,7 @@ static func draw(
 	ensure_loaded()
 	var available: Array[TechniqueCard] = []
 	for technique: TechniqueCard in _pool:
-		if technique.id not in exclude_ids:
+		if technique.id not in exclude_ids and ContentUnlocks.is_technique_unlocked(technique.id):
 			available.append(technique)
 
 	var drawn: Array[TechniqueCard] = []

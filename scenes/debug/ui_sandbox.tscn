@@ -6,6 +6,10 @@
 [ext_resource type="PackedScene" uid="uid://ckimm3hpof6t5" path="res://scenes/ui/merchant/merchant.tscn" id="4_merchant"]
 [ext_resource type="PackedScene" uid="uid://di0jbf4swcn62" path="res://scenes/ui/round_complete_screen/round_complete_screen.tscn" id="5_round_complete"]
 [ext_resource type="PackedScene" uid="uid://dme0eav2550e7" path="res://scenes/cards/card_icon_ui/card_selection_ui.tscn" id="6_card_selection"]
+[ext_resource type="PackedScene" path="res://scenes/ui/day_intro/day_intro.tscn" id="7_day_intro"]
+[ext_resource type="PackedScene" uid="uid://b2xtl6qjvmogd" path="res://scenes/ui/deck/deck_hud.tscn" id="8_deck_hud"]
+[ext_resource type="PackedScene" uid="uid://d2odhpj0j4mxp" path="res://scenes/ui/condiments/condiment_belt.tscn" id="9_condiment_belt"]
+[ext_resource type="PackedScene" uid="uid://dn8pqhd1qm5sh" path="res://scenes/ui/technique/technique_rail.tscn" id="10_technique_rail"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_trigger_panel"]
 content_margin_left = 12.0
@@ -67,8 +71,16 @@ text = "UI Sandbox"
 
 [node name="GameOverScreen" parent="PanelLayer" unique_id=2058803529 instance=ExtResource("3_game_over")]
 
+[node name="DeckHud" parent="PanelLayer" instance=ExtResource("8_deck_hud")]
+
 [node name="Merchant" parent="PanelLayer" unique_id=1287111676 instance=ExtResource("4_merchant")]
+
+[node name="CondimentBelt" parent="PanelLayer" instance=ExtResource("9_condiment_belt")]
+
+[node name="TechniqueRail" parent="PanelLayer" instance=ExtResource("10_technique_rail")]
 
 [node name="RoundCompleteScreen" parent="PanelLayer" unique_id=889966669 instance=ExtResource("5_round_complete")]
 
 [node name="CardSelectionUI" parent="PanelLayer" unique_id=2051509530 instance=ExtResource("6_card_selection")]
+
+[node name="DayIntro" parent="PanelLayer" instance=ExtResource("7_day_intro")]

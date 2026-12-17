@@ -22,9 +22,10 @@ const CARD_COUNT := 4
 const PRICES: Array[int] = [3, 3, 4, 4]
 ## How likely each Kind is for a pack slot, per Kind: Recipe Box and Chef's Notebook most. Untuned.
 const KIND_WEIGHTS: Array[float] = [1.0, 1.0, 3.0, 3.0]
-## How likely each Kind is for each Merchant shelf card, per Kind: Ingredient 5%, Kitchenware 5%,
-## Meal 40%, Technique 50% (Merchant.draw_shelf_stock).
-const SHELF_KIND_WEIGHTS: Array[float] = [0.05, 0.05, 0.40, 0.50]
+## How likely each Kind is for each Merchant shelf card, per Kind (Merchant.draw_shelf_stock). While
+## MEALS_SOLD is false the Meal weight is skipped, so a slot rolls Ingredient 1/6, Kitchenware 1/6,
+## Technique 2/3.
+const SHELF_KIND_WEIGHTS: Array[float] = [0.10, 0.10, 0.40, 0.40]
 
 ## Fresh Board Each Day: Meals are not in the deck (MealManager offers them in Prep), so the Merchant
 ## sells no regular Meals and no Recipe Box. Kind.MEALS stays in the enum (saves and price tables index

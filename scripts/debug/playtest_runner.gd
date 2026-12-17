@@ -50,7 +50,7 @@ const PROBE_SKIPPED_EVENTS: Array[int] = [
 	EventManager.Type.BLACKOUT,
 	EventManager.Type.SHIFT_SHUFFLE,
 ]
-## --events=<name,name,...>: the Day 3, 6, 9 and 12 events, by EventManager.Type name.
+## --events=<name,name,...>: the Day 3, 6 and 9 events, by EventManager.Type name.
 var _forced_events: Array[int] = []
 ## --technique: Technique ids seated in seat order at the start of every run (a test hook).
 var _forced_technique: Array[String] = []
@@ -149,7 +149,7 @@ func _seat_forced_technique() -> void:
 		TechniqueManager.add_technique_to_slot(TechniqueCatalog.get_by_id(_forced_technique[index]), index)
 
 
-## --events: replaces the Day 3, 6, 9 and 12 events, in order (a test hook; legality is not checked).
+## --events: replaces the Day 3, 6 and 9 events, in order (a test hook; legality is not checked).
 func _force_event_schedule() -> void:
 	if _forced_events.is_empty():
 		return

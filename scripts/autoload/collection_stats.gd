@@ -13,6 +13,8 @@ extends RunStateOwner
 ## Chef unlocks (ChefProgression.chef_unlocks()) live in their own "unlocks" section, {"chefs": ids
 ## unlocked, "won_chefs": ids won with}, filled only from wins after chef unlocks were added, so
 ## older wins in "chefs" never count. A file without it has only the open-from-start chefs.
+## The same section keeps "content" (UnlockedItem keys ContentUnlocks has unlocked) and "pending"
+## (keys of chefs and content unlocked but not yet shown by the main menu's UnlockReveal).
 
 const STATS_FILE_NAME := "collection_stats.json"
 const SAVE_FILE := preload("res://scripts/helpers/save/atomic_save_file.gd")
@@ -92,6 +94,31 @@ func get_chef_stats(chef_id: String) -> Dictionary:
 ## ChefProgression.is_chef_unlocked, which also opens the start chef and Unlock all.
 func is_chef_unlock_stored(chef_id: String) -> bool:
 	return chef_id in _unlock_list("chefs")
+
+
+## True when a run has unlocked this ContentUnlocks key. Use ContentUnlocks.is_unlocked, which also
+## opens Unlock all and the bots.
+func is_content_unlock_stored(key: String) -> bool:
+	return key in _unlock_list("content")
+
+
+## Chefs and content unlocked by runs that the unlock screen hasn't shown yet, oldest first.
+func get_pending_unlocks() -> Array[UnlockedItem]:
+	var items: Array[UnlockedItem] = []
+	for key: String in _unlock_list("pending"):
+		var item := UnlockedItem.from_key(key)
+		if item != null:
+			items.append(item)
+	return items
+
+
+## The unlock screen has shown every pending unlock.
+func clear_pending_unlocks() -> void:
+	if _unlock_list("pending").is_empty():
+		return
+	_set_unlock_list("pending", [])
+	if _is_writable():
+		_save()
 
 #endregion
 
@@ -179,6 +206,7 @@ func finish_run(is_win: bool) -> void:
 	_merge(_run, final, chef_id, is_win, day, int(GameManager.selected_difficulty), days_cleared)
 	if is_win:
 		_record_chef_unlocks(chef_id, final.get("stations", []), EconomyManager.amount)
+	_record_content_unlocks(ContentUnlocks.unlocks_for_run_end())
 	_save()
 	ProfileManager.refresh_summary()
 
@@ -251,11 +279,27 @@ func _record_chef_unlocks(chef_id: String, stations: Variant, gold: int) -> void
 	if not chef_id.is_empty() and chef_id not in won:
 		won.append(chef_id)
 	var unlocked := _unlock_list("chefs")
+	var pending := _unlock_list("pending")
 	for unlocked_id: String in ChefProgression.check_chef_unlocks(
 			ChefWinInfo.create(_unique(stations), gold), won):
 		if unlocked_id not in unlocked:
 			unlocked.append(unlocked_id)
-	_lifetime["unlocks"] = {"chefs": unlocked, "won_chefs": won}
+			pending.append(UnlockedItem.create(UnlockedItem.KIND_CHEF, unlocked_id).key())
+	_set_unlock_list("won_chefs", won)
+	_set_unlock_list("chefs", unlocked)
+	_set_unlock_list("pending", _unique(pending))
+
+
+## Stores each ContentUnlocks key not unlocked yet and queues it for the unlock screen.
+func _record_content_unlocks(keys: Array[String]) -> void:
+	var unlocked := _unlock_list("content")
+	var pending := _unlock_list("pending")
+	for key: String in keys:
+		if key not in unlocked:
+			unlocked.append(key)
+			pending.append(key)
+	_set_unlock_list("content", unlocked)
+	_set_unlock_list("pending", _unique(pending))
 
 
 ## Adds a run's XP. A chef level that reaches a signature Meal marks it discovered, so the Cards
@@ -363,6 +407,13 @@ func _unlock_list(key: String) -> Array[String]:
 	_ensure_loaded()
 	var section: Variant = _lifetime.get("unlocks", {})
 	return _unique((section as Dictionary).get(key, []) if section is Dictionary else [])
+
+
+func _set_unlock_list(key: String, values: Array) -> void:
+	_ensure_loaded()
+	if not _lifetime.get("unlocks") is Dictionary:
+		_lifetime["unlocks"] = {}
+	(_lifetime["unlocks"] as Dictionary)[key] = values
 
 
 func _empty_run() -> Dictionary:

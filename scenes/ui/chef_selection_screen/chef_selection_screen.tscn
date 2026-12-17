@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" uid="uid://beqvj1gt3ra5m" path="res://scenes/ui/common/ui_vertical_divider.tscn" id="12_vertical_divider"]
 [ext_resource type="PackedScene" uid="uid://bvqrwh8folnlg" path="res://scenes/ui/chef_selection_screen/seeded_run_panel.tscn" id="13_seeded_run"]
 [ext_resource type="PackedScene" uid="uid://ronbvr33lwb5" path="res://scenes/ui/chef_selection_screen/abandon_run_confirm_panel.tscn" id="14_abandon_panel"]
+[ext_resource type="PackedScene" path="res://scenes/ui/unlock_reveal/unlock_reveal.tscn" id="15_unlock_reveal"]
 
 [node name="ChefSelectionScreen" type="Control" unique_id=925662086]
 layout_mode = 3
@@ -149,6 +150,9 @@ text = "BACK"
 
 [node name="AbandonRunConfirmPanel" parent="." unique_id=1982736451 instance=ExtResource("14_abandon_panel")]
 unique_name_in_owner = true
+layout_mode = 1
+
+[node name="UnlockReveal" parent="." unique_id=1982736452 instance=ExtResource("15_unlock_reveal")]
 layout_mode = 1
 
 [connection signal="pressed" from="SafeArea/Page/PrevSelectionButton" to="." method="_on_prev_selection_pressed"]

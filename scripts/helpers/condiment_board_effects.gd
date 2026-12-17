@@ -42,6 +42,17 @@ static func swap_spots(cell_a: BoardCell, cell_b: BoardCell) -> bool:
 	return true
 
 
+## Move Card: the card on from goes to the empty spot to.
+static func move_card(from: BoardCell, to: BoardCell) -> bool:
+	if from == null or to == null or from.map == null:
+		return false
+	if not from.map.move_placed_tile_card(from, to):
+		_show_failure(from)
+		return false
+	_show_text(to, "Moved")
+	return true
+
+
 static func copy_placed_to_deck(source_card: TileCard) -> void:
 	var deck_copy := DeckManager.make_deck_card(source_card)
 	deck_copy.upgraded = false

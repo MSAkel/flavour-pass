@@ -17,6 +17,8 @@ var sfx_volume: float = 0.35
 const CROSSFADE_DURATION = 1.0
 const END_TURN_BELL_VOLUME_SCALE := 0.65
 const CARD_TRIGGER_CHOP_VOLUME_SCALE := 1.5
+## Placing a card on the board (the pop) plays louder. Untuned.
+const CARD_PLACE_VOLUME_SCALE := 1.5
 ## Hovering a card in the hand plays the UI hover clip a little quieter. Untuned.
 const HAND_HOVER_VOLUME_SCALE := 0.7
 ## Card draw and discard sounds play at most this many times back to back, however many cards move.

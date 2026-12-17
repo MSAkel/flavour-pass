@@ -7,6 +7,9 @@ const CONDIMENT_ITEM_SCENE := preload("res://scenes/ui/condiments/condiment_shop
 ## (Ingredient, Kitchenware, Meal or Technique) by MerchantPacks.SHELF_KIND_WEIGHTS.
 const MERCHANT_SHELF_CARD_COUNT := 3
 const BASE_REROLL_COST := 5
+## Leaving: the Merchant panel slides off the top of the screen, then the new Day's intro follows.
+## Untuned.
+const LEAVE_DURATION := 0.2
 
 @onready var cards_grid: GridContainer = %CardsGridContainer
 @onready var condiments_grid: HBoxContainer = %CondimentsGrid
@@ -46,6 +49,9 @@ var _free_rerolls_left := 0
 var _restore_state: Dictionary = {}
 ## True from open() until Leave. Independent of board-peek visibility.
 var _session_open := false
+## True while the Leave animation plays: the shop takes no more input.
+var _leaving := false
+var _leave_tween: Tween
 ## Fresh Board Each Day: the Merchant has no locks. The lock code stays for now, unreachable.
 const STOCK_LOCKS_ENABLED := false
 
@@ -99,6 +105,7 @@ func open() -> void:
 	var sold_pack_indices: Array = []
 	var pending_pack := PendingPack.new()
 	_session_open = true
+	_reset_leave_animation()
 	_set_board_view(false)
 	if restoring:
 		_stock_reroll_count = int(_restore_state.get("stock_reroll_count", 0))
@@ -143,7 +150,7 @@ func open() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not visible or get_viewport().is_input_handled():
+	if not visible or _leaving or get_viewport().is_input_handled():
 		return
 	if event.is_action_pressed(InputManager.ACTION_ALT):
 		set_board_view(_content_panel.visible)
@@ -610,6 +617,7 @@ func _complete_purchase() -> void:
 	EconomyManager.remove(gold_price)
 
 	var shelf_rect := _selected_card_ui.get_global_rect()
+	var face_rect := _selected_card_ui.card_face.get_global_rect()
 	_locked_cards.erase(_displayed_cards.find(_selected_card_ui))
 	_selected_card_ui.mark_sold()
 	# Keep the control in the grid as an invisible, inert placeholder so the
@@ -619,6 +627,7 @@ func _complete_purchase() -> void:
 	if card is TileCard:
 		# Bought cards are shuffled into the draw pile.
 		DeckManager.gain_card(card as TileCard, DeckManager.Source.MERCHANT)
+		DeckToss.toss(card, face_rect, self)
 	elif card is TechniqueCard:
 		_seat_purchased_technique(card as TechniqueCard, shelf_rect)
 
@@ -703,6 +712,7 @@ func _on_pack_card_kept(card: Card, shelf_rect: Rect2) -> void:
 	_pending_pack = PendingPack.new()
 	if card is TileCard:
 		DeckManager.gain_card(card as TileCard, DeckManager.Source.PACK)
+		DeckToss.toss(card, shelf_rect, self)
 	elif card is TechniqueCard:
 		_seat_purchased_technique(card as TechniqueCard, shelf_rect)
 	AudioManager.play_sfx(UISounds.MERCHANT_CARD_PURCHASED)
@@ -737,7 +747,13 @@ func _complete_condiment_purchase() -> void:
 	if not EconomyManager.can_afford(gold_price):
 		return
 	EconomyManager.remove(gold_price)
+	# The bottle flies from the shelf into the belt slot it takes, as a bought Technique does.
+	var belt := get_tree().get_first_node_in_group("condiment_belt") as CondimentBelt
+	if belt != null:
+		belt.set_next_arrival_origin(_selected_condiment_ui.get_icon_global_center())
 	if not CondimentManager.add_condiment(_selected_condiment_ui.condiment):
+		if belt != null:
+			belt.set_next_arrival_origin(Vector2.INF)
 		return
 	CollectionStats.record_pick(CollectionStats.GROUP_CONDIMENT, _selected_condiment_ui.condiment.id)
 	_locked_condiments.erase(_displayed_condiments.find(_selected_condiment_ui))
@@ -800,12 +816,38 @@ func _on_reroll_button_pressed() -> void:
 
 
 func _on_leave_button_pressed() -> void:
-	if _pack_opening.is_open():
+	if _pack_opening.is_open() or _leaving:
 		return
-	_session_open = false
 	_set_board_view(false)
+	_clear_selection()
+	if not PlaytestContext.skip_presentation and is_visible_in_tree():
+		await _play_leave_animation()
+	_session_open = false
 	hide()
+	_reset_leave_animation()
 	EventBus.merchant_closed.emit()
+
+
+## The whole panel (shop and dim) slides up and off the screen.
+func _play_leave_animation() -> void:
+	_leaving = true
+	_content_panel.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	get_viewport().gui_release_focus()
+	_leave_tween = create_tween()
+	_leave_tween.tween_property(
+		_content_panel, "position:y", -_content_panel.size.y, LEAVE_DURATION / GameClock.game_speed
+	).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	await _leave_tween.finished
+
+
+## Puts the panel back in place after (or instead of) the Leave animation.
+func _reset_leave_animation() -> void:
+	if _leave_tween != null and _leave_tween.is_valid():
+		_leave_tween.kill()
+	_leave_tween = null
+	_leaving = false
+	_content_panel.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
+	_content_panel.position.y = 0.0
 
 
 func _on_currency_changed(_new_amount: int = 0) -> void:

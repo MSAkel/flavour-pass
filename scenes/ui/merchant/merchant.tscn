@@ -137,6 +137,8 @@ offset_right = 740.0
 offset_bottom = 450.0
 grow_horizontal = 2
 grow_vertical = 2
+scale = Vector2(0.85, 0.85)
+pivot_offset = Vector2(740, 425)
 theme_override_styles/panel = SubResource("ShopPanel")
 
 [node name="MarginContainer" type="MarginContainer" parent="ContainerPanel/ShopPanel" unique_id=211312420]
@@ -295,6 +297,7 @@ theme_override_styles/separator = SubResource("Divider")
 custom_minimum_size = Vector2(310, 0)
 layout_mode = 2
 size_flags_horizontal = 8
+size_flags_vertical = 8
 mouse_filter = 2
 theme_override_styles/panel = SubResource("MerchantSideWash")
 
@@ -356,8 +359,8 @@ custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_vertical = 8
 theme_override_colors/font_color = Color(0.16, 0.2, 0.14, 1)
-theme_override_colors/font_hover_color = Color(0.48, 0.31, 0.12, 1)
 theme_override_colors/font_focus_color = Color(0.48, 0.31, 0.12, 1)
+theme_override_colors/font_hover_color = Color(0.48, 0.31, 0.12, 1)
 theme_override_font_sizes/font_size = 23
 theme_override_styles/normal = SubResource("EmptyButton")
 theme_override_styles/pressed = SubResource("EmptyButton")

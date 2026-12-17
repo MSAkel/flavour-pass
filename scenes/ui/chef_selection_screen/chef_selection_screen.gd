@@ -11,6 +11,8 @@ const SOUNDTRACK := preload("res://scripts/soundtracks.gd")
 @onready var back_button: Button = %BackButton
 @onready var prev_selection_button: TextureButton = $SafeArea/Page/PrevSelectionButton
 @onready var next_selection_button: TextureButton = $SafeArea/Page/NextSelectionButton
+@onready var safe_area: MarginContainer = $SafeArea
+@onready var unlock_reveal: UnlockReveal = $UnlockReveal
 
 # One selection per chef definition. Only one is shown at a time.
 var selections: Array[ChefDefinition] = []
@@ -29,6 +31,11 @@ func _ready() -> void:
 	selections = ChefRegistry.get_all_chefs()
 
 	var previous_run_transition := RunSaveManager.consume_scene_enter_transition_request()
+	# New Run from the game-over screen: what the run unlocked shows first, over the background alone.
+	var shows_unlocks := unlock_reveal.has_pending()
+	if shows_unlocks:
+		safe_area.hide()
+		back_button.hide()
 	_restore_last_chef()
 	_update_display()
 	if previous_run_transition:
@@ -43,6 +50,8 @@ func _ready() -> void:
 	abandon_run_confirm_panel.confirmed.connect(_on_abandon_run_confirmed)
 	abandon_run_confirm_panel.cancelled.connect(_on_abandon_run_cancelled)
 	_bind_screen_hover_sounds()
+	if shows_unlocks:
+		await unlock_reveal.show_pending([safe_area, back_button])
 	call_deferred("_focus_chef_selection")
 
 
@@ -59,6 +68,8 @@ func focus_default() -> void:
 
 
 func _focus_chef_selection() -> void:
+	if not safe_area.visible:
+		return
 	if play_button != null and not play_button.disabled:
 		play_button.grab_focus()
 		return

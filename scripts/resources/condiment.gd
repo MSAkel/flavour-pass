@@ -20,6 +20,8 @@ enum EffectType {
 	SWAP_SPOTS,
 	## Tip: effect_value Gold for each different Meal on the board.
 	GOLD_PER_UNIQUE_MEAL,
+	## Move Card: a seated card moves to an empty spot it can go on.
+	MOVE_CARD,
 }
 
 enum TargetKind {
@@ -96,5 +98,7 @@ func _get_fuse_summary_source() -> String:
 			return "Copy seated card into your deck"
 		EffectType.SWAP_SPOTS:
 			return "Swap two seated cards"
+		EffectType.MOVE_CARD:
+			return "Move a seated card to an empty spot"
 		_:
 			return display_name

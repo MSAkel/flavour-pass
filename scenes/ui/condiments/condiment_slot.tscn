@@ -19,6 +19,9 @@ content_margin_bottom = 14.0
 texture = ExtResource("3_box")
 modulate_color = Color(1.35, 1.2, 0.9, 1)
 
+[sub_resource type="Gradient" id="DustFade"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
 [node name="CondimentSlot" type="Control"]
 custom_minimum_size = Vector2(72, 72)
 layout_mode = 3
@@ -60,6 +63,39 @@ texture_filter = 1
 expand_mode = 1
 stretch_mode = 5
 pivot_offset = Vector2(22, 22)
+
+[node name="FlyIcon" type="TextureRect" parent="."]
+unique_name_in_owner = true
+visible = false
+z_index = 20
+layout_mode = 0
+offset_left = 14.0
+offset_top = 14.0
+offset_right = 58.0
+offset_bottom = 58.0
+pivot_offset = Vector2(22, 22)
+mouse_filter = 2
+texture_filter = 1
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ArrivalDust" type="CPUParticles2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(36, 52)
+emitting = false
+amount = 14
+lifetime = 0.45
+one_shot = true
+explosiveness = 0.95
+direction = Vector2(0, -1)
+spread = 80.0
+gravity = Vector2(0, 260)
+initial_velocity_min = 60.0
+initial_velocity_max = 150.0
+scale_amount_min = 3.0
+scale_amount_max = 6.0
+color = Color(0.93, 0.88, 0.78, 0.9)
+color_ramp = SubResource("DustFade")
 
 [node name="Count" type="Label" parent="."]
 unique_name_in_owner = true

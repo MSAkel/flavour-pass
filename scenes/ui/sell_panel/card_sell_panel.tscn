@@ -5,7 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://cfyi20417t01c" path="res://assets/gui/panels/gold_panel.png" id="3_gold_panel"]
 [ext_resource type="Texture2D" uid="uid://b7as20l2555su" path="res://assets/icons/stats/gold.png" id="4_gold_icon"]
 [ext_resource type="Script" uid="uid://0iebw3vfp00h" path="res://scenes/ui/sell_panel/end_hour_button.gd" id="5_end_hour"]
-[ext_resource type="Script" path="res://scenes/ui/sell_panel/discard_button.gd" id="6_discard"]
+[ext_resource type="Script" uid="uid://ccv4sf136mwe3" path="res://scenes/ui/sell_panel/discard_button.gd" id="6_discard"]
 
 [sub_resource type="StyleBoxEmpty" id="EmptyPanel"]
 
@@ -42,9 +42,9 @@ stretch_mode = 5
 
 [node name="GoldPanel" type="TextureRect" parent="Stack" unique_id=1878181627]
 unique_name_in_owner = true
-texture_filter = 1
 modulate = Color(1, 1, 1, 0.88)
-custom_minimum_size = Vector2(254, 62)
+texture_filter = 1
+custom_minimum_size = Vector2(200, 62)
 layout_mode = 2
 mouse_filter = 2
 texture = ExtResource("3_gold_panel")
@@ -88,9 +88,8 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 22
 text = "End Turn"
 script = ExtResource("5_end_hour")
-prep_text = "Start Service"
 
-[node name="DiscardButton" type="Button" parent="Stack"]
+[node name="DiscardButton" type="Button" parent="Stack" unique_id=1442053654]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(254, 46)
 layout_mode = 2

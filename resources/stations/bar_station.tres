@@ -1,12 +1,36 @@
-[gd_resource type="Resource" script_class="StationType" format=3]
+[gd_resource type="Resource" script_class="StationType" format=3 uid="uid://b3elsau44a7hf"]
 
 [ext_resource type="Script" uid="uid://rpgwnpjas3xh" path="res://scripts/resources/station_type.gd" id="1_type"]
 [ext_resource type="Script" uid="uid://dsqcvvw2je1ns" path="res://scripts/resources/station_perk.gd" id="2_perk"]
-[ext_resource type="Texture2D" path="res://assets/icons/food/meals/beverages/red_wine.png" id="3_icon"]
-[ext_resource type="Script" path="res://resources/stations/perks/serve_bonus.gd" id="s_serve_bonus"]
-[ext_resource type="Script" path="res://resources/stations/perks/lemon_wedge.gd" id="s_lemon_wedge"]
-[ext_resource type="Script" path="res://resources/stations/perks/round_for_the_kitchen.gd" id="s_round_for_the_kitchen"]
-[ext_resource type="Script" path="res://resources/stations/perks/digestif.gd" id="s_digestif"]
+[ext_resource type="Texture2D" uid="uid://cgjt0sceg6g1b" path="res://assets/icons/food/meals/beverages/red_wine.png" id="3_icon"]
+[ext_resource type="Script" uid="uid://gyc7nxi02pg3" path="res://resources/stations/perks/digestif.gd" id="s_digestif"]
+[ext_resource type="Script" uid="uid://b2ov0hi02fpku" path="res://resources/stations/perks/lemon_wedge.gd" id="s_lemon_wedge"]
+[ext_resource type="Script" uid="uid://pnnqgbhsy7r7" path="res://resources/stations/perks/round_for_the_kitchen.gd" id="s_round_for_the_kitchen"]
+[ext_resource type="Script" uid="uid://b7r1y5uvte50v" path="res://resources/stations/perks/serve_bonus.gd" id="s_serve_bonus"]
+
+[sub_resource type="Resource" id="capstone_0"]
+script = ExtResource("s_round_for_the_kitchen")
+title = "Round for the Kitchen"
+description = "Served beverages gain +100 flavour if a meat or a seafood main meal is served on any other station"
+
+[sub_resource type="Resource" id="capstone_1"]
+script = ExtResource("s_digestif")
+title = "Digestif"
+description = "When a Dessert is served on an adjacent station, a Beverage here gets a {garnish}"
+
+[sub_resource type="Resource" id="choice_0"]
+script = ExtResource("s_serve_bonus")
+bonus_gold = 1
+scope = 2
+title = "Fine Wine"
+description = "Gain +1 gold from serving Wine"
+target_card_ids = Array[String](["wine"])
+
+[sub_resource type="Resource" id="choice_1"]
+script = ExtResource("s_lemon_wedge")
+title = "Lemon Wedge"
+description = "The first Fruit to {trigger} here each Turn gives a {garnish} to a Beverage here"
+target_tags = Array[StringName]([&"fruit"])
 
 [sub_resource type="Resource" id="level_1"]
 script = ExtResource("2_perk")
@@ -44,31 +68,6 @@ description = "Fruits on this station gain +25 {flavour}."
 target_tags = Array[StringName]([&"fruit"])
 flat_flavour = 25
 
-[sub_resource type="Resource" id="choice_0"]
-script = ExtResource("s_serve_bonus")
-title = "Fine Wine"
-description = "Gain +1 gold from serving Wine"
-target_card_ids = Array[String](["wine"])
-bonus_gold = 1
-scope = 2
-
-[sub_resource type="Resource" id="choice_1"]
-script = ExtResource("s_lemon_wedge")
-title = "Lemon Wedge"
-description = "The first Fruit to {trigger} here each Turn gives a {garnish} to a Beverage here"
-target_tags = Array[StringName]([&"fruit"])
-
-[sub_resource type="Resource" id="capstone_0"]
-script = ExtResource("s_round_for_the_kitchen")
-title = "Round for the Kitchen"
-description = "Served beverages gain +100 flavour if a meat or a seafood main meal is served on any other station"
-bonus_flavour = 100.0
-
-[sub_resource type="Resource" id="capstone_1"]
-script = ExtResource("s_digestif")
-title = "Digestif"
-description = "When a Dessert is served on an adjacent station, a Beverage here gets a {garnish}"
-
 [resource]
 script = ExtResource("1_type")
 id = "bar_station"
@@ -79,8 +78,6 @@ required_counts = {
 &"fruit": 1,
 &"sweet": 1
 }
-distinct_tags = Array[StringName]([])
-required_card_ids = Array[String]([])
 pooled_tags = Array[StringName]([&"fruit", &"sweet"])
 pooled_count = 4
 home_families = Array[int]([4, 5])

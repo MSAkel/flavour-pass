@@ -16,6 +16,7 @@ const HOVER_DURATION := 0.12
 @onready var continue_button: Button = %ContinueButton
 @onready var profile_button: Button = $ProfileButton
 @onready var profile_panel: ProfilePanel = $ProfilePanel
+@onready var unlock_reveal: UnlockReveal = $UnlockReveal
 
 # Tracks in-flight hover tweens so rapid enter/exit does not stack.
 var _hover_tweens: Dictionary = {}
@@ -60,6 +61,15 @@ func _ready() -> void:
 	# The shader clock only needs feeding while the menu shows.
 	visibility_changed.connect(_on_visibility_changed)
 	_on_visibility_changed()
+	_show_pending_unlocks()
+
+
+## What finished runs unlocked shows first, over the background alone; the menu appears after.
+func _show_pending_unlocks() -> void:
+	if not unlock_reveal.has_pending():
+		return
+	await unlock_reveal.show_pending([menu_container, $TopRightContainer, profile_button])
+	_focus_main_menu()
 
 
 func _on_visibility_changed() -> void:

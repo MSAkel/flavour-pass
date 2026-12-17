@@ -147,6 +147,14 @@ func _run() -> void:
 	var expected_meal_gold := EconomyManager.get_unique_meal_day_gold(unique_meals)
 	_check(meal_gold == expected_meal_gold,
 		"the Day paid %d Gold for %d different Meals (got %d)" % [expected_meal_gold, unique_meals, meal_gold])
+	# The Day Complete screen's Gold rows and a Technique's Turn counter survive a save (JSON round trip).
+	var reward_before := EconomyManager.last_speed_reward.duplicate()
+	EconomyManager.apply_run_state(JSON.parse_string(JSON.stringify(EconomyManager.capture_run_state())) as Dictionary)
+	_check(EconomyManager.last_speed_reward == reward_before, "a load keeps the Day's Gold breakdown (%s)" % [EconomyManager.last_speed_reward])
+	TechniqueManager._hour_state[0] = {"condiments": 2}
+	TechniqueManager.apply_run_state(JSON.parse_string(JSON.stringify(TechniqueManager.capture_run_state())) as Dictionary)
+	_check(int(TechniqueManager._hour_state[0].get("condiments", 0)) == 2, "a load keeps this Turn's Technique counters")
+	TechniqueManager.end_hour()
 	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.NIGHT, "the Night")
 	# Night 1: one lock. Locking a card keeps it; confirming clears every other card off the board
 	# but the Meals, which stay on their slots and can't be locked.
@@ -162,7 +170,7 @@ func _run() -> void:
 			occupied.append(occupied_cell)
 	_check(meal_coords != NightManager.NO_SPOT, "the Meal is on the board at the Night")
 	_check(not NightManager.toggle_lock(map, meal_coords), "a Meal can't be locked")
-	_check(not NightManager.pick_card(map, meal_coords), "a Meal opens no Lock button")
+	_check(not map.click_phase_cell(meal_coords) and not NightManager.is_locked(meal_coords), "a click on a Meal locks nothing")
 	_check(NightManager.lock_limit() == NightManager.START_LOCK_LIMIT, "Night 1 allows %d lock (got %d)" % [NightManager.START_LOCK_LIMIT, NightManager.lock_limit()])
 	_check(occupied.size() >= 2, "the board holds cards at the Night")
 	var locked_coords := Vector2i(-1, -1)
@@ -170,6 +178,8 @@ func _run() -> void:
 	if occupied.size() >= 2:
 		locked_coords = occupied[0].coordinates
 		locked_id = String(occupied[0].active_tile_card.id)
+		_check(map.click_phase_cell(locked_coords) and NightManager.is_locked(locked_coords), "a click locks a card at the Night")
+		_check(map.click_phase_cell(locked_coords) and not NightManager.is_locked(locked_coords), "a second click unlocks it")
 		_check(NightManager.toggle_lock(map, locked_coords), "a card can be locked at the Night")
 		_check(not NightManager.toggle_lock(map, occupied[1].coordinates), "no lock past the limit")
 	_check(NightManager.free_levels_left == StationManager.FREE_LEVELS_PER_NIGHT, "the Night has %d free levels" % StationManager.FREE_LEVELS_PER_NIGHT)
@@ -192,7 +202,7 @@ func _run() -> void:
 	var deck_after_clear := DeckManager.deck_size()
 	_check_merge_to_upgrade(map)
 	_check_replace_and_destroy(map)
-	_check_perks()
+	await _check_perks()
 	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.SUMMARY, "the Day summary")
 	await _wait_until(func() -> bool: return UiManager.active_panel != null and UiManager.active_panel.visible, "the summary to open after the clear")
 	_check(_orphan_clear_cards() == 0, "the board-clear animation freed every card it flew")
@@ -260,6 +270,30 @@ func _run() -> void:
 	_check(StationManager.get_type_level("grilling_station") == grill_level + 1 and StationManager.get_station_type_id(0) == "grilling_station", "Continue kept Station types and levels")
 	_check(MealManager.free_rerolls_left == day_2_free and MealManager.owned_ids.size() == 1, "Continue kept the owned Meals and rerolls")
 	_check(_hand_ui_count(hand) == hand_before.size(), "the continued hand shows %d cards" % _hand_ui_count(hand))
+	# Continue in Prep with the Meal on the board: it stays out of the hand (Meals restore before the
+	# board, so it reads as unplaced then).
+	var restore_map := get_tree().get_first_node_in_group("board_group") as Board
+	var restore_meal := MealManager.owned_ids[0]
+	DeckManager.drop_meals_from_hand()
+	_check(MealManager.place(restore_map, restore_meal, restore_map.map_data.get(meal_coords) as BoardCell), "the Meal goes back on the board")
+	_check(not DeckManager.hand_has_meals(), "a placed Meal leaves the prep hand")
+	RunSaveManager.save_current_run()
+	_main.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	DeckManager.reset_for_new_run()
+	RunSaveManager.continue_run_pending = true
+	_main = (load(ScenePaths.MAIN) as PackedScene).instantiate()
+	get_tree().root.add_child(_main)
+	await get_tree().create_timer(1.0).timeout
+	hand = get_tree().get_first_node_in_group("run_hand") as Hand
+	await _wait_until(func() -> bool: return hand != null and not hand.is_hand_hidden(), "the continued run's hand to show again")
+	restore_map = get_tree().get_first_node_in_group("board_group") as Board
+	_check(MealManager.is_placed(restore_meal), "Continue kept the Meal on the board")
+	_check(not DeckManager.hand_has_meals(), "Continue deals no placed Meal into the hand (%s)" % [_hand_ids()])
+	MealManager.unplace(restore_map, restore_map.map_data.get(meal_coords) as BoardCell)
+	_check(_hand_meal_ids() == MealManager.owned_ids, "the Meal taken off rejoins the prep hand")
+	await _wait_until(func() -> bool: return _hand_ui_count(hand) == DeckManager.hand.size(), "the returned Meal to be dealt")
 
 	# End Day 2: the summary leads straight to the Merchant again.
 	selection = get_tree().get_first_node_in_group("run_card_selection") as CardSelectionUI
@@ -685,7 +719,8 @@ func _check_merge_to_upgrade(map: Board) -> void:
 		DeckManager.discard_pile.erase(returned)
 
 
-## Replacing sends the old board card to the discard pile; Bin It destroys a board card for good.
+## A different card can't go on a placed one (with REPLACE_ENABLED it sends the old one to the discard
+## pile); Bin It destroys a board card for good.
 func _check_replace_and_destroy(map: Board) -> void:
 	var cell := _free_spot(map)
 	var first := _ingredient_for(cell)
@@ -700,12 +735,16 @@ func _check_replace_and_destroy(map: Board) -> void:
 	DeckManager.make_deck_card(first).play_on(cell, false)
 	var deck_size := DeckManager.deck_size()
 	var second_card := DeckManager.make_deck_card(second)
-	_check(second_card.get_overplay(cell) == TileCard.Overplay.REPLACE, "a different card replaces a placed one")
-	second_card.play_on(cell, false)
-	var old: TileCard = DeckManager.discard_pile.back() if not DeckManager.discard_pile.is_empty() else null
-	_check(DeckManager.deck_size() == deck_size + 1 and old != null and old.id == first.id, "the replaced card went to the discard pile")
-	if old != null:
-		DeckManager.discard_pile.erase(old)
+	if TileCard.REPLACE_ENABLED:
+		_check(second_card.get_overplay(cell) == TileCard.Overplay.REPLACE, "a different card replaces a placed one")
+		second_card.play_on(cell, false)
+		var old: TileCard = DeckManager.discard_pile.back() if not DeckManager.discard_pile.is_empty() else null
+		_check(DeckManager.deck_size() == deck_size + 1 and old != null and old.id == first.id, "the replaced card went to the discard pile")
+		if old != null:
+			DeckManager.discard_pile.erase(old)
+	else:
+		_check(second_card.get_overplay(cell) == TileCard.Overplay.NONE and not second_card.can_play_on(cell),
+			"a different card can't be played onto a placed one")
 	deck_size = DeckManager.deck_size()
 	_check(CondimentBoardEffects.bin_it(cell) and cell.active_tile_card == null, "Bin It takes the card off the board")
 	_check(DeckManager.deck_size() == deck_size, "a destroyed card does not come back to the deck")
@@ -747,6 +786,8 @@ func _check_perks() -> void:
 	_check(picker != null and picker.visible, "the level 3 pick opens")
 	if picker != null and picker.visible and not offered.is_empty():
 		(picker.get_node("%Options").get_child(0).get_node("%TakeButton") as Button).pressed.emit()
+		# The taken card flies into its Station's badge (PerkPickFlight) before the pick is kept.
+		await _wait_until(func() -> bool: return not picker.visible, "the level 3 pick's flight")
 		_check(not StationManager.has_pending_choice() and not picker.visible and PerkManager.has(offered[0]), "the level 3 pick keeps a perk")
 		StationManager.add_free_level("bar_station")
 		_check(not StationManager.has_pending_choice(), "level 3's pick is asked once")

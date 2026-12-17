@@ -7,7 +7,6 @@ const CARD_UI_SCENE := preload("uid://dt0t3awb0mejg")
 const STATE_PATH := "user://run_sandbox_overlay.cfg"
 const STATE_SECTION := "overlay"
 const STATE_KEY_COLLAPSED := "collapsed"
-const STATE_KEY_HIDDEN := "hidden"
 const ACTION_TOGGLE := "toggle_run_sandbox"
 ## Original panel was 596px. Cap the tool list at ~70% of that and scroll the rest.
 const MAX_BODY_HEIGHT := 350.0
@@ -25,6 +24,7 @@ const MAX_BODY_HEIGHT := 350.0
 @onready var _open_merchant_button: Button = $OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/OpenMerchantButton
 @onready var _open_card_selection_button: Button = $OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/OpenCardSelectionButton
 @onready var _open_event_perks_button: Button = $OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/OpenEventPerksButton
+@onready var _open_station_perk_button: Button = $OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/OpenStationPerkButton
 @onready var _chef_option: OptionButton = $OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/ChefRow/ChefOption
 @onready var _event_option: OptionButton = $OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/EventRow/EventOption
 @onready var _activate_event_button: Button = $OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/EventRow/ActivateEventButton
@@ -36,7 +36,8 @@ const MAX_BODY_HEIGHT := 350.0
 @onready var _card_grid: GridContainer = $CardPicker/Panel/MarginContainer/VBoxContainer/ScrollContainer/CardGrid
 
 var _collapsed := false
-var _hidden := false
+## Hidden on every launch; the toggle action (F1) shows it.
+var _hidden := true
 
 
 func _ready() -> void:
@@ -55,7 +56,6 @@ func _ready() -> void:
 	_refresh_seed_label()
 	_collapsed = _load_collapsed_state()
 	_apply_collapsed()
-	_hidden = _load_hidden_state()
 	_tools_panel.visible = not _hidden
 
 
@@ -82,6 +82,7 @@ func _refresh_action_buttons() -> void:
 	_open_merchant_button.disabled = busy
 	_open_card_selection_button.disabled = busy
 	_open_event_perks_button.disabled = busy
+	_open_station_perk_button.disabled = busy
 
 
 func _refresh_seed_label() -> void:
@@ -142,14 +143,6 @@ func _toggle_hidden() -> void:
 		_close_card_picker()
 	else:
 		_apply_collapsed()
-	_save_state(STATE_KEY_HIDDEN, _hidden)
-
-
-func _load_hidden_state() -> bool:
-	var cfg := ConfigFile.new()
-	if cfg.load(STATE_PATH) != OK:
-		return false
-	return bool(cfg.get_value(STATE_SECTION, STATE_KEY_HIDDEN, false))
 
 
 func _load_collapsed_state() -> bool:
@@ -255,6 +248,13 @@ func _on_open_event_perks_pressed() -> void:
 	AudioManager.play_sfx(UISounds.CLICK)
 	PerkManager.roll_offer()
 	UiManager.show_perk_panel.emit()
+
+
+## Opens the Station level pick (level 3 or 6) for a random Station type.
+func _on_open_station_perk_pressed() -> void:
+	_dismiss_blocking_panels()
+	AudioManager.play_sfx(UISounds.CLICK)
+	StationManager.debug_open_random_pick()
 
 
 func _on_chef_option_item_selected(index: int) -> void:

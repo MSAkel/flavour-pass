@@ -203,6 +203,10 @@ text = "Open card selection"
 layout_mode = 2
 text = "Open event perks"
 
+[node name="OpenStationPerkButton" type="Button" parent="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody"]
+layout_mode = 2
+text = "Open Station perk pick"
+
 [node name="CardPicker" type="Control" parent="." unique_id=533934623]
 visible = false
 layout_mode = 3
@@ -293,6 +297,7 @@ columns = 6
 [connection signal="pressed" from="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/OpenMerchantButton" to="." method="_on_open_merchant_pressed"]
 [connection signal="pressed" from="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/OpenCardSelectionButton" to="." method="_on_open_card_selection_pressed"]
 [connection signal="pressed" from="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/OpenEventPerksButton" to="." method="_on_open_event_perks_pressed"]
+[connection signal="pressed" from="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/OpenStationPerkButton" to="." method="_on_open_station_perk_pressed"]
 [connection signal="gui_input" from="CardPicker/Dim" to="." method="_on_card_picker_dim_gui_input"]
 [connection signal="pressed" from="CardPicker/Panel/MarginContainer/VBoxContainer/HeaderRow/CloseButton" to="." method="_on_close_card_picker_pressed"]
 [connection signal="text_changed" from="CardPicker/Panel/MarginContainer/VBoxContainer/SearchRow/CardSearch" to="." method="_on_card_search_text_changed"]

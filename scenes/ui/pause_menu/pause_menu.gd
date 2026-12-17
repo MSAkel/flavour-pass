@@ -92,8 +92,14 @@ func _open_pause_menu() -> void:
 	_hide_pause_overlay(tips_archive)
 	panel.show()
 	_set_pause_menu_blocks_gameplay(true)
+	# Panels that move_to_front when they open (the Station perk pick) would otherwise draw above the
+	# pause menu and take its clicks and the pad.
+	move_to_front()
 	pause_menu.show()
 	get_tree().paused = true
+	if not InputManager.is_using_gamepad():
+		# Keyboard and mouse: no highlighted button, and no focus left on a button behind the menu.
+		get_viewport().gui_release_focus()
 	call_deferred("_focus_pause_menu")
 
 
@@ -119,6 +125,9 @@ func _focus_pause_menu() -> void:
 		MenuFocus.grab_first(collection_screen)
 		return
 	if tips_archive.visible:
+		return
+	# Only the pad needs a highlighted button; a pad press with no focus lands it (InputManager.recover_focus).
+	if not InputManager.is_using_gamepad():
 		return
 	MenuFocus.grab_first(menu_items_container)
 

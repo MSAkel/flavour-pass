@@ -1,7 +1,7 @@
 extends RunStateOwner
 
 
-# Manages Day events on Days 3, 6, 9 and 12, then every 3 Days in Endless Mode. The standard
+# Manages Day events on Days 3, 6 and 9, then every 3 Days in Endless Mode. The standard
 # events are picked at run start, all different. Endless Mode Days roll from the Day 9 pool.
 # Design: the project doc claude/event-rework-design.md (Nov 26, 2026). Numbers untuned unless noted.
 
@@ -22,13 +22,13 @@ enum Type {
 	SHORT_PREP = 16,
 }
 
-## Fresh Board Each Day (Dec 13): events on Days 3, 6, 9 and 12. Day 12 rolls from the Day 9 pool.
-const EVENT_ROUNDS: Array[int] = [3, 6, 9, 12]
-const ANY_EVENT_ROUND: Array[int] = [3, 6, 9, 12]
+## Dec 17 2026 (user): a run is 9 Days, events on Days 3, 6 and 9.
+const EVENT_ROUNDS: Array[int] = [3, 6, 9]
+const ANY_EVENT_ROUND: Array[int] = [3, 6, 9]
 const EARLY_EVENT_ROUNDS: Array[int] = [3, 6]
-const LATE_EVENT_ROUNDS: Array[int] = [6, 9, 12]
+const LATE_EVENT_ROUNDS: Array[int] = [6, 9]
 const FIRST_EVENT_ROUND: Array[int] = [3]
-const FINAL_EVENT_ROUND: Array[int] = [9, 12]
+const FINAL_EVENT_ROUND: Array[int] = [9]
 ## Endless Mode: an event every this many Days after the last standard event Day (12, 15, ...),
 ## rolled from the Day 9 pool, never the same event twice in a row (user, Nov 26: any Day 9 event).
 const ENDLESS_EVENT_EVERY := 3
@@ -739,6 +739,9 @@ func _refresh_event_card_visuals() -> void:
 					cell.clear_tile_card_event_modulate()
 			tile_map.refresh_board_output_chips()
 		Type.BAD_REVIEW:
+			# The tint starts with Service (on_day_started), also when a save loads in Prep.
+			if RoundFlow.is_in_prep():
+				return
 			for cell: BoardCell in _bad_review_cells():
 				cell.set_tile_card_event_modulate(BAD_REVIEW_MODULATE)
 

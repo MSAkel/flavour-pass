@@ -160,7 +160,7 @@ func _page_entries(page: int) -> Array:
 					cards.append(card)
 			entries = _with_meals_grouped_by_category(cards)
 		CollectionPage.TECHNIQUE:
-			entries.assign(TechniqueCatalog.get_all())
+			entries.assign(TechniqueCatalog.get_unlocked())
 		CollectionPage.STATIONS:
 			entries.assign(StationManager.get_station_types())
 		CollectionPage.CHEFS:

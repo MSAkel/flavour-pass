@@ -61,6 +61,8 @@ var _board_drag_from: BoardCell = null
 var _board_drag_icon: CardIconUI = null
 # Bumped on every board drag, so a snap-back from an older drag doesn't hide a newer ghost.
 var _board_drag_generation := 0
+# Meal slot whose "goes on" tooltip is showing (a Meal held over a Station that isn't its home), or NO_CELL.
+var _home_tooltip_cell := NO_CELL
 
 const NO_CELL := Vector2i(-1, -1)
 ## Shown when a deck card is picked up in Prep after its plays are used. Player-facing.
@@ -304,6 +306,7 @@ func _end_selection(outcome: DragOutcome) -> void:
 		tile_map.hover_ui.hide_tile_panel()
 	_hide_tile_landing_preview()
 	_clear_placement_overlays()
+	_hide_home_tooltip()
 	_previewed_cell = NO_CELL
 	selected_card = null
 	_sync_processing()
@@ -388,7 +391,12 @@ func _try_place_card() -> void:
 
 	var cell: BoardCell = tile_map.map_data[map_coords]
 	if not tile_map.is_tile_interactable(map_coords) or not _can_place_on_cell(cell):
-		_show_placement_failed_feedback(cell, _placement_failure_message(cell))
+		# A Meal off its home Station: the hover tooltip already said where it goes, so no floating text.
+		if _is_meal_home_failure(_get_selected_tile_card(), cell):
+			if not PlaytestContext.skip_presentation:
+				AudioManager.play_sfx(UISounds.CLICK)
+		else:
+			_show_placement_failed_feedback(cell, _placement_failure_message(cell))
 		_cancel_selection()
 		return
 
@@ -418,7 +426,7 @@ func _place_card_on_cell(cell: BoardCell) -> void:
 	if cell.card_icon_ui != null and not PlaytestContext.skip_presentation:
 		cell.card_icon_ui.play_placement_land_particles()
 	EventBus.card_played.emit(card)
-	AudioManager.play_sfx(UISounds.GROUND_IMPACT)
+	AudioManager.play_sfx(UISounds.CARD_PLACE, -1.0, 0.0, AudioManager.CARD_PLACE_VOLUME_SCALE)
 	_end_selection(DragOutcome.PLAYED)
 	card.queue_free()
 
@@ -450,7 +458,9 @@ func _placement_failure_message(cell: BoardCell) -> String:
 	if not tile_card.can_place_on_tile(cell):
 		return _meal_slot_rule_message(tile_card, cell)
 	if cell.active_tile_card != null and not TileCard.REPLACE_ENABLED:
-		return "%s taken" % GameTerms.SPOT
+		if cell.active_tile_card.id == tile_card.id:
+			return "Already upgraded"
+		return "Only the same card can go here"
 	return "Can't place here"
 
 
@@ -473,6 +483,47 @@ func _show_placement_failed_feedback(cell: BoardCell, message: String) -> void:
 	tile_map.create_floating_text(world_pos, message, Color(1.0, 0.45, 0.45, 1.0))
 	if not PlaytestContext.skip_presentation:
 		AudioManager.play_sfx(UISounds.CLICK)
+
+
+## True when cell is a Meal slot tile_card (a Meal) can't go on only because the Station's type isn't
+## home to its family (MealRules.home_station_message says where it goes). Locked slots don't count.
+func _is_meal_home_failure(tile_card: TileCard, cell: BoardCell) -> bool:
+	if not (tile_card is MealCard) or cell == null or not RoundFlow.is_in_prep():
+		return false
+	if not tile_map.is_meal_slot(cell.coordinates) or cell.is_placement_blocked():
+		return false
+	if StationManager.is_meal_slot_locked(cell.coordinates):
+		return false
+	return not StationManager.is_meal_home(tile_map.get_segment_index(cell.coordinates), tile_card)
+
+
+## Prep: a Meal held over a Meal slot of a Station that isn't its home shows a tooltip above the slot
+## naming the Stations it goes on. cell is the spot under the cursor or pad focus, or null.
+func _update_home_tooltip(tile_card: TileCard, cell: BoardCell) -> void:
+	if not _is_meal_home_failure(tile_card, cell):
+		_hide_home_tooltip()
+		return
+	if cell.coordinates == _home_tooltip_cell:
+		return
+	_home_tooltip_cell = cell.coordinates
+	var text := "Invalid %s\n%s" % [GameTerms.STATION, MealRules.home_station_message(tile_card as MealCard)]
+	EventBus.show_tooltip_above.emit(text, _cell_screen_rect(cell))
+
+
+func _hide_home_tooltip() -> void:
+	if _home_tooltip_cell == NO_CELL:
+		return
+	_home_tooltip_cell = NO_CELL
+	EventBus.toggle_tooltip.emit(false, "", Rect2())
+
+
+## The cell's tile in viewport coordinates, where the HUD tooltip lives.
+func _cell_screen_rect(cell: BoardCell) -> Rect2:
+	var center := tile_map.base_layer.map_to_local(cell.coordinates)
+	var canvas := tile_map.get_canvas_transform()
+	var top_left := canvas * tile_map.to_global(center - BoardCell.CELL_TILE_HALF)
+	var bottom_right := canvas * tile_map.to_global(center + BoardCell.CELL_TILE_HALF)
+	return Rect2(top_left, bottom_right - top_left).abs()
 
 #endregion
 
@@ -514,6 +565,7 @@ func _update_card_preview() -> void:
 	else:
 		_ghost_tint_target = Color.WHITE
 	_update_placed_card_tile_panel(map_coords)
+	_update_home_tooltip(_get_selected_tile_card(), cell if over_interactable_map else null)
 
 	# Highlights and the output chip only change when the targeted cell does.
 	var target_cell := map_coords if over_valid_tile else NO_CELL
@@ -760,7 +812,7 @@ func end_board_drag() -> bool:
 	if target != null and tile_map.move_in_prep(from, target):
 		_hide_ghost()
 		if not PlaytestContext.skip_presentation:
-			AudioManager.play_sfx(UISounds.GROUND_IMPACT)
+			AudioManager.play_sfx(UISounds.CARD_PLACE, -1.0, 0.0, AudioManager.CARD_PLACE_VOLUME_SCALE)
 		return true
 	_snap_ghost_back(from)
 	return false
@@ -781,6 +833,7 @@ func _finish_board_drag() -> void:
 		_board_drag_icon.modulate.a = 1.0
 	_board_drag_icon = null
 	_hide_tile_landing_preview()
+	_hide_home_tooltip()
 	_previewed_cell = NO_CELL
 	_sync_processing()
 
@@ -812,6 +865,8 @@ func _update_board_drag_preview() -> void:
 	var over_other_spot: bool = tile_map.is_in_map(coords) and tile_map.is_tile_interactable(coords) \
 			and tile_map.map_data[coords] != _board_drag_from
 	_ghost_tint_target = INVALID_GHOST_TINT if target == null and over_other_spot else Color.WHITE
+	var hovered: BoardCell = tile_map.map_data[coords] if over_other_spot else null
+	_update_home_tooltip(_board_drag_from.active_tile_card, hovered)
 	var target_coords := target.coordinates if target != null else NO_CELL
 	if target_coords == _previewed_cell:
 		return

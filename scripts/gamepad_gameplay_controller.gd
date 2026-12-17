@@ -299,7 +299,7 @@ func _handle_confirm() -> void:
 			if card != null:
 				_begin_placement(card)
 		Area.BOARD:
-			# Prep and the Night: A does what a click does (place a Meal; open a card's Lock button).
+			# Prep and the Night: A does what a click does (place a Meal; lock or unlock a card).
 			if RoundFlow.is_in_prep() or RoundFlow.is_in_night():
 				tile_map.click_phase_cell(tile_map.get_gamepad_focus_cell())
 			else:

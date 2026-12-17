@@ -12,13 +12,15 @@ extends RunStateOwner
 ##
 ## Rerolls: FREE_REROLLS per run, then REROLL_BASE_PRICE Gold rising by REROLL_PRICE_STEP each paid
 ## reroll (the climb carries over the run). Offers come from the Meals the chef can see
-## (CardCatalog.get_draw_pool) that are not owned; Day 1's offer starts with the chef's signature
-## Meals (ChefRegistry.get_signature_meal_ids). All numbers untuned.
+## (CardCatalog.get_draw_pool) that are not owned, at most MAX_PER_COURSE of one course; Day 1's
+## offer starts with the chef's signature Meals (ChefRegistry.get_signature_meal_ids). All numbers untuned.
 
 signal owned_changed
 signal offer_changed
 
-const OFFER_SIZE := 4
+const OFFER_SIZE := 3
+## No offer holds more than this many Meals of one course (MealCard.Course).
+const MAX_PER_COURSE := 2
 const FREE_REROLLS := 2
 const REROLL_BASE_PRICE := 3
 const REROLL_PRICE_STEP := 1
@@ -36,6 +38,8 @@ var paid_rerolls := 0
 var _offers_rolled := 0
 ## The Day this Prep's offer was rolled for.
 var _offer_day := 0
+## True while apply_run_state runs: the save's hand and board are restored as saved.
+var _restoring := false
 
 
 func _ready() -> void:
@@ -137,10 +141,11 @@ func _roll_offer() -> void:
 	_offers_rolled += 1
 	var rng := RunRng.create_rng("meal_offer:%d" % _offers_rolled)
 	var picked: Array[String] = []
+	var course_counts: Dictionary[int, int] = {}
 	if GameManager.current_round <= 1 and _offers_rolled == 1:
 		for meal_id: String in ChefRegistry.get_signature_meal_ids(GameManager.selected_chef):
 			if picked.size() < offer_size() and meal_id not in owned_ids and meal_id not in picked:
-				picked.append(meal_id)
+				_try_offer(meal_id, picked, course_counts)
 	var pool: Array[String] = []
 	for meal_id: String in ChefRegistry.meal_pool_ids():
 		if meal_id not in owned_ids and meal_id not in picked:
@@ -149,9 +154,22 @@ func _roll_offer() -> void:
 	for meal_id: String in pool:
 		if picked.size() >= offer_size():
 			break
-		picked.append(meal_id)
+		_try_offer(meal_id, picked, course_counts)
 	offer_ids = picked
 	offer_changed.emit()
+
+
+## Adds meal_id to the offer unless MAX_PER_COURSE of its course are already in it.
+func _try_offer(meal_id: String, picked: Array[String], course_counts: Dictionary[int, int]) -> void:
+	var template := template_for(meal_id)
+	if template == null:
+		return
+	var course := int(template.course)
+	var count: int = course_counts.get(course, 0)
+	if count >= MAX_PER_COURSE:
+		return
+	course_counts[course] = count + 1
+	picked.append(meal_id)
 
 #endregion
 
@@ -193,6 +211,8 @@ func unplaced_ids() -> Array[String]:
 ## its slot) or was gained comes back to the hand. Not for the bots: they place Meals straight on the
 ## board (place) and play Prep's hand without them.
 func _return_unplaced_to_hand() -> void:
+	if _restoring:
+		return
 	if RoundFlow.is_in_prep() and not RoundFlow.is_choosing_meal() and not PlaytestContext.skip_presentation:
 		DeckManager.deal_meals(unplaced_ids())
 
@@ -301,7 +321,11 @@ func apply_run_state(state: Dictionary) -> void:
 	paid_rerolls = int(state.get("paid_rerolls", 0))
 	_offers_rolled = int(state.get("offers_rolled", 0))
 	_offer_day = int(state.get("offer_day", 0))
+	# The saved hand already holds the unplaced Meals, and the board isn't restored yet (every Meal
+	# would read as unplaced), so this emit must not deal Meals into the hand.
+	_restoring = true
 	owned_changed.emit()
+	_restoring = false
 	offer_changed.emit()
 
 #endregion

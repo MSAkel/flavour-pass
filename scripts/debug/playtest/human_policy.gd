@@ -670,7 +670,7 @@ func _condiment_value(condiment: Condiment) -> float:
 			return condiment.effect_value * MINT_SIP_TRIGGERS * 2.0 * _gold_value()
 		Condiment.EffectType.UPGRADE, Condiment.EffectType.DUPLICATE_ORDER:
 			return _market * 0.5
-		Condiment.EffectType.SWAP_SPOTS, Condiment.EffectType.BIN_IT:
+		Condiment.EffectType.SWAP_SPOTS, Condiment.EffectType.MOVE_CARD, Condiment.EffectType.BIN_IT:
 			return _market * 0.15
 	return 0.0
 

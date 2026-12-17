@@ -80,6 +80,20 @@ func _process(_delta: float) -> void:
 	_level_up_button.visible = night
 
 
+## Prep: a right click on the badge resets the row to the base Station (no type). Meals no longer at
+## home go back to the prep hand (StationManager.set_station_type).
+func _gui_input(event: InputEvent) -> void:
+	if segment_index < 0 or not RoundFlow.is_in_prep() or RoundFlow.is_choosing_meal():
+		return
+	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT):
+		return
+	accept_event()
+	if StationManager.get_station_type(segment_index) == null:
+		return
+	if StationManager.set_station_type(segment_index, ""):
+		AudioManager.play_sfx(UISounds.CLICK)
+
+
 func _cycle_type(step: int) -> void:
 	if StationManager.cycle_station_type(segment_index, step):
 		AudioManager.play_sfx(UISounds.CLICK)

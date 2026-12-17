@@ -45,8 +45,8 @@ godot --headless --path . res://scenes/debug/playtest_runner.tscn -- [flags]
   `details.hour_ledger` (`HourLedger`, `scripts/helpers/hour_ledger.gd`): the card that paid it and its
   scales `[garnish, upgraded, chef, station, queued]`. Replaying the events rebuilds the Hour score exactly.
   Off by default, since it makes reports much larger. It does not change gameplay.
-- `--events=<name,name,name,name>` replaces the Day 3, 6, 9 and 12 events, by `EventManager.Type` name
-  (`--events=reverse_service,shift_shuffle,full_service,blackout`). A test hook: legality per Day isn't checked.
+- `--events=<name,name,name>` replaces the Day 3, 6 and 9 events, by `EventManager.Type` name
+  (`--events=reverse_service,shift_shuffle,full_service`). A test hook: legality per Day isn't checked.
   Each Day records `event` and `event_text` (the event's text with today's picks).
 - `--technique=<id,id,...>` seats those Techniques (ids in `resources/techniques/`) from the left at the
   start of every run, up to 5. A test hook: the bot may still sell or replace them.
@@ -179,8 +179,8 @@ Collection screen reads the same file through `MealLore`) plus effect, category 
 
 Design: the "Agreed plan" tab of the Claude Doc "Fresh Board Each Day". All numbers untuned.
 
-- A run is 12 Days (`ScoreProgression.RUN_LENGTH_ROUNDS`), events on Days 3, 6, 9 and 12. Level 1
-  targets: 150, 300, 1250, 2375, 4500, 7800, 14000, 22000, 32000, then placeholders 48000, 60000, 75000.
+- A run is 9 Days (`ScoreProgression.RUN_LENGTH_ROUNDS`), events on Days 3, 6 and 9. Level 1
+  targets: 200, 350, 1150, 2375, 4500, 7800, 14000, 22000, 32000. The Day label shows only the Day (`GameTerms.day_label`).
 - A Day: **Prep** (`RoundFlow.Step.PREP`, `PrepPanel`), 4 Service Turns, the **Night**
   (`Step.NIGHT`, `NightPanel`), the Day Complete screen, the event-Day perk pick (`Step.PERK_PICK`,
   `PerkPanel`, see Event perks) and the Merchant. Phase overlays (`DayIntro`) name the Day, then Prep, then Service; a met goal shows Service Complete, then Night.
@@ -188,9 +188,9 @@ Design: the "Agreed plan" tab of the Claude Doc "Fresh Board Each Day". All numb
   Meals, which stay on their slots from Day to Day (`NightManager`, board-clear animation in
   `scenes/ui/board_clear/`). Locks are picked again each
   Night: `START_LOCK_LIMIT` (1), +`LOCKS_PER_NIGHT` each Night through Day `LAST_LOCK_GAIN_DAY` (12).
-  A locked card stays out of the deck until a Night leaves it unlocked. Meals can't be locked (`NightManager.can_lock`). A click on a
-  board card at the Night (`NightManager.pick_card`, the pad's A) opens a Lock button above it
-  (`NightCardActions`, in the Night panel); never on a Meal. There is no Night upgrade. The Night
+  A locked card stays out of the deck until a Night leaves it unlocked. Meals can't be locked (`NightManager.can_lock`). A left click on a
+  board card at the Night (`Board.click_phase_cell`, the pad's A) locks or unlocks it at once
+  (`NightManager.toggle_lock`; "No locks left tonight" when none are left); never a Meal. There is no Night upgrade. The Night
   gives `StationManager.FREE_LEVELS_PER_NIGHT` (2) free levels
   ("+1 Level" under a typed Station's badge; unused ones are lost).
 - Meals are owned, not in the deck (`MealManager`): start with none, no limit on how many, and they
@@ -198,8 +198,8 @@ Design: the "Agreed plan" tab of the Claude Doc "Fresh Board Each Day". All numb
   `DeckManager.PREP_DRAW` (3) cards and deals every owned Meal not on the board into the same hand
   (`DeckManager.begin_prep`, `deal_meals`; a Meal in the hand is in no pile and placing it uses no play).
   **OFFER**: once that deal has landed (`Hand.is_dealing`), the Meal offer overlay opens over the hand
-  (`MealOfferOverlay`, `scenes/ui/prep_panel/`, looks like the old card pick: `OFFER_SIZE` (4) Meal
-  cards, keep 1 or Skip; `meal_offer:<n>` stream; 2 free rerolls a run, then 3 Gold rising by 1). Nothing
+  (`MealOfferOverlay`, `scenes/ui/prep_panel/`, looks like the old card pick: `OFFER_SIZE` (3) Meal
+  cards, at most `MAX_PER_COURSE` (2) of one course, keep 1 or Skip; `meal_offer:<n>` stream; 2 free rerolls a run, then 3 Gold rising by 1). Nothing
   can be played while it is open. Offers come from the chef's visible Meals minus owned ones; Day 1's
   first offer lists the chef's signature Meals first. The picked Meal flies from its offer card into the
   hand (`Hand.deal_next_from`). With nothing to offer Prep opens straight on CARDS. **CARDS**: Meals are
@@ -238,9 +238,11 @@ Design: the "Agreed plan" tab of the Claude Doc "Fresh Board Each Day". All numb
   (`upgrade_bonus()`, each card's text says what); a Meal gets x1.5 Mult while every recipe
   Ingredient filling it on its Station is upgraded (`MealCard.UPGRADED_MULT_SCALE`).
   `EventBus.card_upgraded`.
-- Replacing a placed card with a different one is on (`TileCard.REPLACE_ENABLED`): the old card goes
-  to the discard pile (`CondimentBoardEffects.return_placed_to_deck`), upgraded kept. It is not a
-  destroy, so a Ward doesn't block it and destroy Techniques don't hear it.
+- Replacing a placed card with a different one is off (`TileCard.REPLACE_ENABLED` false, user, Dec 17
+  2026): a card played onto a placed one must be the same card, a merge that upgrades it
+  ("Only the same card can go here" otherwise). A hand Meal can still swap out a placed Meal in Prep,
+  and the Prep swap of a card placed this Prep stays. With the flag on, the old card goes to the
+  discard pile (`CondimentBoardEffects.return_placed_to_deck`), upgraded kept; not a destroy.
 - Perks (`PerkManager`): owned perks come from the Station level 3 and 6 picks (see Stations), id
   `<type id>:choice|capstone:<index>`, working on every Station of that type while its setup is met.
   Event perks share `owned_ids` (see Event perks).
@@ -397,6 +399,19 @@ text (`get_unlock_condition_text`) and the run-end check (`check_chef_unlocks`).
 - **Seeded runs count for nothing** but run history: `CollectionStats.finish_run` and
   `finish_abandoned_run` (reading `run_rng.is_seeded_run` from the save) skip the whole merge, so no
   stats, chef XP, difficulty or chef unlocks. This applies to every future unlock too.
+
+### Content unlocks
+
+`ContentUnlocks` (`scripts/helpers/content_unlocks.gd`) lists content that starts locked; chefs keep
+their own rules above. `RUN_END_UNLOCKS` opens on any run that ends in a win or a loss (not an
+abandoned one): for now only the Tasting Spoon Technique, a test placeholder. A locked Technique is
+never drawn (`TechniqueCatalog.draw`) and the Collection doesn't list it (`get_unlocked`). Unlock all,
+the bots, fuzz and CI ignore the locks. Stored in the `unlocks` section of `collection_stats.json`:
+`content` (unlocked `UnlockedItem` keys, `kind:id`) and `pending` (chefs and content unlocked but not
+shown yet), written in `CollectionStats.finish_run`, so seeded runs unlock nothing. The main menu and
+the chef selection screen (New Run from the game-over screen) show `pending` first, over the
+background alone (`UnlockReveal.show_pending`, `scenes/ui/unlock_reveal/`: one item per Continue; keys
+and pad buttons don't reach the screen behind), then clear it and fade the screen in.
 
 ## Collection screen
 
@@ -597,7 +612,7 @@ Board Each Day" (types set in Prep, home families, type levels). All numbers unt
   Roasting 1 Meat, 1 Vegetable, 1 Grain, 1 Seafood; Pastry 1 Sweet, 1 Dairy, Flour; Bar 4 from Fruit and
   Sweet, at least 1 of each; Sauce 2 different Seasonings, 1 Dairy, 1 Kitchenware; Fry Deep Fryer and 3
   different Ingredient kinds. Kitchenware is needed only where listed.
-- Types are set by the player in Prep (arrows under each badge, the pad's Y), never formed or switched
+- Types are set by the player in Prep (arrows under each badge, the pad's Y; a right click on the badge resets the row to no type), never formed or switched
   by cards. A type's rules work only while the row's regular spots meet its setup (`setup_met`; badge
   fades, the Station menu says so). A type is on one row at most (`is_type_taken`). Board spots keep
   their default look whatever the type (no type tint; `StationBoardOverlay`).
@@ -618,8 +633,6 @@ Board Each Day" (types set in Prep, home families, type levels). All numbers unt
   opens `StationPerkPick` (`scenes/ui/station_perk_pick/`), the Turn waits on it
   (`BoardTurnResolver._wait_for_station_choices`) and `resolve_choice` keeps the perk in `PerkManager`.
   Owned perks join `get_active_perks` for their type.
-- Station menu (badge hover): level perk and perks taken in House Specials, a status line
-  for an unmet setup, and "Extra Flavour and Mult": `StationManager.get_bonus_breakdown` lists each
 - Level 3 and 6 picks (`StationPerk`): `title` is the name shown (pick screen, Station menu,
   Collection), `description` only the rules text, never a name or an "On <type>:" prefix
   (`PerkManager.title` / `description`; `full_text()` for one-line lists). `enabled = false` marks a
@@ -628,6 +641,8 @@ Board Each Day" (types set in Prep, home families, type levels). All numbers unt
   everywhere while owned (`StationPerk.card_name`, read by `Card.name`: Seasoned Grill's Wagyu Beef)
   and act once the cooking Station's cards are done (`on_station_finished`, before the Techniques'
   after-the-cards phase: the Sauce x1.75 Mult).
+- Station menu (badge hover): level perk and perks taken in House Specials, a status line
+  for an unmet setup, and "Extra Flavour and Mult": `StationManager.get_bonus_breakdown` lists each
   source (the level's +Mult, the level perk, each perk, other Stations, the Station
   above) with its Flavour (before multipliers), +Mult and output scales right now.
 - **Bin It is HIDDEN** (`CondimentManager.BIN_IT_UI_HIDDEN`, Dec 2026): no belt slot, no Merchant item. The code, count and saves stay until it is decided whether to bring the feature back or remove it. Set the flag false to show it.
@@ -640,8 +655,8 @@ Board Each Day" (types set in Prep, home families, type levels). All numbers unt
 
 ## Events
 
-`EventManager` (`scripts/autoload/event_manager.gd`): one event on each of Days 3, 6, 9 and 12, all
-different, picked at run start; Day 12 draws from the Day 9 pool (the lists below say 9). In Endless
+`EventManager` (`scripts/autoload/event_manager.gd`): one event on each of Days 3, 6 and 9, all
+different, picked at run start. In Endless
 Mode one every 3 Days after Day 12 (15, 18, ...) from the Day 9 pool, never the same twice in a row. Design: the project doc `claude/event-rework-design.md`.
 Numbers untuned unless the doc says the user set them.
 
