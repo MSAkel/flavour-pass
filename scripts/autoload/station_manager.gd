@@ -12,10 +12,11 @@ extends RunStateOwner
 ##   keeps them all). The pick is stored as an owned perk in PerkManager, so it works on every row of
 ##   that type. An Hour waits on it (BoardTurnResolver); StationPerkPick shows it.
 ## - Levels belong to the Station type, not the row: a type keeps its level when it moves rows, and
-##   two rows of one type share it. A level comes from Meals served on that type (LEVEL_THRESHOLDS,
-##   then one more level every step past the last) plus the free levels given at Night
-##   (add_free_level). Levels have no cap; each adds flat Flavour (the type's level perks, extended
-##   past the last) and +LEVEL_MULT_STEP Mult to the Station when it cooks.
+##   two rows of one type share it. Levels come only from free levels (add_free_level): the Night's
+##   (FREE_LEVELS_PER_NIGHT, at most FREE_LEVELS_PER_STATION_PER_NIGHT per type, NightManager) and
+##   perks (Promotion). Serving Meals no longer levels a type (user, Dec 18 2026). Levels have no
+##   cap; each adds flat Flavour (the type's level perks, extended past the last) and
+##   +LEVEL_MULT_STEP Mult to the Station when it cooks.
 ## Every change emits EventBus.station_state_changed. The board, badges and chips redraw from it.
 ## Perks live on StationPerk resources; this manager calls their hooks (see station_perk.gd).
 
@@ -29,9 +30,6 @@ const STATION_TYPE_PATHS: Array[String] = [
 	"res://resources/stations/bar_station.tres",
 	"res://resources/stations/fry_station.tres",
 ]
-## Total Meals served on a type to reach levels 2 to 6 (about 1 per 3 Meals); past the last, one more
-## level every (last - previous) Meals. Some chefs change these per type (get_level_thresholds).
-const LEVEL_THRESHOLDS: Array[int] = [3, 6, 9, 12, 15]
 const START_LEVEL := 1
 ## The last level with an authored level perk. Levels go past it (no cap).
 const MAX_LEVEL := START_LEVEL + 5
@@ -47,8 +45,8 @@ const MEAL_SLOT_UNLOCK_LEVEL := 3
 const CHOICE_LEVEL := 3
 const CAPSTONE_LEVEL := 6
 const BASE_STATION_NAME := "Station"
-## Station levelling. Off: Stations stay at level 1 (served Meals are still counted) and a
-## difficulty-locked second Meal slot is open.
+## Station levelling. Off: level 3 and 6 picks never open and a difficulty-locked second Meal slot
+## is open.
 const LEVELING_ENABLED := true  # Kept on purpose (user, Dec 8); revisit in a future cleanup.
 ## Station badges and Station info (Board, StationBoardOverlay). Off hides them;
 ## Meal slot fills stay and Station types still form.
@@ -62,7 +60,6 @@ signal choice_resolved(type_id: String)
 ## state holds perk progress (counters, flags). It must stay JSON friendly and resets with the type.
 class Station:
 	var type: StationType = null
-	var served := 0
 	var level := START_LEVEL
 	var state: Dictionary = {}
 	## Difficulty lock: the second Meal slot stays shut until MEAL_SLOT_UNLOCK_LEVEL. Set per run.
@@ -73,7 +70,6 @@ class Station:
 	func to_dict() -> Dictionary:
 		return {
 			"type_id": type.id if type != null else "",
-			"served": served,
 			"level": level,
 			"state": state.duplicate(true),
 			"meal_slot_locked": meal_slot_locked,
@@ -82,8 +78,8 @@ class Station:
 
 
 var _types: Array[StationType] = []
-## Station type id -> {"served": int, "bonus": int, "picks": Array of levels}: Meals served on that
-## type, free levels and the level picks already made.
+## Station type id -> {"free_levels": int, "picks": Array of levels}: levels gained above START_LEVEL
+## and the level picks already made.
 var _type_progress: Dictionary = {}
 ## Level picks waiting on the player, oldest first: {"type": type id, "level": CHOICE_LEVEL or
 ## CAPSTONE_LEVEL}.
@@ -171,55 +167,40 @@ func get_level(segment_index: int) -> int:
 	return get_type_level(get_station_type_id(segment_index))
 
 
-## A Station type's level: from Meals served on it (get_level_thresholds, extended past the last)
-## plus its free levels. START_LEVEL for "" (a base row).
+## A Station type's level: START_LEVEL plus its free levels (add_free_level). START_LEVEL for ""
+## (a base row).
 func get_type_level(type_id: String) -> int:
 	if type_id.is_empty():
 		return START_LEVEL
 	var progress: Dictionary = _type_progress.get(type_id, {})
-	return _level_for_served(get_station_type_by_id(type_id), int(progress.get("served", 0))) + int(progress.get("bonus", 0))
+	return START_LEVEL + int(progress.get("free_levels", 0))
 
 
-func get_type_served(type_id: String) -> int:
-	return int((_type_progress.get(type_id, {}) as Dictionary).get("served", 0))
-
-
-func _level_for_served(station_type: StationType, served: int) -> int:
-	var thresholds := get_level_thresholds(station_type)
-	var level := START_LEVEL
-	for threshold: int in thresholds:
-		if served >= threshold:
-			level += 1
-	if not thresholds.is_empty() and served > thresholds[thresholds.size() - 1]:
-		var step := _past_step(thresholds)
-		level += (served - thresholds[thresholds.size() - 1]) / step
-	return level
-
-
-static func _past_step(thresholds: Array[int]) -> int:
-	if thresholds.size() < 2:
-		return 3
-	return maxi(1, thresholds[thresholds.size() - 1] - thresholds[thresholds.size() - 2])
-
-
-## One free level for a type (the Night's free levels, perks).
+## Free levels for a type: the Night's (NightManager caps those per Station) and perks (Promotion,
+## not capped). The only way a type levels up. A row of the type that crosses MEAL_SLOT_UNLOCK_LEVEL
+## with a difficulty-locked Meal slot plays the unlock.
 func add_free_level(type_id: String, levels: int = 1) -> void:
 	if type_id.is_empty() or levels <= 0:
 		return
 	var before := get_type_level(type_id)
 	var progress := _progress_for(type_id)
-	progress["bonus"] = int(progress.get("bonus", 0)) + levels
+	progress["free_levels"] = int(progress.get("free_levels", 0)) + levels
+	var after := get_type_level(type_id)
 	for seg in _stations.size():
-		if get_station_type_id(seg) == type_id:
-			EventBus.station_leveled_up.emit(seg, get_level(seg))
-			EventBus.station_state_changed.emit(seg)
-	_queue_level_picks(type_id, before, get_type_level(type_id))
+		if get_station_type_id(seg) != type_id:
+			continue
+		EventBus.station_leveled_up.emit(seg, after)
+		if LEVELING_ENABLED and _stations[seg].meal_slot_locked \
+				and before < MEAL_SLOT_UNLOCK_LEVEL and after >= MEAL_SLOT_UNLOCK_LEVEL:
+			EventBus.meal_slot_unlocked.emit(seg)
+		EventBus.station_state_changed.emit(seg)
+	_queue_level_picks(type_id, before, after)
 
 
 ## The type's progress entry, made on first use.
 func _progress_for(type_id: String) -> Dictionary:
 	if not _type_progress.has(type_id):
-		_type_progress[type_id] = {"served": 0, "bonus": 0, "picks": []}
+		_type_progress[type_id] = {"free_levels": 0, "picks": []}
 	return _type_progress[type_id] as Dictionary
 
 
@@ -234,58 +215,8 @@ func are_perks_on(segment_index: int) -> bool:
 	return is_setup_met(segment_index)
 
 
-func get_served(segment_index: int) -> int:
-	return get_type_served(get_station_type_id(segment_index))
-
-
 func get_station_count() -> int:
 	return _stations.size()
-
-
-## Level 2 to 6 thresholds for a station of this type with the current chef and difficulty.
-## Difficulty adds its extra Meals per step, so the nth threshold rises by n times that.
-func get_level_thresholds(station_type: StationType) -> Array[int]:
-	var thresholds := GameManager.chef.level_thresholds(station_type, LEVEL_THRESHOLDS)
-	if thresholds.size() != LEVEL_THRESHOLDS.size():
-		thresholds = LEVEL_THRESHOLDS
-	var extra := Difficulty.get_station_level_extra_meals(GameManager.selected_difficulty)
-	if extra <= 0:
-		return thresholds
-	var scaled: Array[int] = []
-	for i in thresholds.size():
-		scaled.append(thresholds[i] + extra * (i + 1))
-	return scaled
-
-
-## Meals served needed for the next level, or -1 at max level.
-## Free levels count as levels, so this is the served count the next served-Meal level needs.
-func get_next_threshold(segment_index: int) -> int:
-	var station_type := get_station_type(segment_index)
-	if station_type == null:
-		return -1
-	var served := get_served(segment_index)
-	var thresholds := get_level_thresholds(station_type)
-	for threshold: int in thresholds:
-		if served < threshold:
-			return threshold
-	var step := _past_step(thresholds)
-	var last := thresholds[thresholds.size() - 1] if not thresholds.is_empty() else 0
-	return last + step * ((served - last) / step + 1)
-
-
-## Meals served needed for the current level. 0 at the starting level.
-func get_current_threshold(segment_index: int) -> int:
-	var next := get_next_threshold(segment_index)
-	if next < 0:
-		return 0
-	var station_type := get_station_type(segment_index)
-	var thresholds := get_level_thresholds(station_type)
-	var previous := 0
-	for threshold: int in thresholds:
-		if threshold >= next:
-			return previous
-		previous = threshold
-	return next - _past_step(thresholds)
 
 
 ## Every station type, in the order evaluate_station_types tries them.
@@ -768,28 +699,6 @@ func _return_away_meals(segment_index: int) -> void:
 	if not returned.is_empty() and RoundFlow.is_in_prep():
 		DeckManager.deal_meals(returned)
 
-
-## One served Meal. Counts toward the row's type level (only while its setup is met).
-func record_serving(segment_index: int) -> void:
-	var station := _station(segment_index)
-	if station == null or station.type == null or not station.setup_met:
-		return
-	var type_id := station.type.id
-	var before := get_type_level(type_id)
-	var progress := _progress_for(type_id)
-	progress["served"] = int(progress.get("served", 0)) + 1
-	station.served += 1
-	if not LEVELING_ENABLED:
-		EventBus.station_state_changed.emit(segment_index)
-		return
-	var after := get_type_level(type_id)
-	for level in range(before + 1, after + 1):
-		EventBus.station_leveled_up.emit(segment_index, level)
-		if level == MEAL_SLOT_UNLOCK_LEVEL and station.meal_slot_locked:
-			EventBus.meal_slot_unlocked.emit(segment_index)
-	EventBus.station_state_changed.emit(segment_index)
-	_queue_level_picks(type_id, before, after)
-
 #endregion --- Type and level changes ---
 
 
@@ -935,7 +844,6 @@ func apply_run_state(state: Dictionary) -> void:
 		var station := _stations[i]
 		var type_id := String(entry.get("type_id", ""))
 		station.type = _types_by_id.get(type_id) as StationType
-		station.served = int(entry.get("served", 0))
 		station.level = maxi(int(entry.get("level", START_LEVEL)), START_LEVEL)
 		var saved_state: Variant = entry.get("state", {})
 		station.state = (saved_state as Dictionary).duplicate(true) if saved_state is Dictionary else {}
@@ -951,8 +859,7 @@ func apply_run_state(state: Dictionary) -> void:
 				for level: Variant in (entry as Dictionary).get("picks", []):
 					picks.append(int(level))
 				_type_progress[String(type_id)] = {
-					"served": int((entry as Dictionary).get("served", 0)),
-					"bonus": int((entry as Dictionary).get("bonus", 0)),
+					"free_levels": int((entry as Dictionary).get("free_levels", 0)),
 					"picks": picks,
 				}
 	_pending_picks.clear()

@@ -1,7 +1,7 @@
 class_name StationBadge
 extends Control
 
-## Station type, level and serving progress, seated in map space right of a station row.
+## Station type and level, seated in map space right of a station row.
 ## Hover opens the StationMenu: Meals served, active perks and every Station type.
 ## The look lives in station_badge.tscn. Its frame, fill, icon box and level tab are white there
 ## and take tones of the Station's color here. A typed row short of its setup is dimmed and shows
@@ -33,7 +33,6 @@ const LEVEL_FLASH_SCENE := preload("res://scenes/ui/station_badge/station_level_
 var segment_index := -1
 var _level_flash: StationLevelFlash
 var _map: Board
-var _progress_tween: Tween
 ## Last drawn setup state, so the badge flashes only when the setup becomes met. Null before the
 ## first draw and on a row with no type.
 var _shown_setup_met: Variant = null
@@ -52,9 +51,6 @@ var _tone_tween: Tween
 @onready var _level_border: NinePatchRect = %Border
 @onready var _level_fill: ColorRect = %LevelFill
 @onready var _level_label: Label = %LevelLabel
-@onready var _progress_row: Control = %ProgressRow
-@onready var _progress: ProgressBar = %Progress
-@onready var _progress_label: Label = %ProgressLabel
 @onready var _chip: NextStationChip = %NextStationChip
 @onready var _phase_row: HBoxContainer = %PhaseRow
 @onready var _prev_type_button: Button = %PrevTypeButton
@@ -120,28 +116,15 @@ func _on_level_up_pressed() -> void:
 		AudioManager.play_sfx(UISounds.CLICK)
 
 
-## Redraws from StationManager. animate_progress tweens the serving bar instead of snapping.
-func refresh(animate_progress: bool = true) -> void:
+## Redraws from StationManager. animate plays the setup tone's flash instead of snapping.
+func refresh(animate: bool = true) -> void:
 	var station_type := StationManager.get_station_type(segment_index)
 	_icon.texture = station_type.icon if station_type != null else null
 	_icon.visible = station_type != null
 	_name_label.text = StationManager.get_station_name(segment_index)
 	_level_label.text = "Lv%d" % StationManager.get_level(segment_index)
-	_refresh_setup_tone(station_type != null, animate_progress)
+	_refresh_setup_tone(station_type != null, animate)
 	_refresh_missing_setup()
-
-	# Base stations do not progress, so they show no serving bar.
-	_progress_row.visible = station_type != null
-	var served := StationManager.get_served(segment_index)
-	var next := StationManager.get_next_threshold(segment_index)
-	var floor_count := StationManager.get_current_threshold(segment_index)
-	if next < 0:
-		_progress_label.text = "MAX"
-		_set_progress(1.0, animate_progress)
-	else:
-		_progress_label.text = "%d/%d" % [served, next]
-		var span := maxi(next - floor_count, 1)
-		_set_progress(float(served - floor_count) / float(span), animate_progress)
 
 
 ## Dimmed while the row's type lacks its setup, the Station's color while met. Becoming met flashes
@@ -227,18 +210,6 @@ func _apply_colors(color: Color) -> void:
 	var text_color := color.lightened(TEXT_LIGHTEN)
 	_name_label.add_theme_color_override("font_color", text_color)
 	_level_label.add_theme_color_override("font_color", text_color)
-
-
-func _set_progress(ratio: float, animate: bool) -> void:
-	if _progress_tween != null and _progress_tween.is_valid():
-		_progress_tween.kill()
-	if not animate or PlaytestContext.skip_presentation or not is_inside_tree():
-		_progress.value = ratio
-		return
-	_progress_tween = create_tween()
-	_progress_tween.tween_property(_progress, "value", ratio, 0.35 / _speed()).set_trans(
-		Tween.TRANS_CUBIC
-	).set_ease(Tween.EASE_OUT)
 
 
 func _on_station_state_changed(index: int) -> void:

@@ -199,7 +199,6 @@ func _serve(tile: BoardCell) -> void:
 	RunLedger.record_dish_plated(self, _get_segment_index(tile), boosts)
 	if _missing_ingredient_count(tile) > 0:
 		TechniqueManager.notify_dish_discount_used(tile)
-	StationManager.record_serving(_get_segment_index(tile))
 	StationManager.on_meal_served(tile, self)
 	GameManager.chef.on_meal_served(tile, self)
 	TechniqueManager.after_meal_served(tile, self)
