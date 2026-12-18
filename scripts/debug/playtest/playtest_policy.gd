@@ -129,25 +129,28 @@ func choose_station_perk(_perk_ids: Array[String]) -> int:
 	return 0
 
 
-## The Night: rows whose type takes each free level, in order. Default: the rows whose setup is met,
-## top first, one level each, then the top typed row again. Untuned placeholder.
+## The Night: rows whose type takes each free level, in order, each row at most
+## StationManager.FREE_LEVELS_PER_STATION_PER_NIGHT times (NightManager refuses more). Default: the
+## rows whose setup is met, top first, one level each. Untuned placeholder.
 func choose_free_levels(count: int) -> Array[int]:
 	return _simple_free_levels(count)
 
 
-## The simple version (the default; novices use it until they discover the decision).
-func _simple_free_levels(count: int) -> Array[int]:
+## The simple version (the default; novices use it until they discover the decision). Skips rows in
+## exclude (already picked).
+func _simple_free_levels(count: int, exclude: Array[int] = []) -> Array[int]:
 	var rows: Array[int] = []
 	for seg in runner.map.get_segment_count():
-		if StationManager.is_setup_met(seg):
+		if StationManager.is_setup_met(seg) and not exclude.has(seg):
 			rows.append(seg)
-	if rows.is_empty():
-		for seg in runner.map.get_segment_count():
-			if StationManager.get_station_type(seg) != null:
-				rows.append(seg)
+	for seg in runner.map.get_segment_count():
+		if StationManager.get_station_type(seg) != null and not exclude.has(seg) and not rows.has(seg):
+			rows.append(seg)
 	var picks: Array[int] = []
-	while not rows.is_empty() and picks.size() < count:
-		picks.append(rows[picks.size() % rows.size()])
+	for seg: int in rows:
+		if picks.size() >= count:
+			break
+		picks.append(seg)
 	return picks
 
 

@@ -100,11 +100,13 @@ func choose_station_types() -> Array[String]:
 	return picks
 
 
-## Random rows for the free levels, sometimes fewer than offered.
+## Random rows for the free levels, each row once, sometimes fewer than offered.
 func choose_free_levels(count: int) -> Array[int]:
+	var rows: Array = range(runner.map.get_segment_count())
+	RunRng.shuffle_with(_rng(), rows)
 	var picks: Array[int] = []
-	for _i in _rng().randi_range(0, count):
-		picks.append(_rng().randi_range(0, runner.map.get_segment_count() - 1))
+	for i in mini(_rng().randi_range(0, count), rows.size()):
+		picks.append(int(rows[i]))
 	return picks
 
 

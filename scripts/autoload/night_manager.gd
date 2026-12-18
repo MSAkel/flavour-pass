@@ -23,6 +23,9 @@ var bonus_locks := 0
 var locked_coords: Array[Vector2i] = []
 ## Free Station levels left to assign tonight (StationManager.FREE_LEVELS_PER_NIGHT each Night).
 var free_levels_left := StationManager.FREE_LEVELS_PER_NIGHT
+## Station type ids that took a free level tonight. Each type takes at most
+## StationManager.FREE_LEVELS_PER_STATION_PER_NIGHT a Night (perks such as Promotion are not capped).
+var leveled_types_tonight: Array[String] = []
 
 const NO_SPOT := Vector2i(-1, -1)
 
@@ -31,6 +34,7 @@ func reset_for_new_run() -> void:
 	bonus_locks = 0
 	locked_coords.clear()
 	free_levels_left = StationManager.FREE_LEVELS_PER_NIGHT
+	leveled_types_tonight.clear()
 	locks_changed.emit()
 	MealManager.reset_for_new_run()
 
@@ -80,12 +84,22 @@ func toggle_lock(board: Board, coords: Vector2i) -> bool:
 	return true
 
 
-## Spends one of tonight's free levels on the type of the Station on row segment_index.
-func assign_free_level(segment_index: int) -> bool:
+## True when the Station on row segment_index can take one of tonight's free levels: a level is
+## left, the row has a type and that type has not taken its share tonight.
+func can_take_free_level(segment_index: int) -> bool:
 	var type_id := StationManager.get_station_type_id(segment_index)
-	if free_levels_left <= 0 or type_id.is_empty():
+	return free_levels_left > 0 and not type_id.is_empty() \
+		and leveled_types_tonight.count(type_id) < StationManager.FREE_LEVELS_PER_STATION_PER_NIGHT
+
+
+## Spends one of tonight's free levels on the type of the Station on row segment_index. False when
+## that Station can't take one (can_take_free_level).
+func assign_free_level(segment_index: int) -> bool:
+	if not can_take_free_level(segment_index):
 		return false
+	var type_id := StationManager.get_station_type_id(segment_index)
 	free_levels_left -= 1
+	leveled_types_tonight.append(type_id)
 	StationManager.add_free_level(type_id)
 	locks_changed.emit()
 	return true
@@ -122,6 +136,7 @@ func clear_board(board: Board) -> Array[CardIconUI]:
 		return flying
 	# Free levels not given tonight are lost; the next Night brings new ones.
 	free_levels_left = StationManager.FREE_LEVELS_PER_NIGHT
+	leveled_types_tonight.clear()
 	for cell: BoardCell in board.get_all_cells_with_cards():
 		if cell.active_tile_card is MealCard:
 			(cell.active_tile_card as MealCard).on_night_passed()
@@ -210,6 +225,7 @@ func capture_run_state() -> Dictionary:
 		"bonus_locks": bonus_locks,
 		"locked": coords,
 		"free_levels_left": free_levels_left,
+		"leveled_types_tonight": leveled_types_tonight.duplicate(),
 	}
 
 
@@ -221,6 +237,9 @@ func apply_run_state(state: Dictionary) -> void:
 		if pair.size() == 2:
 			locked_coords.append(Vector2i(int(pair[0]), int(pair[1])))
 	free_levels_left = int(state.get("free_levels_left", StationManager.FREE_LEVELS_PER_NIGHT))
+	leveled_types_tonight.clear()
+	for type_id: Variant in state.get("leveled_types_tonight", []):
+		leveled_types_tonight.append(String(type_id))
 	locks_changed.emit()
 
 #endregion

@@ -370,7 +370,8 @@ func _deck_viewer() -> DeckViewer:
 	return get_tree().get_first_node_in_group("deck_viewer") as DeckViewer
 
 
-## Prep: Y steps the focused row's type. The Night: Y gives it a free level. False otherwise.
+## Prep: Y steps the focused row's type. The Night: Y gives it a free level (once a Night per
+## Station, NightManager.can_take_free_level). False otherwise.
 func _phase_station_action() -> bool:
 	if _area != Area.BOARD or _is_aiming():
 		return false

@@ -83,13 +83,12 @@ func setup(map: Board, index: int) -> void:
 
 
 ## Prep: arrows set this row's type (Fresh Board Each Day). Night: +1 Level spends a free level on
-## this row's type. Hidden otherwise.
+## this row's type, once a Night per Station (NightManager.can_take_free_level). Hidden otherwise.
 func _process(_delta: float) -> void:
 	if segment_index < 0 or PlaytestContext.skip_presentation:
 		return
 	var prep := RoundFlow.is_in_prep()
-	var night := RoundFlow.is_in_night() and NightManager.free_levels_left > 0 \
-		and StationManager.get_station_type(segment_index) != null
+	var night := RoundFlow.is_in_night() and NightManager.can_take_free_level(segment_index)
 	_phase_row.visible = prep or night
 	_prev_type_button.visible = prep
 	_next_type_button.visible = prep

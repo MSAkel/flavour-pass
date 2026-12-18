@@ -240,7 +240,8 @@ func _setup_size(station_type: StationType) -> int:
 
 
 ## The Night: free levels go, one at a time, to the type whose extra level adds most to tonight's
-## board (a what-if Hour on every row). Falls back to the placeholder when no level adds anything.
+## board (a what-if Hour on every row), each to a different type (one free level per Station a Night).
+## Falls back to the placeholder when no level adds anything.
 func choose_free_levels(count: int) -> Array[int]:
 	var picks: Array[int] = []
 	await _refresh_baseline()
@@ -250,7 +251,7 @@ func choose_free_levels(count: int) -> Array[int]:
 		var seen: Array[String] = []
 		for seg in runner.map.get_segment_count():
 			var type_id := StationManager.get_station_type_id(seg)
-			if type_id.is_empty() or type_id in seen:
+			if type_id.is_empty() or type_id in seen or picks.has(seg):
 				continue
 			seen.append(type_id)
 			var value := await _evaluate(func() -> void: StationManager.add_free_level(type_id))
@@ -258,7 +259,7 @@ func choose_free_levels(count: int) -> Array[int]:
 				best_value = value
 				best_seg = seg
 		if best_seg < 0:
-			var fallback: Array[int] = _simple_free_levels(count - i)
+			var fallback: Array[int] = _simple_free_levels(count - i, picks)
 			picks.append_array(fallback)
 			break
 		picks.append(best_seg)

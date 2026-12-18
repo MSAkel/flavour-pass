@@ -39,6 +39,9 @@ const MAX_LEVEL := START_LEVEL + 5
 const LEVEL_MULT_STEP := 1.0
 ## Free levels the player assigns each Night. Untuned.
 const FREE_LEVELS_PER_NIGHT := 2
+## Most of the Night's free levels one Station type takes each Night (user, Dec 18 2026). Only the
+## Night's free levels; other add_free_level callers (Promotion) are not capped.
+const FREE_LEVELS_PER_STATION_PER_NIGHT := 1
 const MEAL_SLOT_UNLOCK_LEVEL := 3
 ## Levels whose first reach asks for a perk pick (the type's choice_options, then capstone_options).
 const CHOICE_LEVEL := 3
