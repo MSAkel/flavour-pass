@@ -663,6 +663,19 @@ func _play_night() -> void:
 			levels_given.append(type_id)
 	if not _day.is_empty():
 		_day["free_levels"] = levels_given
+		# Every Station type's level after tonight's free levels (above level 1 only), and the rows
+		# whose difficulty-locked second Meal slot is still shut.
+		var type_levels := {}
+		for station_type: StationType in StationManager.get_station_types():
+			var level := StationManager.get_type_level(station_type.id)
+			if level > StationManager.START_LEVEL:
+				type_levels[station_type.id] = level
+		_day["station_levels"] = type_levels
+		var locked_slots := 0
+		for seg in map.get_segment_count():
+			if not StationManager.is_meal_slot_unlocked(seg, 1):
+				locked_slots += 1
+		_day["locked_meal_slots"] = locked_slots
 	if not _day.is_empty():
 		_day["locks"] = NightManager.locked_coords.size()
 		_day["upgraded"] = _upgraded_card_count()
