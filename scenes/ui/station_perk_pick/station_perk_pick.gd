@@ -24,6 +24,7 @@ var _type_id := ""
 
 func _ready() -> void:
 	hide()
+	add_to_group(UiManager.BOARD_INPUT_BLOCKER_GROUP)
 	PadMenu.register(self, focus_default)
 	EventBus.station_choice_requested.connect(_on_choice_requested)
 	EventBus.run_state_loaded.connect(hide)

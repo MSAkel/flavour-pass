@@ -12,8 +12,21 @@ signal show_night_panel
 signal active_panel_changed(panel: Control)
 
 const PANEL_BOUND_META := "_ui_manager_panel_bound"
+## Full-screen overlays (the perk picks) that sit over the board. While one is shown, the Board and
+## the Hand leave mouse presses to it: they read clicks in _input, before the GUI, and would
+## otherwise take a click on the overlay's buttons as a click on the card underneath.
+const BOARD_INPUT_BLOCKER_GROUP := "board_input_blocker"
 
 var active_panel: Control = null
+
+
+## True while an overlay of BOARD_INPUT_BLOCKER_GROUP is on screen.
+func is_board_input_blocked() -> bool:
+	for node: Node in get_tree().get_nodes_in_group(BOARD_INPUT_BLOCKER_GROUP):
+		var control := node as CanvasItem
+		if control != null and control.is_visible_in_tree():
+			return true
+	return false
 
 
 func show_panel(panel: Control) -> void:

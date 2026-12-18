@@ -212,6 +212,7 @@ func notify_prep_finished() -> void:
 		return
 	_put_prep_hand_away()
 	EventBus.prep_ended.emit()
+	NightManager.hide_badges(_find_board())
 	if PlaytestContext.skip_presentation:
 		_finish_transition()
 		return
@@ -379,6 +380,7 @@ func _enter_step(step: Step) -> void:
 			_start_day_intro_timeout()
 		Step.PREP:
 			EventBus.prep_started.emit()
+			NightManager.refresh_badges(_find_board())
 			UiManager.show_prep_panel.emit()
 			if _prep_stage == PrepStage.OFFER:
 				UiManager.show_meal_offer.emit()
@@ -418,7 +420,6 @@ func _begin_prep() -> void:
 	# Every pile shuffles back together as the new Day opens.
 	DeckManager.start_day()
 	DeckManager.apply_day_reshuffle()
-	NightManager.hide_badges(_find_board())
 	_step = Step.PREP
 	MealManager.on_prep_started()
 	_prep_stage = PrepStage.OFFER if MealManager.can_pick() else PrepStage.CARDS

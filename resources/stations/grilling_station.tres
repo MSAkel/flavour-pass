@@ -52,7 +52,7 @@ chance = 0.25
 [sub_resource type="Resource" id="choice_1"]
 script = ExtResource("s_seasoned_grill")
 title = "Seasoned Grill"
-description = "Turn your Beef it Wagyu Beef"
+description = "Turn Beef into Wagyu Beef (Does nothing)"
 target_card_ids = Array[String](["beef"])
 output_scale = 2.0
 

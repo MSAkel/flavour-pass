@@ -12,7 +12,7 @@ extends RunStateOwner
 
 signal locks_changed
 
-const START_LOCK_LIMIT := 1
+const START_LOCK_LIMIT := 2
 const LOCKS_PER_NIGHT := 1
 ## The last Day whose Night still gains a lock.
 const LAST_LOCK_GAIN_DAY := 12
@@ -155,11 +155,19 @@ func _cell_at(board: Board, coords: Vector2i) -> BoardCell:
 
 
 func _refresh_badges(board: Board) -> void:
+	refresh_badges(board)
+
+
+## Lock badges show at the Night and through Prep, so the player sees which cards stay put. A locked
+## card upgraded by a merge this Prep hides its badge until the merge is undone.
+func refresh_badges(board: Board) -> void:
 	if board == null or PlaytestContext.skip_presentation:
 		return
+	var showing := RoundFlow.is_in_night() or RoundFlow.is_in_prep()
 	for cell: BoardCell in board.get_all_cells_with_cards():
 		if cell.card_icon_ui != null:
-			cell.card_icon_ui.set_locked(is_locked(cell.coordinates) and RoundFlow.is_in_night())
+			var merged := cell.active_tile_card != null and cell.active_tile_card.merged_in_prep
+			cell.card_icon_ui.set_locked(showing and is_locked(cell.coordinates) and not merged)
 
 
 ## The UIs of the locked cards still on the board (the board-clear animation flashes them).

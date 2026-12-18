@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("2_script")
 course = 5
-family = 4
+family = 5
 recipe_required_card_ids = Array[String](["apple", "flour"])
 base_production_amount = 2
 type = 2

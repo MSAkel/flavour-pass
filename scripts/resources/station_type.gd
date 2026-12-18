@@ -154,6 +154,17 @@ func get_requirements(covered_by: Array[TileCard] = []) -> Array[Requirement]:
 	return out
 
 
+## One icon per card the setup still lacks on cards (a station's regular-spot cards), named cards
+## first, like MealCard.get_missing_requirement_icons. Empty when the setup is met.
+func get_missing_icons(cards: Array[TileCard]) -> Array[Texture2D]:
+	var icons: Array[Texture2D] = []
+	for requirement: Requirement in get_requirements(cards):
+		var icon: Texture2D = requirement.icon if requirement.icon != null else FeastStatIcons.PLACEHOLDER
+		for _i in maxi(requirement.needed - requirement.have, 0):
+			icons.append(icon)
+	return icons
+
+
 ## "Fruits or Sweets": the pool's kinds, plural when count is above 1.
 func pool_label(count: int) -> String:
 	var labels: PackedStringArray = []

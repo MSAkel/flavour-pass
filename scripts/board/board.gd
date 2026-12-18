@@ -266,8 +266,10 @@ func _on_event_reveal_closed() -> void:
 
 ## The Night: a left click on a placed card (not a Meal) locks or unlocks it at once
 ## (click_phase_cell). Read in _input because the card UI's button sits over the spot and takes the
-## click first.
+## click first. Not while a perk pick covers the board (UiManager.is_board_input_blocked).
 func _input(event: InputEvent) -> void:
+	if UiManager.is_board_input_blocked():
+		return
 	if RoundFlow.is_in_prep():
 		_prep_input(event)
 		return
@@ -427,6 +429,7 @@ func return_prep_card_to_hand(cell: BoardCell) -> bool:
 		card.upgraded = false
 		refresh_board_output_chips()
 		cell.refresh_tile_card_visual_state()
+		NightManager.refresh_badges(self)
 		RunLedger.forget_card_played(card.id)
 		DeckManager.take_back_to_hand(card)
 		AudioManager.play_sfx(UISounds.CLICK)

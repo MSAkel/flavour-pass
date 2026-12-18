@@ -4,11 +4,23 @@ extends Control
 ## Station type, level and serving progress, seated in map space right of a station row.
 ## Hover opens the StationMenu: Meals served, active perks and every Station type.
 ## The look lives in station_badge.tscn. Its frame, fill, icon box and level tab are white there
-## and take tones of the Station's color here.
+## and take tones of the Station's color here. A typed row short of its setup is dimmed and shows
+## the cards it still lacks (the MissingSetupChip, like a Meal's missing recipe chip). When the setup
+## is met the badge brightens past its color, then settles on it.
 
 const BASE_COLOR := Color(0.78, 0.72, 0.66, 1)
-## How far a Station whose perks are off fades toward BASE_COLOR.
+## How far a Station whose setup is unmet fades toward BASE_COLOR, at full dim.
 const PERKS_OFF_FADE := 0.6
+## Modulate on the badge's frame, fill, content and level tab at full dim and at the flash peak.
+const DIM_MODULATE := Color(0.5, 0.5, 0.5, 1)
+const FLASH_MODULATE := Color(1.35, 1.35, 1.35, 1)
+## Tone: -1 dim (setup unmet), 0 the Station's color, 1 the flash peak.
+const TONE_DIM := -1.0
+const TONE_BASE := 0.0
+const TONE_FLASH := 1.0
+const FLASH_RISE_TIME := 0.16
+const FLASH_SETTLE_TIME := 0.35
+const DIM_TIME := 0.25
 ## How far each part is darkened from the Station's color, and how far the text is lightened.
 const FILL_DARKEN := 0.8
 const ICON_BOX_DARKEN := 0.65
@@ -16,17 +28,22 @@ const LEVEL_FILL_DARKEN := 0.5
 const TEXT_LIGHTEN := 0.3
 const PUNCH_SCALE := 1.16
 const LEVEL_PUNCH_SCALE := 1.4
-const SETUP_PUNCH_SCALE := 1.5
 const LEVEL_FLASH_SCENE := preload("res://scenes/ui/station_badge/station_level_flash.tscn")
 
 var segment_index := -1
 var _level_flash: StationLevelFlash
 var _map: Board
 var _progress_tween: Tween
-## Last drawn setup state, so the mark pops only when the setup becomes met. Null before the first draw.
+## Last drawn setup state, so the badge flashes only when the setup becomes met. Null before the
+## first draw and on a row with no type.
 var _shown_setup_met: Variant = null
+## Tone drawn now (see TONE_DIM), the one the tween heads for, and that tween.
+var _tone := TONE_BASE
+var _tone_target := TONE_BASE
+var _tone_tween: Tween
 
 @onready var _frame: NinePatchRect = %Frame
+@onready var _content: Control = %Content
 @onready var _fill: ColorRect = %Fill
 @onready var _icon_box: ColorRect = %IconBox
 @onready var _icon: TextureRect = %Icon
@@ -44,9 +61,8 @@ var _shown_setup_met: Variant = null
 @onready var _next_type_button: Button = %NextTypeButton
 @onready var _type_hint: Label = %TypeHint
 @onready var _level_up_button: Button = %LevelUpButton
-@onready var _setup_mark: Control = %SetupMark
-@onready var _setup_met_icon: TextureRect = %SetupMet
-@onready var _setup_unmet_icon: TextureRect = %SetupUnmet
+@onready var _missing_chip: Control = %MissingSetupChip
+@onready var _missing_row: HBoxContainer = %MissingSetupRow
 
 
 ## Call after the badge is in the tree.
@@ -59,6 +75,7 @@ func setup(map: Board, index: int) -> void:
 	EventBus.station_state_changed.connect(_on_station_state_changed)
 	EventBus.station_type_changed.connect(_on_station_type_changed)
 	EventBus.station_leveled_up.connect(_on_station_leveled_up)
+	EventBus.station_setups_evaluated.connect(_refresh_missing_setup)
 	_prev_type_button.pressed.connect(_cycle_type.bind(-1))
 	_next_type_button.pressed.connect(_cycle_type.bind(1))
 	_level_up_button.pressed.connect(_on_level_up_pressed)
@@ -107,12 +124,12 @@ func _on_level_up_pressed() -> void:
 ## Redraws from StationManager. animate_progress tweens the serving bar instead of snapping.
 func refresh(animate_progress: bool = true) -> void:
 	var station_type := StationManager.get_station_type(segment_index)
-	_apply_colors(_station_color())
 	_icon.texture = station_type.icon if station_type != null else null
 	_icon.visible = station_type != null
 	_name_label.text = StationManager.get_station_name(segment_index)
 	_level_label.text = "Lv%d" % StationManager.get_level(segment_index)
-	_refresh_setup_mark(station_type != null, animate_progress)
+	_refresh_setup_tone(station_type != null, animate_progress)
+	_refresh_missing_setup()
 
 	# Base stations do not progress, so they show no serving bar.
 	_progress_row.visible = station_type != null
@@ -128,20 +145,78 @@ func refresh(animate_progress: bool = true) -> void:
 		_set_progress(float(served - floor_count) / float(span), animate_progress)
 
 
-## Top-left tick box: ticked while the row meets its type's setup, "!" while it doesn't. Hidden on
-## a row with no type. Pops when the setup becomes met.
-func _refresh_setup_mark(typed: bool, animate: bool) -> void:
-	_setup_mark.visible = typed
-	if not typed:
-		_shown_setup_met = null
-		return
-	var met := StationManager.is_setup_met(segment_index)
-	_setup_met_icon.visible = met
-	_setup_unmet_icon.visible = not met
+## Dimmed while the row's type lacks its setup, the Station's color while met. Becoming met flashes
+## brighter, then settles: dim -> bright -> base. A row with no type keeps the base look.
+func _refresh_setup_tone(typed: bool, animate: bool) -> void:
+	var met := typed and StationManager.is_setup_met(segment_index)
 	var became_met := met and _shown_setup_met != null and not bool(_shown_setup_met)
-	_shown_setup_met = met
-	if became_met and animate and not PlaytestContext.skip_presentation and is_inside_tree():
-		_append_punch(create_tween(), _setup_mark, SETUP_PUNCH_SCALE)
+	_shown_setup_met = met if typed else null
+	var target := TONE_BASE if met or not typed else TONE_DIM
+	var can_animate := animate and not PlaytestContext.skip_presentation and is_inside_tree()
+	if became_met and can_animate:
+		_tween_tone([TONE_FLASH, TONE_BASE], [FLASH_RISE_TIME, FLASH_SETTLE_TIME])
+		return
+	# A redraw for something else (a serve, a level) leaves a running flash or fade alone.
+	if target == _tone_target and _tone_tween != null and _tone_tween.is_valid():
+		_apply_tone(_tone)
+		return
+	if can_animate and target != _tone:
+		_tween_tone([target], [DIM_TIME])
+		return
+	_kill_tone_tween()
+	_tone_target = target
+	_apply_tone(target)
+
+
+func _tween_tone(steps: Array[float], times: Array[float]) -> void:
+	_kill_tone_tween()
+	_tone_target = steps[-1]
+	_tone_tween = create_tween()
+	var from := _tone
+	for i in steps.size():
+		_tone_tween.tween_method(_apply_tone, from, steps[i], times[i] / _speed()).set_trans(
+			Tween.TRANS_SINE
+		).set_ease(Tween.EASE_OUT)
+		from = steps[i]
+
+
+func _kill_tone_tween() -> void:
+	if _tone_tween != null and _tone_tween.is_valid():
+		_tone_tween.kill()
+	_tone_tween = null
+
+
+## Draws the badge at tone (see TONE_DIM): below 0 fades the color toward BASE_COLOR and darkens,
+## above 0 brightens past the color.
+func _apply_tone(tone: float) -> void:
+	_tone = tone
+	var color := _type_color()
+	var shade := Color.WHITE
+	if tone < 0.0:
+		color = color.lerp(BASE_COLOR, PERKS_OFF_FADE * -tone)
+		shade = Color.WHITE.lerp(DIM_MODULATE, -tone)
+	elif tone > 0.0:
+		shade = Color.WHITE.lerp(FLASH_MODULATE, tone)
+	_apply_colors(color)
+	for part: CanvasItem in [_frame, _fill, _content, _level_tab]:
+		part.modulate = shade
+
+
+## The icons of the cards a typed row's setup still lacks, along the badge's top edge. Hidden on a
+## met setup and on a row with no type. Missing cards past the last slot are not shown.
+func _refresh_missing_setup() -> void:
+	var icons: Array[Texture2D] = []
+	var station_type := StationManager.get_station_type(segment_index)
+	if station_type != null and _map != null:
+		icons = station_type.get_missing_icons(_map.get_regular_tile_cards(segment_index))
+	_missing_chip.visible = not icons.is_empty()
+	var slots := _missing_row.get_children()
+	for i in slots.size():
+		var slot := slots[i] as TextureRect
+		if slot == null:
+			continue
+		slot.visible = i < icons.size()
+		slot.texture = icons[i] if i < icons.size() else null
 
 
 func _apply_colors(color: Color) -> void:
@@ -216,15 +291,19 @@ func _append_punch(tween: Tween, target: Control, peak: float) -> void:
 	tween.tween_property(target, "scale", Vector2.ONE, 0.2 / _speed()).set_trans(Tween.TRANS_SINE)
 
 
-## The type's colour, faded toward the base colour while its perks are off (broken setup, or
-## waiting a Day after a switch).
-func _station_color() -> Color:
+## The type's colour, or the base colour on a row with no type.
+func _type_color() -> Color:
 	var station_type := StationManager.get_station_type(segment_index)
-	if station_type == null:
-		return BASE_COLOR
-	if not StationManager.are_perks_on(segment_index):
-		return station_type.color.lerp(BASE_COLOR, PERKS_OFF_FADE)
-	return station_type.color
+	return station_type.color if station_type != null else BASE_COLOR
+
+
+## The colour the badge settles on: the type's, faded toward the base colour while its setup is
+## unmet (perks off).
+func _station_color() -> Color:
+	var color := _type_color()
+	if StationManager.get_station_type(segment_index) != null and not StationManager.are_perks_on(segment_index):
+		return color.lerp(BASE_COLOR, PERKS_OFF_FADE)
+	return color
 
 
 func _speed() -> float:

@@ -4,8 +4,6 @@
 [ext_resource type="Texture2D" uid="uid://ddxaqvy8arj7u" path="res://assets/gui/station_type/station_type_container.png" id="2_frame"]
 [ext_resource type="Texture2D" uid="uid://dfu25rgaqy0r7" path="res://assets/gui/station_type/station_level_container.png" id="3_level"]
 [ext_resource type="PackedScene" path="res://scenes/ui/station_badge/next_station_chip.tscn" id="4_chip"]
-[ext_resource type="Texture2D" uid="uid://b38l1hyumhr1g" path="res://assets/gui/panels/tick_box_checked.png" id="5_setup_met"]
-[ext_resource type="Texture2D" uid="uid://ydbc627ethaa" path="res://assets/gui/panels/tick_box_number.png" id="6_setup_unmet"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_track"]
 bg_color = Color(0.165, 0.227, 0.29, 1)
@@ -24,6 +22,23 @@ border_width_right = 2
 border_width_bottom = 2
 border_color = Color(0.086, 0.086, 0.067, 1)
 anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_missing_setup"]
+content_margin_left = 3.0
+content_margin_top = 2.0
+content_margin_right = 3.0
+content_margin_bottom = 2.0
+bg_color = Color(0.16, 0.05, 0.04, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.92, 0.36, 0.26, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+corner_detail = 4
 
 [node name="StationBadge" type="Control"]
 custom_minimum_size = Vector2(250, 64)
@@ -63,6 +78,7 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="Content" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -194,59 +210,68 @@ text = "Lv1"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="SetupMark" type="Control" parent="."]
+[node name="MissingSetupChip" type="PanelContainer" parent="."]
 unique_name_in_owner = true
+visible = false
+z_index = 1
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -86.0
+offset_left = -64.0
 offset_top = -12.0
 offset_right = -62.0
-offset_bottom = 14.0
+offset_bottom = 10.0
 grow_horizontal = 0
 mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_missing_setup")
 
-[node name="SetupMet" type="TextureRect" parent="SetupMark"]
+[node name="MissingSetupRow" type="HBoxContainer" parent="MissingSetupChip"]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+layout_mode = 2
 mouse_filter = 2
-texture = ExtResource("5_setup_met")
-expand_mode = 1
-stretch_mode = 5
+theme_override_constants/separation = 2
+alignment = 1
 
-[node name="SetupUnmet" type="TextureRect" parent="SetupMark"]
-unique_name_in_owner = true
+[node name="Missing1" type="TextureRect" parent="MissingSetupChip/MissingSetupRow"]
 visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
 mouse_filter = 2
-texture = ExtResource("6_setup_unmet")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="UnmetLabel" type="Label" parent="SetupMark/SetupUnmet"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_bottom = -2.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_type_variation = &"SmallLabel"
-theme_override_colors/font_color = Color(0.72, 0.16, 0.12, 1)
-text = "!"
-horizontal_alignment = 1
-vertical_alignment = 1
+[node name="Missing2" type="TextureRect" parent="MissingSetupChip/MissingSetupRow"]
+visible = false
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Missing3" type="TextureRect" parent="MissingSetupChip/MissingSetupRow"]
+visible = false
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Missing4" type="TextureRect" parent="MissingSetupChip/MissingSetupRow"]
+visible = false
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Missing5" type="TextureRect" parent="MissingSetupChip/MissingSetupRow"]
+visible = false
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
 
 [node name="NextStationChip" parent="." instance=ExtResource("4_chip")]
 unique_name_in_owner = true

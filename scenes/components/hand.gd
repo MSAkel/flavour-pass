@@ -139,6 +139,8 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not event.is_action_pressed("left_mouse"):
 		return
+	if UiManager.is_board_input_blocked():
+		return
 	# The cursor may have moved since the last frame.
 	_update_mouse_hover()
 	if _hovered_card == null:

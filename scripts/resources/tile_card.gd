@@ -504,6 +504,7 @@ func play_on(cell: BoardCell, animate: bool = true) -> void:
 		Overplay.MERGE:
 			if CondimentBoardEffects.upgrade_placed_at(cell) and RoundFlow.is_in_prep():
 				cell.active_tile_card.merged_in_prep = true
+				NightManager.refresh_badges(StationManager.get_board())
 		Overplay.REPLACE:
 			NightManager.forget_lock(cell.coordinates)
 			if type == TileCardType.MEAL and cell.active_tile_card is MealCard:

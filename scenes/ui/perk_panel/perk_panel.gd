@@ -28,6 +28,7 @@ var _flying := false
 
 func _ready() -> void:
 	hide()
+	add_to_group(UiManager.BOARD_INPUT_BLOCKER_GROUP)
 	add_to_group("run_perk_panel")
 	PadMenu.register(self, focus_default)
 	UiManager.show_perk_panel.connect(_on_show)

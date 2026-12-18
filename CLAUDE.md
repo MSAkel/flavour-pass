@@ -187,7 +187,7 @@ Design: the "Agreed plan" tab of the Claude Doc "Fresh Board Each Day". All numb
 - The board resets every Night: every card goes back to the draw pile except the locked ones and the
   Meals, which stay on their slots from Day to Day (`NightManager`, board-clear animation in
   `scenes/ui/board_clear/`). Locks are picked again each
-  Night: `START_LOCK_LIMIT` (1), +`LOCKS_PER_NIGHT` each Night through Day `LAST_LOCK_GAIN_DAY` (12).
+  Night: `START_LOCK_LIMIT` (2), +`LOCKS_PER_NIGHT` each Night through Day `LAST_LOCK_GAIN_DAY` (12).
   A locked card stays out of the deck until a Night leaves it unlocked. Meals can't be locked (`NightManager.can_lock`). A left click on a
   board card at the Night (`Board.click_phase_cell`, the pad's A) locks or unlocks it at once
   (`NightManager.toggle_lock`; "No locks left tonight" when none are left); never a Meal. There is no Night upgrade. The Night
@@ -613,8 +613,10 @@ Board Each Day" (types set in Prep, home families, type levels). All numbers unt
   Sweet, at least 1 of each; Sauce 2 different Seasonings, 1 Dairy, 1 Kitchenware; Fry Deep Fryer and 3
   different Ingredient kinds. Kitchenware is needed only where listed.
 - Types are set by the player in Prep (arrows under each badge, the pad's Y; a right click on the badge resets the row to no type), never formed or switched
-  by cards. A type's rules work only while the row's regular spots meet its setup (`setup_met`; badge
-  fades, the Station menu says so). A type is on one row at most (`is_type_taken`). Board spots keep
+  by cards. A type's rules work only while the row's regular spots meet its setup (`setup_met`; the badge
+  dims and shows the icons of the cards the setup still lacks along its top edge
+  (`StationType.get_missing_icons`, refreshed on `EventBus.station_setups_evaluated`); becoming met
+  it flashes brighter, then settles on the type's color; the Station menu says so too). A type is on one row at most (`is_type_taken`). Board spots keep
   their default look whatever the type (no type tint; `StationBoardOverlay`).
 - Home families (`StationType.home_families`, `is_home_to`): a Meal goes only on the Meal slots of a
   Station whose type is home to its family (`StationManager.is_meal_home`, checked by

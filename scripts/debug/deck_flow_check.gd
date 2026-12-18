@@ -171,17 +171,18 @@ func _run() -> void:
 	_check(meal_coords != NightManager.NO_SPOT, "the Meal is on the board at the Night")
 	_check(not NightManager.toggle_lock(map, meal_coords), "a Meal can't be locked")
 	_check(not map.click_phase_cell(meal_coords) and not NightManager.is_locked(meal_coords), "a click on a Meal locks nothing")
-	_check(NightManager.lock_limit() == NightManager.START_LOCK_LIMIT, "Night 1 allows %d lock (got %d)" % [NightManager.START_LOCK_LIMIT, NightManager.lock_limit()])
-	_check(occupied.size() >= 2, "the board holds cards at the Night")
+	_check(NightManager.lock_limit() == NightManager.START_LOCK_LIMIT, "Night 1 allows %d locks (got %d)" % [NightManager.START_LOCK_LIMIT, NightManager.lock_limit()])
+	_check(occupied.size() >= 3, "the board holds cards at the Night")
 	var locked_coords := Vector2i(-1, -1)
 	var locked_id := ""
-	if occupied.size() >= 2:
+	if occupied.size() >= 3:
 		locked_coords = occupied[0].coordinates
 		locked_id = String(occupied[0].active_tile_card.id)
 		_check(map.click_phase_cell(locked_coords) and NightManager.is_locked(locked_coords), "a click locks a card at the Night")
 		_check(map.click_phase_cell(locked_coords) and not NightManager.is_locked(locked_coords), "a second click unlocks it")
 		_check(NightManager.toggle_lock(map, locked_coords), "a card can be locked at the Night")
-		_check(not NightManager.toggle_lock(map, occupied[1].coordinates), "no lock past the limit")
+		_check(NightManager.toggle_lock(map, occupied[1].coordinates), "a second card can be locked on Night 1")
+		_check(not NightManager.toggle_lock(map, occupied[2].coordinates), "no lock past the limit")
 	_check(NightManager.free_levels_left == StationManager.FREE_LEVELS_PER_NIGHT, "the Night has %d free levels" % StationManager.FREE_LEVELS_PER_NIGHT)
 	var grill_level := StationManager.get_type_level("grilling_station")
 	_check(NightManager.assign_free_level(0), "a free level goes to a typed Station")
@@ -189,9 +190,9 @@ func _run() -> void:
 	_check(not StationManager.set_station_type(1, "grilling_station"), "a type can be on one row only")
 	_check(StationManager.get_station_type_id(1) != "grilling_station", "the refused type stayed off the second row")
 	var deck_before_clear := DeckManager.deck_size()
-	var leaving := occupied.size() - (1 if locked_coords != Vector2i(-1, -1) else 0)
+	var leaving := occupied.size() - (2 if locked_coords != Vector2i(-1, -1) else 0)
 	await _confirm_night()
-	_check(map.get_all_cells_with_cards().size() == 2, "the Night cleared every card but the locked one and the Meal (%d left)" % map.get_all_cells_with_cards().size())
+	_check(map.get_all_cells_with_cards().size() == 3, "the Night cleared every card but the locked two and the Meal (%d left)" % map.get_all_cells_with_cards().size())
 	var meal_cell := map.map_data.get(meal_coords) as BoardCell
 	_check(meal_cell != null and meal_cell.active_tile_card is MealCard and String(meal_cell.active_tile_card.id) == meal_id, "the Meal stayed on its slot through the Night")
 	_check(MealManager.owned_ids.size() == 1 and MealManager.unplaced_ids().is_empty(), "the Meal is still owned and placed")
@@ -233,7 +234,7 @@ func _run() -> void:
 	_check(not _deck_holds(locked_id), "the locked card stays out of the deck on the new Day")
 	_check(DeckManager.discard_pile.is_empty(), "the new Day shuffled the discard pile back in")
 	_check(RoundFlow.is_choosing_meal() and DeckManager.hand.size() == DeckManager.PREP_DRAW, "Day 2's Prep draws its cards and opens on the Meal offer")
-	_check(map.get_all_cells_with_cards().size() == 2, "Day 2 starts with only the locked card and the Meal on the board")
+	_check(map.get_all_cells_with_cards().size() == 3, "Day 2 starts with only the locked cards and the Meal on the board")
 	_check(MealManager.offer_ids.size() == MealManager.OFFER_SIZE and MealManager.can_pick(), "Day 2's Prep offers %d new Meals" % MealManager.offer_ids.size())
 	_check(not MealManager.offer_ids.has(MealManager.owned_ids[0]) if not MealManager.owned_ids.is_empty() else true, "the offer leaves out owned Meals")
 	var day_2_free := MealManager.free_rerolls_left

@@ -123,6 +123,9 @@ signal tooltip_hover_refresh_requested
 
 ## Station type, Meals served, level, or level 3 pick changed. Badges redraw from StationManager.
 signal station_state_changed(segment_index: int)
+## Every typed row's setup was judged again on its cards (StationManager.evaluate_station_types),
+## met or not. Badges redraw the cards their setup still lacks.
+signal station_setups_evaluated
 ## A base station became a type for the rest of the run.
 signal station_type_changed(segment_index: int, type_id: String)
 signal station_leveled_up(segment_index: int, level: int)

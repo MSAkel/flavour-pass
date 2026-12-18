@@ -696,6 +696,7 @@ func evaluate_station_types() -> void:
 		if met != station.setup_met:
 			station.setup_met = met
 			EventBus.station_state_changed.emit(segment_index)
+	EventBus.station_setups_evaluated.emit()
 
 
 ## Steps a row's type through "" (base) and every type, in STATION_TYPE_PATHS order (the Prep
