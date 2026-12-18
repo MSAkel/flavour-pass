@@ -853,6 +853,18 @@ func get_station_badge_screen_rect(segment_index: int) -> Rect2:
 	return badge.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, badge.size)
 
 
+## Screen rect of a station's badge plus its Prep and Night buttons under it (the type arrows, "+1
+## Level") while they show. Empty when badges are hidden.
+func get_station_badge_with_actions_screen_rect(segment_index: int) -> Rect2:
+	var rect := get_station_badge_screen_rect(segment_index)
+	if rect.size == Vector2.ZERO:
+		return rect
+	var actions := _station_badges[segment_index].get_node_or_null("%PhaseRow") as Control
+	if actions != null and actions.is_visible_in_tree():
+		rect = rect.merge(actions.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, actions.size))
+	return rect
+
+
 # Convert a map cell into a viewport/CanvasLayer rect so the panel aligns with the camera.
 func get_tile_screen_rect(coords: Vector2i) -> Rect2:
 	var tile_size := Vector2(CELL_TEXTURE_SIZE)

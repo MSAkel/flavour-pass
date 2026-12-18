@@ -138,7 +138,7 @@ func _refresh_setup_tone(typed: bool, animate: bool) -> void:
 	if became_met and can_animate:
 		_tween_tone([TONE_FLASH, TONE_BASE], [FLASH_RISE_TIME, FLASH_SETTLE_TIME])
 		return
-	# A redraw for something else (a serve, a level) leaves a running flash or fade alone.
+	# A redraw for something else (a level, a type) leaves a running flash or fade alone.
 	if target == _tone_target and _tone_tween != null and _tone_tween.is_valid():
 		_apply_tone(_tone)
 		return

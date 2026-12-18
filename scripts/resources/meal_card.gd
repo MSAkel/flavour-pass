@@ -2,7 +2,7 @@ class_name MealCard
 extends TileCard
 
 ## Seated in a Meal slot at the end of a station. Its requirements count the cards on that
-## station's regular spots. A served Meal pays its own output and counts toward the station's level.
+## station's regular spots. A served Meal pays its own output.
 ## Serving itself pays no Gold; only Meals whose own text says so do. A Meal whose requirements are missing shows Failed.
 ## Subclasses describe their output in _meal_outputs so the chip and the payout share one formula.
 

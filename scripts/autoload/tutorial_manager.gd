@@ -13,7 +13,6 @@ signal hint_dismissed(id: StringName)
 signal progress_changed
 
 const SAVE_FILE_NAME := "tutorial_progress.save"
-const _StationManagerScript := preload("res://scripts/autoload/station_manager.gd")
 
 ## Tests point this at a scratch file so they never touch the player's progress.
 ## Empty: the active profile's file (ProfileManager). Tests set a scratch path.
@@ -67,7 +66,7 @@ func _ready() -> void:
 		if StationManager.SHOW_STATION_UI:
 			request(&"station_type")
 	)
-	EventBus.station_leveled_up.connect(func(_segment: int, _level: int) -> void: request(&"station_level"))
+	UiManager.show_night_panel.connect(func() -> void: request(&"station_level"))
 	EventBus.event_reveal_finished.connect(func() -> void: request(&"event_active"))
 	EventBus.game_ended.connect(_clear_queue)
 	UiManager.active_panel_changed.connect(_on_active_panel_changed)
@@ -337,8 +336,8 @@ func _check_state_hints() -> void:
 		for segment in board.get_segment_count():
 			if StationManager.get_station_type(segment) != null:
 				request(&"station_type")
-			if StationManager.get_level(segment) > _StationManagerScript.START_LEVEL:
-				request(&"station_level")
+	if RoundFlow.is_in_night():
+		request(&"station_level")
 	if EventManager.active_event != -1:
 		request(&"event_active")
 
@@ -444,7 +443,9 @@ func _is_still_relevant(id: StringName) -> bool:
 		&"station_type":
 			return _any_segment(func(segment: int) -> bool: return StationManager.get_station_type(segment) != null)
 		&"station_level":
-			return _any_segment(func(segment: int) -> bool: return StationManager.get_level(segment) > _StationManagerScript.START_LEVEL)
+			# With no typed Station the Night panel already says to set a type in Prep.
+			return RoundFlow.is_in_night() \
+				and _any_segment(func(segment: int) -> bool: return StationManager.get_station_type(segment) != null)
 		&"technique":
 			return _has_technique()
 		&"condiments":

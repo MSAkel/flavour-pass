@@ -26,6 +26,8 @@ enum Context {
 	PREP,
 	## The event-Day perk pick (PerkPanel).
 	EVENT_PERK_PICK,
+	## The Night (NightPanel): locks and free Station levels. The board stays in view.
+	NIGHT,
 }
 
 const CATEGORY_BASICS := "Basics"
@@ -149,11 +151,13 @@ static func _static_init() -> void:
 	_add(&"station_type", CATEGORY_KITCHEN, "Station type",
 		"A Station's type decides which **Meals** it takes: only Meals at home there can go on its Meal slots. Once its setup is met, its level perk works. Hover its badge to see the setup.",
 		Context.HOUR, [&"typed_station"], PRIORITY_NORMAL)
+	# Shown at the Night, where the free levels are given (user, Dec 18 2026). The id is the old
+	# Service tip's, so a profile that saw that one skips this until its tips are reset.
 	_add(&"station_level", CATEGORY_KITCHEN, "Station level",
-		"Serving **%ss** levels up a Station's type, and each **Night** gives **%d** free levels. Every level adds Flavour and Mult." % [
-			GameTerms.MEAL, _StationManagerScript.FREE_LEVELS_PER_NIGHT,
+		"Every night, you gain %d levels to spend on your stations, %d level per station" % [
+			_StationManagerScript.FREE_LEVELS_PER_NIGHT, _StationManagerScript.FREE_LEVELS_PER_STATION_PER_NIGHT,
 		],
-		Context.HOUR, [&"leveled_station"], PRIORITY_NORMAL)
+		Context.NIGHT, [&"night_stations"], PRIORITY_NORMAL)
 	_add(&"station_perk", CATEGORY_KITCHEN, "Perks",
 		"A Station type reached level %d or %d: pick a **perk**. It lasts the whole run and works on every Station of that type while its setup is met." % [_StationManagerScript.CHOICE_LEVEL, _StationManagerScript.CAPSTONE_LEVEL],
 		Context.PERK_PICK, [], PRIORITY_PANEL)

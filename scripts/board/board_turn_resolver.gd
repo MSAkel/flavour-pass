@@ -107,7 +107,7 @@ func _resolve_cooking_station() -> void:
 	await GameManager.finish_turn_processing()
 
 
-## A served Meal can push a Station type to level 3 or 6. The Hour pauses until every pick is made.
+## A level 3 or 6 pick still waiting (a free level gave it) holds the Hour until every pick is made.
 func _wait_for_station_choices() -> void:
 	while StationManager.has_pending_choice():
 		await StationManager.choice_resolved
