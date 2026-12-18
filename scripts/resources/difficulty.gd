@@ -5,10 +5,11 @@ class_name Difficulty
 ## Level 1 is the most generous form of the game; some levels bring back a base restriction.
 ## Numbers are untuned.
 
-## 8 levels (user, Nov 24: the old Level 3, 5 less starting Gold, is removed and the levels above it
-## moved down one). With no end-of-Day card pick the old "-1 card reroll" rule had nothing to act on,
-## so Level 3 now takes a hand discard instead. Levels 4 and 7 (Meal slot locks) and 8 (extra Meals
-## per Station level) only act while StationManager.LEVELING_ENABLED is true.
+## 7 levels (user, Nov 24: the old Level 3, 5 less starting Gold, is removed and the levels above it
+## moved down one; user, Dec 18: the old Level 8, 1 more Meal served per Station level, is removed
+## with serve leveling). With no end-of-Day card pick the old "-1 card reroll" rule had nothing to
+## act on, so Level 3 now takes a hand discard instead. Levels 4 and 7 (Meal slot locks) only act
+## while StationManager.LEVELING_ENABLED is true.
 enum Level {
 	LEVEL_1,
 	LEVEL_2,
@@ -17,7 +18,6 @@ enum Level {
 	LEVEL_5,
 	LEVEL_6,
 	LEVEL_7,
-	LEVEL_8,
 }
 
 const DIFFICULTY_INFO = {
@@ -49,10 +49,6 @@ const DIFFICULTY_INFO = {
 		"name": "Level 7",
 		"info": "All Stations open their second Meal Slot at level 3.",
 	},
-	Level.LEVEL_8: {
-		"name": "Level 8",
-		"info": "Each Station level needs 1 more Meal served.",
-	},
 }
 
 const BASE_STARTING_GOLD := 5
@@ -67,11 +63,10 @@ static func get_all_levels() -> Array[Level]:
 		Level.LEVEL_5,
 		Level.LEVEL_6,
 		Level.LEVEL_7,
-		Level.LEVEL_8,
 	]
 
 
-## Old run history can hold a level from the 9-level table; it shows by number.
+## Old run history can hold a level from the 9- or 8-level tables; it shows by number.
 static func get_level_name(level: Level) -> String:
 	if not DIFFICULTY_INFO.has(level):
 		return "Level %d" % (int(level) + 1)
@@ -91,7 +86,7 @@ const LEVEL_5_TARGET_GROWTH_PER_DAY := 0.03
 
 
 ## Levels 2 and 5. Day target multiplier for round_number. Ramps by Day: Day 1 x1, then each later
-## Day adds the growth of every unlocked level (Level 8 Day 9: x1.16 x x1.24). Endless rounds keep
+## Day adds the growth of every unlocked level (Level 7 Day 9: x1.16 x x1.24). Endless rounds keep
 ## the last Day's multiplier.
 static func get_score_target_multiplier(level: Level, round_number: int = 1) -> float:
 	var days_after_first := clampi(round_number, 1, ScoreProgression.RUN_LENGTH_ROUNDS) - 1
@@ -131,9 +126,3 @@ static func get_locked_meal_slot_station_count(level: Level) -> int:
 ## Level 6. Gold added to the Merchant reroll price after each reroll in a visit. 0 keeps it flat.
 static func get_merchant_reroll_cost_step(level: Level) -> int:
 	return 1 if level >= Level.LEVEL_6 else 0
-
-
-## Level 8. Extra Meals each Station level costs. Applied per step, so the nth level-up
-## needs n more Meals served in total than it would otherwise.
-static func get_station_level_extra_meals(level: Level) -> int:
-	return 1 if level >= Level.LEVEL_8 else 0

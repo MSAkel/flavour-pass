@@ -21,7 +21,7 @@ godot --headless --path . res://scenes/debug/playtest_runner.tscn -- [flags]
 
 - `--runs=N` seeds per chef (default 8); `--chef=<id>` one chef (ids in `resources/chefs/*.tres`)
 - `--seed=<text>` one seed; `--repeat=N` replays it to check determinism
-- `--difficulty=N` difficulty level as shown in game, 1 to 8 (default 1)
+- `--difficulty=N` difficulty level as shown in game, 1 to 7 (default 1)
 - `--power` no day goals, reports raw score per day
 - `--extra-hours` real day flow, but when an Hour is about to meet the goal with Hours to spare, the
   bot also plays those Hours out as a what-if (picks, plays, condiments) and rolls everything back.
@@ -159,12 +159,12 @@ Collection screen reads the same file through `MealLore`) plus effect, category 
   judge balance at higher levels.
 - Difficulty levels stack, each adding one rule (`scripts/resources/difficulty.gd`). Level 1 is the
   practice and learning level: the lowest Day targets (`ScoreProgression.AUTHORED_ROUND_SCORES`), every
-  second Meal slot open and Merchant rerolls at a flat 5 Gold. There are 8 levels (the old −5 starting
-  Gold level was removed): 2 Day targets grow +2% per Day after Day 1, 3 one fewer hand discard a Day
-  (3 instead of 4), 4 two random Stations lock their second Meal slot until Station level 3, 5 Day
-  targets grow another +3% per Day after Day 1, 6 Merchant reroll cost climbs +1 per reroll, 7 all
-  four Stations lock it, 8 each Station level needs 1 more Meal. Levels 4, 7 and 8 only act while
-  Station levelling is on (`StationManager.LEVELING_ENABLED`).
+  second Meal slot open and Merchant rerolls at a flat 5 Gold. There are 7 levels (the old −5 starting
+  Gold level and, Dec 18 2026, the old Level 8 "each Station level needs 1 more Meal" were removed):
+  2 Day targets grow +2% per Day after Day 1, 3 one fewer hand discard a Day (3 instead of 4), 4 two
+  random Stations lock their second Meal slot until Station level 3, 5 Day targets grow another +3%
+  per Day after Day 1, 6 Merchant reroll cost climbs +1 per reroll, 7 all four Stations lock it.
+  Levels 4 and 7 only act while Station levelling is on (`StationManager.LEVELING_ENABLED`).
   Day 1's target is the same at every level: no one should lose Day 1. Ramp values are untuned.
   `Difficulty.Level` is 0-based (`LEVEL_1` = 0); saves store that index.
   Levels unlock per chef (`ChefProgression.is_difficulty_unlocked`): Level 1 is open, and a won run on
