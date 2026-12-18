@@ -2,6 +2,9 @@ extends ChefPerk
 
 ## Pitmaster: stations of station_type_id level up on fast_thresholds. Meals in target_meal_families
 ## pay +mult_per_level Mult for each level of the station they are served on.
+## FLAGGED (Dec 18 2026): serve leveling was removed (Station levels come only from free levels), so
+## fast_thresholds and level_thresholds have no effect: Grilling no longer levels up faster. The
+## +Mult per level still works. Chef rework pending.
 @export var station_type_id: String = "grilling_station"
 @export var fast_thresholds: Array[int] = [1, 3, 4, 6, 8]
 @export var target_meal_families: Array[int] = [MealCard.Family.MEAT]

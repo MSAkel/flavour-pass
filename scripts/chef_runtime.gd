@@ -102,6 +102,8 @@ func on_day_started() -> void:
 
 #region --- Stations ---
 
+## FLAGGED (Dec 18 2026): serve leveling was removed (Station levels come only from free levels), so
+## nothing calls this hook and it has no effect. Chef rework pending (Pitmaster, Chef de Cuisine).
 func level_thresholds(station_type: StationType, default_thresholds: Array[int]) -> Array[int]:
 	var perk := _perk()
 	if perk == null or station_type == null:
