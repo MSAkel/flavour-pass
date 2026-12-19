@@ -58,13 +58,13 @@ const CHAINS := {
 	&"basics": [
 		&"basics_welcome",
 		&"basics_hand",
+		&"basics_station_type",
 		&"basics_place",
 		&"basics_stations",
 	],
 	&"merchant": [
 		&"merchant_intro",
 		&"merchant_condiments",
-		&"merchant_lock",
 		&"merchant_reroll",
 		&"merchant_leave",
 	],
@@ -93,6 +93,11 @@ static func _static_init() -> void:
 	_add(&"basics_hand", CATEGORY_BASICS, "Your hand",
 		"**%ss** make {flavour}. **%s** boosts them." % [GameTerms.INGREDIENT, GameTerms.KITCHENWARE],
 		Context.PREP, [&"hand", &"deck_pile"], PRIORITY_CHAIN)
+	_add(&"basics_station_type", CATEGORY_BASICS, "Set a Station type",
+		"A Station needs a **type** before it takes a **%s**. Use the **arrows** under its badge to set one, then place your %s on a Station it's at home on. Start Service needs at least one type." % [
+			GameTerms.MEAL, GameTerms.MEAL.to_lower(),
+		],
+		Context.PREP, [&"board_station_badge"], PRIORITY_CHAIN)
 	_add(&"basics_place", CATEGORY_BASICS, "Place cards",
 		"Drag cards onto the board. Your **%s** goes on a **%s**, and costs no play." % [
 			GameTerms.MEAL, GameTerms.MEAL_SLOT.to_lower(),
@@ -112,9 +117,7 @@ static func _static_init() -> void:
 
 	# Cards.
 	_add(&"overplay", CATEGORY_CARDS, "Upgrades",
-		"Play a copy of a card onto it on the board to **upgrade** it for the run. The copy is used up. A different card on a taken %s sends the old one to the **discard pile**." % [
-			GameTerms.SPOT.to_lower(),
-		],
+		"Play a copy of a card onto it on the board to **upgrade** it for the run. The copy is used up. Only the same card can go on a taken %s." % GameTerms.SPOT.to_lower(),
 		Context.HOUR, [&"hand"], PRIORITY_NORMAL)
 
 	# Merchant.
@@ -126,9 +129,6 @@ static func _static_init() -> void:
 			GameTerms.CONDIMENTS, _CondimentManagerScript.BELT_SIZE,
 		],
 		Context.MERCHANT, [&"merchant_condiments"], PRIORITY_PANEL)
-	_add(&"merchant_lock", CATEGORY_MERCHANT, "Locking",
-		"**Lock** an item to keep it for your next visit.",
-		Context.MERCHANT, [&"merchant_cards"], PRIORITY_PANEL)
 	_add(&"merchant_reroll", CATEGORY_MERCHANT, "Restock",
 		"**Reroll** the shelf for %s." % GameTerms.GOLD,
 		Context.MERCHANT, [&"merchant_reroll"], PRIORITY_PANEL)
@@ -136,15 +136,10 @@ static func _static_init() -> void:
 		"Leave to start the next Day.",
 		Context.MERCHANT, [&"merchant_leave"], PRIORITY_PANEL)
 	_add(&"technique", CATEGORY_MERCHANT, GameTerms.TECHNIQUES,
-		"**%s** sit beside a Station. Drag a %s to swap Stations. Click one to **sell** it." % [
-			GameTerms.TECHNIQUES, GameTerms.TECHNIQUE,
-		],
+		"**%s** sit in a row at the top and work all run. Their order matters. Click one to **sell** it." % GameTerms.TECHNIQUES,
 		Context.HOUR, [&"technique_slot"], PRIORITY_NORMAL)
 	_add(&"condiments", CATEGORY_MERCHANT, "Using %s" % GameTerms.CONDIMENTS,
 		"**Drag** a Condiment out to use it. Some need a target. Click one to **sell** it.",
-		Context.HOUR, [&"condiment_belt"], PRIORITY_NORMAL)
-	_add(&"bin_it", CATEGORY_MERCHANT, "Bin It",
-		"**Drag** a **Bin It** onto a card on the board to {destroy} it. You start with **%d**. The Merchant always sells more." % _CondimentManagerScript.BIN_IT_START_COUNT,
 		Context.HOUR, [&"condiment_belt"], PRIORITY_NORMAL)
 
 	# Stations.
