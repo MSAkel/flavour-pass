@@ -21,7 +21,7 @@ godot --headless --path . res://scenes/debug/playtest_runner.tscn -- [flags]
 
 - `--runs=N` seeds per chef (default 8); `--chef=<id>` one chef (ids in `resources/chefs/*.tres`)
 - `--seed=<text>` one seed; `--repeat=N` replays it to check determinism
-- `--difficulty=N` difficulty level as shown in game, 1 to 8 (default 1)
+- `--difficulty=N` difficulty level as shown in game, 1 to 7 (default 1)
 - `--power` no day goals, reports raw score per day
 - `--extra-hours` real day flow, but when an Hour is about to meet the goal with Hours to spare, the
   bot also plays those Hours out as a what-if (picks, plays, condiments) and rolls everything back.
@@ -61,7 +61,7 @@ level, rows already of that type, perks owned for it; asked before the Meals are
 the Prep plays, where a row changes only to a type home to every Meal on it), Meal placement
 (one at a time, on the free home Meal slot where its plan is worth most; leftovers again after the
 second type pass), Night locks (what each card added, raised for
-a met setup; never Meals), free levels (the type whose extra level adds most to tonight's board) and the
+a met setup; never Meals), free levels (the type whose extra level adds most to tonight's board, each to a different type) and the
 Station level 3 and 6 picks (`choose_station_perk`, mid-Turn so no what-if: the option matching most
 cards on the type's rows, deck cards at half). The novice-family bots use the simple versions (`_simple_*` in `playtest_policy.gd`:
 first offer, first free slots, upgraded cards first for locks) until their discovery Day for `meals`,
@@ -159,12 +159,12 @@ Collection screen reads the same file through `MealLore`) plus effect, category 
   judge balance at higher levels.
 - Difficulty levels stack, each adding one rule (`scripts/resources/difficulty.gd`). Level 1 is the
   practice and learning level: the lowest Day targets (`ScoreProgression.AUTHORED_ROUND_SCORES`), every
-  second Meal slot open and Merchant rerolls at a flat 5 Gold. There are 8 levels (the old −5 starting
-  Gold level was removed): 2 Day targets grow +2% per Day after Day 1, 3 one fewer hand discard a Day
-  (3 instead of 4), 4 two random Stations lock their second Meal slot until Station level 3, 5 Day
-  targets grow another +3% per Day after Day 1, 6 Merchant reroll cost climbs +1 per reroll, 7 all
-  four Stations lock it, 8 each Station level needs 1 more Meal. Levels 4, 7 and 8 only act while
-  Station levelling is on (`StationManager.LEVELING_ENABLED`).
+  second Meal slot open and Merchant rerolls at a flat 5 Gold. There are 7 levels (the old −5 starting
+  Gold level and, Dec 18 2026, the old Level 8 "each Station level needs 1 more Meal" were removed):
+  2 Day targets grow +2% per Day after Day 1, 3 one fewer hand discard a Day (3 instead of 4), 4 two
+  random Stations lock their second Meal slot until Station level 3, 5 Day targets grow another +3%
+  per Day after Day 1, 6 Merchant reroll cost climbs +1 per reroll, 7 all four Stations lock it.
+  Levels 4 and 7 only act while Station levelling is on (`StationManager.LEVELING_ENABLED`).
   Day 1's target is the same at every level: no one should lose Day 1. Ramp values are untuned.
   `Difficulty.Level` is 0-based (`LEVEL_1` = 0); saves store that index.
   Levels unlock per chef (`ChefProgression.is_difficulty_unlocked`): Level 1 is open, and a won run on
@@ -191,8 +191,11 @@ Design: the "Agreed plan" tab of the Claude Doc "Fresh Board Each Day". All numb
   A locked card stays out of the deck until a Night leaves it unlocked. Meals can't be locked (`NightManager.can_lock`). A left click on a
   board card at the Night (`Board.click_phase_cell`, the pad's A) locks or unlocks it at once
   (`NightManager.toggle_lock`; "No locks left tonight" when none are left); never a Meal. There is no Night upgrade. The Night
-  gives `StationManager.FREE_LEVELS_PER_NIGHT` (2) free levels
-  ("+1 Level" under a typed Station's badge; unused ones are lost).
+  gives `StationManager.FREE_LEVELS_PER_NIGHT` (2) free levels, at most
+  `FREE_LEVELS_PER_STATION_PER_NIGHT` (1) per Station type (`NightManager.can_take_free_level`,
+  `leveled_types_tonight`, saved; user, Dec 18 2026). "+1 Level" under a typed Station's badge, hidden
+  once it took one; unused ones are lost. They are the only Night source of Station levels. The Night
+  tip "Station level" (`TutorialHints.Context.NIGHT`, anchor `night_stations`) explains it.
 - Meals are owned, not in the deck (`MealManager`): start with none, no limit on how many, and they
   can't be sold. Prep runs in stages (`RoundFlow.PrepStage`, saved). As Prep opens it draws
   `DeckManager.PREP_DRAW` (3) cards and deals every owned Meal not on the board into the same hand
@@ -265,7 +268,7 @@ Design: the "Agreed plan" tab of the Claude Doc "Fresh Board Each Day". All numb
   PerkPanel turns into the choice (`ChoiceGrid`, `perk_choice_button.tscn`) after Take.
 - Techniques have 5 seats. The Merchant sells no regular Meals and has no stock locks
   (`Merchant.STOCK_LOCKS_ENABLED`, `MerchantPacks.MEALS_SOLD` false, so no Recipe Box).
-- Saves (version 11) restore mid-Prep, mid-Night, the perk pick and a waiting level pick. `MealManager`, `NightManager`
+- Saves (version 12) restore mid-Prep, mid-Night, the perk pick and a waiting level pick. `MealManager`, `NightManager`
   and `PerkManager` are run-scoped (`RunStateOwner`).
 
 ## Deck and draw
@@ -298,7 +301,7 @@ event and UI text say Turn). Code, save keys and these notes still say Hour.
   matters. Station perks, chefs and Meals finish during the cards. `on_turn_ended` runs after that,
   before Garnish is spent (Glazing). A retrigger is a trigger in every way, Meals included; first-serve
   effects (Daily Special, Second Helping, Sourdough Starter) ignore a retriggered serve, plain-serve
-  effects and Station levelling count it. Copycat Recipe runs its own copy of the next seat's
+  effects count it. Copycat Recipe runs its own copy of the next seat's
   Technique (own counters, every hook); in the last seat it copies nothing. Complimentary Dish serves a Meal on a Station that
   isn't cooking: `TechniqueContext.serve_from_any_station` queues a guest trigger
   (`BoardTurnResolver.queue_guest_trigger`, `Board.guest_cells`) that lets that one card fire.
@@ -311,7 +314,7 @@ event and UI text say Turn). Code, save keys and these notes still say Hour.
   Run-long Flavour on a placed card is `perk_growth[TileCard.RUN_FLAVOUR_KEY]` (Well-Seasoned Pan,
   Rendering), added through `StationManager.flat_flavour_bonus_for`.
 - Meals have no base Flavour. Base Mult is +1 per named Ingredient in the recipe (`base_production_amount`),
-  "any" slots give nothing; Crème Brûlée (+7 Mult) and Grilled Steak (+60 Flavour) are the exceptions.
+  "any" slots give nothing; Crème Brûlée (+7 Mult) and Grilled Steak (+45 Flavour) are the exceptions.
   The content check enforces it. The chicken Meals are Meat. Player text never says "Protein": it says
   "Meat or Seafood". Families, courses and their rules: see Meals below.
 - Score HUD (top right): `RatingPanel` shows Flavour x Mult while an Hour resolves, merges it into
@@ -350,7 +353,7 @@ event and UI text say Turn). Code, save keys and these notes still say Hour.
   `MerchantPacks.SHELF_KIND_WEIGHTS`, Meals left out (no regular Meals); there is no guaranteed
   Technique slot. Ingredients and Kitchenware cost 1 Gold (`TileCard.SHOP_PRICE`); packs 3/3/4/4
   (`MerchantPacks.PRICES`), pack kinds by `KIND_WEIGHTS` (no Recipe Box).
-- Saves (version 11) store every pile in order, upgraded cards as `{"id", "upgraded"}`. `RunSaveManager` rejects any other version, so older runs
+- Saves (version 12) store every pile in order, upgraded cards as `{"id", "upgraded"}`. `RunSaveManager` rejects any other version, so older runs
   can't be continued. Run-scoped autoloads extend `RunStateOwner` (`run_state_key`, `capture_run_state`,
   `apply_run_state`) and are listed once, in restore order, in `RunSaveManager.run_state_owners()`.
 
@@ -363,7 +366,8 @@ its tunable numbers are `@export` fields set in the chef's `.tres`. Game systems
 through `GameManager.chef` (`ChefRuntime`), which forwards to the perk's hooks: starting gold, card
 pool filter (`CardCatalog.get_draw_pool()`), output scale, after-trigger, Meal +Mult, Meal served,
 Hour/Day start, a played card placed (`on_card_placed`: Fishmonger Garnishes each Seafood), station
-level thresholds (Pitmaster, Chef de Cuisine; they apply to type levels), keeping every offered perk
+level thresholds (Pitmaster, Chef de Cuisine; FLAGGED, no effect since serve leveling was removed,
+chef rework pending), keeping every offered perk
 (`takes_every_station_pick`, Chef de Cuisine), merchant slots and free rerolls.
 Add a hook to `ChefPerk` + `ChefRuntime` when a new chef needs one.
 
@@ -624,12 +628,17 @@ Board Each Day" (types set in Prep, home families, type levels). All numbers unt
   Meat; Fish Seafood; Roasting Meat and Vegetable; Cold Vegetable and Fruit; Bar Fruit and Sweet;
   Pastry Sweet and Dairy; Sauce Dairy and Seafood; Fry Meat, Seafood and Vegetable. Grain Meals are at
   home on every Station. Stations have no family rules (the old `FamilyRule` passives are gone).
-- Levels belong to the type (`StationManager._type_progress`, saved as `type_progress`): Meals served on
-  it (`LEVEL_THRESHOLDS` 3/6/9/12/15, then one more level per step past the last; chef threshold hooks
-  apply) plus free levels (`add_free_level`). No cap. Each level keeps the type's flat Flavour ladder,
-  extended past level 6 by its last step (at least +5), and adds `LEVEL_MULT_STEP` (+1) Mult to the
-  Station when it cooks. The first time a type reaches level 3 (`CHOICE_LEVEL`) and level 6
-  (`CAPSTONE_LEVEL`), from serves or free levels, the player keeps one of its `choice_options` /
+- Levels belong to the type (`StationManager._type_progress`, saved as `type_progress`): `START_LEVEL`
+  plus its free levels (`add_free_level`, `free_levels`), and nothing else (user, Dec 18 2026: serving
+  Meals no longer levels a Station). Free levels come from the Night (2, at most 1 per type a Night,
+  see Fresh Board Each Day) and the Promotion event perk (+3, not capped). No level cap. Each level
+  above 1 gives the type's matching cards `StationType.LEVEL_FLAVOUR_PER_LEVEL` (+15) Flavour (the
+  authored `level_perks` give the targets and text; Roasting uses the same ladder) and adds
+  `LEVEL_MULT_STEP` (+1) Mult to the Station when it cooks. A row crossing level 3 with a
+  difficulty-locked Meal slot plays the unlock (`EventBus.meal_slot_unlocked`, from `add_free_level`).
+  Pitmaster's and Chef de Cuisine's threshold hooks (`level_thresholds`) are FLAGGED: they no longer
+  do anything until the chef rework. The first time a type reaches level 3 (`CHOICE_LEVEL`) and level 6
+  (`CAPSTONE_LEVEL`), the player keeps one of its `choice_options` /
   `capstone_options` (Chef de Cuisine keeps both): `StationManager` queues the pick (saved as
   `pending_picks`, the levels done as `picks` in `type_progress`), `EventBus.station_choice_requested`
   opens `StationPerkPick` (`scenes/ui/station_perk_pick/`), the Turn waits on it

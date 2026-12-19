@@ -5,24 +5,6 @@
 [ext_resource type="Texture2D" uid="uid://dfu25rgaqy0r7" path="res://assets/gui/station_type/station_level_container.png" id="3_level"]
 [ext_resource type="PackedScene" path="res://scenes/ui/station_badge/next_station_chip.tscn" id="4_chip"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_track"]
-bg_color = Color(0.165, 0.227, 0.29, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.086, 0.086, 0.067, 1)
-anti_aliasing = false
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fill"]
-bg_color = Color(0.37, 0.83, 0.37, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.086, 0.086, 0.067, 1)
-anti_aliasing = false
-
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_missing_setup"]
 content_margin_left = 3.0
 content_margin_top = 2.0
@@ -127,33 +109,6 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Fish Station"
 text_overrun_behavior = 3
-
-[node name="ProgressRow" type="HBoxContainer" parent="Content/Column"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 8
-
-[node name="Progress" type="ProgressBar" parent="Content/Column/ProgressRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 10)
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-mouse_filter = 2
-theme_override_styles/background = SubResource("StyleBoxFlat_track")
-theme_override_styles/fill = SubResource("StyleBoxFlat_fill")
-max_value = 1.0
-step = 0.0
-value = 0.5
-show_percentage = false
-
-[node name="ProgressLabel" type="Label" parent="Content/Column/ProgressRow"]
-theme_type_variation = &"SmallLabel"
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.86, 0.89, 0.93, 1)
-text = "1/2"
 
 [node name="LevelTab" type="Control" parent="."]
 unique_name_in_owner = true

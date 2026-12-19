@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" uid="uid://d3k56ueohqj27" path="res://scenes/ui/station_menu/station_menu.gd" id="1_script"]
 [ext_resource type="FontFile" uid="uid://0ehwg4ow5qxq" path="res://assets/fonts/retrobit.otf" id="2_font"]
-[ext_resource type="Texture2D" uid="uid://bj51j82ccwf0g" path="res://assets/gui/menu/leader_dot.png" id="3_dot"]
 [ext_resource type="PackedScene" path="res://scenes/ui/station_menu/station_menu_divider.tscn" id="4_divider"]
 [ext_resource type="PackedScene" path="res://scenes/ui/station_menu/station_menu_special.tscn" id="5_special"]
 [ext_resource type="PackedScene" path="res://scenes/ui/station_menu/station_menu_entry.tscn" id="6_entry"]
@@ -111,35 +110,6 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.478, 0.29, 0.157, 1)
 text = "Level 2"
 horizontal_alignment = 1
-
-[node name="ServedRow" type="HBoxContainer" parent="Page/Rule/Column" unique_id=2007792390]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 6
-
-[node name="Label" type="Label" parent="Page/Rule/Column/ServedRow" unique_id=1483346463]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.212, 0.149, 0.125, 1)
-text = "Meals served"
-
-[node name="Leader" type="TextureRect" parent="Page/Rule/Column/ServedRow" unique_id=1293666863]
-texture_filter = 1
-custom_minimum_size = Vector2(24, 4)
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-mouse_filter = 2
-texture = ExtResource("3_dot")
-expand_mode = 1
-stretch_mode = 1
-
-[node name="Served" type="Label" parent="Page/Rule/Column/ServedRow" unique_id=1754568340]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.478, 0.29, 0.157, 1)
-theme_override_fonts/font = ExtResource("2_font")
-text = "1/2"
 
 [node name="SetupDivider" parent="Page/Rule/Column" unique_id=486311754 instance=ExtResource("4_divider")]
 unique_name_in_owner = true

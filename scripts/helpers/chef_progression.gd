@@ -20,7 +20,7 @@ const LEVEL_XP: Array[int] = [0, 100, 300, 600, 1500, 3000]
 const MAX_LEVEL := 6
 const XP_PER_DAY_CLEARED := 10
 const XP_PER_WIN := 50
-## Each difficulty level above Level 1 adds this much to the run's XP (Level 8 = x1.7).
+## Each difficulty level above Level 1 adds this much to the run's XP (Level 7 = x1.6).
 const XP_DIFFICULTY_STEP := 0.1
 
 ## Chef levels of each reward (user, Nov 27). A chef with no content written still shows these

@@ -64,7 +64,9 @@ func on_day_started(_state: Dictionary) -> void:
 
 #region --- Stations ---
 
-## Running total of Meals served to reach levels 2 to 6 on a station of this type.
+## Meals served on a Station type to reach levels 2 to 6, from the old serve leveling.
+## FLAGGED (Dec 18 2026): serve leveling was removed (Station levels come only from free levels), so
+## nothing calls this hook and it has no effect. Chef rework pending (Pitmaster, Chef de Cuisine).
 func level_thresholds(_station_type: StationType, default_thresholds: Array[int]) -> Array[int]:
 	return default_thresholds
 

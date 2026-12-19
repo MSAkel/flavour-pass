@@ -18,8 +18,6 @@ const GAP := 14.0
 @onready var _station_icon: TextureRect = %StationIcon
 @onready var _station_name: Label = %StationName
 @onready var _level: Label = %Level
-@onready var _served_row: HBoxContainer = %ServedRow
-@onready var _served: Label = %Served
 @onready var _setup_divider: Control = %SetupDivider
 @onready var _setup_entry: StationMenuEntry = %SetupEntry
 @onready var _breakdown_divider: Control = %BreakdownDivider
@@ -89,10 +87,6 @@ func _fill_header(segment_index: int, station_type: StationType) -> void:
 	_station_name.text = StationManager.get_station_name(segment_index)
 	_level.visible = station_type != null
 	_level.text = "Level %d" % StationManager.get_level(segment_index)
-	var next := StationManager.get_next_threshold(segment_index)
-	_served_row.visible = station_type != null and next >= 0
-	if _served_row.visible:
-		_served.text = "%d/%d" % [StationManager.get_served(segment_index), next]
 
 
 func _fill_specials(segment_index: int, station_type: StationType) -> void:

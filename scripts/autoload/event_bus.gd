@@ -121,7 +121,7 @@ signal next_station_gifts_changed
 ## Re-evaluate the control beneath a stationary cursor after a covering UI closes.
 signal tooltip_hover_refresh_requested
 
-## Station type, Meals served, level, or level 3 pick changed. Badges redraw from StationManager.
+## Station type, level, setup or level 3 and 6 pick changed. Badges redraw from StationManager.
 signal station_state_changed(segment_index: int)
 ## Every typed row's setup was judged again on its cards (StationManager.evaluate_station_types),
 ## met or not. Badges redraw the cards their setup still lacks.
@@ -129,7 +129,7 @@ signal station_setups_evaluated
 ## A base station became a type for the rest of the run.
 signal station_type_changed(segment_index: int, type_id: String)
 signal station_leveled_up(segment_index: int, level: int)
-## Level 3 opened the station's second Meal slot.
+## Level 3 opened the station's difficulty-locked second Meal slot (StationManager.add_free_level).
 signal meal_slot_unlocked(segment_index: int)
 ## A Station type reached level 3 or 6 for the first time and waits on a perk pick
 ## (StationManager.get_pending_choice_perk_ids, resolve_choice).

@@ -10,8 +10,10 @@ const SAVE_FILE_NAME := "run_save.json"
 # 9: run peaks (peak_*) moved from the "game_manager" section to "run_ledger".
 # 11: no played pile (a board card is the only copy of its card), upgraded per card instead of per id,
 #     no stars.
+# 12: Station levels come only from free levels (no Meals served per type or Station, "free_levels"
+#     instead of "bonus"), and the Night's free level picks per type.
 ## A save with any other version is rejected and deleted.
-const SAVE_VERSION := 11
+const SAVE_VERSION := 12
 const HAND_GROUP := "run_hand"
 const MERCHANT_GROUP := "run_merchant"
 const CARD_SELECTION_GROUP := "run_card_selection"

@@ -187,6 +187,11 @@ func _run() -> void:
 	var grill_level := StationManager.get_type_level("grilling_station")
 	_check(NightManager.assign_free_level(0), "a free level goes to a typed Station")
 	_check(StationManager.get_type_level("grilling_station") == grill_level + 1, "the free level raised the type's level")
+	_check(not NightManager.can_take_free_level(0) and not NightManager.assign_free_level(0), "a second free level on the same Station is refused tonight")
+	_check(StationManager.get_type_level("grilling_station") == grill_level + 1, "the refused level left the type's level alone")
+	if StationManager.get_station_type(1) != null:
+		var other_level := StationManager.get_level(1)
+		_check(NightManager.assign_free_level(1) and StationManager.get_level(1) == other_level + 1, "the second free level goes to a different Station")
 	_check(not StationManager.set_station_type(1, "grilling_station"), "a type can be on one row only")
 	_check(StationManager.get_station_type_id(1) != "grilling_station", "the refused type stayed off the second row")
 	var deck_before_clear := DeckManager.deck_size()
@@ -322,7 +327,9 @@ func _run() -> void:
 	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.IDLE and not hand.is_hand_hidden(), "Day 2's Turn 1")
 	GameManager.debug_meet_round_goal_and_complete()
 	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.NIGHT, "the Day 2 Night")
-	# Continue mid-Night: the Night screen opens again.
+	# Continue mid-Night: the Night screen opens again, with tonight's free levels as they were.
+	_check(NightManager.can_take_free_level(0) and NightManager.free_levels_left == StationManager.FREE_LEVELS_PER_NIGHT, "a new Night gives every Station its free level again")
+	_check(NightManager.assign_free_level(0), "the Day 2 Night gives row 0 a free level")
 	RunSaveManager.save_current_run()
 	_main.queue_free()
 	await get_tree().process_frame
@@ -334,6 +341,10 @@ func _run() -> void:
 	await get_tree().create_timer(1.0).timeout
 	hand = get_tree().get_first_node_in_group("run_hand") as Hand
 	_check(RoundFlow.is_in_night(), "Continue resumed at the Night")
+	_check(NightManager.free_levels_left == StationManager.FREE_LEVELS_PER_NIGHT - 1 and not NightManager.can_take_free_level(0),
+		"Continue mid-Night kept the Station that took a free level tonight")
+	if StationManager.get_station_type(1) != null:
+		_check(NightManager.can_take_free_level(1), "Continue mid-Night still lets another Station take a free level")
 	await _confirm_night()
 	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.SUMMARY, "the Day 2 summary")
 	RoundFlow.notify_summary_confirmed()

@@ -33,6 +33,8 @@ const CONTEXT_PANELS := {
 	TutorialHints.Context.PERK_PICK: "StationPerkPick",
 	# The event-Day perk pick.
 	TutorialHints.Context.EVENT_PERK_PICK: "PerkPanel",
+	# The Night. The board stays in view, so board anchors work (NightPanel is not blocking).
+	TutorialHints.Context.NIGHT: "NightPanel",
 }
 ## Card containers searched for a card the hint is about, in the order players see them.
 const CARD_CONTAINER_PATHS: Array[String] = [
@@ -80,7 +82,6 @@ var _anchor_names: Array[StringName] = []
 ## Board spot picked when the hint opened, so the hole stays put after the card lands there.
 var _locked_spot := Vector2i(-1, -1)
 var _last_typed_segment := -1
-var _last_leveled_segment := -1
 var _event_banner_animating := false
 
 var _target_holes: Array[Rect2] = []
@@ -110,7 +111,6 @@ func _ready() -> void:
 	MenuFocus.trap_row([_skip_basics_button, _start_button])
 	_pulse_prompt()
 	EventBus.station_type_changed.connect(func(segment: int, _type: String) -> void: _last_typed_segment = segment)
-	EventBus.station_leveled_up.connect(func(segment: int, _level: int) -> void: _last_leveled_segment = segment)
 	EventBus.event_banner_shown.connect(func(_name: String, _dock: bool) -> void: _event_banner_animating = true)
 	InputManager.input_mode_changed.connect(_refresh_prompt.unbind(1))
 	InputManager.prompts_changed.connect(_refresh_prompt)
@@ -438,8 +438,8 @@ func _resolve_anchor(anchor: StringName) -> Rect2:
 			return _technique_slot_rect()
 		&"typed_station":
 			return _segment_rect(board, _pick_segment(board, _last_typed_segment, _is_typed))
-		&"leveled_station":
-			return _segment_rect(board, _pick_segment(board, _last_leveled_segment, _is_leveled))
+		&"night_stations":
+			return _night_stations_rect(board)
 	push_warning("TutorialOverlay: unknown anchor %s" % anchor)
 	return Rect2()
 
@@ -499,8 +499,17 @@ func _is_typed(segment: int) -> bool:
 	return StationManager.get_station_type(segment) != null
 
 
-func _is_leveled(segment: int) -> bool:
-	return StationManager.get_level(segment) > StationManager.START_LEVEL
+## The Night's free levels: the badges of the typed Stations, where their "+1 Level" buttons sit.
+func _night_stations_rect(board: Board) -> Rect2:
+	var union := Rect2()
+	for segment in board.get_segment_count():
+		if not _is_typed(segment):
+			continue
+		var rect := board.get_station_badge_with_actions_screen_rect(segment)
+		if rect.size.x <= 1.0 or rect.size.y <= 1.0:
+			continue
+		union = rect if union.size == Vector2.ZERO else union.merge(rect)
+	return union
 
 
 func _meal_slot_rect(board: Board) -> Rect2:

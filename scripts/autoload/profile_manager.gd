@@ -76,7 +76,7 @@ func is_slot_used(slot: int) -> bool:
 #region Slots
 
 ## What the profile screen shows for a slot. {} = empty slot. Keys: last_played (unix seconds),
-## play_time (seconds), wins, highest_win_difficulty (1-8, 0 = none), top_chef_level,
+## play_time (seconds), wins, highest_win_difficulty (1-7, 0 = none), top_chef_level,
 ## has_run, unlock_all.
 func slot_summary(slot: int) -> Dictionary:
 	if not is_slot_used(slot):

@@ -2,7 +2,7 @@ class_name MealCard
 extends TileCard
 
 ## Seated in a Meal slot at the end of a station. Its requirements count the cards on that
-## station's regular spots. A served Meal pays its own output and counts toward the station's level.
+## station's regular spots. A served Meal pays its own output.
 ## Serving itself pays no Gold; only Meals whose own text says so do. A Meal whose requirements are missing shows Failed.
 ## Subclasses describe their output in _meal_outputs so the chip and the payout share one formula.
 
@@ -199,7 +199,6 @@ func _serve(tile: BoardCell) -> void:
 	RunLedger.record_dish_plated(self, _get_segment_index(tile), boosts)
 	if _missing_ingredient_count(tile) > 0:
 		TechniqueManager.notify_dish_discount_used(tile)
-	StationManager.record_serving(_get_segment_index(tile))
 	StationManager.on_meal_served(tile, self)
 	GameManager.chef.on_meal_served(tile, self)
 	TechniqueManager.after_meal_served(tile, self)

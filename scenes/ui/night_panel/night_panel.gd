@@ -56,7 +56,8 @@ func _refresh_locks() -> void:
 	if not typed:
 		_levels_label.text = "Free Station levels: set a Station's type in Prep to give it levels"
 	elif NightManager.free_levels_left > 0:
-		_levels_label.text = "Free Station levels: %d left (+1 Level under a Station)" % NightManager.free_levels_left
+		_levels_label.text = "Free Station levels: %d left (+1 Level under a Station, %d per Station)" % [
+			NightManager.free_levels_left, StationManager.FREE_LEVELS_PER_STATION_PER_NIGHT]
 	else:
 		_levels_label.text = "Free Station levels: all given"
 
