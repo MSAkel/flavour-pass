@@ -314,7 +314,7 @@ event and UI text say Turn). Code, save keys and these notes still say Hour.
   Run-long Flavour on a placed card is `perk_growth[TileCard.RUN_FLAVOUR_KEY]` (Well-Seasoned Pan,
   Rendering), added through `StationManager.flat_flavour_bonus_for`.
 - Meals have no base Flavour. Base Mult is +1 per named Ingredient in the recipe (`base_production_amount`),
-  "any" slots give nothing; Crème Brûlée (+7 Mult) and Grilled Steak (+60 Flavour) are the exceptions.
+  "any" slots give nothing; Crème Brûlée (+7 Mult) and Grilled Steak (+45 Flavour) are the exceptions.
   The content check enforces it. The chicken Meals are Meat. Player text never says "Protein": it says
   "Meat or Seafood". Families, courses and their rules: see Meals below.
 - Score HUD (top right): `RatingPanel` shows Flavour x Mult while an Hour resolves, merges it into
