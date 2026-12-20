@@ -56,6 +56,7 @@ offset_right = 190.0
 offset_bottom = 328.0
 grow_horizontal = 2
 grow_vertical = 2
+offset_transform_enabled = true
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
 [node name="VBoxContainer" type="VBoxContainer" parent="RunStatsPanel" unique_id=1721345815]

@@ -101,14 +101,13 @@ func _play_goal_fill(from_score: int, to_score: int, duration: float) -> void:
 	_show_score(goal)
 
 	_shake_camera(GOAL_SHAKE_STRENGTH, GOAL_SHAKE_DURATION)
-	pivot_offset = size * 0.5
 	_punch_tween = create_tween()
-	_punch_tween.tween_property(self, "scale", Vector2.ONE * GOAL_PUNCH_SCALE, GOAL_PUNCH_DURATION / speed).set_trans(
+	_punch_tween.tween_property(self, "offset_transform_scale", Vector2.ONE * GOAL_PUNCH_SCALE, GOAL_PUNCH_DURATION / speed).set_trans(
 		Tween.TRANS_QUAD
 	).set_ease(Tween.EASE_OUT)
 	_punch_tween.tween_interval(maxf(GOAL_HOLD - GOAL_PUNCH_DURATION, 0.0) / speed)
 	_punch_tween.tween_callback(func() -> void: _play_burst(BURST_FULL_FRACTION))
-	_punch_tween.tween_property(self, "scale", Vector2.ONE, GOAL_SETTLE_DURATION / speed).set_trans(
+	_punch_tween.tween_property(self, "offset_transform_scale", Vector2.ONE, GOAL_SETTLE_DURATION / speed).set_trans(
 		Tween.TRANS_BACK
 	).set_ease(Tween.EASE_OUT)
 
@@ -175,5 +174,5 @@ func _kill_tweens() -> void:
 	for tween: Tween in [_fill_tween, _glow_tween, _punch_tween]:
 		if tween != null and tween.is_valid():
 			tween.kill()
-	scale = Vector2.ONE
+	offset_transform_scale = Vector2.ONE
 	_on_progress = Callable()

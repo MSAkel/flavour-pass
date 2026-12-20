@@ -37,7 +37,6 @@ const CENTER_OFFSETS := {
 @onready var continue_button: Button = $Banner/ContinueButton
 
 var _phase: Phase = Phase.HIDDEN
-var _reveal_id := 0
 var _event_name := ""
 var _tween: Tween
 var _name_font_size := float(CENTER_NAME_SIZE)
@@ -78,8 +77,6 @@ func _on_continue_button_pressed() -> void:
 
 
 func _on_event_banner_shown(event_name: String, dock_immediately: bool = false) -> void:
-	_reveal_id += 1
-	var reveal_id := _reveal_id
 	_event_name = event_name
 	_apply_copy()
 
@@ -89,16 +86,10 @@ func _on_event_banner_shown(event_name: String, dock_immediately: bool = false) 
 
 	_prepare_intro_visuals()
 	show()
-	await get_tree().process_frame
-	if reveal_id != _reveal_id or not is_inside_tree():
-		return
-
-	_center_banner_pivot()
 	_play_intro()
 
 
 func _on_event_banner_hidden() -> void:
-	_reveal_id += 1
 	_kill_tween()
 	_phase = Phase.HIDDEN
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -144,7 +135,6 @@ func _begin_dock() -> void:
 	var start_global := banner.global_position
 	banner.top_level = true
 	banner.global_position = start_global
-	_center_banner_pivot()
 
 	var start_center := banner.get_global_rect().get_center()
 	var target_rect := _get_dock_target_global_rect()
@@ -261,10 +251,6 @@ func _set_name_outline(value: float) -> void:
 
 func _refresh_name_bbcode() -> void:
 	event_label.text = "[wave amp=%d freq=2]%s[/wave]" % [int(round(_wave_amp)), _event_name]
-
-
-func _center_banner_pivot() -> void:
-	banner.pivot_offset = banner.size * 0.5
 
 
 func _kill_tween() -> void:

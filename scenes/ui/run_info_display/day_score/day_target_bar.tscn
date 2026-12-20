@@ -38,6 +38,7 @@ colors = PackedColorArray(1, 0.97, 0.78, 1, 1, 0.78, 0.32, 1, 0.95, 0.45, 0.15, 
 [node name="DayTargetBar" type="PanelContainer"]
 texture_filter = 1
 custom_minimum_size = Vector2(420, 134)
+offset_transform_enabled = true
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxTexture_frame")
 script = ExtResource("1_script")

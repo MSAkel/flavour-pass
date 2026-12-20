@@ -28,6 +28,7 @@ layout_mode = 3
 anchors_preset = 0
 offset_right = 250.0
 offset_bottom = 64.0
+offset_transform_enabled = true
 script = ExtResource("1_script")
 
 [node name="Frame" type="NinePatchRect" parent="."]
@@ -121,6 +122,7 @@ offset_top = -10.0
 offset_right = -14.0
 offset_bottom = 10.0
 grow_horizontal = 0
+offset_transform_enabled = true
 mouse_filter = 2
 
 [node name="Border" type="NinePatchRect" parent="LevelTab"]

@@ -77,8 +77,6 @@ func _ready() -> void:
 	mouse_entered.connect(_on_mouse_entered)
 	mouse_exited.connect(_on_mouse_exited)
 	gui_input.connect(_on_gui_input)
-	resized.connect(_update_pivot)
-	_update_pivot()
 	_refresh()
 
 
@@ -325,7 +323,6 @@ func _flash_copy_ghost(copied: TechniqueCard, duration: float) -> void:
 	_copy_ghost.texture = _icon_for(copied)
 	_copy_ghost.modulate = Color(1.2, 1.2, 1.4, 0.9)
 	_copy_ghost.scale = Vector2(1.25, 1.25)
-	_copy_ghost.pivot_offset = _copy_ghost.size * 0.5
 	_ghost_tween = create_tween()
 	_ghost_tween.set_parallel(true)
 	_ghost_tween.tween_property(_copy_ghost, "modulate:a", 0.0, duration)
@@ -388,10 +385,6 @@ func _refresh() -> void:
 
 func _icon_for(card: TechniqueCard) -> Texture2D:
 	return card.icon if card.icon != null else FeastStatIcons.PLACEHOLDER
-
-
-func _update_pivot() -> void:
-	_token.pivot_offset = size * 0.5
 
 
 func _rest_scale() -> Vector2:

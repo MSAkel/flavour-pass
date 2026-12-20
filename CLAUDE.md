@@ -570,6 +570,9 @@ and rich presence wait for a real app ID.
   `resources/cards/meals/<course>/<meal_id>/` and their icons in `assets/icons/food/meals/<course>/`
   (`appetizers`, `mains`, `sides`, `desserts`, `beverages`); the card loader walks folders recursively. Techniques in `resources/techniques/`,
   condiments in `resources/condiments/`, stations in `resources/stations/`.
+- Animated controls: set the centre pivot in the scene (`pivot_offset_ratio`), never `pivot_offset = size * 0.5`
+  in code. A control inside a container animates `offset_transform_*` (`offset_transform_enabled` set in
+  its scene), since a container re-sort resets its own position, scale and rotation.
 - GDScript warnings are treated as errors in this project — keep types explicit
   (e.g. avoid constants inferred from Variant).
 - Don't commit `.godot/`, `.cursor_video_frames/`, `tools/` or `docs/` (see `.gitignore`).

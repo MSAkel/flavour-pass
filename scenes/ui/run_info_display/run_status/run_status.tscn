@@ -21,6 +21,7 @@ texture_filter = 1
 custom_minimum_size = Vector2(300, 69)
 offset_right = 300.0
 offset_bottom = 69.0
+offset_transform_enabled = true
 size_flags_vertical = 4
 theme_override_styles/panel = SubResource("StyleBoxTexture_r6dd1")
 script = ExtResource("2_i0xcj")
@@ -31,6 +32,7 @@ theme_override_constants/separation = 20
 
 [node name="RoundLabel" type="Label" parent="HBoxContainer" unique_id=235269414 groups=["run_day_label"]]
 layout_mode = 2
+offset_transform_enabled = true
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.95, 0.8, 1)
 theme_override_constants/shadow_offset_x = 1
@@ -59,6 +61,7 @@ alignment = 1
 
 [node name="TurnCounterLabel" type="Label" parent="HBoxContainer/TurnsContainer" unique_id=879926520 groups=["main_ui"]]
 layout_mode = 2
+offset_transform_enabled = true
 theme_override_colors/font_color = Color(1, 0.95, 0.8, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_font_sizes/font_size = 21

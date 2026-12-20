@@ -131,6 +131,7 @@ alignment = 2
 [node name="FlavourLabel" type="Label" parent="Row/ValueArea/Formula" unique_id=1177906472]
 unique_name_in_owner = true
 layout_mode = 2
+offset_transform_enabled = true
 theme_override_colors/font_color = Color(0.56, 0.95, 0.96, 1)
 theme_override_colors/font_outline_color = Color(0.07, 0.06, 0.05, 1)
 theme_override_constants/outline_size = 6
@@ -142,6 +143,7 @@ vertical_alignment = 1
 [node name="TimesLabel" type="Label" parent="Row/ValueArea/Formula" unique_id=714968089]
 unique_name_in_owner = true
 layout_mode = 2
+offset_transform_enabled = true
 theme_override_colors/font_color = Color(1, 0.97, 0.9, 1)
 theme_override_colors/font_outline_color = Color(0.07, 0.06, 0.05, 1)
 theme_override_constants/outline_size = 5
@@ -152,6 +154,7 @@ vertical_alignment = 1
 [node name="MultLabel" type="Label" parent="Row/ValueArea/Formula" unique_id=276176942]
 unique_name_in_owner = true
 layout_mode = 2
+offset_transform_enabled = true
 theme_override_colors/font_color = Color(0.8, 0.66, 1, 1)
 theme_override_colors/font_outline_color = Color(0.07, 0.06, 0.05, 1)
 theme_override_constants/outline_size = 6

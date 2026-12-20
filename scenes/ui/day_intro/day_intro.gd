@@ -110,17 +110,13 @@ func _prepare_overlay(text: String) -> void:
 	AudioManager.play_sfx(UISounds.CARD_REVEAL)
 
 
-## Band and title shrunk to nothing, pivots at their centers; the top line sweeps in from the right,
-## the bottom line from the left.
+## Band and title shrunk to nothing. The scene's pivots make them open from their centers, the top
+## line sweep in from the right and the bottom line from the left.
 func _reset_closed() -> void:
-	_band.pivot_offset = _band.size * 0.5
 	_band.scale = Vector2(1.0, 0.0)
 	_band.modulate.a = 1.0
-	_top_line.pivot_offset = Vector2(_top_line.size.x, 0.0)
 	_top_line.scale = Vector2(0.0, 1.0)
-	_bottom_line.pivot_offset = Vector2.ZERO
 	_bottom_line.scale = Vector2(0.0, 1.0)
-	_title.pivot_offset = _title.size * 0.5
 	_title.scale = Vector2.ZERO
 	_title.modulate.a = 0.0
 

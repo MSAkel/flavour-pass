@@ -61,6 +61,7 @@ offset_right = 312.0
 offset_bottom = 304.0
 grow_horizontal = 2
 grow_vertical = 2
+pivot_offset_ratio = Vector2(0.5, 0.5)
 theme_override_styles/panel = SubResource("Card")
 
 [node name="Control" type="Control" parent="PanelContainer" unique_id=25937606]
@@ -77,6 +78,7 @@ offset_top = 31.0
 offset_right = 1.0
 offset_bottom = 92.0
 grow_horizontal = 2
+pivot_offset_ratio = Vector2(0.5, 0.5)
 theme_override_colors/font_color = Color(0.28235295, 0.18431373, 0.05882353, 1)
 theme_override_colors/font_shadow_color = Color(1, 0.96, 0.82, 0.42)
 theme_override_constants/shadow_offset_x = 1
@@ -105,6 +107,7 @@ theme_override_styles/separator = SubResource("Rule")
 [node name="ScoreContainer" type="HBoxContainer" parent="PanelContainer/ContentMarginContainer/ContentBoxContainer" unique_id=1132703847]
 custom_minimum_size = Vector2(0, 79)
 layout_mode = 2
+offset_transform_enabled = true
 
 [node name="RoundScoreLabel" type="Label" parent="PanelContainer/ContentMarginContainer/ContentBoxContainer/ScoreContainer" unique_id=991979453]
 layout_mode = 2
@@ -180,6 +183,7 @@ theme_override_constants/separation = 4
 [node name="BaseGoldRow" type="HBoxContainer" parent="PanelContainer/ContentMarginContainer/ContentBoxContainer/RemainingTurnsRewardsContainer/RewardBreakdownPanel/RewardBreakdownRows" unique_id=2096311997]
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
+offset_transform_enabled = true
 theme_override_constants/separation = 11
 
 [node name="BaseGoldTitle" type="Label" parent="PanelContainer/ContentMarginContainer/ContentBoxContainer/RemainingTurnsRewardsContainer/RewardBreakdownPanel/RewardBreakdownRows/BaseGoldRow" unique_id=425057028]
@@ -211,6 +215,7 @@ stretch_mode = 5
 [node name="EarlyGoldRow" type="HBoxContainer" parent="PanelContainer/ContentMarginContainer/ContentBoxContainer/RemainingTurnsRewardsContainer/RewardBreakdownPanel/RewardBreakdownRows" unique_id=191041374]
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
+offset_transform_enabled = true
 theme_override_constants/separation = 11
 
 [node name="EarlyGoldTitle" type="Label" parent="PanelContainer/ContentMarginContainer/ContentBoxContainer/RemainingTurnsRewardsContainer/RewardBreakdownPanel/RewardBreakdownRows/EarlyGoldRow" unique_id=1436574429]
@@ -242,6 +247,7 @@ stretch_mode = 5
 [node name="MealGoldRow" type="HBoxContainer" parent="PanelContainer/ContentMarginContainer/ContentBoxContainer/RemainingTurnsRewardsContainer/RewardBreakdownPanel/RewardBreakdownRows" unique_id=1840275163]
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
+offset_transform_enabled = true
 theme_override_constants/separation = 11
 
 [node name="MealGoldTitle" type="Label" parent="PanelContainer/ContentMarginContainer/ContentBoxContainer/RemainingTurnsRewardsContainer/RewardBreakdownPanel/RewardBreakdownRows/MealGoldRow" unique_id=1840275164]

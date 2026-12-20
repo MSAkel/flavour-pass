@@ -46,6 +46,7 @@ modulate = Color(1, 1, 1, 0.88)
 texture_filter = 1
 custom_minimum_size = Vector2(200, 62)
 layout_mode = 2
+offset_transform_enabled = true
 mouse_filter = 2
 texture = ExtResource("3_gold_panel")
 expand_mode = 1

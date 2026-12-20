@@ -22,10 +22,8 @@ func _ready() -> void:
 	_pile_button.pressed.connect(_on_pile_pressed)
 	_pile_button.mouse_entered.connect(_on_pile_mouse_entered)
 	_pile_button.mouse_exited.connect(_on_pile_mouse_exited)
-	_pile_button.resized.connect(_update_pivot)
 	# On a pad, View opens the deck viewer (GamepadGameplayController).
 	PadPrompt.attach(_pile_button, InputManager.ACTION_VIEW, PadPrompt.Side.TOP)
-	_update_pivot()
 	DeckManager.piles_changed.connect(_refresh)
 	EventBus.run_state_loaded.connect(_refresh)
 	EventBus.round_changed.connect(func(_round: int) -> void: _refresh())
@@ -77,7 +75,3 @@ func _tween_scale(target: float) -> void:
 		_hover_tween.kill()
 	_hover_tween = create_tween()
 	_hover_tween.tween_property(_cards, "scale", Vector2.ONE * target, HOVER_TIME)
-
-
-func _update_pivot() -> void:
-	_cards.pivot_offset = _cards.size * 0.5

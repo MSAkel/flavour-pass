@@ -149,25 +149,21 @@ func _set_content(kind: String, title: String, icon: Texture2D, description: Str
 ## The panel rises, grows and fades in; the first time the dim overlay fades in with it.
 func _appear(with_overlay: bool) -> void:
 	_kill_tween()
-	# Wait for the container to lay out the new content before scaling around its centre.
-	await get_tree().process_frame
-	panel.pivot_offset = panel.size * 0.5
-	var resting := panel.position
-	panel.position = resting + APPEAR_OFFSET
-	panel.scale = APPEAR_SCALE
+	# The panel and icon sit in containers, which leave the offset transform alone when they re-sort.
+	panel.offset_transform_position = APPEAR_OFFSET
+	panel.offset_transform_scale = APPEAR_SCALE
 	panel.modulate.a = 0.0
-	icon_rect.pivot_offset = icon_rect.size * 0.5
-	icon_rect.scale = Vector2(0.4, 0.4)
+	icon_rect.offset_transform_scale = Vector2(0.4, 0.4)
 	if with_overlay:
 		dim_overlay.modulate.a = 0.0
 	_tween = create_tween().set_parallel(true)
-	_tween.tween_property(panel, "position", resting, APPEAR_DURATION) \
+	_tween.tween_property(panel, "offset_transform_position", Vector2.ZERO, APPEAR_DURATION) \
 		.set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
-	_tween.tween_property(panel, "scale", Vector2.ONE, APPEAR_DURATION) \
+	_tween.tween_property(panel, "offset_transform_scale", Vector2.ONE, APPEAR_DURATION) \
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_tween.tween_property(panel, "modulate:a", 1.0, APPEAR_DURATION * 0.6) \
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_tween.tween_property(icon_rect, "scale", Vector2.ONE, APPEAR_DURATION) \
+	_tween.tween_property(icon_rect, "offset_transform_scale", Vector2.ONE, APPEAR_DURATION) \
 		.set_delay(APPEAR_DURATION * 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if with_overlay:
 		_tween.tween_property(dim_overlay, "modulate:a", 1.0, APPEAR_DURATION * 0.6)
@@ -177,16 +173,15 @@ func _appear(with_overlay: bool) -> void:
 ## The panel grows a little and fades out; the last time the dim overlay fades with it.
 func _leave(with_overlay: bool) -> void:
 	_kill_tween()
-	panel.pivot_offset = panel.size * 0.5
 	_tween = create_tween().set_parallel(true)
-	_tween.tween_property(panel, "scale", LEAVE_SCALE, LEAVE_DURATION) \
+	_tween.tween_property(panel, "offset_transform_scale", LEAVE_SCALE, LEAVE_DURATION) \
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	_tween.tween_property(panel, "modulate:a", 0.0, LEAVE_DURATION) \
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	if with_overlay:
 		_tween.tween_property(dim_overlay, "modulate:a", 0.0, LEAVE_DURATION)
 	await _tween.finished
-	panel.scale = Vector2.ONE
+	panel.offset_transform_scale = Vector2.ONE
 
 
 func _kill_tween() -> void:

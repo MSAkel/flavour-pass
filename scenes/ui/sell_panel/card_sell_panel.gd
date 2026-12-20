@@ -88,14 +88,13 @@ func play_sell_pulse() -> void:
 		return
 	if _pulse_tween != null and _pulse_tween.is_valid():
 		_pulse_tween.kill()
-	_gold_panel.pivot_offset = _gold_panel.size * 0.5
-	_gold_panel.scale = Vector2.ONE
+	_gold_panel.offset_transform_scale = Vector2.ONE
 	_pulse_tween = create_tween()
 	_pulse_tween.tween_property(
-		_gold_panel, "scale", Vector2.ONE * SELL_PULSE_SCALE, SELL_PULSE_RISE
+		_gold_panel, "offset_transform_scale", Vector2.ONE * SELL_PULSE_SCALE, SELL_PULSE_RISE
 	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_pulse_tween.tween_property(
-		_gold_panel, "scale", Vector2.ONE, SELL_PULSE_SETTLE
+		_gold_panel, "offset_transform_scale", Vector2.ONE, SELL_PULSE_SETTLE
 	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 

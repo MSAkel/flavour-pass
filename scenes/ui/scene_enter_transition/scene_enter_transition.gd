@@ -36,7 +36,6 @@ func play() -> void:
 
 func _prepare_icon() -> void:
 	icon.texture = FeastStatIcons.LOADING_SPLASH.pick_random()
-	icon.pivot_offset = icon.size * 0.5
 
 
 func _start_icon_float() -> void:

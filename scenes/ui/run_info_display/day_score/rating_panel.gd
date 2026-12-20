@@ -103,11 +103,6 @@ var _total_counter: CountingNumber
 var _fx_tweens: Dictionary = {}
 ## Kick tweens per label, apart from the brightness tweens so the two never fight.
 var _kick_tweens: Dictionary = {}
-## Current kick lift and tilt (radians) per label, and the label's y as the Formula row last
-## sorted it. A sort resets both position and rotation, so they are put back after each one.
-var _kick_lift: Dictionary = {}
-var _kick_angle: Dictionary = {}
-var _kick_base_y: Dictionary = {}
 ## Flips each landing, so kicks alternate sides.
 var _kick_side := 1.0
 var _star_tween: Tween
@@ -150,9 +145,6 @@ func _ready() -> void:
 	EventBus.text_scale_changed.connect(func(_scale: float) -> void: _fit_text())
 	_flame_base_amount = goal_flames.amount
 	_flame_base_velocity = Vector2(goal_flames.initial_velocity_min, goal_flames.initial_velocity_max)
-	# Count-ups re-sort the Formula row every frame, which resets each label's y and rotation: put
-	# the kick pose back on top once it has sorted.
-	formula.sort_children.connect(_reapply_kick_pose)
 
 	_flavour_counter = CountingNumber.new(
 		self,
@@ -275,14 +267,10 @@ func _reset_control(control: Control) -> void:
 	_straighten(control)
 
 
-## Drops any kick pose: no tilt, and back to the y the Formula row sorted it to.
+## Drops any kick or merge pose, back to where the Formula row sorted it.
 func _straighten(control: Control) -> void:
-	control.rotation = 0.0
-	if _kick_lift.has(control):
-		control.position.y = float(_kick_base_y.get(control, control.position.y))
-		_kick_lift.erase(control)
-		_kick_base_y.erase(control)
-	_kick_angle.erase(control)
+	control.offset_transform_position = Vector2.ZERO
+	control.offset_transform_rotation = 0.0
 
 
 func _reset_star() -> void:
@@ -358,58 +346,25 @@ func _kick(label: Label, angle_override: float = -1.0) -> void:
 	if half_width > KICK_CORNER_ROOM:
 		angle = minf(angle, rad_to_deg(asin(KICK_CORNER_ROOM / half_width)))
 	var speed := GameClock.game_speed
-	if not _kick_lift.has(label):
-		_kick_base_y[label] = label.position.y
-	label.pivot_offset = label.size * 0.5
 
 	var existing: Variant = _kick_tweens.get(label)
 	if existing is Tween and (existing as Tween).is_valid():
 		(existing as Tween).kill()
 	var tween := create_tween()
 	_kick_tweens[label] = tween
-	tween.set_parallel(true)
-	tween.tween_method(
-		func(radians: float) -> void: _set_kick_angle(label, radians),
-		float(_kick_angle.get(label, 0.0)), deg_to_rad(angle * _kick_side), KICK_HIT / speed
+	# Count-ups re-sort the Formula row every frame. The offset transform survives that.
+	tween.tween_property(
+		label, "offset_transform_rotation", deg_to_rad(angle * _kick_side), KICK_HIT / speed
 	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.tween_method(
-		func(lift: float) -> void: _set_kick_lift(label, lift),
-		float(_kick_lift.get(label, 0.0)), KICK_LIFT, KICK_HIT / speed
+	tween.parallel().tween_property(
+		label, "offset_transform_position:y", -KICK_LIFT, KICK_HIT / speed
 	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.set_parallel(false)
-	tween.tween_method(
-		func(radians: float) -> void: _set_kick_angle(label, radians),
-		deg_to_rad(angle * _kick_side), 0.0, KICK_DURATION / speed
+	tween.tween_property(
+		label, "offset_transform_rotation", 0.0, KICK_DURATION / speed
 	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.parallel().tween_method(
-		func(lift: float) -> void: _set_kick_lift(label, lift),
-		KICK_LIFT, 0.0, KICK_DURATION / speed
+	tween.parallel().tween_property(
+		label, "offset_transform_position:y", 0.0, KICK_DURATION / speed
 	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-
-
-func _set_kick_angle(label: Label, radians: float) -> void:
-	_kick_angle[label] = radians
-	label.rotation = radians
-
-
-func _set_kick_lift(label: Label, lift: float) -> void:
-	_kick_lift[label] = lift
-	label.position.y = float(_kick_base_y.get(label, label.position.y)) - lift
-
-
-func _reapply_kick_pose() -> void:
-	for label: Variant in _kick_lift.keys():
-		var control := label as Control
-		if control == null:
-			continue
-		_kick_base_y[control] = control.position.y
-		control.position.y -= float(_kick_lift[control])
-	for label: Variant in _kick_angle.keys():
-		var control := label as Control
-		if control != null:
-			control.pivot_offset = control.size * 0.5
-			control.rotation = float(_kick_angle[control])
-
 
 #endregion
 
@@ -469,8 +424,8 @@ func _play_merge() -> void:
 	var merge := create_tween()
 	merge.set_parallel(true)
 	for control: Control in [flavour_label, mult_label]:
-		var target_x := center_x - control.size.x * 0.5
-		merge.tween_property(control, "position:x", target_x, MERGE_DURATION / speed).set_trans(
+		var slide := center_x - (control.position.x + control.size.x * 0.5)
+		merge.tween_property(control, "offset_transform_position:x", slide, MERGE_DURATION / speed).set_trans(
 			Tween.TRANS_BACK
 		).set_ease(Tween.EASE_IN)
 		merge.tween_property(control, "modulate", Color(1.0, 1.0, 1.0, 0.0), MERGE_DURATION / speed).set_ease(

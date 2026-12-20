@@ -43,7 +43,7 @@ func _ready() -> void:
 func _snap_all() -> void:
 	for control: Control in _punch_tweens:
 		(_punch_tweens[control] as Tween).kill()
-		control.scale = Vector2.ONE
+		control.offset_transform_scale = Vector2.ONE
 	_punch_tweens.clear()
 	# A save mid-transition has already advanced the round. The intro still owes the reveal.
 	_round_counter.snap_to(GameManager.current_round - (1 if RoundFlow.is_day_reveal_pending() else 0))
@@ -115,13 +115,12 @@ func _punch(control: Control, punch_scale: float = PUNCH_SCALE) -> void:
 	if existing is Tween and (existing as Tween).is_valid():
 		(existing as Tween).kill()
 
-	control.pivot_offset = control.size * 0.5
-	control.scale = Vector2.ONE
+	control.offset_transform_scale = Vector2.ONE
 
 	var duration := PUNCH_DURATION / GameClock.game_speed
 	var tween := create_tween()
-	tween.tween_property(control, "scale", Vector2(punch_scale, punch_scale), duration * 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(control, "scale", Vector2.ONE, duration * 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_property(control, "offset_transform_scale", Vector2(punch_scale, punch_scale), duration * 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(control, "offset_transform_scale", Vector2.ONE, duration * 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	_punch_tweens[control] = tween
 
 

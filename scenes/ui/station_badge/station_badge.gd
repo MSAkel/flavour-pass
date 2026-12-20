@@ -254,11 +254,10 @@ func _play_level_flash() -> void:
 
 ## Pop target up to peak scale and settle back, after whatever tween already holds.
 func _append_punch(tween: Tween, target: Control, peak: float) -> void:
-	target.pivot_offset = target.size * 0.5
-	tween.tween_property(target, "scale", Vector2.ONE * peak, 0.14 / _speed()).set_trans(
+	tween.tween_property(target, "offset_transform_scale", Vector2.ONE * peak, 0.14 / _speed()).set_trans(
 		Tween.TRANS_BACK
 	).set_ease(Tween.EASE_OUT)
-	tween.tween_property(target, "scale", Vector2.ONE, 0.2 / _speed()).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(target, "offset_transform_scale", Vector2.ONE, 0.2 / _speed()).set_trans(Tween.TRANS_SINE)
 
 
 ## The type's colour, or the base colour on a row with no type.

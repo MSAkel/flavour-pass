@@ -653,7 +653,6 @@ func _refresh_prompt() -> void:
 
 func _play_in(was_visible: bool) -> void:
 	_kill_tween()
-	_callout.pivot_offset = _callout.size * 0.5
 	_tween = create_tween().set_parallel(true)
 	_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	_tween.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
