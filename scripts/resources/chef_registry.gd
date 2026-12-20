@@ -22,7 +22,7 @@ const SPECIALITY_MEAL_COUNT := 2
 
 const STATION_KIT_DIR := "res://resources/station_kits/"
 const STATION_KIT_IDS: Array[String] = [
-	"grilling", "cold", "fish", "pastry", "sauce", "roasting", "bar", "fry",
+	"grilling", "cold", "fish", "pastry", "saucier", "roasting", "bar", "fry",
 ]
 
 static var _definitions: Array[ChefDefinition] = []

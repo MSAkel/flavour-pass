@@ -1,0 +1,10 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://resources/techniques/spare_key/spare_key.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = "spare_key"
+name = "Spare Key"
+description = "x0.2 {mult} for each card lock left unused last Night"
+rarity = 1

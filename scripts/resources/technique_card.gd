@@ -121,9 +121,16 @@ func extra_garnish_applications(
 	return 0
 
 
-## Extra Hours a Garnish on this card keeps boosting before it is used up.
-func extra_garnish_hours(_ctx: TechniqueContext, _tile: BoardCell, _card: TileCard) -> int:
-	return 0
+## True when a Garnish still waiting on this card at Day end stays on it for the next Day
+## (Preserving) instead of being cleared.
+func keeps_garnish_overnight(_ctx: TechniqueContext, _tile: BoardCell, _card: TileCard) -> bool:
+	return false
+
+
+## True when this Technique counts meal on tile as upgraded (Signature Dish). Its recipe must still be
+## complete (MealCard.is_upgraded_at). Read for the board glow too, so keep it free of side effects.
+func upgrades_meal(_ctx: TechniqueContext, _tile: BoardCell, _meal: TileCard) -> bool:
+	return false
 
 
 ## A seated card is about to be destroyed. tile is still its spot.

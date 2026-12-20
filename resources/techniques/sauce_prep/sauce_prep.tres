@@ -1,0 +1,10 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://resources/techniques/sauce_prep/sauce_prep.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = "sauce_prep"
+name = "Sauce Prep"
+description = "Gain a random Condiment each time the Saucier Station cooks"
+rarity = 0

@@ -1,8 +1,9 @@
 extends RunStateOwner
 
 ## Owns the ordered round-transition sequence so no single screen decides what comes next.
-## Fresh Board Each Day (Dec 13): the Day's last cook (or the goal met early) -> Night overlay and
-## Night screen -> reward screen (summary) -> merchant -> day intro ("Day N", "Prep") -> event reveal
+## Fresh Board Each Day (Dec 13): the Day's last cook (or the goal met early) -> Service Complete overlay
+## -> the event perk pick (event Days but the last) -> Night overlay and Night screen -> reward screen
+## (summary) -> merchant -> day intro ("Day N", "Prep") -> event reveal
 ## -> Prep -> Service overlay -> Turn 1. Prep draws PREP_DRAW cards (and the owned Meals not on the
 ## board) into the hand, then the Meal offer overlay opens once they are dealt (PrepStage.OFFER); the
 ## picked Meal joins the same hand. Meals place with no play, up to PREP_PLAYS other cards (no cook).
@@ -27,7 +28,8 @@ enum Step {
 	NIGHT,
 	## The Service overlay between Prep and Turn 1.
 	SERVICE_INTRO,
-	## The reward screen's perk pick after an event Day (PerkManager), before the Merchant.
+	## The perk pick after an event Day's Service (PerkManager), before the Night. The board is
+	## still as the Day left it.
 	PERK_PICK,
 }
 
@@ -80,6 +82,8 @@ var _night_intro_titles: Array[String] = []
 var _awaiting_board_clear := false
 ## The board cards in that animation, freed by the failsafe if the animation never reports back.
 var _clearing_cards: Array[CardIconUI] = []
+## True while the Service Complete overlay plays before the event perk pick opens.
+var _perk_intro_playing := false
 
 
 func _ready() -> void:
@@ -157,7 +161,7 @@ func begin_round_transition() -> void:
 	_advance_round_after_merchant = false
 	_night_leads_to_victory = false
 	_outgoing_event = EventManager.active_event
-	_enter_night(true)
+	_begin_evening()
 
 
 ## Starts the transition for the run's final event round.
@@ -166,7 +170,24 @@ func begin_victory_transition() -> void:
 	_advance_round_after_merchant = true
 	_night_leads_to_victory = true
 	_outgoing_event = EventManager.active_event
-	_enter_night(true)
+	_begin_evening()
+
+
+## After the Day's Service: an event Day (but the last) offers its perk pick first, behind the
+## Service Complete overlay, then the Night opens. Otherwise straight to the Night.
+func _begin_evening() -> void:
+	if not PerkManager.offers_after_day(GameManager.current_round):
+		_enter_night(true)
+		return
+	PerkManager.roll_offer()
+	if PlaytestContext.skip_presentation:
+		_enter_step(Step.PERK_PICK)
+		return
+	_step = Step.PERK_PICK
+	_perk_intro_playing = true
+	EventBus.phase_intro_requested.emit(SERVICE_COMPLETE_TITLE)
+	_start_phase_intro_timeout(Step.PERK_PICK)
+	RunSaveManager.request_autosave()
 
 #endregion
 
@@ -223,21 +244,17 @@ func notify_summary_confirmed() -> void:
 		return
 
 	# The round bonus has to land before the merchant so the player can spend it there.
-	var finished_day := GameManager.current_round
 	GameManager.advance_round()
 	_arm_event_reveal()
-	if PerkManager.offers_after_day(finished_day):
-		PerkManager.roll_offer()
-		_enter_step(Step.PERK_PICK)
-		return
 	_enter_step(Step.CARD_PICK if CARD_PICK_ENABLED else Step.MERCHANT)
 
 
-## The reward screen's perk was picked (or skipped): on to the Merchant.
+## The event perk was picked (or skipped) and its choices answered: on to the Night (its overlay
+## only: Service Complete already played before the pick).
 func notify_perk_picked() -> void:
-	if _step != Step.PERK_PICK:
+	if _step != Step.PERK_PICK or _perk_intro_playing:
 		return
-	_enter_step(Step.CARD_PICK if CARD_PICK_ENABLED else Step.MERCHANT)
+	_enter_night(true, [NIGHT_TITLE])
 
 
 func notify_victory_continue() -> void:
@@ -340,6 +357,10 @@ func _on_phase_intro_finished() -> void:
 	match _step:
 		Step.SERVICE_INTRO:
 			_finish_transition()
+		Step.PERK_PICK:
+			if _perk_intro_playing:
+				_perk_intro_playing = false
+				_enter_step(Step.PERK_PICK)
 		Step.NIGHT:
 			if _night_intro_playing:
 				if not _night_intro_titles.is_empty():
@@ -391,14 +412,15 @@ func _enter_step(step: Step) -> void:
 	RunSaveManager.request_autosave()
 
 
-## Opens the Night: its overlays first (with_intro: Service Complete, then Night), then the Night screen.
-func _enter_night(with_intro: bool) -> void:
+## Opens the Night: its overlays first (with_intro: intro_titles, by default Service Complete, then
+## Night), then the Night screen.
+func _enter_night(with_intro: bool, intro_titles: Array[String] = [SERVICE_COMPLETE_TITLE, NIGHT_TITLE]) -> void:
 	_step = Step.NIGHT
 	NightManager.on_night_started(_find_board())
 	EventBus.night_started.emit()
 	if with_intro and not PlaytestContext.skip_presentation:
 		_night_intro_playing = true
-		_night_intro_titles = [SERVICE_COMPLETE_TITLE, NIGHT_TITLE]
+		_night_intro_titles = intro_titles.duplicate()
 		_play_next_night_intro()
 	else:
 		_night_intro_playing = false
@@ -519,6 +541,7 @@ func _abort_transition() -> void:
 	_night_leads_to_victory = false
 	_night_intro_playing = false
 	_night_intro_titles.clear()
+	_perk_intro_playing = false
 	_awaiting_board_clear = false
 	_clearing_cards.clear()
 
@@ -550,6 +573,7 @@ func apply_run_state(state: Dictionary) -> void:
 	_prep_stage = int(state.get("prep_stage", PrepStage.CARDS)) as PrepStage
 	_night_intro_playing = false
 	_night_intro_titles.clear()
+	_perk_intro_playing = false
 
 
 ## Re-shows the panel the saved run was sitting on so a mid-transition save resumes in place.

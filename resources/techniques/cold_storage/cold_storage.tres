@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://resources/techniques/cold_storage/cold_storage.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = "cold_storage"
+name = "Cold Storage"
+description = "x0.10 {mult} per locked card"
+rarity = 1
+price_override = 5

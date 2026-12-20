@@ -1,26 +1,9 @@
 extends ChefPerk
 
-## Pastry Chef: each Meal of meal_course served Garnishes a random Ingredient with target_tag on
-## its own station. The Garnish pays off on that card's next trigger.
-@export var meal_course: int = MealCard.Course.DESSERT
-@export var target_tag: StringName = TileCard.TAG_SWEET
+## Pastry Chef: Ingredients of wildcard_tag (Sweet) can fill any "Any <kind>" slot of a Meal's
+## recipe. Named cards are never replaced, and Kitchenware slots are not Ingredient slots.
+@export var wildcard_tag: StringName = TileCard.TAG_SWEET
 
 
-func on_meal_served(_state: Dictionary, tile: BoardCell, meal: MealCard) -> void:
-	if meal == null or not StationManager.meal_is_course(meal, tile, meal_course):
-		return
-	var seg := StationManager.segment_of_tile(tile)
-	if seg < 0:
-		return
-	var candidates: Array[BoardCell] = []
-	for cell: BoardCell in StationManager.ingredient_cells(seg):
-		var card := cell.active_tile_card
-		if card == null or not card.has_ingredient_tag(target_tag):
-			continue
-		if card.garnish_stacks >= TechniqueManager.max_garnish_stacks_for(card):
-			continue
-		candidates.append(cell)
-	if candidates.is_empty():
-		return
-	var pick := candidates[meal._effect_rng(tile, "pastry_chef").randi_range(0, candidates.size() - 1)]
-	StationManager.garnish_from(tile, meal, pick.active_tile_card)
+func recipe_wildcard_tag() -> StringName:
+	return wildcard_tag

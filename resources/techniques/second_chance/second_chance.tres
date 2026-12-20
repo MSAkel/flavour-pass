@@ -6,6 +6,6 @@
 script = ExtResource("1_script")
 id = "second_chance"
 name = "Second Chance"
-description = "When a Meal fails, it is {garnished}"
+description = "When a Meal fails, gain +1 {mult}"
 rarity = 1
 price_override = 5

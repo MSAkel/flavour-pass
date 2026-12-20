@@ -66,6 +66,11 @@ func after_card_triggered(tile: BoardCell, card: TileCard) -> void:
 		perk.after_card_triggered(_state, tile, card)
 
 
+func recipe_wildcard_tag() -> StringName:
+	var perk := _perk()
+	return perk.recipe_wildcard_tag() if perk != null else &""
+
+
 func meal_extra_mult(tile: BoardCell, meal: MealCard) -> float:
 	var perk := _perk()
 	if perk == null or tile == null or tile.map == null:

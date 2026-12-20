@@ -1,8 +1,8 @@
 class_name EventPerks
 extends RefCounted
 
-## The event-Day perk pool (user, Dec 15 2026): after each event Day but the last, the reward screen
-## offers PerkManager.OFFER_SIZE of these and the player keeps one (PerkManager, PerkPanel). Some act
+## The event-Day perk pool (user, Dec 15 2026): after each event Day but the last, the perk pick before
+## the Night offers PerkManager.OFFER_SIZE of these and the player keeps one (PerkManager, PerkPanel). Some act
 ## once when taken (Gold, rerolls, locks, upgrades, Station levels, removing a kind), the rest for the
 ## rest of the run (PerkManager's queries). Three ask the player for a choice after Take
 ## (needs_choice). Names are placeholders; every number is untuned.

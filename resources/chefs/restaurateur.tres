@@ -16,4 +16,4 @@ icon = ExtResource("1_2mdn6")
 ingame_portrait = ExtResource("2_ivtaa")
 speciality_description = "Start with 20 Gold and the first merchant reroll each visit is free."
 perk = SubResource("Perk")
-deck_stations = Array[String](["grilling_station|cold_station|fish_station|sauce_station|roasting_station|fry_station:full", "pastry_station|bar_station:small"])
+deck_stations = Array[String](["grilling_station|cold_station|fish_station|saucier_station|roasting_station|fry_station:full", "pastry_station|bar_station:small"])

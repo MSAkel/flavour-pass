@@ -181,9 +181,11 @@ Design: the "Agreed plan" tab of the Claude Doc "Fresh Board Each Day". All numb
 
 - A run is 9 Days (`ScoreProgression.RUN_LENGTH_ROUNDS`), events on Days 3, 6 and 9. Level 1
   targets: 200, 350, 1150, 2375, 4500, 7800, 14000, 22000, 32000. The Day label shows only the Day (`GameTerms.day_label`).
-- A Day: **Prep** (`RoundFlow.Step.PREP`, `PrepPanel`), 4 Service Turns, the **Night**
-  (`Step.NIGHT`, `NightPanel`), the Day Complete screen, the event-Day perk pick (`Step.PERK_PICK`,
-  `PerkPanel`, see Event perks) and the Merchant. Phase overlays (`DayIntro`) name the Day, then Prep, then Service; a met goal shows Service Complete, then Night.
+- A Day: **Prep** (`RoundFlow.Step.PREP`, `PrepPanel`), 4 Service Turns, the event-Day perk pick
+  (`Step.PERK_PICK`, `PerkPanel`, see Event perks; before the Night, so the board is still as the Day
+  left it), the **Night** (`Step.NIGHT`, `NightPanel`), the Day Complete screen and the Merchant. Phase
+  overlays (`DayIntro`) name the Day, then Prep, then Service; a met goal shows Service Complete (before
+  the perk pick on event Days), then Night.
 - The board resets every Night: every card goes back to the draw pile except the locked ones and the
   Meals, which stay on their slots from Day to Day (`NightManager`, board-clear animation in
   `scenes/ui/board_clear/`). Locks are picked again each
@@ -250,7 +252,7 @@ Design: the "Agreed plan" tab of the Claude Doc "Fresh Board Each Day". All numb
   `<type id>:choice|capstone:<index>`, working on every Station of that type while its setup is met.
   Event perks share `owned_ids` (see Event perks).
 - **Event perks** (user, Dec 15 2026; `EventPerks`, `scripts/helpers/rules/event_perks.gd`): after each
-  event Day but the last, the reward screen offers `PerkManager.OFFER_SIZE` (2) not owned yet
+  event Day but the last, the perk pick before the Night offers `PerkManager.OFFER_SIZE` (2) not owned yet
   (`perk_offer:<n>` stream), keep 1, every chef (Chef de Cuisine keeps both only at Station level picks). The pool is only these 16 (names are
   placeholders, numbers untuned): 3 free Meal rerolls; 5 free Merchant rerolls (banked in
   `PerkManager.merchant_rerolls`, used after a visit's own free ones); draw +1 a Turn, 1 fewer Discard
@@ -259,12 +261,14 @@ Design: the "Agreed plan" tab of the Claude Doc "Fresh Board Each Day". All numb
   hand away); +1 Meal offer choice (`MealManager.offer_size`); +20 Gold; packs 1 Gold cheaper
   (`MerchantPacks.price`); upgrade 2 deck cards of your choice (deck viewer upgrade mode,
   `DeckViewer.open_upgrade`); upgrade 4 random deck cards, then destroy 2 other random ones; a chosen
-  Station type gains 3 levels (level picks it reaches wait before the Merchant); 1 more Discard, draw 1
+  Station type gains 3 levels (level picks it reaches wait before the Night); 1 more Discard, draw 1
   fewer; destroy every deck Ingredient of a chosen kind (not below `MIN_DECK_SIZE`); once a run, a Day
   that falls short gets one more Turn (the last Turn plays again, `GameManager._check_run_loss`,
   `EventBus.second_chance_used`); the first two / last two Stations gain a regular spot (a cell left of
   the row, so Meal slots keep their coords: `Board.sync_extra_slots`, on `PerkManager.board_slots_changed`);
-  +2 Night locks (`NightManager.bonus_locks`). Choices wait in `PerkManager.pending_choices` (saved) and the
+  +2 Night locks (`NightManager.bonus_locks`). The three deck-card perks (the two upgrades, the kind cull) also reach every
+  non-Meal board card (`PerkManager.reach_cards`): the pick comes before the Night, so the cards the
+  Night sends back are still on the board (user, Dec 20 2026). Choices wait in `PerkManager.pending_choices` (saved) and the
   PerkPanel turns into the choice (`ChoiceGrid`, `perk_choice_button.tscn`) after Take.
 - Techniques have 5 seats. The Merchant sells no regular Meals and has no stock locks
   (`Merchant.STOCK_LOCKS_ENABLED`, `MerchantPacks.MEALS_SOLD` false, so no Recipe Box).
@@ -309,10 +313,13 @@ event and UI text say Turn). Code, save keys and these notes still say Hour.
   with the Meals whose recipe it completed), `on_meal_failed`, `on_turn_ended`, `output_scale_for`
   (House Special, joins `StationManager.output_scale_for`), `garnish_scale_per_stack` (Gilded),
   `extra_retrigger_targets` (Double Time: Chef's Knife, Skillet and Deep Fryer target one more
-  following Ingredient) and `leftmost_mult_factor` (Head of Line, applied in `TechniqueContext.add_mult`).
+  following Ingredient) `leftmost_mult_factor` (Head of Line, applied in `TechniqueContext.add_mult`), `upgrades_meal`
+  (Signature Dish: a random Meal on the board counts as upgraded for the Day, read by
+  `MealCard.is_upgraded_at`) and `keeps_garnish_overnight` (Preserving: Garnish still waiting at Day end
+  is not cleared, so locked cards and Meals carry it into the next Day).
   `RunLedger` keeps serves per Meal this run and today and the most-served Meal (`top_meal_id`).
-  Run-long Flavour on a placed card is `perk_growth[TileCard.RUN_FLAVOUR_KEY]` (Well-Seasoned Pan,
-  Rendering), added through `StationManager.flat_flavour_bonus_for`.
+  Run-long Flavour on a placed card is `perk_growth[TileCard.RUN_FLAVOUR_KEY]` (Well-Seasoned Pan),
+  added through `StationManager.flat_flavour_bonus_for`.
 - Meals have no base Flavour. Base Mult is +1 per named Ingredient in the recipe (`base_production_amount`),
   "any" slots give nothing; Crème Brûlée (+7 Mult) and Grilled Steak (+45 Flavour) are the exceptions.
   The content check enforces it. The chicken Meals are Meat. Player text never says "Protein": it says

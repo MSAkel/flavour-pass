@@ -1,87 +1,86 @@
 [gd_resource type="Resource" script_class="StationType" format=3 uid="uid://byytpqanol7ly"]
 
-[ext_resource type="Script" uid="uid://rpgwnpjas3xh" path="res://scripts/resources/station_type.gd" id="1_type"]
-[ext_resource type="Script" uid="uid://dsqcvvw2je1ns" path="res://scripts/resources/station_perk.gd" id="2_perk"]
-[ext_resource type="Texture2D" path="res://assets/icons/food/ingredients/dairy/cheese.png" id="3_icon"]
-[ext_resource type="Script" path="res://resources/stations/perks/station_xmult.gd" id="s_station_xmult"]
-[ext_resource type="Script" path="res://resources/stations/perks/serve_bonus.gd" id="s_serve_bonus"]
-
-[sub_resource type="Resource" id="level_1"]
-script = ExtResource("2_perk")
-description = "Seasonings and Dairy on this station gain +5 {flavour}."
-target_tags = Array[StringName]([&"seasoning", &"dairy"])
-flat_flavour = 5
-
-[sub_resource type="Resource" id="level_2"]
-script = ExtResource("2_perk")
-description = "Seasonings and Dairy on this station gain +7 {flavour}."
-target_tags = Array[StringName]([&"seasoning", &"dairy"])
-flat_flavour = 7
-
-[sub_resource type="Resource" id="level_3"]
-script = ExtResource("2_perk")
-description = "Seasonings and Dairy on this station gain +7 {flavour}."
-target_tags = Array[StringName]([&"seasoning", &"dairy"])
-flat_flavour = 7
-
-[sub_resource type="Resource" id="level_4"]
-script = ExtResource("2_perk")
-description = "Seasonings and Dairy on this station gain +10 {flavour}."
-target_tags = Array[StringName]([&"seasoning", &"dairy"])
-flat_flavour = 10
-
-[sub_resource type="Resource" id="level_5"]
-script = ExtResource("2_perk")
-description = "Seasonings and Dairy on this station gain +12 {flavour}."
-target_tags = Array[StringName]([&"seasoning", &"dairy"])
-flat_flavour = 12
-
-[sub_resource type="Resource" id="level_6"]
-script = ExtResource("2_perk")
-description = "Seasonings and Dairy on this station gain +12 {flavour}."
-target_tags = Array[StringName]([&"seasoning", &"dairy"])
-flat_flavour = 12
-
-[sub_resource type="Resource" id="choice_0"]
-script = ExtResource("s_serve_bonus")
-title = "-"
-description = "Meat and Seafood Meals on the next station gain +2 {mult}"
-target_meal_families = Array[int]([1, 2])
-bonus_mult = 2.0
-scope = 1
-
-[sub_resource type="Resource" id="choice_1"]
-script = ExtResource("s_station_xmult")
-title = "-"
-description = "x1.75 {mult} on this station"
-factor = 1.75
+[ext_resource type="Script" uid="uid://dsqcvvw2je1ns" path="res://scripts/resources/station_perk.gd" id="1_wi0nl"]
+[ext_resource type="Script" uid="uid://b7r1y5uvte50v" path="res://resources/stations/perks/serve_bonus.gd" id="2_fiwe7"]
+[ext_resource type="Script" uid="uid://8gpbii70i1lq" path="res://resources/stations/perks/station_xmult.gd" id="3_cq52i"]
+[ext_resource type="Texture2D" uid="uid://cejtjoqwpd6jf" path="res://assets/icons/food/ingredients/dairy/cheese.png" id="4_hr43j"]
+[ext_resource type="Script" uid="uid://rpgwnpjas3xh" path="res://scripts/resources/station_type.gd" id="5_aq6ak"]
 
 [sub_resource type="Resource" id="capstone_0"]
-script = ExtResource("2_perk")
+script = ExtResource("1_wi0nl")
 title = "WIP"
 description = "WIP"
 enabled = false
 
 [sub_resource type="Resource" id="capstone_1"]
-script = ExtResource("2_perk")
+script = ExtResource("1_wi0nl")
 title = "WIP"
 description = "WIP"
 enabled = false
 
+[sub_resource type="Resource" id="choice_0"]
+script = ExtResource("2_fiwe7")
+bonus_mult = 2.0
+scope = 1
+title = "-"
+description = "Meat and Seafood Meals on the next station gain +2 {mult}"
+target_meal_families = Array[int]([1, 2])
+
+[sub_resource type="Resource" id="choice_1"]
+script = ExtResource("3_cq52i")
+factor = 1.75
+title = "-"
+description = "x1.75 {mult} on this station"
+
+[sub_resource type="Resource" id="level_1"]
+script = ExtResource("1_wi0nl")
+description = "Seasonings and Dairy on this station gain +5 {flavour}."
+target_tags = Array[StringName]([&"seasoning", &"dairy"])
+flat_flavour = 5
+
+[sub_resource type="Resource" id="level_2"]
+script = ExtResource("1_wi0nl")
+description = "Seasonings and Dairy on this station gain +7 {flavour}."
+target_tags = Array[StringName]([&"seasoning", &"dairy"])
+flat_flavour = 7
+
+[sub_resource type="Resource" id="level_3"]
+script = ExtResource("1_wi0nl")
+description = "Seasonings and Dairy on this station gain +7 {flavour}."
+target_tags = Array[StringName]([&"seasoning", &"dairy"])
+flat_flavour = 7
+
+[sub_resource type="Resource" id="level_4"]
+script = ExtResource("1_wi0nl")
+description = "Seasonings and Dairy on this station gain +10 {flavour}."
+target_tags = Array[StringName]([&"seasoning", &"dairy"])
+flat_flavour = 10
+
+[sub_resource type="Resource" id="level_5"]
+script = ExtResource("1_wi0nl")
+description = "Seasonings and Dairy on this station gain +12 {flavour}."
+target_tags = Array[StringName]([&"seasoning", &"dairy"])
+flat_flavour = 12
+
+[sub_resource type="Resource" id="level_6"]
+script = ExtResource("1_wi0nl")
+description = "Seasonings and Dairy on this station gain +12 {flavour}."
+target_tags = Array[StringName]([&"seasoning", &"dairy"])
+flat_flavour = 12
+
 [resource]
-script = ExtResource("1_type")
-id = "sauce_station"
-display_name = "Sauce Station"
-icon = ExtResource("3_icon")
+script = ExtResource("5_aq6ak")
+id = "saucier_station"
+display_name = "Saucier Station"
+icon = ExtResource("4_hr43j")
 color = Color(0.98, 0.86, 0.55, 1)
 required_counts = {
-&"seasoning": 2,
 &"dairy": 1,
-&"kitchenware": 1
+&"kitchenware": 1,
+&"seasoning": 2
 }
 distinct_tags = Array[StringName]([&"seasoning"])
-required_card_ids = Array[String]([])
 home_families = Array[int]([6, 2])
-level_perks = Array[ExtResource("2_perk")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4"), SubResource("level_5"), SubResource("level_6")])
-choice_options = Array[ExtResource("2_perk")]([SubResource("choice_0"), SubResource("choice_1")])
-capstone_options = Array[ExtResource("2_perk")]([SubResource("capstone_0"), SubResource("capstone_1")])
+level_perks = Array[ExtResource("1_wi0nl")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4"), SubResource("level_5"), SubResource("level_6")])
+choice_options = Array[ExtResource("1_wi0nl")]([SubResource("choice_0"), SubResource("choice_1")])
+capstone_options = Array[ExtResource("1_wi0nl")]([SubResource("capstone_0"), SubResource("capstone_1")])

@@ -6,7 +6,7 @@ extends RunStateOwner
 ##   "<type id>:choice|capstone:<index>": each works on every Station of its type while its setup is met
 ##   (StationManager.get_active_perks).
 ## - Event perks (EventPerks, user Dec 15 2026): after an event Day (EventManager.EVENT_ROUNDS) but the
-##   last, the reward screen offers OFFER_SIZE of them not owned yet and the player keeps 1 (every chef,
+##   last, the perk pick before the Night offers OFFER_SIZE of them not owned yet and the player keeps 1 (every chef,
 ##   Chef de Cuisine included: keeping every option is for Station picks only). Some act once when taken (_apply), the
 ##   rest through the queries in "Event perk effects". UPGRADE_TWO, STATION_LEVELS and CULL_KIND wait
 ##   in pending_choices for the player's choice (PerkPanel; the bots answer it themselves).
@@ -48,7 +48,7 @@ func reset_for_new_run() -> void:
 	offer_changed.emit()
 
 
-## True when the reward screen after this Day offers perks: an event Day that is not the run's last.
+## True when this Day's Service is followed by a perk pick (before the Night): an event Day that is not the run's last.
 func offers_after_day(day: int) -> bool:
 	if not EVENT_DAY_PERKS_ENABLED:
 		return false
@@ -131,7 +131,7 @@ static func description(perk_id: String) -> String:
 
 #region Offer
 
-## Rolls the reward screen's offer: OFFER_SIZE perks not owned yet.
+## Rolls the event perk offer: OFFER_SIZE perks not owned yet.
 func roll_offer() -> void:
 	_offers_rolled += 1
 	var rng := RunRng.create_rng("perk_offer:%d" % _offers_rolled)
@@ -199,29 +199,84 @@ func _apply(perk_id: String) -> void:
 
 
 ## UPGRADE_GAMBLE: upgrades GAMBLE_UPGRADES random deck cards, then destroys GAMBLE_DESTROYS random
-## others (never below DeckManager.MIN_DECK_SIZE).
+## others (never below DeckManager.MIN_DECK_SIZE). Board cards count as deck cards (reach_cards).
 func _upgrade_gamble() -> void:
 	var rng := RunRng.create_rng("event_perk:%s:%d" % [EventPerks.UPGRADE_GAMBLE, GameManager.current_round])
-	var upgradable: Array[TileCard] = []
-	for card: TileCard in DeckManager.all_cards():
-		if card.can_upgrade():
-			upgradable.append(card)
+	var upgradable := upgradable_cards()
 	RunRng.shuffle_with(rng, upgradable)
 	var upgraded := upgradable.slice(0, EventPerks.GAMBLE_UPGRADES)
 	for card: TileCard in upgraded:
-		card.upgraded = true
+		_upgrade_card(card)
 	var others: Array[TileCard] = []
-	for card: TileCard in DeckManager.all_cards():
+	for card: TileCard in reach_cards():
 		if not upgraded.has(card):
 			others.append(card)
 	RunRng.shuffle_with(rng, others)
 	var destroyed := 0
 	for card: TileCard in others:
-		if destroyed >= EventPerks.GAMBLE_DESTROYS or not DeckManager.can_remove_card():
+		if destroyed >= EventPerks.GAMBLE_DESTROYS or reach_size() <= DeckManager.MIN_DECK_SIZE:
 			break
-		if DeckManager.remove_card(card):
+		if _destroy_card(card):
 			destroyed += 1
 	DeckManager.piles_changed.emit()
+
+
+## The cards the deck-card event perks (UPGRADE_TWO, UPGRADE_GAMBLE, CULL_KIND) work on: the deck's
+## piles plus every card on the board but the Meals. The pick comes before the Night, so cards the
+## Night would send back to the deck are still on the board; they count as they did when the pick
+## followed the Night (user, Dec 20 2026). Last Night's locks count too: tonight's are not picked yet.
+func reach_cards() -> Array[TileCard]:
+	var cards := DeckManager.all_cards()
+	cards.append_array(_board_cards())
+	return cards
+
+
+## How many cards reach_cards holds, for the DeckManager.MIN_DECK_SIZE floor.
+func reach_size() -> int:
+	return DeckManager.deck_size() + _board_cards().size()
+
+
+func _board_cards() -> Array[TileCard]:
+	var cards: Array[TileCard] = []
+	var board := StationManager.get_board()
+	if board == null or not is_instance_valid(board):
+		return cards
+	for cell: BoardCell in board.get_all_cells_with_cards():
+		if not (cell.active_tile_card is MealCard):
+			cards.append(cell.active_tile_card)
+	return cards
+
+
+## The board cell holding card, or null when it is a deck card.
+func _board_cell_of(card: TileCard) -> BoardCell:
+	var board := StationManager.get_board()
+	if board == null or not is_instance_valid(board):
+		return null
+	return board.get_cell_for_tile_card(card)
+
+
+## Upgrades a reach_cards card: a deck card at once, a board card through the board's upgrade.
+func _upgrade_card(card: TileCard) -> void:
+	var cell := _board_cell_of(card)
+	if cell != null:
+		CondimentBoardEffects.upgrade_placed_at(cell)
+	else:
+		card.upgraded = true
+
+
+## Destroys a reach_cards card for good, a board card as a deck card would be (no board destroy
+## hooks, no Ward). False when the card was in neither.
+func _destroy_card(card: TileCard) -> bool:
+	var cell := _board_cell_of(card)
+	if cell == null:
+		return DeckManager.remove_card(card)
+	NightManager.forget_lock(cell.coordinates)
+	cell.map.destroy_placed_tile_card(card)
+	cell.map.refresh_board_output_chips()
+	StationManager.evaluate_station_types()
+	RunLedger.record_card_destroyed(card)
+	TechniqueManager.after_deck_card_destroyed(card)
+	return true
 
 
 ## The oldest taken perk still waiting for its choice, or "".
@@ -248,10 +303,10 @@ func choice_options(perk_id: String) -> Array[String]:
 	return options
 
 
-## Deck cards per Ingredient kind (IngredientKindRules.rule_kind).
+## Deck cards per Ingredient kind (IngredientKindRules.rule_kind), board cards included (reach_cards).
 func kind_counts() -> Dictionary:
 	var counts := {}
-	for card: TileCard in DeckManager.all_cards():
+	for card: TileCard in reach_cards():
 		var kind := IngredientKindRules.rule_kind(card)
 		if kind != &"":
 			counts[kind] = int(counts.get(kind, 0)) + 1
@@ -274,7 +329,7 @@ func choice_label(perk_id: String, option: String) -> String:
 func can_choose(perk_id: String, option: String) -> bool:
 	if perk_id == EventPerks.CULL_KIND:
 		var count := int(kind_counts().get(StringName(option), 0))
-		return DeckManager.deck_size() - count >= DeckManager.MIN_DECK_SIZE
+		return reach_size() - count >= DeckManager.MIN_DECK_SIZE
 	return option in choice_options(perk_id)
 
 
@@ -288,18 +343,18 @@ func resolve_choice(option: String) -> bool:
 			StationManager.add_free_level(option, EventPerks.STATION_LEVEL_GAIN)
 		EventPerks.CULL_KIND:
 			var kind := StringName(option)
-			for card: TileCard in DeckManager.all_cards():
+			for card: TileCard in reach_cards():
 				if IngredientKindRules.rule_kind(card) == kind:
-					DeckManager.remove_card(card)
+					_destroy_card(card)
 	pending_choices.remove_at(0)
 	RunSaveManager.request_autosave()
 	return true
 
 
-## Deck cards UPGRADE_TWO can upgrade.
+## Deck cards UPGRADE_TWO can upgrade, board cards included (reach_cards).
 func upgradable_cards() -> Array[TileCard]:
 	var cards: Array[TileCard] = []
-	for card: TileCard in DeckManager.all_cards():
+	for card: TileCard in reach_cards():
 		if card.can_upgrade():
 			cards.append(card)
 	return cards
@@ -313,8 +368,8 @@ func resolve_upgrades(cards: Array[TileCard]) -> bool:
 	for card: TileCard in cards:
 		if done >= EventPerks.UPGRADE_PICKS:
 			break
-		if card != null and card.can_upgrade() and DeckManager.all_cards().has(card):
-			card.upgraded = true
+		if card != null and card.can_upgrade() and reach_cards().has(card):
+			_upgrade_card(card)
 			done += 1
 	pending_choices.remove_at(0)
 	DeckManager.piles_changed.emit()

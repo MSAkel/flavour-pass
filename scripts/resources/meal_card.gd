@@ -175,11 +175,14 @@ func _read_output(tile: BoardCell, preview: bool, scale: float) -> Output:
 
 
 ## Upgrades (Fresh Board Each Day): a Meal is upgraded only while its recipe is complete and
-## every Ingredient filling it on its Station (claimed_recipe_cards) is upgraded. Read whenever its
-## output is read, so it holds when the Station cooks. Its Mult then scales by UPGRADED_MULT_SCALE.
+## every Ingredient filling it on its Station (claimed_recipe_cards) is upgraded, or a Technique
+## upgrades it (Signature Dish). Read whenever its output is read, so it holds when the Station cooks.
+## Its Mult then scales by UPGRADED_MULT_SCALE.
 func is_upgraded_at(tile: BoardCell) -> bool:
 	if tile == null or tile.map == null or not is_recipe_ready(tile):
 		return false
+	if TechniqueManager.upgrades_meal(tile, self):
+		return true
 	var any := false
 	for card: TileCard in claimed_recipe_cards(tile):
 		if card.type != TileCardType.INGREDIENT:
@@ -387,8 +390,9 @@ func get_missing_requirement_icons(tile: BoardCell) -> Array[Texture2D]:
 		var template := CardCatalog.get_tile_card_by_id(card_id)
 		icons.append(template.icon if template != null and template.icon != null else FeastStatIcons.PLACEHOLDER)
 	var counts := _recipe_slot_counts()
+	var shortfalls := _slot_shortfalls(cards)
 	for tag: StringName in counts:
-		for _i in _missing_for_tag(cards, tag):
+		for _i in int(shortfalls.get(tag, 0)):
 			icons.append(FeastStatIcons.get_ingredient_kind_icon(tag))
 	return icons
 
@@ -426,7 +430,7 @@ func _matching_station_cards(tile: BoardCell) -> Array[TileCard]:
 			matching.append(card)
 			continue
 		for tag: StringName in counts:
-			if int(counts[tag]) > 0 and matches_kind_filter(card, tag):
+			if int(counts[tag]) > 0 and (matches_kind_filter(card, tag) or wildcard_fills(card, tag)):
 				matching.append(card)
 				break
 	return matching
@@ -469,10 +473,72 @@ func _recipe_slot_counts() -> Dictionary:
 
 
 func _missing_for_tag(cards: Array[TileCard], tag: StringName) -> int:
-	var needed := int(_recipe_slot_counts().get(tag, 0))
-	if needed <= 0:
-		return 0
-	return maxi(needed - _filter_tile_cards_by_kind(_cards_left_for_kind_slots(cards, tag), tag).size(), 0)
+	return int(_slot_shortfalls(cards).get(tag, 0))
+
+
+## The chef's wildcard kind (Pastry Chef: Sweet): it fills any "Any <kind>" Ingredient slot the
+## cards of that kind leave open. Empty when the chef has none.
+static func recipe_wildcard_tag() -> StringName:
+	return GameManager.chef.recipe_wildcard_tag()
+
+
+## True when a card of the wildcard kind can stand in for an "Any <tag>" slot: an Ingredient kind
+## other than the wildcard itself, never Kitchenware.
+static func wildcard_fills(card: TileCard, tag: StringName, include_granted: bool = true) -> bool:
+	var wildcard := recipe_wildcard_tag()
+	if wildcard == &"" or tag == wildcard or tag == TAG_KITCHENWARE or tag not in RECIPE_INGREDIENT_TAGS:
+		return false
+	return card != null and card.type != TileCardType.MEAL and matches_kind_filter(card, wildcard, include_granted)
+
+
+## Kind tag -> "any" slots of that kind the cards leave open. Each kind counts its own cards first
+## (cards of the wildcard kind last); then spare wildcard cards, used by no kind slot and not standing
+## in for a named card, fill the open Ingredient slots in recipe order.
+func _slot_shortfalls(cards: Array[TileCard]) -> Dictionary:
+	var counts := _recipe_slot_counts()
+	var wildcard := recipe_wildcard_tag()
+	var out := {}
+	var used := {}
+	for tag: StringName in counts:
+		var needed := int(counts[tag])
+		if needed <= 0:
+			continue
+		var matched := _filter_tile_cards_by_kind(_cards_left_for_kind_slots(cards, tag), tag)
+		out[tag] = maxi(needed - matched.size(), 0)
+		if wildcard == &"":
+			continue
+		var plain: Array[TileCard] = []
+		var wild: Array[TileCard] = []
+		for card: TileCard in matched:
+			if tag != wildcard and matches_kind_filter(card, wildcard):
+				wild.append(card)
+			else:
+				plain.append(card)
+		plain.append_array(wild)
+		for i in mini(needed, plain.size()):
+			used[plain[i]] = true
+	if wildcard == &"":
+		return out
+	var spare: Array[TileCard] = []
+	for card: TileCard in _cards_left_for_named(cards):
+		if not used.has(card) and card.type != TileCardType.MEAL and matches_kind_filter(card, wildcard):
+			spare.append(card)
+	for tag: StringName in counts:
+		while int(out.get(tag, 0)) > 0 and not spare.is_empty() and wildcard_fills(spare[0], tag):
+			spare.pop_front()
+			out[tag] = int(out[tag]) - 1
+	return out
+
+
+## Station cards minus one copy of each named requirement, whatever its kind.
+func _cards_left_for_named(cards: Array[TileCard]) -> Array[TileCard]:
+	var left: Array[TileCard] = cards.duplicate()
+	for card_id: String in recipe_required_card_ids:
+		for i in left.size():
+			if left[i].id == card_id:
+				left.remove_at(i)
+				break
+	return left
 
 
 ## Station cards minus one copy of each named requirement printed with this kind. A named card
@@ -493,10 +559,10 @@ func _cards_left_for_kind_slots(cards: Array[TileCard], tag: StringName) -> Arra
 
 ## Ingredient requirements the station does not cover. Technique discounts can waive these.
 func _missing_ingredient_count(tile: BoardCell) -> int:
-	var cards := _station_cards(tile)
+	var shortfalls := _slot_shortfalls(_station_cards(tile))
 	var missing := 0
 	for tag: StringName in RECIPE_INGREDIENT_TAGS:
-		missing += _missing_for_tag(cards, tag)
+		missing += int(shortfalls.get(tag, 0))
 	return missing
 #endregion --- Requirements ---
 
@@ -754,12 +820,22 @@ func _claim_recipe_cards(cards: Array[TileCard], taken: Dictionary) -> Array[Til
 		if pick != null:
 			claims.append(pick)
 	var counts := _recipe_slot_counts()
+	var open: Array[StringName] = []
 	for tag: StringName in counts:
 		for _i in int(counts[tag]):
 			var pick := _first_claimable(cards, taken, claims, func(card: TileCard) -> bool:
 				return matches_kind_filter(card, tag))
 			if pick != null:
 				claims.append(pick)
+			else:
+				open.append(tag)
+	# Slots no card of their kind filled take a wildcard card (Pastry Chef: Sweet), after every kind
+	# slot claimed its own, so a Sweet slot keeps its Sweet.
+	for tag: StringName in open:
+		var pick := _first_claimable(cards, taken, claims, func(card: TileCard) -> bool:
+			return wildcard_fills(card, tag))
+		if pick != null:
+			claims.append(pick)
 	return claims
 
 

@@ -6,6 +6,6 @@
 script = ExtResource("1_script")
 id = "complimentary_dish"
 name = "Complimentary Dish"
-description = "1 in 6 chance to serve a side, beverage or appetizer from any station when a meal is served"
+description = "1 in 6 chance to serve a side, beverage or appetizer from any station when a main meal is served"
 rarity = 1
 price_override = 5

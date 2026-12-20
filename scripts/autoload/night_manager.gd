@@ -21,6 +21,8 @@ const LAST_LOCK_GAIN_DAY := 12
 var bonus_locks := 0
 ## Board spots holding a locked card, in the order they were locked.
 var locked_coords: Array[Vector2i] = []
+## Locks the last confirmed Night left unused (0 before the first Night). Spare Key reads it.
+var unused_locks := 0
 ## Free Station levels left to assign tonight (StationManager.FREE_LEVELS_PER_NIGHT each Night).
 var free_levels_left := StationManager.FREE_LEVELS_PER_NIGHT
 ## Station type ids that took a free level tonight. Each type takes at most
@@ -33,6 +35,7 @@ const NO_SPOT := Vector2i(-1, -1)
 func reset_for_new_run() -> void:
 	bonus_locks = 0
 	locked_coords.clear()
+	unused_locks = 0
 	free_levels_left = StationManager.FREE_LEVELS_PER_NIGHT
 	leveled_types_tonight.clear()
 	locks_changed.emit()
@@ -159,6 +162,7 @@ func clear_board(board: Board) -> Array[CardIconUI]:
 		if cell != null and cell.active_tile_card != null:
 			still_locked.append(coords)
 	locked_coords = still_locked
+	unused_locks = locks_left()
 	board.refresh_board_output_chips()
 	StationManager.evaluate_station_types()
 	locks_changed.emit()
@@ -224,6 +228,7 @@ func capture_run_state() -> Dictionary:
 	return {
 		"bonus_locks": bonus_locks,
 		"locked": coords,
+		"unused_locks": unused_locks,
 		"free_levels_left": free_levels_left,
 		"leveled_types_tonight": leveled_types_tonight.duplicate(),
 	}
@@ -236,6 +241,7 @@ func apply_run_state(state: Dictionary) -> void:
 		var pair: Array = entry
 		if pair.size() == 2:
 			locked_coords.append(Vector2i(int(pair[0]), int(pair[1])))
+	unused_locks = int(state.get("unused_locks", 0))
 	free_levels_left = int(state.get("free_levels_left", StationManager.FREE_LEVELS_PER_NIGHT))
 	leveled_types_tonight.clear()
 	for type_id: Variant in state.get("leveled_types_tonight", []):

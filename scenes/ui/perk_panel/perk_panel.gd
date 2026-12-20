@@ -1,11 +1,11 @@
 extends Control
 
-## The reward screen's perk pick after an event Day (Fresh Board Each Day, event perks: EventPerks):
+## The perk pick after an event Day's Service, before the Night (Fresh Board Each Day, event perks: EventPerks):
 ## PerkManager.OFFER_SIZE perks, keep one (every chef; Chef de Cuisine keeps both only at Station picks).
 ## RoundFlow opens it (UiManager.show_perk_panel). A kept perk that asks for a choice
 ## (PerkManager.pending_choice) then turns the panel into that choice: a Station type or an Ingredient
 ## kind (choice_scene buttons in ChoiceGrid), or the deck viewer's upgrade pick for Sharpen Up. Any
-## Station level pick the levels bring waits too; then it moves on to the Merchant.
+## Station level pick the levels bring waits too; then it moves on to the Night.
 
 const TITLE := "Pick a perk"
 const BODY := "Keep one."
@@ -106,7 +106,7 @@ func _on_take_pressed(index: int) -> void:
 	AudioManager.play_sfx(UISounds.CLICK)
 	PerkManager.pick(index)
 	RunSaveManager.request_autosave()
-	# The taken card flies into the chef portrait before a choice or the Merchant.
+	# The taken card flies into the chef portrait before a choice or the Night.
 	_flying = true
 	var taken: Array[Control] = [_options.get_child(index) as Control]
 	await PerkPickFlight.play(taken, self, _center, PerkPickFlight.chef_portrait_target(get_tree()))
@@ -169,7 +169,7 @@ func _open_upgrade_pick() -> void:
 	_continue()
 
 
-## Every choice answered: waits for any Station level pick the perk brought, then the Merchant.
+## Every choice answered: waits for any Station level pick the perk brought, then the Night.
 func _finish() -> void:
 	if _finishing:
 		return

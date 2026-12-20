@@ -35,6 +35,12 @@ func after_card_triggered(_state: Dictionary, _tile: BoardCell, _card: TileCard)
 	pass
 
 
+## An Ingredient kind that can fill any "Any <kind>" slot of a Meal's recipe, beyond its own kind's
+## slots (Pastry Chef: Sweet). Never a named card's slot or a Kitchenware slot. Empty for none.
+func recipe_wildcard_tag() -> StringName:
+	return &""
+
+
 ## Extra +Mult a served Meal pays, before Garnish and other multipliers (Pitmaster).
 func meal_extra_mult(_state: Dictionary, _tile: BoardCell, _meal: MealCard) -> float:
 	return 0.0

@@ -25,7 +25,7 @@ const STATION_TYPE_PATHS: Array[String] = [
 	"res://resources/stations/cold_station.tres",
 	"res://resources/stations/fish_station.tres",
 	"res://resources/stations/pastry_station.tres",
-	"res://resources/stations/sauce_station.tres",
+	"res://resources/stations/saucier_station.tres",
 	"res://resources/stations/roasting_station.tres",
 	"res://resources/stations/bar_station.tres",
 	"res://resources/stations/fry_station.tres",
@@ -465,7 +465,7 @@ func output_scale_for(tile: BoardCell, card: TileCard) -> float:
 
 
 ## Flat Flavour station perks add to an Ingredient's base amount, before every multiplier.
-## Run-long Flavour a card gained (TileCard.RUN_FLAVOUR_KEY: Well-Seasoned Pan, Rendering) joins it,
+## Run-long Flavour a card gained (TileCard.RUN_FLAVOUR_KEY: Well-Seasoned Pan) joins it,
 ## for Ingredients and Kitchenware.
 func flat_flavour_bonus_for(tile: BoardCell, card: TileCard) -> int:
 	if tile == null or tile.map == null or card == null:
@@ -571,7 +571,8 @@ func on_day_started() -> void:
 	_emit_all_changed()
 
 
-## Day-end perks, then every Garnish still waiting on the board is cleared.
+## Day-end perks, then every Garnish still waiting on the board is cleared, unless a Technique keeps it
+## for the next Day (Preserving). The Night still sends unlocked cards back to the deck without it.
 func on_day_ended() -> void:
 	for seg in _stations.size():
 		for perk: StationPerk in get_active_perks(seg):
@@ -583,8 +584,9 @@ func on_day_ended() -> void:
 	if _board == null:
 		return
 	for cell: BoardCell in _board.get_cells_in_trigger_order():
-		if cell.active_tile_card != null:
-			cell.active_tile_card.clear_garnish()
+		var card := cell.active_tile_card
+		if card != null and not (card.garnish_stacks > 0 and TechniqueManager.keeps_garnish_overnight(card)):
+			card.clear_garnish()
 
 ## Where this station's extra Flavour and Mult come from right now, for the Station menu.
 ## Built by StationBonusBreakdown (station_bonus_breakdown.gd); see there for the row format.

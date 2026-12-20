@@ -1,8 +1,8 @@
 extends TechniqueCard
 
-## After the cards: x(1 + 0.25 for each empty Technique seat), additive like every "for each" xMult
-## (one empty seat x1.25, two x1.5, three x1.75).
-const XMULT_PER_EMPTY := 0.25
+## After the cards: x(1 + 0.5 for each empty Technique seat), additive like every "for each" xMult
+## (one empty seat x1.5, two x2, three x2.5).
+const XMULT_PER_EMPTY := 0.5
 
 
 func on_station_finished(ctx: TechniqueContext) -> void:

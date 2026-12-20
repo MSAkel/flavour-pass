@@ -302,18 +302,28 @@ func extra_garnish_applications(source_tile: BoardCell, source_card: TileCard, t
 	return extra
 
 
-## Extra Hours a Garnish on this card keeps boosting before it is used up (Preserving).
-func extra_garnish_hours(card: TileCard) -> int:
+## True when a seated Technique counts meal on tile as upgraded (Signature Dish).
+func upgrades_meal(tile: BoardCell, meal: TileCard) -> bool:
+	if tile == null or meal == null:
+		return false
+	for ctx: TechniqueContext in _contexts(tile.map):
+		if ctx.effect.upgrades_meal(ctx, tile, meal):
+			return true
+	return false
+
+
+## True when a Garnish still waiting on this card at Day end carries over to the next Day (Preserving).
+func keeps_garnish_overnight(card: TileCard) -> bool:
 	var map := _tile_map()
 	if map == null or card == null:
-		return 0
+		return false
 	var tile := map.get_cell_for_tile_card(card)
 	if tile == null:
-		return 0
-	var kept := 0
+		return false
 	for ctx: TechniqueContext in _contexts(map):
-		kept = maxi(kept, ctx.effect.extra_garnish_hours(ctx, tile, card))
-	return kept
+		if ctx.effect.keeps_garnish_overnight(ctx, tile, card):
+			return true
+	return false
 
 
 ## Called while the card is still seated, so station checks still see it.

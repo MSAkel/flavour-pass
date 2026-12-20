@@ -6,5 +6,5 @@
 script = ExtResource("1_script")
 id = "well_seasoned_pan"
 name = "Well-Seasoned Pan"
-description = "At Day end, every Kitchenware on the board gains +3 {flavour} for the run"
+description = "At Day end, every locked Kitchenware on the board gains +5 {flavour} for the run"
 rarity = 1

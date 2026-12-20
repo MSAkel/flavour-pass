@@ -1,8 +1,8 @@
-[gd_resource type="Resource" script_class="StationKit" format=3]
+[gd_resource type="Resource" script_class="StationKit" format=3 uid="uid://dh6g77mh3s21l"]
 
-[ext_resource type="Script" path="res://scripts/resources/station_kit.gd" id="1_kit"]
+[ext_resource type="Script" uid="uid://cc43o6yjb24kv" path="res://scripts/resources/station_kit.gd" id="1_p8orp"]
 
 [resource]
-script = ExtResource("1_kit")
-station_id = "sauce_station"
+script = ExtResource("1_p8orp")
+station_id = "saucier_station"
 cards = Array[String](["mortar_and_pestle", "salt", "random:seasoning", "cheese", "tapenade", "random:seasoning", "mac_and_cheese", "whisk", "random:dairy"])

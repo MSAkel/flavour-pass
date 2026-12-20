@@ -522,7 +522,8 @@ func _recipe_needs(meal: MealCard, segment: int) -> Array[Dictionary]:
 func _fills(card: TileCard, need: Dictionary) -> bool:
 	if need.has("id"):
 		return card.id == String(need["id"])
-	return TileCard.matches_kind_filter(card, need["tag"], false)
+	var tag: StringName = need["tag"]
+	return TileCard.matches_kind_filter(card, tag, false) or MealCard.wildcard_fills(card, tag, false)
 
 
 ## One deck card for each need (hand first, then the draw pile, then the discard pile), for the

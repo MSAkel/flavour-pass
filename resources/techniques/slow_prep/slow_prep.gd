@@ -3,7 +3,7 @@ extends TechniqueCard
 ## Each play onto a Station that cooks in a later Turn today is noted; at Day end each noted spot still
 ## holding a card that can be upgraded has a 1 in ONE_IN chance to be upgraded. One roll per play,
 ## merges included. Untuned.
-const ONE_IN := 3
+const ONE_IN := 4
 
 
 func on_card_played(ctx: TechniqueContext, tile: BoardCell, _merged: bool, _completed_meals: Array[BoardCell]) -> void:

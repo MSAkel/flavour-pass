@@ -833,6 +833,26 @@ func _check_perks() -> void:
 	_check(PerkManager.pending_choice().is_empty(), "a choice can be given up")
 	PerkManager.owned_ids.assign(owned_before)
 
+	# The deck-card perks reach the board's cards too (the pick comes before the Night), never its Meals.
+	var reach_board := get_tree().get_first_node_in_group("board_group") as Board
+	var board_card: TileCard = null
+	var meal_on_board: TileCard = null
+	var board_cards := 0
+	if reach_board != null:
+		for cell: BoardCell in reach_board.get_all_cells_with_cards():
+			if cell.active_tile_card is MealCard:
+				meal_on_board = cell.active_tile_card
+				continue
+			board_cards += 1
+			if board_card == null:
+				board_card = cell.active_tile_card
+	var reach := PerkManager.reach_cards()
+	_check(board_card != null and reach.has(board_card) and not reach.has(meal_on_board)
+		and PerkManager.reach_size() == DeckManager.deck_size() + board_cards,
+		"the deck-card perks reach the board's cards but not its Meals")
+	if board_card != null and board_card.can_upgrade():
+		_check(PerkManager.upgradable_cards().has(board_card), "Sharpen Up can pick a board card")
+
 	# Hand size perks.
 	var draw := DeckManager.hour_draw()
 	var discards := DeckManager.discards_per_day()

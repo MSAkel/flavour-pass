@@ -6,5 +6,5 @@
 script = ExtResource("1_script")
 id = "signature_dish"
 name = "Signature Dish"
-description = "+4 {mult} when the Meal served is one you have served before today"
+description = "At the start of each Day, a random Meal on the board is upgraded for the Day"
 rarity = 1

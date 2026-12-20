@@ -345,6 +345,7 @@ func _deck_can_complete(meal: MealCard, cards: Array[TileCard]) -> bool:
 			return false
 		spare.remove_at(found)
 	var kinds := meal.get_recipe_kind_counts()
+	var open: Array[StringName] = []
 	for tag: StringName in kinds:
 		var need := int(kinds[tag])
 		for i in range(spare.size() - 1, -1, -1):
@@ -353,8 +354,18 @@ func _deck_can_complete(meal: MealCard, cards: Array[TileCard]) -> bool:
 			if TileCard.matches_kind_filter(spare[i], tag):
 				spare.remove_at(i)
 				need -= 1
-		if need > 0:
+		for _i in need:
+			open.append(tag)
+	# The chef's wildcard kind (Pastry Chef: Sweet) fills what is left, after every kind took its own.
+	for tag: StringName in open:
+		var found := -1
+		for i in spare.size():
+			if MealCard.wildcard_fills(spare[i], tag):
+				found = i
+				break
+		if found < 0:
 			return false
+		spare.remove_at(found)
 	return true
 
 
@@ -455,7 +466,7 @@ func _drive_run() -> void:
 				var perk_index: int = await policy.choose_perk(offered)
 				PerkManager.pick(perk_index)
 				if perk_index >= 0 and perk_index < offered.size():
-					_log["perk_picks"].append("%d:%s>%s" % [GameManager.current_round - 1, "|".join(offered), offered[perk_index]])
+					_log["perk_picks"].append("%d:%s>%s" % [GameManager.current_round, "|".join(offered), offered[perk_index]])
 				_answer_event_perk_choices()
 				RoundFlow.notify_perk_picked()
 			RoundFlow.Step.MERCHANT:
@@ -1045,7 +1056,7 @@ func _answer_event_perk_choices() -> void:
 			if not PerkManager.resolve_choice(choice):
 				PerkManager.skip_choice()
 				choice = ""
-		(_log["perk_picks"] as Array).append("%d:%s=%s" % [GameManager.current_round - 1, perk_id, choice])
+		(_log["perk_picks"] as Array).append("%d:%s=%s" % [GameManager.current_round, perk_id, choice])
 
 
 ## A Station type reached level 3 or 6: the policy picks (mid-Hour, so it must not await). What-if

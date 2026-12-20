@@ -1,13 +1,16 @@
 extends TechniqueCard
 
-## When a Meal is served, 1 in ODDS: a Side, Beverage or Appetizer on any Station (not the Meal just
+## When a Main is served, 1 in ODDS: a Side, Beverage or Appetizer on any Station (not the Meal just
 ## served) is served once more, even on a Station not cooking this Turn. A serve it caused does not roll.
 const ODDS := 6
 const COURSES: Array[int] = [MealCard.Course.SIDE, MealCard.Course.BEVERAGE, MealCard.Course.APPETIZER]
 
 
-func on_meal_served(ctx: TechniqueContext, _tile: BoardCell, meal: TileCard) -> void:
+func on_meal_served(ctx: TechniqueContext, tile: BoardCell, meal: TileCard) -> void:
 	if ctx.map == null or ctx.is_technique_caused_activation():
+		return
+	var served := meal as MealCard
+	if served == null or not StationManager.meal_is_course(served, tile, MealCard.Course.MAIN):
 		return
 	if ctx.rng("serve").randi_range(1, ODDS) != 1:
 		return

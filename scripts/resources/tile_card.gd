@@ -133,9 +133,9 @@ var merged_in_prep: bool = false
 var run_trigger_count: int = 0
 # Garnish stacks wait on the card until it next triggers (across Hours), then boost every trigger
 # of that card for the rest of that Hour and are used up when the Hour ends. Whatever is still
-# waiting at the end of the Day is cleared (StationManager.on_day_ended).
+# waiting at the end of the Day is cleared (StationManager.on_day_ended) unless Preserving keeps it.
 var garnish_stacks: int = 0
-# Hours the Garnish lasts once it starts boosting. Set when the first stack lands. Preserving adds one.
+# Hours the Garnish lasts once it starts boosting. Set to 1 when the first stack lands.
 var garnish_hours_left: int = 0
 # True when a Garnish boosted one of this card's triggers this Hour. Lobster Roll reads it, and
 # end_hour_garnish spends one of garnish_hours_left for it.
@@ -152,7 +152,7 @@ var hour_prepared_count: int = 0
 var hour_times_prepared: int = 0
 # Run-long growth station perks store on this card (Seasoned Grill). Saved with the card.
 var perk_growth: Dictionary = {}
-## perk_growth key for flat Flavour this placed card gained for the run (Well-Seasoned Pan, Rendering).
+## perk_growth key for flat Flavour this placed card gained for the run (Well-Seasoned Pan).
 const RUN_FLAVOUR_KEY := "run_flavour"
 var is_garnished: bool:
 	get:
@@ -646,8 +646,8 @@ func _before_trigger(_tile: BoardCell) -> void:
 	pass
 
 
-## Hour end. A Garnish that boosted this card this Hour spends one of its Hours (one, two with
-## Preserving) and is used up when none are left. A Garnish that has not boosted anything yet waits.
+## Hour end. A Garnish that boosted this card this Hour spends one of its Hours and is used up when
+## none are left. A Garnish that has not boosted anything yet waits.
 func end_hour_garnish() -> void:
 	if not hour_was_garnished or garnish_stacks <= 0:
 		return
@@ -871,7 +871,7 @@ func add_garnish() -> bool:
 		return false
 
 	if garnish_stacks <= 0:
-		garnish_hours_left = 1 + TechniqueManager.extra_garnish_hours(self)
+		garnish_hours_left = 1
 	garnish_stacks += 1
 	EventBus.tile_card_garnished.emit(self)
 	TechniqueManager.after_card_garnished(self)
