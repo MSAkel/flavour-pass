@@ -4,7 +4,6 @@ extends Control
 
 enum Phase { HIDDEN, INTRO, DOCKING, DOCKED }
 
-const INTRO_IN_DURATION := 0.35
 const DOCK_DURATION := 0.6
 
 const CENTER_NAME_SIZE := 96
@@ -17,9 +16,6 @@ const CENTER_WAVE_AMP := 50.0
 const DOCKED_WAVE_AMP := 8.0
 const CENTER_NAME_OUTLINE := 14
 const DOCKED_NAME_OUTLINE := 4
-
-const DIM_ALPHA := 0.48
-const BANNER_INTRO_SCALE := Vector2(0.82, 0.82)
 
 const CENTER_OFFSETS := {
 	"left": -560.0,
@@ -35,9 +31,11 @@ const CENTER_OFFSETS := {
 @onready var event_label: RichTextLabel = $Banner/EventName
 @onready var description_label: Label = $Banner/Description
 @onready var continue_button: Button = $Banner/ContinueButton
+## Plays the intro (round_challenge_name_display_animations.tres): the dim and the banner fade in as
+## the banner grows to size. The dock into the HUD chip stays a tween: its target is only known then.
+@onready var _animations: AnimationPlayer = $AnimationPlayer
 
 var _phase: Phase = Phase.HIDDEN
-var _reveal_id := 0
 var _event_name := ""
 var _tween: Tween
 var _name_font_size := float(CENTER_NAME_SIZE)
@@ -78,8 +76,6 @@ func _on_continue_button_pressed() -> void:
 
 
 func _on_event_banner_shown(event_name: String, dock_immediately: bool = false) -> void:
-	_reveal_id += 1
-	var reveal_id := _reveal_id
 	_event_name = event_name
 	_apply_copy()
 
@@ -89,16 +85,10 @@ func _on_event_banner_shown(event_name: String, dock_immediately: bool = false) 
 
 	_prepare_intro_visuals()
 	show()
-	await get_tree().process_frame
-	if reveal_id != _reveal_id or not is_inside_tree():
-		return
-
-	_center_banner_pivot()
 	_play_intro()
 
 
 func _on_event_banner_hidden() -> void:
-	_reveal_id += 1
 	_kill_tween()
 	_phase = Phase.HIDDEN
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -112,19 +102,9 @@ func _play_intro() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_default.call_deferred()
 
-	var intro_in := INTRO_IN_DURATION / GameClock.game_speed
-
-	_tween = create_tween()
-	_tween.set_parallel(true)
-	_tween.tween_property(dim_overlay, "color:a", DIM_ALPHA, intro_in).set_trans(Tween.TRANS_QUAD).set_ease(
-		Tween.EASE_OUT
-	)
-	_tween.tween_property(banner, "modulate:a", 1.0, intro_in).set_trans(Tween.TRANS_QUAD).set_ease(
-		Tween.EASE_OUT
-	)
-	_tween.tween_property(banner, "scale", Vector2.ONE, intro_in).set_trans(Tween.TRANS_BACK).set_ease(
-		Tween.EASE_OUT
-	)
+	_animations.speed_scale = GameClock.game_speed
+	_animations.play(&"intro")
+	_animations.advance(0.0)
 
 
 func _begin_dock() -> void:
@@ -144,7 +124,6 @@ func _begin_dock() -> void:
 	var start_global := banner.global_position
 	banner.top_level = true
 	banner.global_position = start_global
-	_center_banner_pivot()
 
 	var start_center := banner.get_global_rect().get_center()
 	var target_rect := _get_dock_target_global_rect()
@@ -208,10 +187,7 @@ func _prepare_intro_visuals() -> void:
 	description_label.modulate.a = 1.0
 	continue_button.show()
 	continue_button.modulate.a = 1.0
-	dim_overlay.color.a = 0.0
 	banner.top_level = false
-	banner.modulate.a = 0.0
-	banner.scale = BANNER_INTRO_SCALE
 
 
 func _apply_copy() -> void:
@@ -263,11 +239,8 @@ func _refresh_name_bbcode() -> void:
 	event_label.text = "[wave amp=%d freq=2]%s[/wave]" % [int(round(_wave_amp)), _event_name]
 
 
-func _center_banner_pivot() -> void:
-	banner.pivot_offset = banner.size * 0.5
-
-
 func _kill_tween() -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
 	_tween = null
+	_animations.stop(true)

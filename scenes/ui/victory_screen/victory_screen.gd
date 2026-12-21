@@ -9,9 +9,7 @@ extends Control
 @onready var card_triggers_value: Label = $RunStatsPanel/VBoxContainer/CardTriggersValue
 @onready var seed_value: Label = $RunStatsPanel/VBoxContainer/SeedContainer/SeedValue
 
-const ENTRANCE_DURATION := 0.5
-
-var _entrance_tween: Tween
+@onready var _animations: AnimationPlayer = $AnimationPlayer
 
 
 func _ready() -> void:
@@ -32,7 +30,7 @@ func _on_all_events_completed() -> void:
 	_play_entrance_animation()
 	# Archive while the live board still exists. Idempotent if Main Menu also archives.
 	RunHistoryManager.archive_finished_run(true)
-	# Deferred so the entrance tween has claimed the panel before focus lands.
+	# Deferred so the entrance has claimed the panel before focus lands.
 	call_deferred("_focus_continue")
 
 
@@ -48,25 +46,12 @@ func _focus_continue() -> void:
 	MenuFocus.grab_named(self, "ContinueButton")
 
 
+## The entrance animation (victory_screen_animations.tres) rises, grows and fades the stats panel in
+## on its offset transform, which moves what is drawn, not the layout.
 func _play_entrance_animation() -> void:
-	if _entrance_tween and _entrance_tween.is_valid():
-		_entrance_tween.kill()
-
-	# Wait for the centered container to receive its final size before scaling it.
-	await get_tree().process_frame
-	run_stats_panel.pivot_offset = run_stats_panel.size * 0.5
-	var resting_position := run_stats_panel.position
-	run_stats_panel.position = resting_position + Vector2(0.0, 36.0)
-	run_stats_panel.scale = Vector2(0.82, 0.82)
-	run_stats_panel.modulate = Color(1.0, 1.0, 1.0, 0.0)
-
-	_entrance_tween = create_tween().set_parallel(true)
-	_entrance_tween.tween_property(run_stats_panel, "position", resting_position, ENTRANCE_DURATION) \
-		.set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
-	_entrance_tween.tween_property(run_stats_panel, "scale", Vector2.ONE, ENTRANCE_DURATION) \
-		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_entrance_tween.tween_property(run_stats_panel, "modulate", Color.WHITE, ENTRANCE_DURATION * 0.65) \
-		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_animations.stop(true)
+	_animations.play(&"entrance")
+	_animations.advance(0.0)
 
 
 func _on_copy_seed_button_pressed() -> void:

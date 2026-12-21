@@ -221,7 +221,6 @@ func _place_ghost_at_mouse() -> void:
 
 
 func _play_ghost_consume() -> void:
-	_ghost.pivot_offset = GHOST_SIZE * 0.5
 	var tween := create_tween()
 	tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	tween.tween_property(_ghost, "scale", Vector2(0.25, 0.25), 0.24)

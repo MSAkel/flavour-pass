@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scenes/ui/unlock_reveal/unlock_reveal.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://bfkrusn35um81" path="res://assets/gui/panels/panel_borderless.png" id="2_panel"]
+[ext_resource type="AnimationLibrary" path="res://scenes/ui/unlock_reveal/unlock_reveal_animations.tres" id="3_anims"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_panel"]
 content_margin_left = 56.0
@@ -44,6 +45,7 @@ mouse_filter = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(640, 0)
 layout_mode = 2
+offset_transform_enabled = true
 theme_override_styles/panel = SubResource("StyleBoxTexture_panel")
 
 [node name="Content" type="VBoxContainer" parent="Center/Panel"]
@@ -71,6 +73,7 @@ layout_mode = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(180, 180)
 layout_mode = 2
+offset_transform_enabled = true
 expand_mode = 1
 stretch_mode = 5
 
@@ -112,3 +115,8 @@ theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
 text = "Continue"
 
 [connection signal="pressed" from="Center/Panel/Content/ContinueButton" to="." method="_on_continue_button_pressed"]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {
+&"": ExtResource("3_anims")
+}

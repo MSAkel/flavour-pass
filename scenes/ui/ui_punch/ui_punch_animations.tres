@@ -1,0 +1,55 @@
+[gd_resource type="AnimationLibrary" format=3]
+
+[sub_resource type="Animation" id="Animation_reset"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:offset_transform_scale")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(1, 1)]
+}
+
+[sub_resource type="Animation" id="Animation_punch"]
+resource_name = "punch"
+length = 0.18
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:offset_transform_scale")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.042, 0.072, 0.18),
+"transitions": PackedFloat32Array(0.4, -2, 2, 1),
+"update": 0,
+"values": [Vector2(1, 1), Vector2(1.132, 1.132), Vector2(1.12, 1.12), Vector2(1, 1)]
+}
+
+[sub_resource type="Animation" id="Animation_punch_big"]
+resource_name = "punch_big"
+length = 0.18
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:offset_transform_scale")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.042, 0.072, 0.18),
+"transitions": PackedFloat32Array(0.4, -2, 2, 1),
+"update": 0,
+"values": [Vector2(1, 1), Vector2(1.44, 1.44), Vector2(1.4, 1.4), Vector2(1, 1)]
+}
+
+[resource]
+_data = {
+&"RESET": SubResource("Animation_reset"),
+&"punch": SubResource("Animation_punch"),
+&"punch_big": SubResource("Animation_punch_big")
+}

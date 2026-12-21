@@ -26,6 +26,7 @@ extends Control
 @onready var placement_slash: GPUParticles2D = $PlacementSlash
 @onready var star_burst: GPUParticles2D = $StarBurst
 @onready var serve_burst: GPUParticles2D = $ServeBurst
+@onready var condiment_splash: GPUParticles2D = $CondimentSplash
 @onready var garnish_badge: Control = $GarnishBadge
 @onready var _garnish_stack_label: Label = $GarnishStackLabel
 ## A placed Meal's missing recipe cards (icons only), top center.
@@ -179,8 +180,6 @@ func set_ghost_float_scale(pulse: float = 1.0) -> void:
 	scale = Vector2.ONE
 	if _anim_target == null:
 		return
-	# Scale from the icon center. A top-left pivot drifts the preview off the tile.
-	_anim_target.pivot_offset = _anim_target.size / 2
 	_anim_target.position = Vector2.ZERO
 	_anim_target.scale = Vector2.ONE * PLACEMENT_HOVER_SCALE * pulse
 
@@ -192,7 +191,6 @@ func reset_ghost_visuals() -> void:
 	scale = Vector2.ONE
 	rotation = 0.0
 	if _anim_target != null:
-		_anim_target.pivot_offset = _anim_target.size / 2
 		_anim_target.position = Vector2.ZERO
 		_anim_target.scale = Vector2(PLACEMENT_HOVER_SCALE, PLACEMENT_HOVER_SCALE)
 
@@ -365,7 +363,6 @@ func _place_chip(chip: PanelContainer, left: float, right: float, height: float)
 ## This path owns the impact shake, dust burst, and outline draw; drag placement uses
 ## [method animate_ghost_snap_to] followed by [method play_drag_seat_animation].
 func play_placement_animation() -> void:
-	_center_anim_pivot()
 	_anim_target.scale = Vector2(PLACEMENT_HOVER_SCALE, PLACEMENT_HOVER_SCALE)
 	_anim_target.position.y = PLACEMENT_DROP_OFFSET
 	_anim_target.modulate = Color(1.0, 1.0, 1.0, 0.9)
@@ -417,7 +414,6 @@ func play_placement_animation() -> void:
 ## as it reaches the cell; a non-positive [param duration] snaps immediately.
 func animate_ghost_snap_to(target_pos: Vector2, duration: float) -> void:
 	modulate = Color.WHITE
-	_center_anim_pivot()
 	if duration <= 0.0:
 		global_position = target_pos
 		rotation = 0.0
@@ -444,7 +440,6 @@ func animate_ghost_snap_to(target_pos: Vector2, duration: float) -> void:
 ## Seats a dragged ghost that is already centered over its target cell.
 ## Returns after a gentler squash-and-settle than the click-to-place slam.
 func play_drag_seat_animation() -> void:
-	_center_anim_pivot()
 	modulate = Color.WHITE
 
 	var squash_duration := DRAG_SEAT_SQUASH_DURATION / GameClock.game_speed
@@ -468,13 +463,6 @@ func play_drag_seat_animation() -> void:
 		_anim_target.position = Vector2.ZERO
 	)
 	await seat_tween.finished
-
-
-## Pivots [member _anim_target] on its middle, or on this control's when it has no size yet.
-func _center_anim_pivot() -> void:
-	_anim_target.pivot_offset = _anim_target.size / 2
-	if _anim_target.pivot_offset == Vector2.ZERO:
-		_anim_target.pivot_offset = size / 2
 
 
 func _on_drag_placement_impact() -> void:
@@ -550,7 +538,6 @@ func play_inspect_hover_in() -> void:
 		return
 	_stop_inspect_hover_tween()
 	_inspect_hover_active = true
-	_center_anim_pivot()
 	var duration := INSPECT_HOVER_DURATION / GameClock.game_speed
 	_inspect_hover_tween = create_tween()
 	_inspect_hover_tween.set_ease(Tween.EASE_OUT)
@@ -569,7 +556,6 @@ func play_inspect_hover_out() -> void:
 	_inspect_hover_active = false
 	if _anim_target == null:
 		return
-	_center_anim_pivot()
 	var duration := INSPECT_HOVER_DURATION / GameClock.game_speed
 	_inspect_hover_tween = create_tween()
 	_inspect_hover_tween.set_ease(Tween.EASE_OUT)
@@ -634,7 +620,6 @@ func _play_activation_pop(peak_scale: Vector2, highlight: Color, tint: bool) -> 
 	else:
 		_pop_rest_z_index = z_index
 
-	_anim_target.pivot_offset = _anim_target.size / 2
 	_anim_target.scale = Vector2.ONE
 	if tint:
 		_anim_target.modulate = Color.WHITE
@@ -731,7 +716,6 @@ func play_segment_result_animation() -> void:
 	else:
 		_pop_rest_z_index = z_index
 
-	_anim_target.pivot_offset = _anim_target.size / 2
 	_anim_target.scale = Vector2.ONE
 
 	z_index = 10
@@ -798,7 +782,6 @@ func play_upgrade_effect() -> void:
 		_refresh_upgrade_badge(shown_card)
 	if not glow.visible:
 		return
-	glow.pivot_offset = glow.size * 0.5
 	var tween := glow.create_tween()
 	glow.scale = Vector2.ONE
 	glow.modulate = Color.WHITE

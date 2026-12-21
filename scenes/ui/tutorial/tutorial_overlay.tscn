@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dj7m60qfugxcx" path="res://scenes/ui/tutorial/tutorial_overlay.gd" id="1_overlay"]
 [ext_resource type="Shader" uid="uid://cor2kquebuqmx" path="res://scenes/ui/tutorial/tutorial_spotlight.gdshader" id="2_spotlight"]
+[ext_resource type="AnimationLibrary" path="res://scenes/ui/tutorial/tutorial_overlay_animations.tres" id="3_anims"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_spotlight"]
 resource_local_to_scene = true
@@ -78,6 +79,7 @@ offset_left = 700.0
 offset_top = 253.0
 offset_right = 1220.0
 offset_bottom = 438.0
+pivot_offset_ratio = Vector2(0.5, 0.5)
 theme_override_styles/panel = SubResource("StyleBoxFlat_callout")
 
 [node name="Column" type="VBoxContainer" parent="Root/Callout" unique_id=721128009]
@@ -162,3 +164,17 @@ text = "Let's cook!"
 [connection signal="pressed" from="Root/Callout/Column/Footer/HideTipsButton" to="." method="_on_hide_tips_pressed"]
 [connection signal="pressed" from="Root/Callout/Column/Footer/ButtonRow/SkipBasicsButton" to="." method="_on_skip_basics_pressed"]
 [connection signal="pressed" from="Root/Callout/Column/Footer/ButtonRow/StartButton" to="." method="_on_start_pressed"]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1427705113]
+unique_name_in_owner = true
+root_node = NodePath("..")
+libraries = {
+&"": ExtResource("3_anims")
+}
+
+[node name="PromptPlayer" type="AnimationPlayer" parent="." unique_id=902376241]
+root_node = NodePath("..")
+libraries = {
+&"": ExtResource("3_anims")
+}
+autoplay = &"prompt_pulse"

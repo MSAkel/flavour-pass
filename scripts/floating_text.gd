@@ -19,11 +19,6 @@ const STACK_GROUP_DISTANCE := 20.0
 const STACK_GAP := 4.0
 const ICON_TEXT_SEPARATION := 3
 const CARD_FLOAT_ANCHOR_OFFSET := Vector2(0.0, -10.0)
-const GARNISH_BANG_SQUASH := Vector2(1.62, 0.72)
-const GARNISH_BANG_STRETCH := Vector2(0.88, 1.32)
-const GARNISH_BANG_HIT := 0.055
-const GARNISH_BANG_REBOUND := 0.07
-const GARNISH_BANG_SETTLE := 0.12
 const GARNISH_OUTLINE_SIZE := 7
 const GARNISH_FONT_SCALE := 1.18
 ## Card trigger floats that feed the rating panel show only the number, this much larger
@@ -38,8 +33,8 @@ const SCORE_OUTLINE_SIZE := 5
 ## Flavour and Mult payouts, garnished or not. The rating panel's numbers use the same two colors.
 const FLAVOUR_TEXT_COLOR := Color(0.56, 0.95, 0.96, 1.0)
 const MULT_TEXT_COLOR := Color(0.8, 0.66, 1.0, 1.0)
-## xMult payouts: a hot red-orange, this much larger than other score floats, the garnish bang,
-## and a hold at full size before they rise and land. All untuned.
+## xMult payouts: a hot red-orange, this much larger than other score floats, and a
+## hold at full size before they rise and land. All untuned.
 const XMULT_TEXT_COLOR := Color(1.0, 0.45, 0.3, 1.0)
 const XMULT_FONT_SCALE := 1.4
 const XMULT_HOLD := 0.12
@@ -56,7 +51,6 @@ var _target_icon: Texture2D
 var _garnished: bool = false
 ## An xMult payout (TileCard.multiply_multiplicative_mult, TechniqueContext.multiply_mult).
 var _multiplicative: bool = false
-var _garnish_bang_tween: Tween
 ## Rating panel waiting on this float. Cleared once it lands.
 var _absorb_readout: RatingPanel
 var _absorb_product: int = -1
@@ -175,7 +169,6 @@ func _pop_and_rise(on_popped: Callable = Callable()) -> void:
 		queue_free()
 		return
 	if _multiplicative:
-		_play_garnish_bang()
 		# A tween bound to this float, so a freed float never resumes here.
 		var beat := create_tween()
 		beat.set_pause_mode(Tween.TWEEN_PAUSE_BOUND)
@@ -183,8 +176,6 @@ func _pop_and_rise(on_popped: Callable = Callable()) -> void:
 		await beat.finished
 	if on_popped.is_valid():
 		on_popped.call()
-	if _garnished and not _multiplicative:
-		_play_garnish_bang()
 	await rise.finished
 	if is_instance_valid(self):
 		queue_free()
@@ -363,41 +354,6 @@ func _make_icon_rect(texture: Texture2D) -> TextureRect:
 
 func _icon_pixel_size() -> float:
 	return float(label.get_theme_font_size("normal_font_size"))
-
-
-# Comic-book bang after the glyphs land. Squash on impact, stretch on rebound, then settle.
-func _play_garnish_bang() -> void:
-	if _text_root == null:
-		return
-	if _garnish_bang_tween != null and _garnish_bang_tween.is_valid():
-		_garnish_bang_tween.kill()
-
-	var rest_scale := _text_root.scale
-	var hit := GARNISH_BANG_HIT / GameClock.game_speed
-	var rebound := GARNISH_BANG_REBOUND / GameClock.game_speed
-	var settle := GARNISH_BANG_SETTLE / GameClock.game_speed
-	_garnish_bang_tween = create_tween()
-	_garnish_bang_tween.set_pause_mode(Tween.TWEEN_PAUSE_BOUND)
-	_garnish_bang_tween.set_parallel(true)
-	_garnish_bang_tween.tween_property(_text_root, "scale", GARNISH_BANG_SQUASH * rest_scale, hit).set_trans(
-		Tween.TRANS_BACK
-	).set_ease(Tween.EASE_OUT)
-	_garnish_bang_tween.tween_property(_text_root, "modulate", Color(1.35, 1.18, 0.85, 1.0), hit).set_ease(
-		Tween.EASE_OUT
-	)
-	_garnish_bang_tween.chain()
-	_garnish_bang_tween.set_parallel(true)
-	_garnish_bang_tween.tween_property(_text_root, "scale", GARNISH_BANG_STRETCH * rest_scale, rebound).set_trans(
-		Tween.TRANS_BACK
-	).set_ease(Tween.EASE_OUT)
-	_garnish_bang_tween.chain()
-	_garnish_bang_tween.set_parallel(true)
-	_garnish_bang_tween.tween_property(_text_root, "scale", rest_scale, settle).set_trans(
-		Tween.TRANS_ELASTIC
-	).set_ease(Tween.EASE_OUT)
-	_garnish_bang_tween.tween_property(_text_root, "modulate", Color.WHITE, settle).set_ease(
-		Tween.EASE_IN
-	)
 
 
 func _set_font_size(value: float) -> void:

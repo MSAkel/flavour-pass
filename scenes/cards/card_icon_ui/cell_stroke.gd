@@ -22,13 +22,16 @@ const ACTIVATION_GLOW_WIDTH := 5.0
 const ACTIVATION_GLOW_PEAK_WIDTH := 7.0
 # Retrigger orange. Distinct from cyan self-fire and gold garnish.
 const TRIGGER_LINK_RING_COLOR := Color(1.0, 0.58, 0.12, 0.92)
+## The ring pulses between 4 and 6 px: the trigger_link_ring animation in cell_stroke_animations.tres.
 const TRIGGER_LINK_RING_WIDTH := 4.0
-const TRIGGER_LINK_RING_PEAK_WIDTH := 6.0
+const TRIGGER_LINK_RING := &"trigger_link_ring"
 const CHAINED_ACTIVATION_GLOW_COLOR := Color(1.0, 0.62, 0.18, 1.0)
 const CHAINED_ACTIVATION_GLOW_WIDTH := 4.0
 const CHAINED_ACTIVATION_GLOW_PEAK_WIDTH := 6.0
 
 var _draw_tween: Tween
+
+@onready var _ring_player: AnimationPlayer = $RingPlayer
 var _trigger_link_ring_active := false
 
 
@@ -38,8 +41,7 @@ func _ready() -> void:
 
 
 func play_clockwise_draw() -> void:
-	if _draw_tween != null and _draw_tween.is_valid():
-		_draw_tween.kill()
+	_kill_draw()
 
 	_restore_rest_stroke()
 	modulate.a = 1.0
@@ -65,8 +67,7 @@ func play_activation_glow(duration: float) -> void:
 
 ## Sustained ring on the source card while its queued triggers resolve.
 func start_trigger_link_ring() -> void:
-	if _draw_tween != null and _draw_tween.is_valid():
-		_draw_tween.kill()
+	_kill_draw()
 
 	_trigger_link_ring_active = true
 	progress = 1.0
@@ -75,21 +76,13 @@ func start_trigger_link_ring() -> void:
 	modulate = Color(1.2, 1.2, 1.2, 1.0)
 	show()
 
-	var pulse := 0.35 / GameClock.game_speed
-	_draw_tween = create_tween()
-	_draw_tween.set_loops()
-	_draw_tween.tween_property(self, "width", TRIGGER_LINK_RING_PEAK_WIDTH, pulse).set_trans(
-		Tween.TRANS_SINE
-	).set_ease(Tween.EASE_IN_OUT)
-	_draw_tween.tween_property(self, "width", TRIGGER_LINK_RING_WIDTH, pulse).set_trans(Tween.TRANS_SINE).set_ease(
-		Tween.EASE_IN_OUT
-	)
+	_ring_player.speed_scale = GameClock.game_speed
+	_ring_player.play(TRIGGER_LINK_RING)
 
 
 func stop_trigger_link_ring() -> void:
 	_trigger_link_ring_active = false
-	if _draw_tween != null and _draw_tween.is_valid():
-		_draw_tween.kill()
+	_kill_draw()
 	_draw_tween = null
 	hide()
 	progress = 0.0
@@ -115,8 +108,7 @@ func _play_pulse_glow(
 	duration: float,
 	fade_out: bool
 ) -> void:
-	if _draw_tween != null and _draw_tween.is_valid():
-		_draw_tween.kill()
+	_kill_draw()
 
 	progress = 1.0
 	default_color = glow_color
@@ -135,6 +127,13 @@ func _play_pulse_glow(
 	if fade_out:
 		_draw_tween.parallel().tween_property(self, "modulate:a", 0.0, fade).set_delay(pop + hold * 0.5)
 	_draw_tween.tween_callback(_on_glow_finished)
+
+
+## Stops whatever the stroke is doing: the draw or glow tween and the ring pulse.
+func _kill_draw() -> void:
+	if _draw_tween != null and _draw_tween.is_valid():
+		_draw_tween.kill()
+	_ring_player.stop(true)
 
 
 func _on_glow_finished() -> void:

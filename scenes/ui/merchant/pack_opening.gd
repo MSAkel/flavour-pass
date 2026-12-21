@@ -9,6 +9,7 @@ signal card_kept(card: Card, shelf_rect: Rect2)
 signal skipped
 
 const CARD_UI_SCENE := preload("uid://dt0t3awb0mejg")
+const BURST_SCENE := preload("res://scenes/ui/merchant/pack_burst.tscn")
 const CARD_SCALE := 1.15
 const CARD_BASE_SIZE := Vector2(214, 317)
 const TITLE_COLOR := Color(0.97, 0.93, 0.8, 1.0)
@@ -22,9 +23,6 @@ const CARD_EMERGE_TIME := 0.5
 const CARD_EMERGE_STAGGER := 0.08
 const CARD_EMERGE_START_SCALE := 0.3
 const TEXT_FADE_TIME := 0.2
-const BURST_OVAL := Vector2(1.7, 1.0)
-const BURST_COLOR := Color(1.0, 0.86, 0.5, 1.0)
-const BURST_RING_TIME := 0.55
 
 var _title: Label
 var _subtitle: Label
@@ -181,78 +179,11 @@ func _position_for_center(card_ui: Control, center: Vector2, card_scale: float) 
 	return center - card_ui.pivot_offset - (card_size * 0.5 - card_ui.pivot_offset) * card_scale
 
 
+## The opening burst (pack_burst.tscn) plays once at [param at] and frees itself.
 func _spawn_burst(at: Vector2) -> void:
-	var particles := CPUParticles2D.new()
-	var dot := GradientTexture2D.new()
-	dot.width = 24
-	dot.height = 24
-	dot.fill = GradientTexture2D.FILL_RADIAL
-	dot.fill_from = Vector2(0.5, 0.5)
-	dot.fill_to = Vector2(0.5, 0.0)
-	var dot_gradient := Gradient.new()
-	dot_gradient.set_color(0, Color.WHITE)
-	dot_gradient.set_color(1, Color(1, 1, 1, 0))
-	dot.gradient = dot_gradient
-	particles.texture = dot
-	particles.position = at
-	particles.scale = BURST_OVAL
-	particles.one_shot = true
-	particles.explosiveness = 1.0
-	particles.amount = 48
-	particles.lifetime = 0.75
-	particles.direction = Vector2.RIGHT
-	particles.spread = 180.0
-	particles.gravity = Vector2.ZERO
-	particles.initial_velocity_min = 220.0
-	particles.initial_velocity_max = 400.0
-	particles.damping_min = 160.0
-	particles.damping_max = 260.0
-	particles.scale_amount_min = 0.5
-	particles.scale_amount_max = 1.3
-	var ramp := Gradient.new()
-	ramp.set_color(0, BURST_COLOR)
-	ramp.set_color(1, Color(BURST_COLOR, 0.0))
-	particles.color_ramp = ramp
-	particles.finished.connect(particles.queue_free)
-	_fx_layer.add_child(particles)
-	particles.emitting = true
-
-	for ring_index in 2:
-		var ring := _BurstRing.new()
-		ring.position = at
-		ring.color = BURST_COLOR
-		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_fx_layer.add_child(ring)
-		var tween := ring.create_tween()
-		tween.tween_interval(0.1 * ring_index)
-		tween.tween_property(ring, "progress", 1.0, BURST_RING_TIME) \
-			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tween.tween_callback(ring.queue_free)
-
-
-## An expanding oval outline that thins and fades as it grows.
-class _BurstRing extends Control:
-	const START_RADIUS := 30.0
-	const END_RADIUS := 360.0
-	const OVAL := Vector2(1.7, 1.0)
-	const POINTS := 64
-
-	var color := Color.WHITE
-	var progress := 0.0:
-		set(value):
-			progress = value
-			queue_redraw()
-
-	func _draw() -> void:
-		if progress <= 0.0:
-			return
-		var radius := lerpf(START_RADIUS, END_RADIUS, progress)
-		var outline := PackedVector2Array()
-		for i in POINTS + 1:
-			var angle := TAU * float(i) / float(POINTS)
-			outline.append(Vector2(cos(angle) * OVAL.x, sin(angle) * OVAL.y) * radius)
-		var faded := Color(color, 1.0 - progress)
-		draw_polyline(outline, faded, lerpf(14.0, 2.0, progress), true)
+	var burst := BURST_SCENE.instantiate() as Node2D
+	burst.position = at
+	_fx_layer.add_child(burst)
 
 
 ## Gamepad focus lands on the first card. Mouse and keyboard players are left alone.

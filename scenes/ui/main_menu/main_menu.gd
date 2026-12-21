@@ -40,16 +40,12 @@ func _ready() -> void:
 	# highlight pill shows at a time.
 	for button in menu_items_container.get_children():
 		if button is Button:
-			_set_button_pivot(button)
-			button.resized.connect(_on_button_resized.bind(button))
 			button.mouse_entered.connect(_on_button_hover.bind(button))
 			button.mouse_exited.connect(_on_button_unhover.bind(button))
 			button.focus_entered.connect(_on_button_focus.bind(button, true))
 			button.focus_exited.connect(_on_button_focus.bind(button, false))
 
 	for corner_button: Button in [developer_menu_button, profile_button]:
-		_set_button_pivot(corner_button)
-		corner_button.resized.connect(_on_button_resized.bind(corner_button))
 		corner_button.mouse_entered.connect(_on_button_hover.bind(corner_button))
 		corner_button.mouse_exited.connect(_on_button_unhover.bind(corner_button))
 		corner_button.focus_entered.connect(_on_button_focus.bind(corner_button, true))
@@ -101,14 +97,6 @@ func _on_button_focus(button: Button, focused: bool) -> void:
 	_animate_button_hover(button, focused)
 
 
-func _on_button_resized(button: Button) -> void:
-	_set_button_pivot(button)
-
-
-func _set_button_pivot(button: Button) -> void:
-	button.pivot_offset = button.size / 2.0
-
-
 func _on_button_hover(button: Button) -> void:
 	if button.focus_mode != Control.FOCUS_NONE and not button.disabled:
 		button.grab_focus()
@@ -130,7 +118,6 @@ func _animate_button_hover(button: Button, hovered: bool) -> void:
 		if previous.is_valid():
 			previous.kill()
 	
-	_set_button_pivot(button)
 	var tween := create_tween()
 	tween.set_ease(Tween.EASE_OUT)
 	tween.set_trans(Tween.TRANS_QUAD)

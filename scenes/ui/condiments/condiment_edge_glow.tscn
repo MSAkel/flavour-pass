@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/condiments/condiment_edge_glow.gd" id="1_script"]
+[ext_resource type="AnimationLibrary" path="res://scenes/ui/condiments/condiment_edge_glow_animations.tres" id="2_anims"]
 
 [node name="CondimentEdgeGlow" type="TextureRect"]
 visible = false
@@ -16,3 +17,8 @@ modulate = Color(1, 1, 1, 0)
 expand_mode = 1
 stretch_mode = 0
 script = ExtResource("1_script")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {
+&"": ExtResource("2_anims")
+}

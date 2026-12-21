@@ -13,6 +13,8 @@
 [ext_resource type="Texture2D" uid="uid://coy82wswwp7sm" path="res://assets/gui/panels/meal_card_icon_container.png" id="11_mealframe"]
 [ext_resource type="Texture2D" uid="uid://ciex4tt5xt0ji" path="res://assets/icons/others/lock.svg" id="12_lock"]
 [ext_resource type="Shader" path="res://scenes/cards/card_icon_ui/upgrade_glow.gdshader" id="13_upgradeglow"]
+[ext_resource type="Texture2D" path="res://assets/particles/spark/spark_03.png" id="14_spark"]
+[ext_resource type="AnimationLibrary" path="res://scenes/cards/card_icon_ui/cell_stroke_animations.tres" id="15_stroke_anims"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_upgrade_glow"]
 shader = ExtResource("13_upgradeglow")
@@ -203,6 +205,18 @@ scale_max = 0.06
 scale_curve = SubResource("CurveTexture_serve_burst_scale")
 color_ramp = SubResource("GradientTexture1D_serve_burst")
 
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_condiment_splash"]
+particle_flag_disable_z = true
+emission_shape = 1
+emission_sphere_radius = 8.0
+direction = Vector3(0, -1, 0)
+spread = 80.0
+initial_velocity_min = 18.0
+initial_velocity_max = 39.0
+gravity = Vector3(0, 35, 0)
+scale_min = 0.035
+scale_max = 0.08
+
 [node name="CardIconUI" type="Control" unique_id=957735592]
 custom_minimum_size = Vector2(112, 112)
 layout_mode = 3
@@ -220,6 +234,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+pivot_offset_ratio = Vector2(0.5, 0.5)
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxEmpty_qvrl4")
 
@@ -314,6 +329,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+pivot_offset_ratio = Vector2(0.5, 0.5)
 mouse_filter = 2
 color = Color(1, 1, 1, 1)
 
@@ -539,6 +555,17 @@ visibility_rect = Rect2(-140, -140, 280, 280)
 local_coords = true
 process_material = SubResource("ParticleProcessMaterial_serve_burst")
 
+[node name="CondimentSplash" type="GPUParticles2D" parent="." unique_id=1468320957]
+z_index = 12
+position = Vector2(56, 56)
+emitting = false
+amount = 18
+texture = ExtResource("14_spark")
+lifetime = 0.45
+one_shot = true
+explosiveness = 0.85
+process_material = SubResource("ParticleProcessMaterial_condiment_splash")
+
 [node name="GarnishBadge" type="Control" parent="." unique_id=730214695]
 visible = false
 z_index = 7
@@ -605,3 +632,7 @@ end_cap_mode = 2
 antialiased = true
 script = ExtResource("8_qx4s6")
 
+[node name="RingPlayer" type="AnimationPlayer" parent="CellStroke" unique_id=1312480577]
+libraries = {
+&"": ExtResource("15_stroke_anims")
+}

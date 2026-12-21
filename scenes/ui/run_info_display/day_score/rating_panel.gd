@@ -55,17 +55,13 @@ const BRIGHT_FRACTION := 0.2
 const PARTICLE_FRACTION := 0.3
 const STAR_BRIGHT_MODULATE := Color(1.6, 1.45, 1.1, 1.0)
 
-## The Turn that reaches the Day's goal: the total catches fire (GoalFlames behind it, a warm
-## pulse on the number) for GOAL_HEAT_LEAD before it drains, and the bar holds at the goal (see
-## DayTargetBar). A Turn worth GOAL_BIG_RATIO times what was still needed, or more, burns up to
-## GOAL_FLAME_AMOUNT_MAX particles at up to GOAL_FLAME_SPEED_MAX times their scene speed. Untuned.
+## The Turn that reaches the Day's goal: the total catches fire (GoalFlames behind it, the
+## goal_pulse animation on the number) for GOAL_HEAT_LEAD before it drains, and the bar holds at the
+## goal (see DayTargetBar). A Turn worth GOAL_BIG_RATIO times what was still needed, or more, burns
+## with the full blaze authored in goal_flames.tscn. Untuned.
 const GOAL_HEAT_LEAD := 0.3
-const GOAL_PULSE_HOT := Color(1.6, 1.15, 0.7, 1.0)
-const GOAL_PULSE_COOL := Color(1.2, 0.95, 0.75, 1.0)
-const GOAL_PULSE_PERIOD := 0.32
 const GOAL_BIG_RATIO := 2.0
-const GOAL_FLAME_AMOUNT_MAX := 90
-const GOAL_FLAME_SPEED_MAX := 1.6
+const GOAL_PULSE := &"goal_pulse"
 
 const CAMERA_SHAKE_MIN := 3.0
 const CAMERA_SHAKE_MAX := 14.0
@@ -77,7 +73,8 @@ const SHAKE_DURATION := 0.36
 @onready var caption_label: Label = %CaptionLabel
 @onready var star: TextureRect = %Star
 @onready var star_particles: CPUParticles2D = %StarParticles
-@onready var goal_flames: CPUParticles2D = %GoalFlames
+@onready var goal_flames: GoalFlames = %GoalFlames
+@onready var _animations: AnimationPlayer = %AnimationPlayer
 @onready var value_area: Control = %ValueArea
 @onready var value_label: Label = %ValueLabel
 @onready var formula: HBoxContainer = %Formula
@@ -103,19 +100,11 @@ var _total_counter: CountingNumber
 var _fx_tweens: Dictionary = {}
 ## Kick tweens per label, apart from the brightness tweens so the two never fight.
 var _kick_tweens: Dictionary = {}
-## Current kick lift and tilt (radians) per label, and the label's y as the Formula row last
-## sorted it. A sort resets both position and rotation, so they are put back after each one.
-var _kick_lift: Dictionary = {}
-var _kick_angle: Dictionary = {}
-var _kick_base_y: Dictionary = {}
 ## Flips each landing, so kicks alternate sides.
 var _kick_side := 1.0
 var _star_tween: Tween
 ## Font size each number has in the scene, before any shrink to fit.
 var _base_font_sizes: Dictionary = {}
-## GoalFlames amount and speeds as set in the scene; a bigger goal-clearing Turn scales them up.
-var _flame_base_amount := 0
-var _flame_base_velocity := Vector2.ZERO
 
 
 ## The panel currently taking score floats, or null outside a presented resolve.
@@ -148,11 +137,8 @@ func _ready() -> void:
 		_base_font_sizes[label] = UiText.base_size(label, &"font_size")
 	value_area.resized.connect(_fit_text)
 	EventBus.text_scale_changed.connect(func(_scale: float) -> void: _fit_text())
-	_flame_base_amount = goal_flames.amount
-	_flame_base_velocity = Vector2(goal_flames.initial_velocity_min, goal_flames.initial_velocity_max)
-	# Count-ups re-sort the Formula row every frame, which resets each label's y and rotation: put
-	# the kick pose back on top once it has sorted.
-	formula.sort_children.connect(_reapply_kick_pose)
+	_animations.speed_scale = GameClock.game_speed
+	GameClock.game_speed_changed.connect(func(speed: float) -> void: _animations.speed_scale = speed)
 
 	_flavour_counter = CountingNumber.new(
 		self,
@@ -275,14 +261,10 @@ func _reset_control(control: Control) -> void:
 	_straighten(control)
 
 
-## Drops any kick pose: no tilt, and back to the y the Formula row sorted it to.
+## Drops any kick or merge pose, back to where the Formula row sorted it.
 func _straighten(control: Control) -> void:
-	control.rotation = 0.0
-	if _kick_lift.has(control):
-		control.position.y = float(_kick_base_y.get(control, control.position.y))
-		_kick_lift.erase(control)
-		_kick_base_y.erase(control)
-	_kick_angle.erase(control)
+	control.offset_transform_position = Vector2.ZERO
+	control.offset_transform_rotation = 0.0
 
 
 func _reset_star() -> void:
@@ -358,58 +340,25 @@ func _kick(label: Label, angle_override: float = -1.0) -> void:
 	if half_width > KICK_CORNER_ROOM:
 		angle = minf(angle, rad_to_deg(asin(KICK_CORNER_ROOM / half_width)))
 	var speed := GameClock.game_speed
-	if not _kick_lift.has(label):
-		_kick_base_y[label] = label.position.y
-	label.pivot_offset = label.size * 0.5
 
 	var existing: Variant = _kick_tweens.get(label)
 	if existing is Tween and (existing as Tween).is_valid():
 		(existing as Tween).kill()
 	var tween := create_tween()
 	_kick_tweens[label] = tween
-	tween.set_parallel(true)
-	tween.tween_method(
-		func(radians: float) -> void: _set_kick_angle(label, radians),
-		float(_kick_angle.get(label, 0.0)), deg_to_rad(angle * _kick_side), KICK_HIT / speed
+	# Count-ups re-sort the Formula row every frame. The offset transform survives that.
+	tween.tween_property(
+		label, "offset_transform_rotation", deg_to_rad(angle * _kick_side), KICK_HIT / speed
 	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.tween_method(
-		func(lift: float) -> void: _set_kick_lift(label, lift),
-		float(_kick_lift.get(label, 0.0)), KICK_LIFT, KICK_HIT / speed
+	tween.parallel().tween_property(
+		label, "offset_transform_position:y", -KICK_LIFT, KICK_HIT / speed
 	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.set_parallel(false)
-	tween.tween_method(
-		func(radians: float) -> void: _set_kick_angle(label, radians),
-		deg_to_rad(angle * _kick_side), 0.0, KICK_DURATION / speed
+	tween.tween_property(
+		label, "offset_transform_rotation", 0.0, KICK_DURATION / speed
 	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.parallel().tween_method(
-		func(lift: float) -> void: _set_kick_lift(label, lift),
-		KICK_LIFT, 0.0, KICK_DURATION / speed
+	tween.parallel().tween_property(
+		label, "offset_transform_position:y", 0.0, KICK_DURATION / speed
 	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-
-
-func _set_kick_angle(label: Label, radians: float) -> void:
-	_kick_angle[label] = radians
-	label.rotation = radians
-
-
-func _set_kick_lift(label: Label, lift: float) -> void:
-	_kick_lift[label] = lift
-	label.position.y = float(_kick_base_y.get(label, label.position.y)) - lift
-
-
-func _reapply_kick_pose() -> void:
-	for label: Variant in _kick_lift.keys():
-		var control := label as Control
-		if control == null:
-			continue
-		_kick_base_y[control] = control.position.y
-		control.position.y -= float(_kick_lift[control])
-	for label: Variant in _kick_angle.keys():
-		var control := label as Control
-		if control != null:
-			control.pivot_offset = control.size * 0.5
-			control.rotation = float(_kick_angle[control])
-
 
 #endregion
 
@@ -469,8 +418,8 @@ func _play_merge() -> void:
 	var merge := create_tween()
 	merge.set_parallel(true)
 	for control: Control in [flavour_label, mult_label]:
-		var target_x := center_x - control.size.x * 0.5
-		merge.tween_property(control, "position:x", target_x, MERGE_DURATION / speed).set_trans(
+		var slide := center_x - (control.position.x + control.size.x * 0.5)
+		merge.tween_property(control, "offset_transform_position:x", slide, MERGE_DURATION / speed).set_trans(
 			Tween.TRANS_BACK
 		).set_ease(Tween.EASE_IN)
 		merge.tween_property(control, "modulate", Color(1.0, 1.0, 1.0, 0.0), MERGE_DURATION / speed).set_ease(
@@ -571,30 +520,19 @@ func _settle_star() -> void:
 ## Turn was worth against what the goal still needed ([param ratio] is at least 1).
 func _ignite(ratio: float) -> void:
 	var strength := clampf((ratio - 1.0) / (GOAL_BIG_RATIO - 1.0), 0.0, 1.0)
-	var amount := int(lerpf(float(_flame_base_amount), float(GOAL_FLAME_AMOUNT_MAX), strength))
-	if goal_flames.amount != amount:
-		goal_flames.amount = amount
-	var speed_scale := lerpf(1.0, GOAL_FLAME_SPEED_MAX, strength)
-	goal_flames.initial_velocity_min = _flame_base_velocity.x * speed_scale
-	goal_flames.initial_velocity_max = _flame_base_velocity.y * speed_scale
 	# The total is right-aligned: burn under the digits, across their width.
 	var text_width := _text_width(value_label, value_label.get_theme_font_size("font_size"))
 	var under_digits := Vector2(value_label.size.x - text_width * 0.5, value_label.size.y * 0.75)
 	goal_flames.global_position = value_label.get_global_transform() * under_digits
-	goal_flames.emission_rect_extents = Vector2(maxf(text_width * 0.5, 8.0), goal_flames.emission_rect_extents.y)
-	goal_flames.emitting = true
-
-	var half := GOAL_PULSE_PERIOD * 0.5 / GameClock.game_speed
-	value_label.modulate = GOAL_PULSE_HOT
-	var pulse := _replace_fx_tween(value_label)
-	pulse.set_loops()
-	pulse.tween_property(value_label, "modulate", GOAL_PULSE_COOL, half).set_trans(Tween.TRANS_SINE)
-	pulse.tween_property(value_label, "modulate", GOAL_PULSE_HOT, half).set_trans(Tween.TRANS_SINE)
+	goal_flames.ignite(strength, maxf(text_width * 0.5, 8.0))
+	# The pulse owns the number's colour until _kill_fx stops it.
+	_kill_fx_tween(value_label)
+	_animations.play(GOAL_PULSE)
 
 
-## Stops new flames; the ones in the air burn out.
+## Stops new flames; the ones in the air burn out. The pulse keeps going until _kill_fx.
 func _douse() -> void:
-	goal_flames.emitting = false
+	goal_flames.douse()
 
 
 ## Back to "Rating 0" while the star eases back on its own.
@@ -648,15 +586,23 @@ func _on_card_played(_card_ui: CardUI) -> void:
 #region Helpers
 
 func _replace_fx_tween(control: Control) -> Tween:
-	var existing: Variant = _fx_tweens.get(control)
-	if existing is Tween and (existing as Tween).is_valid():
-		(existing as Tween).kill()
+	_kill_fx_tween(control)
 	var tween := create_tween()
 	_fx_tweens[control] = tween
 	return tween
 
 
+func _kill_fx_tween(control: Control) -> void:
+	var existing: Variant = _fx_tweens.get(control)
+	if existing is Tween and (existing as Tween).is_valid():
+		(existing as Tween).kill()
+	_fx_tweens.erase(control)
+
+
 func _kill_fx() -> void:
+	if _animations.current_animation == GOAL_PULSE:
+		_animations.stop()
+		value_label.modulate = Color.WHITE
 	for tweens: Dictionary in [_fx_tweens, _kick_tweens]:
 		for tween: Variant in tweens.values():
 			if tween is Tween and (tween as Tween).is_valid():

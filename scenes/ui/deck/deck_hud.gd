@@ -7,8 +7,6 @@ extends VBoxContainer
 
 const HOVER_SCALE := 1.06
 const HOVER_TIME := 0.08
-const PULSE_SCALE := 1.12
-const PULSE_TIME := 0.14
 
 @onready var _pile_button: Button = %PileButton
 @onready var _cards: Control = %Cards
@@ -22,10 +20,8 @@ func _ready() -> void:
 	_pile_button.pressed.connect(_on_pile_pressed)
 	_pile_button.mouse_entered.connect(_on_pile_mouse_entered)
 	_pile_button.mouse_exited.connect(_on_pile_mouse_exited)
-	_pile_button.resized.connect(_update_pivot)
 	# On a pad, View opens the deck viewer (GamepadGameplayController).
 	PadPrompt.attach(_pile_button, InputManager.ACTION_VIEW, PadPrompt.Side.TOP)
-	_update_pivot()
 	DeckManager.piles_changed.connect(_refresh)
 	EventBus.run_state_loaded.connect(_refresh)
 	EventBus.round_changed.connect(func(_round: int) -> void: _refresh())
@@ -38,14 +34,9 @@ func get_pile_rect() -> Rect2:
 
 
 ## A quick pop on the pile, when a card lands on it (the Night's board clear).
+## The pop is the shared UiPunch on the offset transform, so it adds to the hover scale.
 func pulse() -> void:
-	if _hover_tween != null and _hover_tween.is_valid():
-		_hover_tween.kill()
-	_cards.scale = Vector2.ONE * PULSE_SCALE
-	_hover_tween = create_tween()
-	_hover_tween.tween_property(_cards, "scale", Vector2.ONE, PULSE_TIME / GameClock.game_speed).set_trans(
-		Tween.TRANS_BACK
-	).set_ease(Tween.EASE_OUT)
+	($PileButton/Cards/Punch as UiPunch).punch()
 
 
 func _refresh() -> void:
@@ -77,7 +68,3 @@ func _tween_scale(target: float) -> void:
 		_hover_tween.kill()
 	_hover_tween = create_tween()
 	_hover_tween.tween_property(_cards, "scale", Vector2.ONE * target, HOVER_TIME)
-
-
-func _update_pivot() -> void:
-	_cards.pivot_offset = _cards.size * 0.5

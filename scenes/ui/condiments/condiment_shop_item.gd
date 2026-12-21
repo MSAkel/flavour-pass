@@ -40,8 +40,6 @@ func _ready() -> void:
 	focus_mode = Control.FOCUS_ALL
 	focus_entered.connect(_on_focus_entered)
 	focus_exited.connect(_on_focus_exited)
-	_icon.resized.connect(_update_icon_pivot)
-	_update_icon_pivot()
 	_refresh()
 
 
@@ -163,10 +161,6 @@ static func _bottom_padding(texture: Texture2D) -> float:
 			pad = float(image.get_height() - used.end.y) / float(image.get_height())
 	_bottom_pad_cache[texture] = pad
 	return pad
-
-
-func _update_icon_pivot() -> void:
-	_icon.pivot_offset = _icon.size * 0.5
 
 
 func _tooltip_text() -> String:

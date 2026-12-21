@@ -1,12 +1,12 @@
 class_name CardIconCondimentBadges
 extends RefCounted
 
-## Condiment fuse badges and the condiment splash on a placed card, split out of card_icon_ui.gd.
+## Condiment fuse badges on a placed card and playing its condiment splash (CondimentSplash in
+## card_icon_ui.tscn), split out of card_icon_ui.gd.
 ## CardIconUI keeps refresh_condiment_badges and play_condiment_splash and forwards here.
 
 var _icon: CardIconUI
 var _fuse_bar: HBoxContainer
-var _splash: GPUParticles2D
 
 
 func _init(icon: CardIconUI) -> void:
@@ -83,16 +83,16 @@ func _fuse_badge_style() -> StyleBoxFlat:
 
 ## Bursts particles in [param color] when a condiment is applied or consumed.
 func play_splash(color: Color) -> void:
-	_ensure_fuse_ui()
-	if _splash == null:
+	var splash := _icon.condiment_splash
+	if splash == null:
 		return
-	_splash.modulate = color
-	_splash.restart()
-	_splash.emitting = true
+	splash.modulate = color
+	splash.restart()
+	splash.emitting = true
 
 
 func _ensure_fuse_ui() -> void:
-	# Badges and splash particles are runtime-built so the base scene stays lightweight.
+	# The badges are runtime-built so the base scene stays lightweight.
 	if _fuse_bar != null:
 		return
 	_fuse_bar = HBoxContainer.new()
@@ -110,26 +110,3 @@ func _ensure_fuse_ui() -> void:
 		_icon._anim_target.add_child(_fuse_bar)
 	else:
 		_icon.add_child(_fuse_bar)
-
-	_splash = GPUParticles2D.new()
-	_splash.one_shot = true
-	_splash.amount = 18
-	_splash.lifetime = 0.45
-	_splash.explosiveness = 0.85
-	_splash.position = _icon.size * 0.5
-	_splash.z_index = 12
-	_splash.emitting = false
-	var splash_material := ParticleProcessMaterial.new()
-	splash_material.particle_flag_disable_z = true
-	splash_material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	splash_material.emission_sphere_radius = 8.0
-	splash_material.direction = Vector3(0, -1, 0)
-	splash_material.spread = 80.0
-	splash_material.initial_velocity_min = 18.0
-	splash_material.initial_velocity_max = 39.0
-	splash_material.gravity = Vector3(0, 35, 0)
-	splash_material.scale_min = 0.035
-	splash_material.scale_max = 0.08
-	_splash.process_material = splash_material
-	_splash.texture = preload("res://assets/particles/spark/spark_03.png")
-	_icon.add_child(_splash)

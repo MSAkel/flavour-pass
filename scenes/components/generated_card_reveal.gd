@@ -7,8 +7,9 @@ const START_SCALE := 0.12
 const SHOWCASE_SCALE := 1.4
 const ENTER_DURATION := 0.5
 const SHOWCASE_HOLD := 0.75
-const FLOAT_AMPLITUDE := 5.0
-const FLOAT_PERIOD := 0.7
+## The card bobs while it is shown: the float animation (generated_card_reveal_animations.tres) moves
+## float_lift 5 px up and down. It starts this far in, at rest on its way up.
+const FLOAT_START := 0.525
 const TO_HAND_DURATION := 0.45
 const CARD_Z_INDEX := 30
 const SHOWCASE_VIEWPORT_RATIO := Vector2(0.80, 0.28)
@@ -20,7 +21,17 @@ var _is_playing := false
 var _generation := 0
 var _animating_card: CardUI = null
 var _anim_tween: Tween = null
-var _float_tween: Tween = null
+## Height offset from the showcase pose, driven by the float animation.
+@export var float_lift := 0.0:
+	set(value):
+		float_lift = value
+		if _float_card != null and is_instance_valid(_float_card):
+			_float_card.slot_offset = _float_base + Vector2(0.0, value)
+## The card float_lift moves and where it rests, while it floats.
+var _float_card: CardUI = null
+var _float_base := Vector2.ZERO
+
+@onready var _float_player: AnimationPlayer = $FloatPlayer
 
 
 func _ready() -> void:
@@ -63,9 +74,7 @@ func interrupt() -> void:
 	if _anim_tween != null and _anim_tween.is_valid():
 		_anim_tween.kill()
 	_anim_tween = null
-	if _float_tween != null and _float_tween.is_valid():
-		_float_tween.kill()
-	_float_tween = null
+	_stop_float()
 	if _animating_card != null:
 		_settle_in_hand(_animating_card)
 		_animating_card = null
@@ -152,29 +161,17 @@ func _play_animation(data: Card) -> void:
 	if generation != _generation:
 		return
 
-	var float_half := _anim_duration(FLOAT_PERIOD) * 0.5
-	_float_tween = create_tween()
-	_float_tween.set_loops()
-	_float_tween.tween_property(
-		card_ui,
-		"slot_offset",
-		showcase_offset + Vector2(0.0, -FLOAT_AMPLITUDE),
-		float_half
-	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_float_tween.tween_property(
-		card_ui,
-		"slot_offset",
-		showcase_offset + Vector2(0.0, FLOAT_AMPLITUDE),
-		float_half
-	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_float_base = showcase_offset
+	_float_card = card_ui
+	_float_player.speed_scale = GameClock.game_speed
+	_float_player.play(&"float")
+	_float_player.seek(FLOAT_START, true)
 
 	await _await_delay(_anim_duration(SHOWCASE_HOLD), generation)
 	if generation != _generation:
 		return
 
-	if _float_tween != null and _float_tween.is_valid():
-		_float_tween.kill()
-	_float_tween = null
+	_stop_float()
 
 	var to_hand_offset := _hand.get_card_rest_offset()
 	var to_hand_duration := _anim_duration(TO_HAND_DURATION)
@@ -199,6 +196,11 @@ func _play_animation(data: Card) -> void:
 	_settle_in_hand(card_ui)
 	_animating_card = null
 	_anim_tween = null
+
+
+func _stop_float() -> void:
+	_float_card = null
+	_float_player.stop(true)
 
 
 func _settle_in_hand(card_ui: CardUI) -> void:

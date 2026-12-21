@@ -3,6 +3,7 @@
 [ext_resource type="Texture2D" uid="uid://duehlrsteooj0" path="res://assets/gui/panels/day_panel.png" id="1_btgct"]
 [ext_resource type="Script" uid="uid://5y8yi6vfkggb" path="res://scenes/ui/run_info_display/run_status/run_status.gd" id="2_i0xcj"]
 [ext_resource type="Texture2D" uid="uid://dxs2x8gfd2y0a" path="res://assets/gui/dividers/v_divider.png" id="3_y7j43"]
+[ext_resource type="PackedScene" path="res://scenes/ui/ui_punch/ui_punch.tscn" id="4_punch"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_r6dd1"]
 content_margin_left = 16.0
@@ -21,6 +22,7 @@ texture_filter = 1
 custom_minimum_size = Vector2(300, 69)
 offset_right = 300.0
 offset_bottom = 69.0
+offset_transform_enabled = true
 size_flags_vertical = 4
 theme_override_styles/panel = SubResource("StyleBoxTexture_r6dd1")
 script = ExtResource("2_i0xcj")
@@ -31,6 +33,7 @@ theme_override_constants/separation = 20
 
 [node name="RoundLabel" type="Label" parent="HBoxContainer" unique_id=235269414 groups=["run_day_label"]]
 layout_mode = 2
+offset_transform_enabled = true
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.95, 0.8, 1)
 theme_override_constants/shadow_offset_x = 1
@@ -59,6 +62,7 @@ alignment = 1
 
 [node name="TurnCounterLabel" type="Label" parent="HBoxContainer/TurnsContainer" unique_id=879926520 groups=["main_ui"]]
 layout_mode = 2
+offset_transform_enabled = true
 theme_override_colors/font_color = Color(1, 0.95, 0.8, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_font_sizes/font_size = 21
@@ -100,3 +104,7 @@ initial_velocity_max = 170.0
 scale_amount_min = 2.0
 scale_amount_max = 4.0
 color_ramp = SubResource("Gradient_sparks")
+
+[node name="Punch" parent="HBoxContainer/RoundLabel" instance=ExtResource("4_punch")]
+
+[node name="Punch" parent="HBoxContainer/TurnsContainer/TurnCounterLabel" instance=ExtResource("4_punch")]

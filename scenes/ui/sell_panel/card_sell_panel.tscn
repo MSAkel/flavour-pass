@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" uid="uid://b7as20l2555su" path="res://assets/icons/stats/gold.png" id="4_gold_icon"]
 [ext_resource type="Script" uid="uid://0iebw3vfp00h" path="res://scenes/ui/sell_panel/end_hour_button.gd" id="5_end_hour"]
 [ext_resource type="Script" uid="uid://ccv4sf136mwe3" path="res://scenes/ui/sell_panel/discard_button.gd" id="6_discard"]
+[ext_resource type="PackedScene" path="res://scenes/ui/ui_punch/ui_punch.tscn" id="9_punch"]
 
 [sub_resource type="StyleBoxEmpty" id="EmptyPanel"]
 
@@ -46,6 +47,7 @@ modulate = Color(1, 1, 1, 0.88)
 texture_filter = 1
 custom_minimum_size = Vector2(200, 62)
 layout_mode = 2
+offset_transform_enabled = true
 mouse_filter = 2
 texture = ExtResource("3_gold_panel")
 expand_mode = 1
@@ -96,3 +98,5 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "Discard (4)"
 script = ExtResource("6_discard")
+
+[node name="Punch" parent="Stack/GoldPanel" instance=ExtResource("9_punch")]

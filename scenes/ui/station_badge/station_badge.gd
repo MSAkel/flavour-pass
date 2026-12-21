@@ -26,8 +26,6 @@ const FILL_DARKEN := 0.8
 const ICON_BOX_DARKEN := 0.65
 const LEVEL_FILL_DARKEN := 0.5
 const TEXT_LIGHTEN := 0.3
-const PUNCH_SCALE := 1.16
-const LEVEL_PUNCH_SCALE := 1.4
 const LEVEL_FLASH_SCENE := preload("res://scenes/ui/station_badge/station_level_flash.tscn")
 
 var segment_index := -1
@@ -230,8 +228,9 @@ func _on_station_leveled_up(index: int, level: int) -> void:
 	if index != segment_index or PlaytestContext.skip_presentation:
 		return
 	AudioManager.play_sfx(UISounds.STATION_LEVEL_UP)
-	_append_punch(create_tween(), self, PUNCH_SCALE)
-	_append_punch(create_tween(), _level_tab, LEVEL_PUNCH_SCALE)
+	# The badge pops and its level tab pops harder (UiPunch children, ui_punch.tscn).
+	($Punch as UiPunch).punch()
+	($LevelTab/Punch as UiPunch).punch(true)
 	_float_text("Level %d" % level, _station_color())
 	_play_level_flash()
 	if level == StationManager.MEAL_SLOT_UNLOCK_LEVEL and StationManager.has_meal_slot_lock(index):
@@ -250,15 +249,6 @@ func _play_level_flash() -> void:
 	_level_flash.position = position
 	_level_flash.size = size
 	_level_flash.play(_speed())
-
-
-## Pop target up to peak scale and settle back, after whatever tween already holds.
-func _append_punch(tween: Tween, target: Control, peak: float) -> void:
-	target.pivot_offset = target.size * 0.5
-	tween.tween_property(target, "scale", Vector2.ONE * peak, 0.14 / _speed()).set_trans(
-		Tween.TRANS_BACK
-	).set_ease(Tween.EASE_OUT)
-	tween.tween_property(target, "scale", Vector2.ONE, 0.2 / _speed()).set_trans(Tween.TRANS_SINE)
 
 
 ## The type's colour, or the base colour on a row with no type.

@@ -3,6 +3,8 @@
 [ext_resource type="Script" uid="uid://d08vxdq47gywb" path="res://scenes/ui/run_info_display/day_score/rating_panel.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://cuwp13mssr443" path="res://assets/gui/panels/day_rating_panel.png" id="2_panel"]
 [ext_resource type="Texture2D" uid="uid://hklei4eahj68" path="res://assets/gui/collection/star.png" id="3_star"]
+[ext_resource type="PackedScene" path="res://scenes/ui/run_info_display/day_score/goal_flames.tscn" id="4_flames"]
+[ext_resource type="AnimationLibrary" path="res://scenes/ui/run_info_display/day_score/rating_panel_animations.tres" id="5_anims"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_panel"]
 content_margin_left = 30.0
@@ -15,14 +17,6 @@ texture = ExtResource("2_panel")
 offsets = PackedFloat32Array(0, 0.55, 1)
 colors = PackedColorArray(1, 0.98, 0.8, 1, 1, 0.82, 0.3, 1, 1, 0.6, 0.15, 0)
 
-[sub_resource type="Gradient" id="Gradient_flame"]
-offsets = PackedFloat32Array(0, 0.35, 0.75, 1)
-colors = PackedColorArray(1, 0.95, 0.65, 1, 1, 0.66, 0.2, 0.95, 0.9, 0.28, 0.08, 0.7, 0.55, 0.1, 0.04, 0)
-
-[sub_resource type="Curve" id="Curve_flame"]
-_data = [Vector2(0, 0.6), 0.0, 0.0, 0, 0, Vector2(0.25, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.2), 0.0, 0.0, 0, 0]
-point_count = 3
-
 [node name="RatingPanel" type="PanelContainer" unique_id=1052627650]
 texture_filter = 1
 custom_minimum_size = Vector2(305, 140)
@@ -31,22 +25,8 @@ mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxTexture_panel")
 script = ExtResource("1_script")
 
-[node name="GoalFlames" type="CPUParticles2D" parent="."]
+[node name="GoalFlames" parent="." instance=ExtResource("4_flames")]
 unique_name_in_owner = true
-emitting = false
-amount = 44
-lifetime = 0.65
-emission_shape = 3
-emission_rect_extents = Vector2(30, 4)
-direction = Vector2(0, -1)
-spread = 22.0
-gravity = Vector2(0, -90)
-initial_velocity_min = 40.0
-initial_velocity_max = 95.0
-scale_amount_min = 3.0
-scale_amount_max = 7.0
-scale_amount_curve = SubResource("Curve_flame")
-color_ramp = SubResource("Gradient_flame")
 
 [node name="Row" type="HBoxContainer" parent="." unique_id=1782839889]
 layout_mode = 2
@@ -131,6 +111,7 @@ alignment = 2
 [node name="FlavourLabel" type="Label" parent="Row/ValueArea/Formula" unique_id=1177906472]
 unique_name_in_owner = true
 layout_mode = 2
+offset_transform_enabled = true
 theme_override_colors/font_color = Color(0.56, 0.95, 0.96, 1)
 theme_override_colors/font_outline_color = Color(0.07, 0.06, 0.05, 1)
 theme_override_constants/outline_size = 6
@@ -142,6 +123,7 @@ vertical_alignment = 1
 [node name="TimesLabel" type="Label" parent="Row/ValueArea/Formula" unique_id=714968089]
 unique_name_in_owner = true
 layout_mode = 2
+offset_transform_enabled = true
 theme_override_colors/font_color = Color(1, 0.97, 0.9, 1)
 theme_override_colors/font_outline_color = Color(0.07, 0.06, 0.05, 1)
 theme_override_constants/outline_size = 5
@@ -152,6 +134,7 @@ vertical_alignment = 1
 [node name="MultLabel" type="Label" parent="Row/ValueArea/Formula" unique_id=276176942]
 unique_name_in_owner = true
 layout_mode = 2
+offset_transform_enabled = true
 theme_override_colors/font_color = Color(0.8, 0.66, 1, 1)
 theme_override_colors/font_outline_color = Color(0.07, 0.06, 0.05, 1)
 theme_override_constants/outline_size = 6
@@ -159,3 +142,9 @@ theme_override_font_sizes/font_size = 24
 text = "1"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1647203391]
+unique_name_in_owner = true
+libraries = {
+&"": ExtResource("5_anims")
+}
