@@ -26,6 +26,7 @@ extends Control
 @onready var placement_slash: GPUParticles2D = $PlacementSlash
 @onready var star_burst: GPUParticles2D = $StarBurst
 @onready var serve_burst: GPUParticles2D = $ServeBurst
+@onready var condiment_splash: GPUParticles2D = $CondimentSplash
 @onready var garnish_badge: Control = $GarnishBadge
 @onready var _garnish_stack_label: Label = $GarnishStackLabel
 ## A placed Meal's missing recipe cards (icons only), top center.

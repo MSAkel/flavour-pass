@@ -36,7 +36,6 @@ const RIM_FADE_DURATION := 0.32
 const COPY_GHOST_DURATION := 0.5
 const REJECT_SHAKE_PX := 7.0
 const REJECT_DURATION := 0.22
-const DUST_COLOR := Color(0.93, 0.88, 0.78, 0.9)
 # Payout text start below the slot's bottom edge (FloatingText rises 34 px). Untuned.
 const PAYOUT_FLOAT_GAP := 48.0
 
@@ -47,6 +46,7 @@ const PAYOUT_FLOAT_GAP := 48.0
 @onready var _token: Control = %Token
 @onready var _icon: TextureRect = %Icon
 @onready var _copy_ghost: TextureRect = %CopyGhost
+@onready var _dust: GPUParticles2D = %Dust
 @onready var _rim: TextureRect = %Rim
 @onready var _name_tag: Label = %NameTag
 
@@ -66,7 +66,6 @@ var _press_screen_pos := Vector2.ZERO
 var _motion_tween: Tween
 var _rim_tween: Tween
 var _ghost_tween: Tween
-var _dust: CPUParticles2D
 
 
 func _ready() -> void:
@@ -332,26 +331,6 @@ func _flash_copy_ghost(copied: TechniqueCard, duration: float) -> void:
 
 
 func _burst_dust() -> void:
-	if _dust == null:
-		_dust = CPUParticles2D.new()
-		_dust.one_shot = true
-		_dust.emitting = false
-		_dust.explosiveness = 0.95
-		_dust.amount = 14
-		_dust.lifetime = 0.45
-		_dust.direction = Vector2.UP
-		_dust.spread = 80.0
-		_dust.gravity = Vector2(0.0, 260.0)
-		_dust.initial_velocity_min = 60.0
-		_dust.initial_velocity_max = 150.0
-		_dust.scale_amount_min = 3.0
-		_dust.scale_amount_max = 6.0
-		_dust.color = DUST_COLOR
-		var fade := Gradient.new()
-		fade.set_color(0, Color(1, 1, 1, 1))
-		fade.set_color(1, Color(1, 1, 1, 0))
-		_dust.color_ramp = fade
-		add_child(_dust)
 	_dust.position = Vector2(size.x * 0.5, size.y * 0.72)
 	_dust.restart()
 	_dust.emitting = true
