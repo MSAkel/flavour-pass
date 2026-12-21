@@ -40,7 +40,7 @@ tracks/0/keys = {
 "times": PackedFloat32Array(0, 0.032, 0.055, 0.096, 0.125, 0.17, 0.21, 0.245),
 "transitions": PackedFloat32Array(0.4, -2, 0.4, -2, 0.4, -2, -2, 1),
 "update": 0,
-"values": [Vector2(1, 1), Vector2(1.682, 0.692), Vector2(1.62, 0.72), Vector2(0.806, 1.38), Vector2(0.88, 1.32), Vector2(1.06, 0.94), Vector2(0.98, 1.02), Vector2(1, 1)]
+"values": [Vector2(1, 1), Vector2(1.27, 0.875), Vector2(1.25, 0.885), Vector2(0.925, 1.15), Vector2(0.95, 1.125), Vector2(1.025, 0.975), Vector2(0.99, 1.01), Vector2(1, 1)]
 }
 tracks/1/type = "value"
 tracks/1/imported = false
@@ -52,7 +52,7 @@ tracks/1/keys = {
 "times": PackedFloat32Array(0, 0.055, 0.125, 0.245),
 "transitions": PackedFloat32Array(0.5, 1, 2, 1),
 "update": 0,
-"values": [Color(1, 1, 1, 1), Color(1.35, 1.18, 0.85, 1), Color(1.35, 1.18, 0.85, 1), Color(1, 1, 1, 1)]
+"values": [Color(1, 1, 1, 1), Color(1.15, 1.08, 0.94, 1), Color(1.15, 1.08, 0.94, 1), Color(1, 1, 1, 1)]
 }
 
 [resource]
