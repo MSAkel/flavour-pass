@@ -3,8 +3,6 @@ extends Node2D
 
 @onready var label: RichTextLabel = $Label
 @onready var icon_rect: TextureRect = $Icon
-@onready var _bang: Node2D = $Bang
-@onready var _animations: AnimationPlayer = $AnimationPlayer
 
 const POP_START_SCALE := 0.05
 const CHAR_POP_DURATION := 0.12
@@ -21,9 +19,6 @@ const STACK_GROUP_DISTANCE := 20.0
 const STACK_GAP := 4.0
 const ICON_TEXT_SEPARATION := 3
 const CARD_FLOAT_ANCHOR_OFFSET := Vector2(0.0, -10.0)
-## Garnished and xMult floats bang: squash, stretch, settle and a warm flash, the garnish_bang
-## animation (floating_text_animations.tres) on the Bang node the text is built under.
-const GARNISH_BANG := &"garnish_bang"
 const GARNISH_OUTLINE_SIZE := 7
 const GARNISH_FONT_SCALE := 1.18
 ## Card trigger floats that feed the rating panel show only the number, this much larger
@@ -38,8 +33,8 @@ const SCORE_OUTLINE_SIZE := 5
 ## Flavour and Mult payouts, garnished or not. The rating panel's numbers use the same two colors.
 const FLAVOUR_TEXT_COLOR := Color(0.56, 0.95, 0.96, 1.0)
 const MULT_TEXT_COLOR := Color(0.8, 0.66, 1.0, 1.0)
-## xMult payouts: a hot red-orange, this much larger than other score floats, the garnish bang,
-## and a hold at full size before they rise and land. All untuned.
+## xMult payouts: a hot red-orange, this much larger than other score floats, and a
+## hold at full size before they rise and land. All untuned.
 const XMULT_TEXT_COLOR := Color(1.0, 0.45, 0.3, 1.0)
 const XMULT_FONT_SCALE := 1.4
 const XMULT_HOLD := 0.12
@@ -174,7 +169,6 @@ func _pop_and_rise(on_popped: Callable = Callable()) -> void:
 		queue_free()
 		return
 	if _multiplicative:
-		_play_garnish_bang()
 		# A tween bound to this float, so a freed float never resumes here.
 		var beat := create_tween()
 		beat.set_pause_mode(Tween.TWEEN_PAUSE_BOUND)
@@ -182,8 +176,6 @@ func _pop_and_rise(on_popped: Callable = Callable()) -> void:
 		await beat.finished
 	if on_popped.is_valid():
 		on_popped.call()
-	if _garnished and not _multiplicative:
-		_play_garnish_bang()
 	await rise.finished
 	if is_instance_valid(self):
 		queue_free()
@@ -236,7 +228,7 @@ func _play_character_pop() -> bool:
 	_text_root = Node2D.new()
 	# Stay hidden until pivots and start scales are applied. Avoid a one-frame full-size flash.
 	_text_root.visible = false
-	_bang.add_child(_text_root)
+	add_child(_text_root)
 
 	var row := HBoxContainer.new()
 	var uses_composed_icons := has_icon and has_target_icon
@@ -362,15 +354,6 @@ func _make_icon_rect(texture: Texture2D) -> TextureRect:
 
 func _icon_pixel_size() -> float:
 	return float(label.get_theme_font_size("normal_font_size"))
-
-
-# Comic-book bang after the glyphs land. Squash on impact, stretch on rebound, then settle.
-func _play_garnish_bang() -> void:
-	if _text_root == null:
-		return
-	_animations.speed_scale = GameClock.game_speed
-	_animations.stop(true)
-	_animations.play(GARNISH_BANG)
 
 
 func _set_font_size(value: float) -> void:
