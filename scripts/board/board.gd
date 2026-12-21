@@ -1524,8 +1524,9 @@ func queue_tile_card_triggers(
 	cards: Array[TileCard],
 	activation_scales: Array[float] = [],
 	source_cell: BoardCell = null,
+	prepared_by_kitchenware: bool = false,
 ) -> int:
-	return turn_resolver.queue_tile_card_triggers(cards, activation_scales, source_cell)
+	return turn_resolver.queue_tile_card_triggers(cards, activation_scales, source_cell, -1, prepared_by_kitchenware)
 
 
 ## Runs callback after every trigger queued from source_cell resolves.

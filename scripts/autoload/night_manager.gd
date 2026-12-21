@@ -7,15 +7,19 @@ extends RunStateOwner
 ## Locks are picked again every Night (the ones still on the board start picked). Meals can't be
 ## locked: they stay on their slots anyway (Prep moves, removes and replaces them).
 ##
-## The lock limit is START_LOCK_LIMIT on Night 1 and grows by LOCKS_PER_NIGHT each Night through
-## LAST_LOCK_GAIN_DAY; after that only perks add locks (bonus_locks). All numbers untuned.
+## The lock limit is START_LOCK_LIMIT on Night 1 and grows by EARLY_LOCKS_PER_NIGHT each Night through
+## Day EARLY_LOCK_LAST_DAY, then by LOCKS_PER_NIGHT each Night through LAST_LOCK_GAIN_DAY (2, 4, 6, 8,
+## 9, 10, 11, 12); after that only perks add locks (bonus_locks). User, Dec 21 2026.
 
 signal locks_changed
 
 const START_LOCK_LIMIT := 2
+const EARLY_LOCKS_PER_NIGHT := 2
+## The last Day whose Night gains EARLY_LOCKS_PER_NIGHT.
+const EARLY_LOCK_LAST_DAY := 4
 const LOCKS_PER_NIGHT := 1
 ## The last Day whose Night still gains a lock.
-const LAST_LOCK_GAIN_DAY := 12
+const LAST_LOCK_GAIN_DAY := 8
 
 ## Locks from perks, on top of the Night curve.
 var bonus_locks := 0
@@ -44,8 +48,10 @@ func reset_for_new_run() -> void:
 
 ## Locks allowed tonight (the Night that ends the current Day).
 func lock_limit() -> int:
-	var nights := mini(GameManager.current_round, LAST_LOCK_GAIN_DAY) - 1
-	return START_LOCK_LIMIT + LOCKS_PER_NIGHT * maxi(0, nights) + bonus_locks
+	var day := mini(GameManager.current_round, LAST_LOCK_GAIN_DAY)
+	var early_nights := clampi(mini(day, EARLY_LOCK_LAST_DAY) - 1, 0, EARLY_LOCK_LAST_DAY)
+	var late_nights := maxi(0, day - EARLY_LOCK_LAST_DAY)
+	return START_LOCK_LIMIT + EARLY_LOCKS_PER_NIGHT * early_nights + LOCKS_PER_NIGHT * late_nights + bonus_locks
 
 
 func locks_left() -> int:

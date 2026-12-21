@@ -797,7 +797,7 @@ func _check_perks() -> void:
 	_check(StationManager.has_pending_choice() and StationManager.get_pending_choice_level() == StationManager.CHOICE_LEVEL and offered.size() >= 2, "reaching level 3 asks for a perk pick")
 	_check(picker != null and picker.visible, "the level 3 pick opens")
 	if picker != null and picker.visible and not offered.is_empty():
-		(picker.get_node("%Options").get_child(0).get_node("%TakeButton") as Button).pressed.emit()
+		(picker.get_node("%Options").get_child(0) as PerkOption).picked.emit()
 		# The taken card flies into its Station's badge (PerkPickFlight) before the pick is kept.
 		await _wait_until(func() -> bool: return not picker.visible, "the level 3 pick's flight")
 		_check(not StationManager.has_pending_choice() and not picker.visible and PerkManager.has(offered[0]), "the level 3 pick keeps a perk")

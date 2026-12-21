@@ -21,8 +21,8 @@ const FLY_FADE_SHARE := 0.35
 const APPEAR_DURATION := 0.1
 
 
-## Scales freshly built option cards up from their centre. Waits a frame so the container has sized
-## them (the pivot needs their size); they stay hidden at scale 0 until then.
+## Scales freshly built option cards up from their centre (pivot_offset_ratio in perk_option.tscn).
+## Waits a frame so the container has sized them; they stay hidden at scale 0 until then.
 static func appear(options: Array[Control]) -> void:
 	if options.is_empty():
 		return
@@ -33,7 +33,6 @@ static func appear(options: Array[Control]) -> void:
 	for option: Control in options:
 		if not is_instance_valid(option) or option.get_parent() == null:
 			continue
-		option.pivot_offset = option.size * 0.5
 		option.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT) \
 			.tween_property(option, "scale", Vector2.ONE, APPEAR_DURATION / speed)
 
@@ -51,17 +50,17 @@ static func play(options: Array[Control], host: Control, rest: CanvasItem, targe
 	var group_centre := Vector2.ZERO
 	for option: Control in options:
 		option.reparent(host, true)
-		option.pivot_offset = option.size * 0.5
 		option.propagate_call("set_mouse_filter", [Control.MOUSE_FILTER_IGNORE])
-		group_centre += option.position + option.pivot_offset
+		group_centre += option.position + option.size * 0.5
 	group_centre /= options.size()
 
 	var rise := host.create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	rise.tween_property(rest, "modulate:a", 0.0, RISE_DURATION * 0.8 / speed)
 	for option: Control in options:
-		var offset := option.position + option.pivot_offset - group_centre
+		var half := option.size * 0.5
+		var offset := option.position + half - group_centre
 		var centre := screen_centre + offset * RISE_SCALE
-		rise.tween_property(option, "position", centre - option.pivot_offset, RISE_DURATION / speed)
+		rise.tween_property(option, "position", centre - half, RISE_DURATION / speed)
 		rise.tween_property(option, "scale", Vector2.ONE * RISE_SCALE, RISE_DURATION / speed)
 	await rise.finished
 	if not is_instance_valid(host):
@@ -75,8 +74,9 @@ static func play(options: Array[Control], host: Control, rest: CanvasItem, targe
 	for option: Control in options:
 		if not is_instance_valid(option):
 			continue
-		var end := option.position + option.pivot_offset if target == NO_TARGET else to_host * target
-		fly.tween_property(option, "position", end - option.pivot_offset, fly_duration)
+		var half := option.size * 0.5
+		var end := option.position + half if target == NO_TARGET else to_host * target
+		fly.tween_property(option, "position", end - half, fly_duration)
 		fly.tween_property(option, "scale", Vector2.ONE * FLY_END_SCALE, fly_duration)
 		fly.tween_property(option, "modulate:a", 0.0, fly_duration * FLY_FADE_SHARE) \
 			.set_delay(fly_duration * (1.0 - FLY_FADE_SHARE))

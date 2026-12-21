@@ -60,9 +60,7 @@ func focus_default() -> void:
 				return
 		return
 	if _options.get_child_count() > 0:
-		var button := _options.get_child(0).get_node_or_null("%TakeButton") as Button
-		if button != null:
-			button.grab_focus()
+		(_options.get_child(0) as Control).grab_focus()
 
 
 func _build() -> void:
@@ -75,12 +73,10 @@ func _build() -> void:
 	_body.text = BODY
 	for i in PerkManager.offer_ids.size():
 		var perk_id := PerkManager.offer_ids[i]
-		var option := option_scene.instantiate() as Control
+		var option := option_scene.instantiate() as PerkOption
 		(option.get_node("%NameLabel") as Label).text = PerkManager.title(perk_id)
 		(option.get_node("%TextLabel") as Label).text = CardKeywordGlossary.to_plain(PerkManager.description(perk_id))
-		var button := option.get_node("%TakeButton") as Button
-		button.text = "Take"
-		button.pressed.connect(_on_take_pressed.bind(i))
+		option.picked.connect(_on_take_pressed.bind(i))
 		_options.add_child(option)
 	PerkPickFlight.appear(_option_controls())
 

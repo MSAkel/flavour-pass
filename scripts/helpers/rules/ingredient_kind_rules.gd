@@ -12,7 +12,8 @@ extends RefCounted
 ## - Vegetable: +5 Flavour per different kind of adjacent Ingredient.
 ## - Fruit: +5 Flavour for each adjacent Kitchenware.
 ## - Sweet: Desserts and Beverages on this Station gain +1 Mult per Sweet (read by MealCard).
-## - Dairy: +10 Flavour each time a Kitchenware triggers it this Hour.
+## - Dairy: gains +5 Flavour this Turn after each Kitchenware trigger (a trigger counts once it has
+##   resolved, so it never pays for itself; user, Dec 21 2026).
 ## - Grain: +5 Flavour for each Meal on its Station.
 ## Every Ingredient also gets the Main course rule: +10 Flavour while it completes the recipe of a
 ## Main on its Station (MealCard.claimed_recipe_cards), once per Main.
@@ -25,7 +26,7 @@ const SEASONING_AURA := 5.0
 const GRAIN_PER_MEAL := 5.0
 const VEGETABLE_PER_KIND := 5.0
 const FRUIT_PER_KITCHENWARE := 5.0
-const DAIRY_PER_PREPARATION := 10.0
+const DAIRY_PER_KITCHENWARE_TRIGGER := 5.0
 const SWEET_MEAL_MULT := 1.0
 
 const RULE_KINDS: Array[StringName] = [
@@ -67,7 +68,7 @@ static func rule_text(kind: StringName) -> String:
 		TileCard.TAG_SWEET:
 			return "Desserts and Beverages on this Station gain +%d {mult}." % int(SWEET_MEAL_MULT)
 		TileCard.TAG_DAIRY:
-			return "+%d {flavour} each time a Kitchenware triggers it this Turn." % int(DAIRY_PER_PREPARATION)
+			return "After a Kitchenware triggers it, gains +%d {flavour} this Turn." % int(DAIRY_PER_KITCHENWARE_TRIGGER)
 		TileCard.TAG_GRAIN:
 			return "+%d {flavour} for each Meal on its Station." % int(GRAIN_PER_MEAL)
 	return ""
@@ -97,7 +98,7 @@ static func _kind_flavour(card: TileCard, tile: BoardCell, kind: StringName) -> 
 		TileCard.TAG_FRUIT:
 			return FRUIT_PER_KITCHENWARE * float(preview_cards(card, tile).size())
 		TileCard.TAG_DAIRY:
-			return DAIRY_PER_PREPARATION * float(card.prep_statuses.size() + card.hour_times_prepared)
+			return DAIRY_PER_KITCHENWARE_TRIGGER * float(card.hour_times_prepared)
 	return 0.0
 
 

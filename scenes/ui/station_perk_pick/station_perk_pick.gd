@@ -56,12 +56,10 @@ func _build(station_type: StationType, level: int) -> void:
 	_body.text = BODY_ALL if takes_all else BODY_ONE
 	var perk_ids := StationManager.get_pending_choice_perk_ids()
 	for i in perk_ids.size():
-		var option := option_scene.instantiate() as Control
+		var option := option_scene.instantiate() as PerkOption
 		(option.get_node("%NameLabel") as Label).text = PerkManager.title(perk_ids[i])
 		(option.get_node("%TextLabel") as Label).text = CardKeywordGlossary.to_plain(PerkManager.description(perk_ids[i]))
-		var button := option.get_node("%TakeButton") as Button
-		button.text = "Take both" if takes_all else "Take"
-		button.pressed.connect(_on_take_pressed.bind(i))
+		option.picked.connect(_on_take_pressed.bind(i))
 		_options.add_child(option)
 	PerkPickFlight.appear(_option_controls())
 
@@ -76,9 +74,7 @@ func _option_controls() -> Array[Control]:
 ## InputManager menu hook.
 func focus_default() -> void:
 	if visible and _options.get_child_count() > 0:
-		var button := _options.get_child(0).get_node_or_null("%TakeButton") as Button
-		if button != null:
-			button.grab_focus()
+		(_options.get_child(0) as Control).grab_focus()
 
 
 func _on_take_pressed(index: int) -> void:

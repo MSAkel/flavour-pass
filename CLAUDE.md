@@ -189,7 +189,9 @@ Design: the "Agreed plan" tab of the Claude Doc "Fresh Board Each Day". All numb
 - The board resets every Night: every card goes back to the draw pile except the locked ones and the
   Meals, which stay on their slots from Day to Day (`NightManager`, board-clear animation in
   `scenes/ui/board_clear/`). Locks are picked again each
-  Night: `START_LOCK_LIMIT` (2), +`LOCKS_PER_NIGHT` each Night through Day `LAST_LOCK_GAIN_DAY` (12).
+  Night: `START_LOCK_LIMIT` (2), +`EARLY_LOCKS_PER_NIGHT` (2) each Night through Day `EARLY_LOCK_LAST_DAY`
+  (4), then +`LOCKS_PER_NIGHT` (1) through Day `LAST_LOCK_GAIN_DAY` (8): 2, 4, 6, 8, 9, 10, 11, 12 (user,
+  Dec 21 2026).
   A locked card stays out of the deck until a Night leaves it unlocked. Meals can't be locked (`NightManager.can_lock`). A left click on a
   board card at the Night (`Board.click_phase_cell`, the pad's A) locks or unlocks it at once
   (`NightManager.toggle_lock`; "No locks left tonight" when none are left); never a Meal. There is no Night upgrade. The Night

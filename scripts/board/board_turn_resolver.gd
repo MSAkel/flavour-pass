@@ -162,6 +162,9 @@ func _resolve_card_activation(tile: BoardCell) -> void:
 		)
 		if guest:
 			map.guest_cells.erase(target_cell)
+		# A Kitchenware trigger counts only once it has resolved (Dairy reads it on later triggers).
+		if entry.get("prepared_by_kitchenware", false) and target_cell.active_tile_card == entry["card"]:
+			(entry["card"] as TileCard).hour_times_prepared += 1
 		_resolve_trigger_link_entry(entry)
 		if _note_storm_activation(source_cell, target_cell):
 			aborted_retrigger_storm = true
@@ -413,12 +416,15 @@ func destroy_placed_tile_card(card: TileCard) -> void:
 
 ## Queues extra card activations to resolve before the current tile flow continues.
 ## technique_slot is set when a technique member, not a seated card, asked for the fire.
+## prepared_by_kitchenware marks triggers a Kitchenware gave: each counts in the target's
+## hour_times_prepared once it has resolved.
 ## Returns how many activations were actually queued.
 func queue_tile_card_triggers(
 	cards: Array[TileCard],
 	activation_scales: Array[float] = [],
 	source_cell: BoardCell = null,
 	technique_slot: int = -1,
+	prepared_by_kitchenware: bool = false,
 ) -> int:
 	var queued := 0
 	for i in range(cards.size()):
@@ -437,6 +443,7 @@ func queue_tile_card_triggers(
 			"activation_scale": card_scale,
 			"source_cell": source_cell,
 			"technique_slot": technique_slot,
+			"prepared_by_kitchenware": prepared_by_kitchenware,
 		}
 		pending_trigger_queue.append(entry)
 		queued += 1

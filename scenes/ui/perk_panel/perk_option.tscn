@@ -1,5 +1,7 @@
 [gd_scene format=3 uid="uid://dhpcaw3ob7jys"]
 
+[ext_resource type="Script" path="res://scenes/ui/perk_panel/perk_option.gd" id="1_script"]
+
 [sub_resource type="StyleBoxFlat" id="Option"]
 content_margin_left = 16.0
 content_margin_top = 14.0
@@ -16,13 +18,38 @@ corner_radius_top_right = 14
 corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
 
+[sub_resource type="StyleBoxFlat" id="OptionHover"]
+content_margin_left = 16.0
+content_margin_top = 14.0
+content_margin_right = 16.0
+content_margin_bottom = 14.0
+bg_color = Color(1, 0.98, 0.9, 1)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.95, 0.72, 0.2, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+shadow_color = Color(0.95, 0.72, 0.2, 0.45)
+shadow_size = 10
+
 [node name="PerkOption" type="PanelContainer" unique_id=394252362]
 custom_minimum_size = Vector2(320, 0)
+focus_mode = 2
+mouse_default_cursor_shape = 2
 size_flags_horizontal = 3
+pivot_offset_ratio = Vector2(0.5, 0.5)
+offset_transform_enabled = true
 theme_override_styles/panel = SubResource("Option")
+script = ExtResource("1_script")
+hover_style = SubResource("OptionHover")
 
 [node name="Stack" type="VBoxContainer" parent="." unique_id=1935944089]
 layout_mode = 2
+mouse_filter = 2
 theme_override_constants/separation = 50
 
 [node name="NameLabel" type="Label" parent="Stack" unique_id=1883596077]
@@ -44,8 +71,3 @@ theme_override_colors/font_color = Color(0.28235295, 0.18431373, 0.05882353, 1)
 text = "What it does."
 autowrap_mode = 3
 
-[node name="TakeButton" type="Button" parent="Stack" unique_id=1085096831]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-text = "Take"

@@ -148,7 +148,8 @@ var prep_statuses: Array[StringName] = []
 # Ingredients this Kitchenware prepared this Hour, counted each time (a retrigger, a Garnish stack,
 # a status). Fried Meals read the Deep Fryer's count.
 var hour_prepared_count: int = 0
-## Times a Kitchenware prepared this card this Hour (retriggers and Garnish it gave). Dairy reads it.
+## Times a Kitchenware prepared this card this Hour: each of its triggers once resolved, and each
+## Garnish stack it landed. Dairy reads it.
 var hour_times_prepared: int = 0
 # Run-long growth station perks store on this card (Seasoned Grill). Saved with the card.
 var perk_growth: Dictionary = {}
@@ -685,10 +686,8 @@ func _try_queue_tile_card_triggers(
 		failed_tile_card_text(source_tile)
 		return false
 
-	if type == TileCardType.KITCHENWARE:
-		for prepared: TileCard in triggerable:
-			prepared.hour_times_prepared += 1
-	queue_tile_card_triggers(source_tile, triggerable, aligned_scales)
+	# A Kitchenware's triggers count toward hour_times_prepared once each resolves (BoardTurnResolver).
+	source_tile.map.queue_tile_card_triggers(triggerable, aligned_scales, source_tile, type == TileCardType.KITCHENWARE)
 	return true
 
 
@@ -900,7 +899,7 @@ func _on_activate_tile_card(tile: BoardCell) -> void:
 
 ## Kitchenware output: the flat Flavour printed on the card. Kitchenware gives no Mult (untuned).
 ## prepared is the Ingredients it prepared this trigger (each retrigger, Garnish stack or status
-## counts). It no longer pays anything, but hour_prepared_count keeps it for fried Meals and Dairy.
+## counts). It no longer pays anything, but hour_prepared_count keeps it for fried Meals.
 func _pay_kitchenware_output(tile: BoardCell, prepared: int = 0) -> void:
 	hour_prepared_count += maxi(prepared, 0)
 	var amount := _get_production_amount()

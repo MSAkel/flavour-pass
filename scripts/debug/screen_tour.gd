@@ -221,6 +221,12 @@ func _run_screens() -> void:
 		UiManager.show_perk_panel.emit()
 		await _shot("18b_perk")
 		var perk_panel := get_tree().get_first_node_in_group("run_perk_panel") as Control
+		var perk_options := perk_panel.get_node_or_null("%Options") if perk_panel != null else null
+		if perk_options != null and perk_options.get_child_count() > 0:
+			# The pointer over the first card: its hover highlight and grow.
+			_move_pointer((perk_options.get_child(0) as Control).get_global_rect().get_center())
+			await _shot("18b_perk_hover", 0.4)
+			_move_pointer(Vector2.ZERO)
 		if perk_panel != null:
 			perk_panel.hide()
 		PerkManager.offer_ids.clear()
@@ -336,6 +342,14 @@ func _open_scene(path: String) -> Node:
 	get_tree().change_scene_to_file.call_deferred(path)
 	await _wait(1.5)
 	return get_tree().current_scene
+
+
+## Moves the pointer to a viewport position with a real motion event (warp_mouse sends none).
+func _move_pointer(viewport_pos: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = get_viewport().get_final_transform() * viewport_pos
+	motion.global_position = motion.position
+	Input.parse_input_event(motion)
 
 
 func _wants(shot_name: String) -> bool:
