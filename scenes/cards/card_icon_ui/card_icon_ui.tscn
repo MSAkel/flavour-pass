@@ -14,6 +14,7 @@
 [ext_resource type="Texture2D" uid="uid://ciex4tt5xt0ji" path="res://assets/icons/others/lock.svg" id="12_lock"]
 [ext_resource type="Shader" path="res://scenes/cards/card_icon_ui/upgrade_glow.gdshader" id="13_upgradeglow"]
 [ext_resource type="Texture2D" path="res://assets/particles/spark/spark_03.png" id="14_spark"]
+[ext_resource type="AnimationLibrary" path="res://scenes/cards/card_icon_ui/cell_stroke_animations.tres" id="15_stroke_anims"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_upgrade_glow"]
 shader = ExtResource("13_upgradeglow")
@@ -631,3 +632,7 @@ end_cap_mode = 2
 antialiased = true
 script = ExtResource("8_qx4s6")
 
+[node name="RingPlayer" type="AnimationPlayer" parent="CellStroke" unique_id=1312480577]
+libraries = {
+&"": ExtResource("15_stroke_anims")
+}

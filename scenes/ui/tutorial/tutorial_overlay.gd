@@ -67,8 +67,6 @@ const ACTION_DIM := 0.3
 const SCREEN_MARGIN := 16.0
 const CALLOUT_GAP := 64.0
 const ARROW_SIZE := 22.0
-const FADE_IN := 0.25
-const FADE_OUT := 0.16
 
 ## The arrow is drawn in code, so its colours are set here in the inspector.
 @export var arrow_color := Color("#ffd166")
@@ -88,7 +86,6 @@ var _target_holes: Array[Rect2] = []
 var _holes: Array[Rect2] = []
 var _settle_signature := ""
 var _settle_timer := 0.0
-var _tween: Tween = null
 
 @onready var _root: Control = %Root
 @onready var _dim: ColorRect = %Dim
@@ -103,13 +100,14 @@ var _tween: Tween = null
 @onready var _skip_basics_button: Button = %SkipBasicsButton
 @onready var _start_button: Button = %StartButton
 @onready var _hide_tips_button: LinkButton = %HideTipsButton
+@onready var _animations: AnimationPlayer = %AnimationPlayer
 
 
 func _ready() -> void:
 	_main_ui = get_parent()
 	_root.hide()
 	MenuFocus.trap_row([_skip_basics_button, _start_button])
-	_pulse_prompt()
+	_animations.animation_finished.connect(_on_animation_finished)
 	EventBus.station_type_changed.connect(func(segment: int, _type: String) -> void: _last_typed_segment = segment)
 	EventBus.event_banner_shown.connect(func(_name: String, _dock: bool) -> void: _event_banner_animating = true)
 	InputManager.input_mode_changed.connect(_refresh_prompt.unbind(1))
@@ -651,28 +649,23 @@ func _refresh_prompt() -> void:
 		_prompt_label.text = _prompt_text()
 
 
+## The in, next_in and out animations (tutorial_overlay_animations.tres) fade the dim and the
+## callout; next_in keeps the dim, for a chain's next step. The prompt pulse loops on its own player.
 func _play_in(was_visible: bool) -> void:
-	_kill_tween()
-	_tween = create_tween().set_parallel(true)
-	_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	_tween.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-	if not was_visible:
-		_dim.modulate.a = 0.0
-		_tween.tween_property(_dim, "modulate:a", 1.0, FADE_IN)
-	_callout.modulate.a = 0.0
-	_callout.scale = Vector2(0.92, 0.92)
-	_tween.tween_property(_callout, "modulate:a", 1.0, FADE_IN)
-	_tween.tween_property(_callout, "scale", Vector2.ONE, FADE_IN)
+	_animations.stop(true)
+	_animations.play(&"next_in" if was_visible else &"in")
+	_animations.advance(0.0)
 
 
 func _play_out() -> void:
-	_kill_tween()
-	_tween = create_tween().set_parallel(true)
-	_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	_tween.set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	_tween.tween_property(_dim, "modulate:a", 0.0, FADE_OUT)
-	_tween.tween_property(_callout, "modulate:a", 0.0, FADE_OUT)
-	_tween.chain().tween_callback(_on_out_finished)
+	_animations.stop(true)
+	_animations.play(&"out")
+	_animations.advance(0.0)
+
+
+func _on_animation_finished(animation: StringName) -> void:
+	if animation == &"out":
+		_on_out_finished()
 
 
 func _on_out_finished() -> void:
@@ -680,19 +673,6 @@ func _on_out_finished() -> void:
 	if _active_id == &"":
 		_root.hide()
 		_holes.clear()
-
-
-func _kill_tween() -> void:
-	if _tween != null and _tween.is_valid():
-		_tween.kill()
-
-
-## Prompt text gently pulses so it reads as an instruction, not body copy.
-func _pulse_prompt() -> void:
-	var pulse := create_tween().set_loops()
-	pulse.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	pulse.tween_property(_prompt_label, "modulate:a", 0.55, 0.8).set_trans(Tween.TRANS_SINE)
-	pulse.tween_property(_prompt_label, "modulate:a", 1.0, 0.8).set_trans(Tween.TRANS_SINE)
 
 
 func _now() -> float:
