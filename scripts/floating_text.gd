@@ -3,6 +3,8 @@ extends Node2D
 
 @onready var label: RichTextLabel = $Label
 @onready var icon_rect: TextureRect = $Icon
+@onready var _bang: Node2D = $Bang
+@onready var _animations: AnimationPlayer = $AnimationPlayer
 
 const POP_START_SCALE := 0.05
 const CHAR_POP_DURATION := 0.12
@@ -19,11 +21,9 @@ const STACK_GROUP_DISTANCE := 20.0
 const STACK_GAP := 4.0
 const ICON_TEXT_SEPARATION := 3
 const CARD_FLOAT_ANCHOR_OFFSET := Vector2(0.0, -10.0)
-const GARNISH_BANG_SQUASH := Vector2(1.62, 0.72)
-const GARNISH_BANG_STRETCH := Vector2(0.88, 1.32)
-const GARNISH_BANG_HIT := 0.055
-const GARNISH_BANG_REBOUND := 0.07
-const GARNISH_BANG_SETTLE := 0.12
+## Garnished and xMult floats bang: squash, stretch, settle and a warm flash, the garnish_bang
+## animation (floating_text_animations.tres) on the Bang node the text is built under.
+const GARNISH_BANG := &"garnish_bang"
 const GARNISH_OUTLINE_SIZE := 7
 const GARNISH_FONT_SCALE := 1.18
 ## Card trigger floats that feed the rating panel show only the number, this much larger
@@ -56,7 +56,6 @@ var _target_icon: Texture2D
 var _garnished: bool = false
 ## An xMult payout (TileCard.multiply_multiplicative_mult, TechniqueContext.multiply_mult).
 var _multiplicative: bool = false
-var _garnish_bang_tween: Tween
 ## Rating panel waiting on this float. Cleared once it lands.
 var _absorb_readout: RatingPanel
 var _absorb_product: int = -1
@@ -237,7 +236,7 @@ func _play_character_pop() -> bool:
 	_text_root = Node2D.new()
 	# Stay hidden until pivots and start scales are applied. Avoid a one-frame full-size flash.
 	_text_root.visible = false
-	add_child(_text_root)
+	_bang.add_child(_text_root)
 
 	var row := HBoxContainer.new()
 	var uses_composed_icons := has_icon and has_target_icon
@@ -369,35 +368,9 @@ func _icon_pixel_size() -> float:
 func _play_garnish_bang() -> void:
 	if _text_root == null:
 		return
-	if _garnish_bang_tween != null and _garnish_bang_tween.is_valid():
-		_garnish_bang_tween.kill()
-
-	var rest_scale := _text_root.scale
-	var hit := GARNISH_BANG_HIT / GameClock.game_speed
-	var rebound := GARNISH_BANG_REBOUND / GameClock.game_speed
-	var settle := GARNISH_BANG_SETTLE / GameClock.game_speed
-	_garnish_bang_tween = create_tween()
-	_garnish_bang_tween.set_pause_mode(Tween.TWEEN_PAUSE_BOUND)
-	_garnish_bang_tween.set_parallel(true)
-	_garnish_bang_tween.tween_property(_text_root, "scale", GARNISH_BANG_SQUASH * rest_scale, hit).set_trans(
-		Tween.TRANS_BACK
-	).set_ease(Tween.EASE_OUT)
-	_garnish_bang_tween.tween_property(_text_root, "modulate", Color(1.35, 1.18, 0.85, 1.0), hit).set_ease(
-		Tween.EASE_OUT
-	)
-	_garnish_bang_tween.chain()
-	_garnish_bang_tween.set_parallel(true)
-	_garnish_bang_tween.tween_property(_text_root, "scale", GARNISH_BANG_STRETCH * rest_scale, rebound).set_trans(
-		Tween.TRANS_BACK
-	).set_ease(Tween.EASE_OUT)
-	_garnish_bang_tween.chain()
-	_garnish_bang_tween.set_parallel(true)
-	_garnish_bang_tween.tween_property(_text_root, "scale", rest_scale, settle).set_trans(
-		Tween.TRANS_ELASTIC
-	).set_ease(Tween.EASE_OUT)
-	_garnish_bang_tween.tween_property(_text_root, "modulate", Color.WHITE, settle).set_ease(
-		Tween.EASE_IN
-	)
+	_animations.speed_scale = GameClock.game_speed
+	_animations.stop(true)
+	_animations.play(GARNISH_BANG)
 
 
 func _set_font_size(value: float) -> void:

@@ -4,23 +4,20 @@ extends TextureRect
 ## Screen-edge veil that flashes when a belt condiment is drunk.
 ## Uses a baked alpha mask instead of a ColorRect shader, so the playfield cannot flash solid.
 
-const FLASH_IN := 0.12
-const PEAK_HOLD := 0.2
-const FADE_TO_SUBTLE := 1.0
-const FADE_OUT := 0.7
-const PEAK_INTENSITY := 0.9
-const SUBTLE_INTENSITY := 0.2
+## The flash animation (condiment_edge_glow_animations.tres) drives intensity: in to 0.9, a hold,
+## down to a subtle 0.2, then out with an ease-in that keeps the subtle rim around before it drops.
+const FLASH := &"flash"
 const TEX_WIDTH := 320
 const TEX_HEIGHT := 180
 # How far the rim reaches inward, as a fraction of the shorter texture axis.
 const EDGE_WIDTH := 0.2
 
-var intensity: float = 0.0:
+@export_range(0.0, 1.0) var intensity: float = 0.0:
 	set(value):
 		intensity = value
 		modulate.a = intensity
 
-var _tween: Tween
+@onready var _animations: AnimationPlayer = $AnimationPlayer
 
 
 func _ready() -> void:
@@ -34,6 +31,7 @@ func _ready() -> void:
 	intensity = 0.0
 	hide()
 	EventBus.condiment_consume_started.connect(_on_consume_started)
+	_animations.animation_finished.connect(func(_name: StringName) -> void: hide())
 
 
 func _on_consume_started(_slot_index: int, condiment: Condiment) -> void:
@@ -45,27 +43,12 @@ func _on_consume_started(_slot_index: int, condiment: Condiment) -> void:
 func _play(glow_color: Color) -> void:
 	if texture == null:
 		return
-	if _tween != null and _tween.is_valid():
-		_tween.kill()
-
 	self_modulate = glow_color
-	intensity = 0.0
 	show()
-
-	var speed := maxf(GameClock.game_speed, 0.01)
-	_tween = create_tween()
-	_tween.tween_property(self, "intensity", PEAK_INTENSITY, FLASH_IN / speed).set_trans(
-		Tween.TRANS_QUAD
-	).set_ease(Tween.EASE_OUT)
-	_tween.tween_interval(PEAK_HOLD / speed)
-	_tween.tween_property(self, "intensity", SUBTLE_INTENSITY, FADE_TO_SUBTLE / speed).set_trans(
-		Tween.TRANS_SINE
-	).set_ease(Tween.EASE_IN_OUT)
-	# Ease-in keeps the subtle rim around before it drops away.
-	_tween.tween_property(self, "intensity", 0.0, FADE_OUT / speed).set_trans(
-		Tween.TRANS_QUAD
-	).set_ease(Tween.EASE_IN)
-	_tween.tween_callback(hide)
+	_animations.speed_scale = maxf(GameClock.game_speed, 0.01)
+	_animations.stop(true)
+	_animations.play(FLASH)
+	_animations.advance(0.0)
 
 
 func _to_glow_color(liquid: Color) -> Color:
