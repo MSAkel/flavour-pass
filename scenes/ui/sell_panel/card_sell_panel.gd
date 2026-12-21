@@ -8,17 +8,9 @@ extends PanelContainer
 ## service takes a card out of the deck.
 ## Hovering the portrait shows the chef's name and ability.
 
-# The art pops when a condiment is sold with the controller's Sell button.
-const SELL_PULSE_SCALE := 1.12
-const SELL_PULSE_RISE := 0.08
-const SELL_PULSE_SETTLE := 0.22
-
 @onready var _art: TextureRect = %Art
-## Takes the sell pulse. The chef portrait stays as it is.
-@onready var _gold_panel: TextureRect = %GoldPanel
 @onready var _gold_label: Label = %GoldLabel
 
-var _pulse_tween: Tween
 var _gold_counter: CountingNumber
 
 
@@ -82,20 +74,11 @@ func sell_technique(slot: int) -> bool:
 	return true
 
 
-## Pops the gold panel as the sold item's gold lands.
+## Pops the gold panel as the sold item's gold lands (its UiPunch child). The chef portrait stays as it is.
 func play_sell_pulse() -> void:
 	if PlaytestContext.skip_presentation:
 		return
-	if _pulse_tween != null and _pulse_tween.is_valid():
-		_pulse_tween.kill()
-	_gold_panel.offset_transform_scale = Vector2.ONE
-	_pulse_tween = create_tween()
-	_pulse_tween.tween_property(
-		_gold_panel, "offset_transform_scale", Vector2.ONE * SELL_PULSE_SCALE, SELL_PULSE_RISE
-	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_pulse_tween.tween_property(
-		_gold_panel, "offset_transform_scale", Vector2.ONE, SELL_PULSE_SETTLE
-	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	($Stack/GoldPanel/Punch as UiPunch).punch()
 
 
 ## Screen rect of the chef portrait, where discarded cards fly into.

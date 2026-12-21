@@ -7,10 +7,7 @@ extends PanelContainer
 @onready var turns_container: Control = $HBoxContainer/TurnsContainer
 @onready var _merge_sparks: CPUParticles2D = %MergeSparks
 
-const PUNCH_SCALE := 1.12
-const PUNCH_DURATION := 0.18
-# The day intro lands harder than a plain counter tick.
-const DAY_MERGE_PUNCH_SCALE := 1.4
+# Counters pop with their UiPunch child (ui_punch.tscn); the day intro lands harder (punch_big).
 const DAY_MERGE_FLASH := Color(1.6, 1.45, 1.1, 1.0)
 const DAY_MERGE_FLASH_DURATION := 0.4
 
@@ -19,7 +16,6 @@ const TOOLTIP_HOURS := "Turns left before kitchen close. Reach the day target wi
 
 var _round_counter: CountingNumber
 var _turn_counter: CountingNumber
-var _punch_tweens: Dictionary = {}
 var _flash_tween: Tween
 
 
@@ -41,10 +37,8 @@ func _ready() -> void:
 
 ## This node readies before the run resets, so the first values can be last run's.
 func _snap_all() -> void:
-	for control: Control in _punch_tweens:
-		(_punch_tweens[control] as Tween).kill()
-		control.offset_transform_scale = Vector2.ONE
-	_punch_tweens.clear()
+	for control: Control in [round_label, turn_counter_label]:
+		_punch_of(control).settle()
 	# A save mid-transition has already advanced the round. The intro still owes the reveal.
 	_round_counter.snap_to(GameManager.current_round - (1 if RoundFlow.is_day_reveal_pending() else 0))
 	_turn_counter.snap_to(GameManager.remaining_turns)
@@ -85,7 +79,7 @@ func _on_day_intro_landed(day: int) -> void:
 	_round_counter.snap_to(day)
 	if PlaytestContext.skip_presentation:
 		return
-	_punch(round_label, DAY_MERGE_PUNCH_SCALE)
+	_punch_of(round_label).punch(true)
 	ScoreLandFx.play_panel_pulse(self, self)
 	_merge_sparks.global_position = round_label.get_global_rect().get_center()
 	_merge_sparks.restart()
@@ -104,24 +98,11 @@ func _on_turn_changed() -> void:
 func _play_counter(counter: CountingNumber, target: int, punch_target: Control) -> void:
 	var tween := counter.play(target)
 	if tween != null:
-		_punch(punch_target)
+		_punch_of(punch_target).punch()
 
 
-func _punch(control: Control, punch_scale: float = PUNCH_SCALE) -> void:
-	if control == null:
-		return
-
-	var existing: Variant = _punch_tweens.get(control)
-	if existing is Tween and (existing as Tween).is_valid():
-		(existing as Tween).kill()
-
-	control.offset_transform_scale = Vector2.ONE
-
-	var duration := PUNCH_DURATION / GameClock.game_speed
-	var tween := create_tween()
-	tween.tween_property(control, "offset_transform_scale", Vector2(punch_scale, punch_scale), duration * 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(control, "offset_transform_scale", Vector2.ONE, duration * 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	_punch_tweens[control] = tween
+func _punch_of(control: Control) -> UiPunch:
+	return control.get_node("Punch") as UiPunch
 
 
 func _exit_tree() -> void:

@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://ddxaqvy8arj7u" path="res://assets/gui/station_type/station_type_container.png" id="2_frame"]
 [ext_resource type="Texture2D" uid="uid://dfu25rgaqy0r7" path="res://assets/gui/station_type/station_level_container.png" id="3_level"]
 [ext_resource type="PackedScene" path="res://scenes/ui/station_badge/next_station_chip.tscn" id="4_chip"]
+[ext_resource type="PackedScene" path="res://scenes/ui/ui_punch/ui_punch.tscn" id="5_punch"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_missing_setup"]
 content_margin_left = 3.0
@@ -276,3 +277,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(110, 32)
 layout_mode = 2
 text = "+1 Level"
+
+[node name="Punch" parent="." instance=ExtResource("5_punch")]
+
+[node name="Punch" parent="LevelTab" instance=ExtResource("5_punch")]
