@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://cmhitn3d5i88l"]
 
 [ext_resource type="Script" uid="uid://puk4cteawq6c" path="res://scenes/ui/victory_screen/victory_screen.gd" id="1_victory"]
+[ext_resource type="AnimationLibrary" path="res://scenes/ui/victory_screen/victory_screen_animations.tres" id="9_anims"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_background"]
 bg_color = Color(0.13, 0.53, 0.44, 0.22)
@@ -160,3 +161,8 @@ text = "BACK TO MENU"
 [connection signal="pressed" from="RunStatsPanel/VBoxContainer/SeedContainer/CopySeedButton" to="." method="_on_copy_seed_button_pressed"]
 [connection signal="pressed" from="RunStatsPanel/VBoxContainer/ContinueButton" to="." method="_on_continue_pressed"]
 [connection signal="pressed" from="RunStatsPanel/VBoxContainer/BackToMenuButton" to="." method="_on_back_to_menu_button_pressed"]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1595304862]
+libraries = {
+&"": ExtResource("9_anims")
+}

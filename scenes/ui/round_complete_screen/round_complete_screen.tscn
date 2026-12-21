@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://s0i54rdptfrm" path="res://scenes/ui/round_complete_screen/round_complete_screen.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://b7as20l2555su" path="res://assets/icons/stats/gold.png" id="2_gold"]
+[ext_resource type="AnimationLibrary" path="res://scenes/ui/round_complete_screen/round_complete_screen_animations.tres" id="3_anims"]
 
 [sub_resource type="StyleBoxFlat" id="Overlay"]
 bg_color = Color(0.025840001, 0.050708726, 0.03876, 0.17500001)
@@ -295,3 +296,8 @@ theme_override_font_sizes/font_size = 26
 text = "Continue"
 
 [connection signal="pressed" from="PanelContainer/ContinueButtonMargin/ContinueButton" to="." method="_on_continue_button_pressed"]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1068427317]
+libraries = {
+&"": ExtResource("3_anims")
+}

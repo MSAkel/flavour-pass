@@ -16,15 +16,7 @@ extends Panel
 @onready var score_row: Control = $PanelContainer/ContentMarginContainer/ContentBoxContainer/ScoreContainer
 @onready var base_gold_row: Control = $PanelContainer/ContentMarginContainer/ContentBoxContainer/RemainingTurnsRewardsContainer/RewardBreakdownPanel/RewardBreakdownRows/BaseGoldRow
 
-const CARD_POP_START_SCALE := Vector2(0.6, 0.6)
-const CARD_POP_TIME := 0.18
-const ROW_STEP := 0.09
-const ROW_POP_TIME := 0.16
-const ROW_PEAK_SCALE := 1.05
-const STAMP_START_SCALE := 1.6
-const STAMP_TIME := 0.16
-
-var _intro_tween: Tween
+@onready var _animations: AnimationPlayer = $AnimationPlayer
 
 
 func _ready() -> void:
@@ -67,59 +59,17 @@ func _on_show_panel() -> void:
 	_play_intro()
 
 
-## Card pops up, rows appear in order with a small overshoot, then the title is stamped on.
+## The intro animation (round_complete_screen_animations.tres): the card pops up, the rows appear
+## in order 0.09 s apart with a small overshoot, then the title is stamped on and the card thumps.
+## Hidden rows keep their turn in the order. Real time, like the tween it replaced.
 func _play_intro() -> void:
-	if _intro_tween != null and _intro_tween.is_valid():
-		_intro_tween.kill()
-	var rows: Array[Control] = [score_row, base_gold_row]
-	if early_gold_row.visible:
-		rows.append(early_gold_row)
-	if meal_gold_row.visible:
-		rows.append(meal_gold_row)
 	if PlaytestContext.skip_presentation:
-		_reset_intro_state(rows)
+		_animations.play(&"RESET")
+		_animations.advance(0.0)
 		return
-
-	card.scale = CARD_POP_START_SCALE
-	card.modulate.a = 0.0
-	title_label.modulate.a = 0.0
-	for row: Control in rows:
-		row.modulate.a = 0.0
-
-	var tween := create_tween()
-	_intro_tween = tween
-	tween.tween_property(card, "scale", Vector2.ONE, CARD_POP_TIME) \
-		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.parallel().tween_property(card, "modulate:a", 1.0, CARD_POP_TIME * 0.6)
-	for row: Control in rows:
-		tween.tween_callback(_pop_row.bind(row)).set_delay(ROW_STEP)
-	# Stamp: big and transparent, slams down to size, card gives a small thump.
-	tween.tween_interval(ROW_POP_TIME)
-	tween.tween_callback(func() -> void: title_label.scale = Vector2.ONE * STAMP_START_SCALE)
-	tween.tween_property(title_label, "modulate:a", 1.0, STAMP_TIME * 0.5)
-	tween.parallel().tween_property(title_label, "scale", Vector2.ONE, STAMP_TIME) \
-		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	tween.tween_property(card, "scale", Vector2.ONE * 1.025, 0.05).set_ease(Tween.EASE_OUT)
-	tween.tween_property(card, "scale", Vector2.ONE, 0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-
-
-## Rows sit in containers, so they pop with the offset transform, which a re-sort leaves alone.
-func _pop_row(row: Control) -> void:
-	row.modulate.a = 1.0
-	var tween := create_tween()
-	tween.tween_property(row, "offset_transform_scale", Vector2.ONE * ROW_PEAK_SCALE, ROW_POP_TIME * 0.5) \
-		.from(Vector2.ONE * 0.9).set_ease(Tween.EASE_OUT)
-	tween.tween_property(row, "offset_transform_scale", Vector2.ONE, ROW_POP_TIME * 0.5).set_ease(Tween.EASE_IN_OUT)
-
-
-func _reset_intro_state(rows: Array[Control]) -> void:
-	card.scale = Vector2.ONE
-	card.modulate.a = 1.0
-	title_label.scale = Vector2.ONE
-	title_label.modulate.a = 1.0
-	for row: Control in rows:
-		row.offset_transform_scale = Vector2.ONE
-		row.modulate.a = 1.0
+	_animations.stop(true)
+	_animations.play(&"intro")
+	_animations.advance(0.0)
 
 
 ## InputManager menu hook.

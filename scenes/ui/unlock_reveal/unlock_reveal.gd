@@ -8,13 +8,6 @@ extends Control
 
 signal finished
 
-const APPEAR_DURATION := 0.45
-const LEAVE_DURATION := 0.22
-## Where the panel starts (appear) and ends (leave), as an offset from its resting place and a scale.
-const APPEAR_OFFSET := Vector2(0.0, 40.0)
-const APPEAR_SCALE := Vector2(0.8, 0.8)
-const LEAVE_SCALE := Vector2(1.06, 1.06)
-## How long the host screen's parts take to fade in after the last item.
 const SCREEN_FADE_IN_DURATION := 0.35
 
 @onready var dim_overlay: ColorRect = %DimOverlay
@@ -24,11 +17,11 @@ const SCREEN_FADE_IN_DURATION := 0.35
 @onready var name_label: Label = %NameLabel
 @onready var description_label: RichTextLabel = %DescriptionLabel
 @onready var continue_button: Button = %ContinueButton
+@onready var _animations: AnimationPlayer = $AnimationPlayer
 
 var _items: Array[UnlockedItem] = []
 var _index := 0
 var _busy := false
-var _tween: Tween
 
 
 func _ready() -> void:
@@ -146,46 +139,24 @@ func _set_content(kind: String, title: String, icon: Texture2D, description: Str
 
 #region Animation
 
+## The appear and leave animations (unlock_reveal_animations.tres) work on the offset transform:
+## the panel and icon sit in containers, which leave it alone when they re-sort. The _first and
+## _last ones also fade the dim overlay.
+
 ## The panel rises, grows and fades in; the first time the dim overlay fades in with it.
 func _appear(with_overlay: bool) -> void:
-	_kill_tween()
-	# The panel and icon sit in containers, which leave the offset transform alone when they re-sort.
-	panel.offset_transform_position = APPEAR_OFFSET
-	panel.offset_transform_scale = APPEAR_SCALE
-	panel.modulate.a = 0.0
-	icon_rect.offset_transform_scale = Vector2(0.4, 0.4)
-	if with_overlay:
-		dim_overlay.modulate.a = 0.0
-	_tween = create_tween().set_parallel(true)
-	_tween.tween_property(panel, "offset_transform_position", Vector2.ZERO, APPEAR_DURATION) \
-		.set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
-	_tween.tween_property(panel, "offset_transform_scale", Vector2.ONE, APPEAR_DURATION) \
-		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_tween.tween_property(panel, "modulate:a", 1.0, APPEAR_DURATION * 0.6) \
-		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_tween.tween_property(icon_rect, "offset_transform_scale", Vector2.ONE, APPEAR_DURATION) \
-		.set_delay(APPEAR_DURATION * 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	if with_overlay:
-		_tween.tween_property(dim_overlay, "modulate:a", 1.0, APPEAR_DURATION * 0.6)
-	await _tween.finished
+	await _play(&"appear_first" if with_overlay else &"appear")
 
 
 ## The panel grows a little and fades out; the last time the dim overlay fades with it.
 func _leave(with_overlay: bool) -> void:
-	_kill_tween()
-	_tween = create_tween().set_parallel(true)
-	_tween.tween_property(panel, "offset_transform_scale", LEAVE_SCALE, LEAVE_DURATION) \
-		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	_tween.tween_property(panel, "modulate:a", 0.0, LEAVE_DURATION) \
-		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	if with_overlay:
-		_tween.tween_property(dim_overlay, "modulate:a", 0.0, LEAVE_DURATION)
-	await _tween.finished
-	panel.offset_transform_scale = Vector2.ONE
+	await _play(&"leave_last" if with_overlay else &"leave")
 
 
-func _kill_tween() -> void:
-	if _tween != null and _tween.is_valid():
-		_tween.kill()
+func _play(animation: StringName) -> void:
+	_animations.stop(true)
+	_animations.play(animation)
+	_animations.advance(0.0)
+	await AnimationWait.finished(_animations, animation)
 
 #endregion
