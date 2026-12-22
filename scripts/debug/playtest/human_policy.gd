@@ -214,7 +214,9 @@ func _meal_value(meal_id: String) -> float:
 
 ## Prep, after the Prep plays: each row's type, by how close its cards are to the setup, how many
 ## of its Meals the type is home to, the type's level, rows already given the type (they compete for
-## its setup cards) and perks owned for it. Untuned weights.
+## its setup cards) and perks owned for it. No type is a candidate too: home to every Meal, with no
+## setup, level or perk value, less TYPE_NIGHT_LEVEL_WEIGHT while a Night level could still be used.
+## Untuned weights.
 func choose_station_types() -> Array[String]:
 	var picks: Array[String] = []
 	var map: Board = runner.map
@@ -231,6 +233,11 @@ func choose_station_types() -> Array[String]:
 			if score > best_score:
 				best_score = score
 				best = station_type.id
+		var untyped := untyped_home_score(seg, picks, TYPE_FAMILY_WEIGHT, TYPE_FAMILY_WEIGHT * 0.5)
+		if _merchants_left() > 0:
+			untyped -= TYPE_NIGHT_LEVEL_WEIGHT
+		if untyped > best_score:
+			best = ""
 		picks.append(best)
 	return picks
 

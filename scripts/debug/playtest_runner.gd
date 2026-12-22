@@ -715,8 +715,8 @@ func _play_prep() -> void:
 		elif not MealManager.picked_today:
 			MealManager.skip_offer()
 	# The real flow: the offer closes and the picked Meal joins the prep hand. The bot places Meals on
-	# the board directly (MealManager.place) and plays the prep hand without them. Meals go only on a
-	# Station whose type is home to them, so types are set first, then again after the Prep plays
+	# the board directly (MealManager.place) and plays the prep hand without them. A typed Station takes
+	# only the Meals its type is home to (one with no type takes any), so types are set first, then again after the Prep plays
 	# (only where no placed Meal would have to leave), and the Meals left over are placed then.
 	RoundFlow.notify_meal_offer_done()
 	_apply_station_types(await policy.choose_station_types(), false)
@@ -726,9 +726,6 @@ func _play_prep() -> void:
 	_apply_station_types(await policy.choose_station_types(), true)
 	await policy.place_meals()
 	DeckManager.drop_meals_from_hand()
-	# Service needs at least one Station type (the game's Start Service refuses without one).
-	if not StationManager.has_any_station_type():
-		StationManager.set_station_type(0, StationManager.get_station_types()[0].id)
 	if not _day.is_empty():
 		_day["meals_owned"] = MealManager.owned_ids.size()
 		_day["meals_placed"] = MealManager.owned_ids.size() - MealManager.unplaced_ids().size()
@@ -744,7 +741,7 @@ func _play_prep() -> void:
 
 ## Sets each row's type ("" for none). A type is on one row at most, so rows change in passes until
 ## nothing moves, and a row whose pick is held by a row that keeps it stays as it is. With keep_meals,
-## a row changes only to a type home to every Meal on it (the Meals stay).
+## a row changes only to a type home to every Meal on it, or to no type (the Meals stay).
 func _apply_station_types(types: Array[String], keep_meals: bool) -> void:
 	var wanted: Dictionary = {}
 	for seg in mini(types.size(), map.get_segment_count()):
@@ -770,6 +767,8 @@ func _apply_station_types(types: Array[String], keep_meals: bool) -> void:
 
 
 func _type_keeps_meals(seg: int, type_id: String) -> bool:
+	if type_id.is_empty():
+		return true
 	var station_type := StationManager.get_station_type_by_id(type_id)
 	for cell: BoardCell in StationManager.meal_cells(seg):
 		if station_type == null or not station_type.is_home_to(cell.active_tile_card as MealCard):
@@ -1030,6 +1029,12 @@ func _on_meal_fired(meal: MealCard, served: bool) -> void:
 	var counts: Array = fires.get(meal.id, [0, 0])
 	counts[0 if served else 1] = int(counts[0 if served else 1]) + 1
 	fires[meal.id] = counts
+	# Each Day also counts its serves by whether the Meal's Station has a type.
+	var cell := MealManager.placed_cell(map, meal.id)
+	if served and cell != null and not _day.is_empty():
+		var typed := StationManager.get_station_type(map.get_segment_index(cell.coordinates)) != null
+		var key := "serves_typed" if typed else "serves_untyped"
+		_day[key] = int(_day.get(key, 0)) + 1
 
 
 ## Kept event perks waiting for a choice (PerkManager.pending_choices): the policy answers each one.

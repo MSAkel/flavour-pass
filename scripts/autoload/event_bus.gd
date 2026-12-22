@@ -136,8 +136,6 @@ signal meal_slot_unlocked(segment_index: int)
 signal station_choice_requested(type_id: String, level: int)
 ## The Overtime event perk gave a Day that fell short one more Turn (PerkManager.use_second_chance).
 signal second_chance_used
-## Prep's Start Service was pressed with no Station type set (the Prep notice explains).
-signal prep_needs_station_type
 
 ## Technique column contents or order changed.
 signal technique_roster_changed

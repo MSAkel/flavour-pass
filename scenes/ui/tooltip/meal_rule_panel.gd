@@ -40,13 +40,15 @@ func _show_meal(meal: MealCard) -> void:
 	show()
 
 
-## The Station types this Meal may be placed on (StationType.is_home_to). Grain is at home everywhere.
+## The Stations this Meal may be placed on: the types home to it (StationType.is_home_to) and any
+## Station with no type. Grain is at home everywhere.
 static func _home_text(meal: MealCard) -> String:
 	var names: PackedStringArray = []
 	if meal.family == MealCard.Family.GRAIN:
 		names.append("Every Station")
 	else:
 		names.append_array(MealRules.home_station_names(meal))
+		names.append("any with no type")
 	if names.is_empty():
 		return ""
 	return "Home Stations" + String.chr(10) + ", ".join(names)

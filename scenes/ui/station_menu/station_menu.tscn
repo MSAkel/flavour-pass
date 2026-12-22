@@ -111,6 +111,15 @@ theme_override_colors/font_color = Color(0.478, 0.29, 0.157, 1)
 text = "Level 2"
 horizontal_alignment = 1
 
+[node name="UntypedNote" type="Label" parent="Page/Rule/Column" unique_id=1307264851]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.478, 0.29, 0.157, 1)
+text = "Takes any Meal. Set a type to level it up."
+horizontal_alignment = 1
+autowrap_mode = 3
+
 [node name="SetupDivider" parent="Page/Rule/Column" unique_id=486311754 instance=ExtResource("4_divider")]
 unique_name_in_owner = true
 layout_mode = 2

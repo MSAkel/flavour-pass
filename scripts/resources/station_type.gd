@@ -31,7 +31,7 @@ const INGREDIENT_KIND_TAGS: Array[StringName] = [
 @export var pooled_tags: Array[StringName] = []
 @export var pooled_count: int = 0
 ## Meal families (MealCard.Family values) this Station is home to: only those Meals may sit on its
-## Meal slots (is_home_to). Grain Meals are at home on every Station, so Grain is never listed.
+## Meal slots (is_home_to; a row with no type takes any Meal, StationManager.is_meal_home). Grain Meals are at home on every Station, so Grain is never listed.
 @export var home_families: Array[int] = []
 ## Perk active at levels 1 to 6. Index 0 is level 1. Each one replaces the previous level's perk.
 @export var level_perks: Array[StationPerk] = []

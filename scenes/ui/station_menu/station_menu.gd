@@ -4,8 +4,8 @@ extends PanelContainer
 ## The Station badge's hover panel, laid out as a restaurant menu. A typed Station shows its level,
 ## the cards its setup needs (covered ones marked), whether its perks are off (broken setup), its
 ## perks ("House Specials": level perk, level 3 and 6 picks) and where its extra Flavour and Mult come from right now
-## (StationManager.get_bonus_breakdown). A Station with no type lists every Station type as a dish
-## with the cards it needs.
+## (StationManager.get_bonus_breakdown). A Station with no type says it takes any Meal, then lists
+## every Station type as a dish with the cards it needs.
 ## Opens on EventBus.show_station_menu. Anything that sets or clears the tooltip closes it.
 
 ## Space between the menu and the badge it opens beside.
@@ -18,6 +18,7 @@ const GAP := 14.0
 @onready var _station_icon: TextureRect = %StationIcon
 @onready var _station_name: Label = %StationName
 @onready var _level: Label = %Level
+@onready var _untyped_note: Label = %UntypedNote
 @onready var _setup_divider: Control = %SetupDivider
 @onready var _setup_entry: StationMenuEntry = %SetupEntry
 @onready var _breakdown_divider: Control = %BreakdownDivider
@@ -87,6 +88,7 @@ func _fill_header(segment_index: int, station_type: StationType) -> void:
 	_station_name.text = StationManager.get_station_name(segment_index)
 	_level.visible = station_type != null
 	_level.text = "Level %d" % StationManager.get_level(segment_index)
+	_untyped_note.visible = station_type == null
 
 
 func _fill_specials(segment_index: int, station_type: StationType) -> void:

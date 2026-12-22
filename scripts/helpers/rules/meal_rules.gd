@@ -72,18 +72,17 @@ static func home_station_names(meal: MealCard) -> Array[String]:
 	return names
 
 
-## Placement failure text for a Meal dropped on a Meal slot of a Station that isn't its home.
+## Placement failure text for a Meal dropped on a Meal slot of a Station that isn't its home (always a
+## typed Station, and never a Grain Meal: those are at home everywhere).
 static func home_station_message(meal: MealCard) -> String:
 	var names := home_station_names(meal)
 	if meal == null or names.is_empty():
 		return "Not this %s's home %s" % [GameTerms.MEAL, GameTerms.STATION]
-	if int(meal.family) == MealCard.Family.GRAIN:
-		return "Set this %s's type first" % GameTerms.STATION
-	# "Requires Fish, Sauce or Fry".
+	# "Requires Fish, Sauce or Fry, or a Station with no type".
 	var listed := names[-1]
 	if names.size() > 1:
 		listed = "%s or %s" % [", ".join(names.slice(0, names.size() - 1)), names[-1]]
-	return "Requires %s" % listed
+	return "Requires %s, or a %s with no type" % [listed, GameTerms.STATION]
 
 
 static func header_label(meal: MealCard) -> String:

@@ -94,8 +94,8 @@ static func _static_init() -> void:
 		"**%ss** make {flavour}. **%s** boosts them." % [GameTerms.INGREDIENT, GameTerms.KITCHENWARE],
 		Context.PREP, [&"hand", &"deck_pile"], PRIORITY_CHAIN)
 	_add(&"basics_station_type", CATEGORY_BASICS, "Set a Station type",
-		"A Station needs a **type** before it takes a **%s**. Use the **arrows** under its badge to set one, then place your %s on a Station it's at home on. Start Service needs at least one type." % [
-			GameTerms.MEAL, GameTerms.MEAL.to_lower(),
+		"A Station with no **type** takes any **%s**. Use the **arrows** under its badge to set a type: it then takes only some %ss, but it can level up and gain perks." % [
+			GameTerms.MEAL, GameTerms.MEAL,
 		],
 		Context.PREP, [&"board_station_badge"], PRIORITY_CHAIN)
 	_add(&"basics_place", CATEGORY_BASICS, "Place cards",
@@ -144,7 +144,7 @@ static func _static_init() -> void:
 
 	# Stations.
 	_add(&"station_type", CATEGORY_KITCHEN, "Station type",
-		"A Station's type decides which **Meals** it takes: only Meals at home there can go on its Meal slots. Once its setup is met, its level perk works. Hover its badge to see the setup.",
+		"A Station with a type takes only the **Meals** at home there. A Station with no type takes any Meal, but can't level up. Once its setup is met, its level perk works. Hover its badge to see the setup.",
 		Context.HOUR, [&"typed_station"], PRIORITY_NORMAL)
 	# Shown at the Night, where the free levels are given (user, Dec 18 2026). The id is the old
 	# Service tip's, so a profile that saw that one skips this until its tips are reset.

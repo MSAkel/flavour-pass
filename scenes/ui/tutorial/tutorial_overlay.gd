@@ -50,7 +50,6 @@ const BLOCKING_PANELS: Array[String] = [
 	"RoundCompleteScreen",
 	"PerkPanel",
 	"StationPerkPick",
-	"PrepNoticePanel",
 	"GameOverScreen",
 	"VictoryScreen",
 	"PauseMenu",

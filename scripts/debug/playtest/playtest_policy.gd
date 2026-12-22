@@ -86,8 +86,9 @@ func _simple_meal_placement() -> void:
 
 ## Prep: a Station type id per row ("" for none), asked before the Meals are placed and again after
 ## the Prep plays. Default: the type whose setup the row's regular cards meet (2 points), home to the
-## row's Meals (1 point each) and to the Meals still to place (half a point each); the row keeps its
-## type when nothing scores. Untuned placeholder.
+## row's Meals (1 point each) and to the Meals still to place (half a point each); no type, home to
+## any Meal, when it scores more than every type (a tie goes to the type, which can level); the row
+## keeps its type when nothing scores. Untuned placeholder.
 func choose_station_types() -> Array[String]:
 	return _simple_station_types()
 
@@ -106,8 +107,35 @@ func _simple_station_types() -> Array[String]:
 			if score > best_score:
 				best_score = score
 				best = station_type.id
+		if untyped_home_score(seg, picks, 1.0, 0.5) > best_score:
+			best = ""
 		picks.append(best)
 	return picks
+
+
+## meal_home_score for a row with no type, home to every Meal: on_row for each Meal on the row,
+## unplaced for each Meal still to place that fits its free Meal slots. picks holds the types already
+## picked for the rows above: Meals that fit their untyped rows aren't counted again.
+func untyped_home_score(seg: int, picks: Array[String], on_row: float, unplaced: float) -> float:
+	var waiting := MealManager.unplaced_ids().size()
+	for above in picks.size():
+		if picks[above].is_empty():
+			waiting -= _untyped_free_slots(above)
+	return on_row * float(StationManager.meal_cells(seg).size()) \
+		+ unplaced * float(clampi(waiting, 0, _untyped_free_slots(seg)))
+
+
+## Free Meal slots on a row once it has no type: a difficulty-locked second slot is shut (level 1).
+func _untyped_free_slots(seg: int) -> int:
+	var count := 0
+	var slots: Array[Vector2i] = runner.map.get_meal_slot_coords(seg)
+	for index in slots.size():
+		if index > 0 and StationManager.has_meal_slot_lock(seg):
+			continue
+		var cell := runner.map.map_data.get(slots[index]) as BoardCell
+		if cell != null and cell.active_tile_card == null:
+			count += 1
+	return count
 
 
 ## How much a type suits a row's Meals: on_row for each Meal on the row it is home to, unplaced for
