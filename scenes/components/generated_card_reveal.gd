@@ -113,7 +113,9 @@ func _play_animation(data: Card) -> void:
 	card_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card_ui.hover_enabled = false
 	card_ui.z_index = CARD_Z_INDEX
-	card_ui.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
+	card_ui.set_pose_pivot(Vector2(0.5, 0.5))
+	# Upright in the showcase. It takes its tilt in the fan on the way to the hand.
+	card_ui.fan_weight = 0.0
 	# Stay in the HBox layout. Hide with alpha until the fly-in offset is applied.
 	card_ui.modulate.a = 0.0
 
@@ -189,6 +191,7 @@ func _play_animation(data: Card) -> void:
 		Vector2.ONE,
 		to_hand_duration
 	).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	_anim_tween.tween_property(card_ui, "fan_weight", 1.0, to_hand_duration)
 	await _await_tween(_anim_tween, generation)
 	if generation != _generation:
 		return
@@ -206,7 +209,8 @@ func _stop_float() -> void:
 func _settle_in_hand(card_ui: CardUI) -> void:
 	card_ui.modulate.a = 1.0
 	card_ui.hover_enabled = true
-	card_ui.offset_transform_pivot_ratio = Vector2(0.5, 1.0)
+	card_ui.fan_weight = 1.0
+	card_ui.set_pose_pivot(CardUI.HAND_PIVOT)
 	card_ui.slot_scale = Vector2.ONE
 	card_ui.slot_offset = _hand.get_card_rest_offset()
 	card_ui.z_index = 0

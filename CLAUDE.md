@@ -358,6 +358,8 @@ event and UI text say Turn). Code, save keys and these notes still say Hour.
   `MIN_DECK_SIZE` (10).
 - Cards already in a visible hand slide to their new slots when a card joins (`Hand._begin_layout_slide`,
   `CardUI.layout_offset`, `LAYOUT_SLIDE_DURATION` 0.2 s, untuned; not in headless runs).
+- Hand cards rest in a fan (`Hand._apply_fan`, `FAN_RADIUS`, untuned): an arc with the middle card highest,
+  each card tilted. A hovered card stands upright; flights fade the tilt with `CardUI.fan_weight`.
 - Hand cards can't be sold. `Hand` (scenes/components/hand.gd) only shows DeckManager's hand. It deals
   drawn cards from the deck pile and flings discarded ones into the chef portrait (`DEAL_*` and
   `DISCARD_*` constants). `DeckHud` (`scenes/ui/deck/deck_hud.tscn`, the draw pile bottom-right) opens

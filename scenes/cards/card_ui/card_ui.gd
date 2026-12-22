@@ -32,6 +32,8 @@ var interaction_mode: InteractionMode = InteractionMode.HAND
 var hover_enabled := true
 var price: int = 0
 
+# Hand cards rest, tilt and grow around the middle of their bottom edge.
+const HAND_PIVOT := Vector2(0.5, 1.0)
 const HAND_HOVER_ELEVATION_OFFSET := -80.0
 # Subtle pop when a hand card is hovered.
 const HAND_HOVER_SCALE := 1.2
@@ -89,6 +91,25 @@ var slot_scale := Vector2.ONE:
 	set(value):
 		slot_scale = value
 		_apply_pose()
+## Share of the resting fan pose that applies. The deal, discard and reveal flights fade it in or out.
+var fan_weight := 1.0:
+	set(value):
+		fan_weight = value
+		_apply_pose()
+# Resting place on the hand's arc: height against the layout slot and tilt. Set by Hand.
+var _fan_y := 0.0:
+	set(value):
+		_fan_y = value
+		_apply_pose()
+var _fan_rotation := 0.0:
+	set(value):
+		_fan_rotation = value
+		_apply_pose()
+# 1 at rest, 0 while lifted: a hovered card leaves the arc and stands upright.
+var _fan_rest := 1.0:
+	set(value):
+		_fan_rest = value
+		_apply_pose()
 # Hover lift plus the fan spread Hand asks for.
 var _hover_offset := Vector2.ZERO:
 	set(value):
@@ -115,6 +136,9 @@ var _lean_rotation := 0.0:
 var _is_hover_elevated := false
 var _resting_z_index := 0
 var _hover_tween: Tween
+var _fan_tween: Tween
+# Where _fan_y (x) and _fan_rotation (y) are heading.
+var _fan_target := Vector2.ZERO
 var _nudge_tween: Tween
 var _fade_tween: Tween
 # Fan spread requested by Hand so neighbors slide aside while another card grows.
@@ -175,7 +199,7 @@ func _apply_interaction_mode() -> void:
 		InteractionMode.HAND:
 			hover_enabled = true
 			# Grow from the bottom edge so the card lifts and scales upward in the fan.
-			offset_transform_pivot_ratio = Vector2(0.5, 1.0)
+			offset_transform_pivot_ratio = HAND_PIVOT
 		InteractionMode.MERCHANT:
 			hover_enabled = true
 			_refresh_merchant_price()
@@ -333,6 +357,28 @@ func reset_hand_pose(animate: bool = false) -> void:
 	_animate_hover_pose(animate)
 
 
+## Hand sets this card's resting place on its arc. It outlives reset_hand_pose.
+func set_hand_fan_pose(fan_y: float, fan_rotation: float, animate: bool = true) -> void:
+	var target := Vector2(fan_y, fan_rotation)
+	if _fan_target.is_equal_approx(target):
+		return
+	_fan_target = target
+	_kill_tween(_fan_tween)
+	if not animate or not is_inside_tree():
+		_fan_y = fan_y
+		_fan_rotation = fan_rotation
+		return
+	_fan_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_fan_tween.tween_property(self, "_fan_y", fan_y, HAND_SPREAD_ANIMATION_DURATION)
+	_fan_tween.tween_property(self, "_fan_rotation", fan_rotation, HAND_SPREAD_ANIMATION_DURATION)
+
+
+## Changes the point the card turns and grows around, without moving its place in the fan.
+func set_pose_pivot(ratio: Vector2) -> void:
+	offset_transform_pivot_ratio = ratio
+	_apply_pose()
+
+
 # Hand uses this to push unhovered cards away from the featured card.
 func set_hand_spread_pose(spread_x: float, spread_rotation: float, animate: bool = true) -> void:
 	if is_equal_approx(_hand_spread_x, spread_x) and is_equal_approx(_hand_spread_rotation, spread_rotation):
@@ -369,16 +415,26 @@ func set_hand_hovered(hovered: bool, change_lift: bool = true) -> void:
 		_hide_keyword_tooltips()
 
 
-## Area that counts as this card for hand hover. Follows the pose the card is heading to,
-## not its layout slot, so the whole lifted card can be hovered and grabbed. A card sliding to a new slot
-## counts where it is drawn.
-func get_hover_hit_rect() -> Rect2:
+## True when a global point counts as this card for hand hover. Follows the pose the card is heading
+## to, not its layout slot, so the whole lifted card can be hovered and grabbed. A card sliding to a
+## new slot counts where it is drawn.
+func is_hover_hit(point: Vector2) -> bool:
+	if not _is_hover_elevated:
+		return _is_in_resting_card(point, _hand_spread_x, _hand_spread_rotation)
 	var rect := _visual_global_rect_for(layout_offset + _target_hover_offset(), _target_hover_scale())
-	if _is_hover_elevated:
-		# Keep the strip the lift uncovers below the card, so hover never flickers.
-		rect = rect.grow_individual(HAND_HOVER_HIT_MARGIN, 0.0, HAND_HOVER_HIT_MARGIN, 0.0)
-		rect.end.y = maxf(rect.end.y, get_global_rect().end.y)
-	return rect
+	# Keep the strip the lift uncovers below the card, so hover never flickers.
+	rect = rect.grow_individual(HAND_HOVER_HIT_MARGIN, 0.0, HAND_HOVER_HIT_MARGIN, 0.0)
+	rect.end.y = maxf(rect.end.y, get_global_rect().end.y)
+	# The upright card can leave the corner of its tilted resting shape. That corner keeps hover too.
+	return rect.has_point(point) or _is_in_resting_card(point, 0.0, 0.0)
+
+
+## True when a global point is on the tilted card at its place in the fan.
+func _is_in_resting_card(point: Vector2, spread_x: float, spread_rotation: float) -> bool:
+	var pivot := size * HAND_PIVOT
+	var local := get_global_transform().affine_inverse() * point
+	local -= layout_offset + Vector2(spread_x, _fan_target.x) + pivot
+	return Rect2(Vector2.ZERO, size).has_point(local.rotated(-_fan_target.y - spread_rotation) + pivot)
 
 
 ## Eases the lean toward lean, from -1 (cursor at the left edge) to 1 (right edge).
@@ -415,16 +471,19 @@ func _animate_hover_pose(animate: bool, duration: float = -1.0) -> void:
 	var target_offset := _target_hover_offset()
 	var target_rotation := _hand_spread_rotation if interaction_mode == InteractionMode.HAND else 0.0
 	var target_scale := _target_hover_scale()
+	var target_fan_rest := 0.0 if _is_hover_elevated else 1.0
 	var at_target := (
 		_hover_offset.is_equal_approx(target_offset)
 		and is_equal_approx(_hover_rotation, target_rotation)
 		and _hover_scale.is_equal_approx(target_scale)
+		and is_equal_approx(_fan_rest, target_fan_rest)
 	)
 
 	if not animate or at_target or not is_inside_tree():
 		_hover_offset = target_offset
 		_hover_rotation = target_rotation
 		_hover_scale = target_scale
+		_fan_rest = target_fan_rest
 		_finish_hover_settle()
 		return
 
@@ -439,6 +498,7 @@ func _animate_hover_pose(animate: bool, duration: float = -1.0) -> void:
 	_hover_tween.tween_property(
 		self, "_hover_rotation", target_rotation, duration
 	).set_trans(Tween.TRANS_CUBIC)
+	_hover_tween.tween_property(self, "_fan_rest", target_fan_rest, duration).set_trans(Tween.TRANS_CUBIC)
 	# Match the lift so hover reads as one motion.
 	_hover_tween.tween_property(self, "_hover_scale", target_scale, duration)
 
@@ -470,9 +530,16 @@ func _apply_pose() -> void:
 			node.offset_transform_scale = Vector2.ONE
 		return
 
+	var fan_share := fan_weight * _fan_rest
+	var fan_rotation := _fan_rotation * fan_share
+	# The fan turns around HAND_PIVOT even while a flight pivots the card on its middle, so the card
+	# doesn't jump when the pivot changes.
+	var pivot_shift := size * (offset_transform_pivot_ratio - HAND_PIVOT)
+	pose_position += Vector2(0.0, _fan_y * fan_share) + pivot_shift.rotated(fan_rotation) - pivot_shift
+
 	offset_transform_enabled = true
 	offset_transform_position = pose_position
-	offset_transform_rotation = slot_rotation + _hover_rotation + _lean_rotation
+	offset_transform_rotation = slot_rotation + fan_rotation + _hover_rotation + _lean_rotation
 	offset_transform_scale = slot_scale * _hover_scale
 
 

@@ -9,8 +9,10 @@ const CARD_UI_SCENE = preload("uid://dt0t3awb0mejg")
 const HAND_SLIDE_DURATION := 0.35
 ## Hands larger than this pack tighter toward a five-card footprint.
 const SPACED_HAND_COUNT := 5
-## Negative separation for small hands so the fan overlaps like a full grip.
-const HAND_SLIGHT_OVERLAP_SEPARATION := -18
+## Negative separation for hands up to SPACED_HAND_COUNT, so the fan overlaps like a full grip.
+const HAND_SLIGHT_OVERLAP_SEPARATION := -28
+## Resting cards sit on a circle of this radius, in pixels. Smaller curves and tilts the fan more. Untuned.
+const FAN_RADIUS := 2700.0
 ## Never overlap so far that a card is left with a sliver too small to click.
 const MIN_VISIBLE_CARD_WIDTH := 56.0
 ## Extra gap opened around a featured card so the 1.2 hover scale does not cover neighbors.
@@ -63,7 +65,7 @@ const DISCARD_FADE_IN := 0.25
 
 ## Flights tilt cards around their middle. At rest the hand pivots them on the bottom edge.
 const FLIGHT_PIVOT := Vector2(0.5, 0.5)
-const REST_PIVOT := Vector2(0.5, 1.0)
+const REST_PIVOT := CardUI.HAND_PIVOT
 
 ## Debug-only cards added to the opening hand.
 @export_group("Debug Starting Hand")
@@ -358,12 +360,12 @@ func _pick_hovered_card(mouse: Vector2) -> CardUI:
 	# The lifted card keeps hover across everything it draws over, so crossing it never flickers.
 	if _hovered_card != null \
 			and _can_hover(_hovered_card) \
-			and _hovered_card.get_hover_hit_rect().has_point(mouse):
+			and _hovered_card.is_hover_hit(mouse):
 		return _hovered_card
 	# Later cards draw on top where slots overlap.
 	var cards := _get_hand_cards()
 	for i in range(cards.size() - 1, -1, -1):
-		if _can_hover(cards[i]) and cards[i].get_hover_hit_rect().has_point(mouse):
+		if _can_hover(cards[i]) and cards[i].is_hover_hit(mouse):
 			return cards[i]
 	return null
 
@@ -436,6 +438,7 @@ func _refresh_hand_layout() -> void:
 	if _controller_focus_index >= cards.size():
 		_controller_focus_index = cards.size() - 1 if not cards.is_empty() else -1
 	_update_card_overlap()
+	_apply_fan()
 	if InputManager.is_using_gamepad():
 		_apply_controller_focus_visual()
 	else:
@@ -511,16 +514,26 @@ func _compute_hand_separation() -> int:
 	var card_width := _get_card_width()
 	var min_sep := -(card_width - MIN_VISIBLE_CARD_WIDTH)
 
-	if count < SPACED_HAND_COUNT:
+	if count <= SPACED_HAND_COUNT:
 		return int(round(maxf(float(HAND_SLIGHT_OVERLAP_SEPARATION), min_sep)))
 
-	if count == SPACED_HAND_COUNT:
-		return _base_separation
-
-	# Keep the packed row about as wide as a five-card hand.
+	# Keep the packed row about as wide as five cards side by side.
 	var target_width := SPACED_HAND_COUNT * card_width + (SPACED_HAND_COUNT - 1) * _base_separation
 	var packed_sep := (target_width - count * card_width) / float(count - 1)
 	return int(round(maxf(packed_sep, min_sep)))
+
+
+## Rests every card on a shallow arc, tilted away from the middle of the hand. The outer cards stay at
+## slot height and the middle rises, so the curve hides no more of a card below the screen.
+func _apply_fan() -> void:
+	var cards := _get_hand_cards()
+	var step := _get_card_width() + float(_compute_hand_separation())
+	var middle := (cards.size() - 1) * 0.5
+	var edge_angle := middle * step / FAN_RADIUS
+	for i in cards.size():
+		var angle := (i - middle) * step / FAN_RADIUS
+		var height := FAN_RADIUS * (cos(angle) - cos(edge_angle))
+		cards[i].set_hand_fan_pose(-height, angle, not _hand_hidden)
 
 
 func _get_card_width() -> float:
@@ -990,7 +1003,7 @@ func _deal_cards(cards: Array[CardUI]) -> void:
 	for i in landing.size():
 		var card := landing[i]
 		card.reset_hand_pose()
-		card.offset_transform_pivot_ratio = FLIGHT_PIVOT
+		card.set_pose_pivot(FLIGHT_PIVOT)
 		var start := from - card.get_global_rect().get_center()
 		var start_scale := DEAL_START_SCALE
 		var duration := DEAL_DURATION / speed
@@ -1024,6 +1037,7 @@ func _set_deal_pose(t: float, card: CardUI, start: Vector2, start_scale: float) 
 	card.slot_offset = start.lerp(Vector2.ZERO, t) + arc
 	card.slot_rotation = deg_to_rad(DEAL_TILT_DEG) * (1.0 - smoothstep(1.0 - DEAL_SETTLE, 1.0, t))
 	card.slot_scale = Vector2.ONE * lerpf(start_scale, 1.0, t)
+	card.fan_weight = t
 
 
 ## Settles a dealt card in its slot. It becomes playable once the hand is up.
@@ -1056,7 +1070,8 @@ func _clear_flight_pose(card: CardUI) -> void:
 	card.slot_rotation = 0.0
 	card.slot_scale = Vector2.ONE
 	card.modulate.a = 1.0
-	card.offset_transform_pivot_ratio = REST_PIVOT
+	card.fan_weight = 1.0
+	card.set_pose_pivot(REST_PIVOT)
 
 
 ## Centre of the deck pile, or the bottom-right corner when the pile is not on screen.
@@ -1088,7 +1103,7 @@ func _fling_discarded_cards() -> void:
 		var card := cards[i]
 		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.reset_hand_pose()
-		card.offset_transform_pivot_ratio = FLIGHT_PIVOT
+		card.set_pose_pivot(FLIGHT_PIVOT)
 		# Placing a card slides the rest of the hand below the screen, and the last play of an Hour
 		# leaves them there. Those start from their slot instead, fading in so they don't pop.
 		var start := card.slot_offset
@@ -1143,6 +1158,7 @@ func _set_discard_pose(t: float, card: CardUI, start: Vector2, end: Vector2) -> 
 	card.slot_offset = start.lerp(end, t) + arc
 	card.slot_rotation = deg_to_rad(DISCARD_TILT_DEG) * smoothstep(0.0, DISCARD_TILT_IN, t)
 	card.slot_scale = Vector2.ONE * lerpf(1.0, DISCARD_END_SCALE, t)
+	card.fan_weight = 1.0 - t
 
 
 ## Centre of the chef portrait, or the bottom-left corner when it is not on screen.

@@ -513,7 +513,9 @@ func play_on(cell: BoardCell, animate: bool = true) -> void:
 			NightManager.forget_lock(cell.coordinates)
 			if type == TileCardType.MEAL and cell.active_tile_card is MealCard:
 				# Prep: a hand Meal swaps out the placed one, which stays owned and comes back to the
-				# hand (MealManager).
+				# hand (MealManager), flying from its slot.
+				if cell.map != null:
+					cell.map.deal_back_from(cell, cell.active_tile_card.id)
 				cell.remove_tile_card()
 			else:
 				CondimentBoardEffects.return_placed_to_deck(cell, DeckManager.Destination.DISCARD)

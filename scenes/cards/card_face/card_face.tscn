@@ -7,6 +7,11 @@
 [ext_resource type="Texture2D" uid="uid://dmvkgxx5hv1lw" path="res://assets/card/card_technique.png" id="5_technique"]
 [ext_resource type="PackedScene" uid="uid://dgghwt6uw18en" path="res://scenes/cards/card_icon/card_icon.tscn" id="7_cardicon"]
 [ext_resource type="StyleBox" uid="uid://bv2du6uv7wusn" path="res://themes/card_selection_glow_stylebox.tres" id="10_glow"]
+[ext_resource type="Shader" uid="uid://cjpfquwdoxar2" path="res://scenes/cards/card_face/card_art_smooth.gdshader" id="11_smooth"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_art"]
+shader = ExtResource("11_smooth")
+shader_parameter/rect_size = Vector2(214, 317)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_name_banner"]
 content_margin_left = 8.0
@@ -54,6 +59,7 @@ technique_banner_width = 94.0
 
 [node name="Background" type="TextureRect" parent="." unique_id=932652994]
 unique_name_in_owner = true
+material = SubResource("ShaderMaterial_art")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0

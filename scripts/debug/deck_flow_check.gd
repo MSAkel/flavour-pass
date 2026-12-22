@@ -611,10 +611,38 @@ func _check_two_meals_return(row: int) -> void:
 		if card_ui.card.id in ids:
 			_check(map.card_placement_handler.can_pick_up(card_ui) and card_ui.mouse_filter != Control.MOUSE_FILTER_IGNORE, "a returned Meal can be picked up")
 	StationManager.set_station_type(row, "")
+	await _check_meal_swap_flight(hand, map.map_data.get(slots[0]) as BoardCell, ids)
 	DeckManager.drop_meals_from_hand()
 	for meal_id in ids:
 		MealManager.owned_ids.erase(meal_id)
 	await _wait_until(func() -> bool: return _hand_ui_count(hand) == DeckManager.hand.size() and hand.can_end_hour(), "the test Meals to leave the hand")
+
+
+## A hand Meal played onto a placed one sends it back to the hand, flying from its slot and not from
+## the deck pile. Both ids start in the hand and end there, with cell empty.
+func _check_meal_swap_flight(hand: Hand, cell: BoardCell, ids: Array[String]) -> void:
+	for meal_id in ids:
+		var from_slot := Vector2.INF
+		if cell.card_icon_ui != null:
+			var icon := cell.card_icon_ui
+			from_slot = hand.get_canvas_transform().affine_inverse() * (icon.get_global_transform_with_canvas() * (icon.size * 0.5))
+		for card_ui: CardUI in _hand_cards(hand):
+			if card_ui.card.id == meal_id:
+				(card_ui.card as TileCard).play_on(cell, false)
+				EventBus.card_played.emit(card_ui)
+				card_ui.queue_free()
+				break
+		if meal_id == ids[1]:
+			# The deal starts a frame later, so its start point is still waiting here.
+			var start: Vector2 = hand._deal_origin_points.get(ids[0], Vector2.INF)
+			_check(from_slot.is_finite() and start.distance_to(from_slot) < 1.0, "a swapped-out Meal flies from its slot")
+		await get_tree().create_timer(0.3).timeout
+	_check(cell.active_tile_card != null and cell.active_tile_card.id == ids[1], "the hand Meal takes the slot")
+	_check(_hand_meal_ids().count(ids[0]) == 1 and not ids[1] in _hand_meal_ids(), "the swapped-out Meal is back in the hand once")
+	await _wait_until(func() -> bool: return not hand.is_dealing(), "the swapped-out Meal to land")
+	_check(hand._deal_origin_points.is_empty(), "the swap leaves no flight start behind")
+	MealManager.unplace(cell.map, cell)
+	await _wait_until(func() -> bool: return not hand.is_dealing(), "the test Meal to land")
 
 
 func _picker_row(picker: StationPicker, type_id: String) -> StationPickerRow:
