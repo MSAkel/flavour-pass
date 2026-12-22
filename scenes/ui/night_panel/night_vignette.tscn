@@ -5,12 +5,11 @@
 
 [sub_resource type="ShaderMaterial" id="NightVeil"]
 shader = ExtResource("2_shader")
-shader_parameter/night_color = Color(0.03, 0.05, 0.16, 1)
-shader_parameter/edge_alpha = 0.6
-shader_parameter/center_alpha = 0.06
-shader_parameter/inner_radius = 0.55
-shader_parameter/outer_radius = 1.0
-shader_parameter/squareness = 4.0
+shader_parameter/night_color = Color(0.53, 0.66, 0.77, 1)
+shader_parameter/strength = 1.0
+
+[sub_resource type="CanvasItemMaterial" id="Lift"]
+blend_mode = 1
 
 [node name="NightVignette" type="ColorRect" unique_id=604798509]
 material = SubResource("NightVeil")
@@ -21,3 +20,14 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_script")
+
+[node name="ShadowLift" type="ColorRect" parent="."]
+material = SubResource("Lift")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.06, 0.03, 0.2, 1)

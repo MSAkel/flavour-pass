@@ -7,12 +7,13 @@
 script = ExtResource("2_script")
 base_production_amount = 10
 type = 1
+upgraded_description = "+10 {flavour}.
+{triggers} the Ingredients on both of its sides twice."
 product = 1
 support_role = 2
 id = "deep_fryer"
 name = "Deep Fryer"
 icon = ExtResource("1_0b2w3")
 description = "+10 {flavour}.
-{triggers} the Ingredients on both of its sides again.
-Upgraded: once more each."
+{triggers} the Ingredients on both of its sides again."
 metadata/_custom_type_script = "uid://bxkqr45fqowe7"

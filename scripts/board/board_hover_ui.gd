@@ -25,6 +25,7 @@ func setup(tile_map: Board) -> void:
 	set_process(false)
 	# Named method so EventBus drops this when HoverUI leaves the tree.
 	EventBus.card_drag_started.connect(_on_card_drag_started_hide_tile_panel)
+	EventBus.card_upgraded.connect(_on_card_upgraded)
 
 
 func _process(_delta: float) -> void:
@@ -100,6 +101,12 @@ func refresh_current_hover() -> void:
 	_update_occupied_inspect_overlay(cell)
 	if map.tile_panel.visible:
 		map.tile_panel.set_cell(cell, map.get_tile_screen_rect(_tile_panel_hover_coords))
+
+
+## An upgrade changes a Kitchenware's rules text, so an open panel is filled again.
+func _on_card_upgraded(tile: BoardCell, _card: TileCard) -> void:
+	if tile != null and tile.coordinates == _tile_panel_hover_coords:
+		refresh_current_hover()
 
 
 func _show_locked_slot_tooltip(coords: Vector2i) -> void:

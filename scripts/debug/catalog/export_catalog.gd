@@ -81,6 +81,7 @@ func _cards() -> Array:
 			"price": card.get_shop_price(),
 			"starting_hand": card.starting_hand_eligible,
 			"description": _text(card.get_tooltip_description_text()),
+			"upgraded_description": _text(card.upgraded_description),
 			"icon": _icon_path(card.icon),
 			"file": card.resource_path,
 			"script": _script_name(card),

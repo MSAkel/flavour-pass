@@ -265,7 +265,7 @@ func _get_rarity_display_name(rarity: int) -> String:
 
 
 # What upgrade adds to a upgraded Ingredient, such as "Upgraded: output x1.5". Kitchenware
-# rules text already says what upgraded adds; Meals show their upgraded on the badge.
+# rules text itself changes (TileCard.upgraded_description); Meals show their upgraded on the badge.
 func _set_bonus_line(card: TileCard) -> void:
 	var lines: Array[String] = []
 	if card.type == TileCard.TileCardType.INGREDIENT and card.is_upgraded():

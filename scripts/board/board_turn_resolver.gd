@@ -534,7 +534,7 @@ func _clear_trigger_link_sessions() -> void:
 
 ## Show floating text at a world position, converted onto the screen-space float layer.
 ## [param multiplicative] marks an xMult payout: its own colour and size, a short hold, and a
-## heavier landing in the rating panel.
+## heavier landing in the rating panel. [param in_place] keeps the text where it appears (Techniques).
 func create_floating_text(
 	pos: Vector2,
 	text: String,
@@ -542,7 +542,8 @@ func create_floating_text(
 	icon: Texture2D = null,
 	target_icon: Texture2D = null,
 	garnished: bool = false,
-	multiplicative: bool = false
+	multiplicative: bool = false,
+	in_place: bool = false
 ) -> void:
 	if PlaytestContext.skip_presentation:
 		return
@@ -553,6 +554,8 @@ func create_floating_text(
 	var floating_text := _spawn_floating_text(
 		pos, text, color, icon, target_icon, garnished, feeds_score, multiplicative
 	)
+	if in_place:
+		floating_text.hold_in_place()
 	if feeds_score:
 		floating_text.play_float_and_absorb(panel, product, panel.reserve(product, multiplicative))
 	else:

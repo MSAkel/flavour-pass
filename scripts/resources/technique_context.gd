@@ -195,7 +195,7 @@ func pulse(target: BoardCell = null) -> void:
 func _float(text: String, color: Color, icon: Texture2D, multiplicative: bool = false) -> void:
 	if map == null:
 		return
-	# Payout text shows just under the Technique's seat.
+	# Payout text shows just under the Technique's seat and stays there until it fades.
 	map.create_floating_text(
-		map.get_technique_float_anchor_global(slot, station), text, color, icon, null, false, multiplicative
+		map.get_technique_float_anchor_global(slot, station), text, color, icon, null, false, multiplicative, true
 	)

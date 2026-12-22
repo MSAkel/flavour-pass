@@ -231,6 +231,7 @@ function viewCards() {
       <div class="cell-stats"><div>${c.base_amount ? statNum(c.base_amount, PRODUCT_ICON[c.product]) : `<span class="num dim">–</span>`}</div>
       <div>${statNum(c.price, "gold")}</div></div>
       <div class="desc">${rich(c.description.raw)}
+        ${c.upgraded_description?.raw ? `<div class="sub">Upgraded: ${rich(c.upgraded_description.raw)}</div>` : ""}
         ${recipeLine(c)}
         <div class="file">${esc(c.file.replace("res://", ""))}${c.script ? ` · ${esc(c.script)}` : ""}</div></div></div>`).join("") || `<div class="empty">No cards match. Clear a filter or the search.</div>`}</div>`;
 }

@@ -429,6 +429,8 @@ func return_prep_card_to_hand(cell: BoardCell) -> bool:
 		card.upgraded = false
 		refresh_board_output_chips()
 		cell.refresh_tile_card_visual_state()
+		if hover_ui != null:
+			hover_ui.refresh_current_hover()
 		NightManager.refresh_badges(self)
 		RunLedger.forget_card_played(card.id)
 		DeckManager.take_back_to_hand(card)
@@ -1625,9 +1627,10 @@ func create_floating_text(
 	icon: Texture2D = null,
 	target_icon: Texture2D = null,
 	garnished: bool = false,
-	multiplicative: bool = false
+	multiplicative: bool = false,
+	in_place: bool = false
 ) -> void:
-	turn_resolver.create_floating_text(pos, text, color, icon, target_icon, garnished, multiplicative)
+	turn_resolver.create_floating_text(pos, text, color, icon, target_icon, garnished, multiplicative, in_place)
 
 
 ## Flies an effect icon (Garnish, Retrigger) from one scene-global position to another. Pass the

@@ -57,6 +57,9 @@ var _absorb_product: int = -1
 var _absorb_ticket: int = -1
 ## How far this float rises. Score floats rise further late in a long Turn.
 var _rise_distance: float = RISE_DISTANCE
+## Technique payouts: pop, hold still where they appeared, then fade. Extra lines stack downward,
+## away from the Technique row above them.
+var _in_place: bool = false
 
 
 func _ready() -> void:
@@ -134,6 +137,11 @@ func _card_font_size_for_text(text: String) -> float:
 	return maxf(CARD_MIN_FONT_SIZE, CARD_FONT_SIZE - float(extra) * 0.4)
 
 
+## Call before playing. The float stays where it spawned instead of rising.
+func hold_in_place() -> void:
+	_in_place = true
+
+
 ## Pops each character in from a tiny scale while rising a little and fading out.
 func play_float_and_free() -> void:
 	await _pop_and_rise()
@@ -159,9 +167,10 @@ func _pop_and_rise(on_popped: Callable = Callable()) -> void:
 	var rise := create_tween()
 	rise.set_pause_mode(Tween.TWEEN_PAUSE_BOUND)
 	rise.set_parallel(true)
-	rise.tween_property(self, "position", position + Vector2(0.0, -_rise_distance), duration).set_trans(
-		Tween.TRANS_QUAD
-	).set_ease(Tween.EASE_OUT).set_delay(rise_delay)
+	if not _in_place:
+		rise.tween_property(self, "position", position + Vector2(0.0, -_rise_distance), duration).set_trans(
+			Tween.TRANS_QUAD
+		).set_ease(Tween.EASE_OUT).set_delay(rise_delay)
 	rise.tween_property(self, "modulate:a", 0.0, duration * RISE_FADE_SHARE).set_delay(
 		rise_delay + duration * (1.0 - RISE_FADE_SHARE)
 	).set_ease(Tween.EASE_IN)
@@ -188,7 +197,7 @@ func _land_absorb() -> void:
 
 
 
-## Later floats at the same tile sit above earlier ones instead of overlapping.
+## Later floats at the same tile sit above earlier ones instead of overlapping (below, for in-place floats).
 func _apply_card_stack_offset() -> void:
 	position += CARD_FLOAT_ANCHOR_OFFSET
 	_stack_anchor = position
@@ -202,7 +211,8 @@ func _apply_card_stack_offset() -> void:
 			continue
 		stack_index += 1
 	_active_card_floats = valid_floats
-	position.y -= float(stack_index) * (
+	var stack_direction := 1.0 if _in_place else -1.0
+	position.y += stack_direction * float(stack_index) * (
 		float(label.get_theme_font_size("normal_font_size")) * label.scale.y + STACK_GAP
 	)
 	_active_card_floats.append(self)

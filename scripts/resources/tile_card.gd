@@ -188,6 +188,8 @@ var hour_additive_mult_produced: float = 0.0
 @export var ingredient_tags: Array[StringName] = []
 # Kitchenware ability role shown on the board chip next to its flat Mult.
 @export var support_role: SupportRole = SupportRole.NONE
+## Kitchenware: the full rules text once this card is upgraded, shown in place of description.
+@export_multiline var upgraded_description: String
 ## When true, this card may be dealt in the opening hand.
 @export var starting_hand_eligible: bool = false
 
@@ -293,13 +295,14 @@ static func queryable_kind_tags(card: TileCard) -> Array[StringName]:
 	return tags
 
 
-## Description on the card face and tooltip: the card's own text, plus its kind rule on its own
-## line for Ingredients.
+## Description on the card face and tooltip: the card's own text (upgraded_description once an
+## upgraded card has one), plus its kind rule on its own line for Ingredients.
 func get_description_text() -> String:
 	var rule := IngredientKindRules.rule_text(IngredientKindRules.rule_kind(self))
+	var text := upgraded_description if is_upgraded() and not upgraded_description.is_empty() else description
 	if rule.is_empty():
-		return description
-	return description + String.chr(10) + rule
+		return text
+	return text + String.chr(10) + rule
 
 
 ## Hover subtitle: the card kind and its category (such as Seasoning). Role words like Flavour,

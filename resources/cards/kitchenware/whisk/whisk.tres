@@ -9,11 +9,12 @@ base_production_amount = 10
 type = 1
 product = 1
 support_role = 1
+upgraded_description = "+10 {flavour}.
+{garnishes} the 2 {following} Ingredients twice."
 starting_hand_eligible = true
 id = "whisk"
 name = "Whisk"
 icon = ExtResource("1_icon")
 description = "+10 {flavour}.
-{garnishes} the 2 {following} Ingredients.
-Upgraded: {garnishes} twice."
+{garnishes} the 2 {following} Ingredients."
 metadata/_custom_type_script = "uid://bxkqr45fqowe7"

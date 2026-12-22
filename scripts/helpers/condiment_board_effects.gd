@@ -37,8 +37,6 @@ static func swap_spots(cell_a: BoardCell, cell_b: BoardCell) -> bool:
 		_show_failure(cell_a)
 		return false
 	cell_a.map.swap_placed_tile_cards(cell_a, cell_b)
-	_show_text(cell_a, "Swapped")
-	_show_text(cell_b, "Swapped")
 	return true
 
 

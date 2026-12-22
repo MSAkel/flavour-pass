@@ -243,7 +243,8 @@ Design: the "Agreed plan" tab of the Claude Doc "Fresh Board Each Day". All numb
   the discard pile, and another copy (a Merchant buy, Duplicate Order) starts regular. Upgraded cards and
   Meals take no merges. Upgraded Ingredients output
   x1.5 (`UPGRADED_INGREDIENT_SCALE`); upgraded Kitchenware get +1 retrigger, target or Garnish
-  (`upgrade_bonus()`, each card's text says what); a Meal gets x1.5 Mult while every recipe
+  (`upgrade_bonus()`; the card's text switches to its `upgraded_description` once upgraded, and the
+  regular text never mentions the upgrade); a Meal gets x1.5 Mult while every recipe
   Ingredient filling it on its Station is upgraded (`MealCard.UPGRADED_MULT_SCALE`).
   `EventBus.card_upgraded`.
 - Replacing a placed card with a different one is off (`TileCard.REPLACE_ENABLED` false, user, Dec 17

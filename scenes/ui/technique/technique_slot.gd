@@ -36,7 +36,7 @@ const RIM_FADE_DURATION := 0.32
 const COPY_GHOST_DURATION := 0.5
 const REJECT_SHAKE_PX := 7.0
 const REJECT_DURATION := 0.22
-# Payout text start below the slot's bottom edge (FloatingText rises 34 px). Untuned.
+# Payout text center below the slot's bottom edge (the text holds still there). Untuned.
 const PAYOUT_FLOAT_GAP := 48.0
 
 @export var slot_index: int = 0
@@ -48,7 +48,6 @@ const PAYOUT_FLOAT_GAP := 48.0
 @onready var _copy_ghost: TextureRect = %CopyGhost
 @onready var _dust: GPUParticles2D = %Dust
 @onready var _rim: TextureRect = %Rim
-@onready var _name_tag: Label = %NameTag
 
 var technique: TechniqueCard = null
 
@@ -91,7 +90,6 @@ func configure_as_ghost() -> void:
 	# Only the icon on its background rides the cursor. The frame stays in the slot.
 	_well.hide()
 	_drop_glow.hide()
-	_name_tag.hide()
 	_refresh()
 
 
@@ -141,7 +139,7 @@ func get_global_center() -> Vector2:
 
 
 ## Where this Technique's payout text (Flavour, Mult, xMult, Gold) floats: just under the slot,
-## low enough that the text's rise ends below the slot's bottom edge.
+## low enough that the text clears the slot's bottom edge.
 func get_global_float_point() -> Vector2:
 	return global_position + Vector2(size.x * 0.5, size.y + PAYOUT_FLOAT_GAP)
 
@@ -356,9 +354,7 @@ func _refresh() -> void:
 	if technique == null:
 		return
 	_icon.texture = _icon_for(technique)
-	_name_tag.text = technique.name
 	_icon.modulate = Color.WHITE
-	_name_tag.modulate = Color.WHITE
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 

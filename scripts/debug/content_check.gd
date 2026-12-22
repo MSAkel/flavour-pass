@@ -15,6 +15,7 @@ func _ready() -> void:
 	_check_techniques()
 	_check_condiments()
 	_check_tile_pool()
+	_check_upgraded_descriptions()
 	_check_meal_base_rule()
 	_check_merchant_shelf()
 	_check_chef_rewards()
@@ -115,6 +116,19 @@ func _check_tile_pool() -> void:
 	for type_count: int in counts.values():
 		all_present = all_present and type_count > 0
 	_check("Tile card pool", all_present, detail)
+
+
+## Every Kitchenware needs its own upgraded text: without one, an upgraded card shows its regular text.
+func _check_upgraded_descriptions() -> void:
+	var missing: Array[String] = []
+	for tile_card in CardCatalog.tile_cards_pool:
+		if tile_card.type != TileCard.TileCardType.KITCHENWARE:
+			continue
+		var upgraded_card := tile_card.duplicate(true) as TileCard
+		upgraded_card.upgraded = true
+		if upgraded_card.get_description_text() == tile_card.get_description_text():
+			missing.append(tile_card.id)
+	_check("Upgraded Kitchenware text", missing.is_empty(), "missing: %s" % ", ".join(missing) if missing else "all set")
 
 
 ## Meal base rule (Nov 2026): no base Flavour, base Mult = +1 per named Ingredient in the recipe.
