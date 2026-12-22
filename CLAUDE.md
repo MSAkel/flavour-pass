@@ -344,8 +344,9 @@ event and UI text say Turn). Code, save keys and these notes still say Hour.
   (`RoundFlow.CARD_PICK_ENABLED` false; the CARD_PICK step and its reroll code are kept, unused). New
   cards come only from the Merchant and packs.
 - Day-end Gold (`EconomyManager.apply_round_speed_rewards`): `ROUND_COMPLETION_GOLD` (3), plus
-  `GOLD_PER_UNUSED_TURN` (3) per Hour left, plus `GOLD_PER_UNIQUE_MEAL_SET` (1) for every
-  `UNIQUE_MEALS_PER_GOLD` (2) different Meals on the board, rounded down. The Day Complete screen shows each part. Untuned.
+  `GOLD_PER_UNUSED_TURN` (3) per Hour left. The Day Complete screen shows each part. Untuned. The Gold
+  for different Meals on the board (`GOLD_PER_UNIQUE_MEAL_SET` (1) per `UNIQUE_MEALS_PER_GOLD` (2)) is
+  off (`UNIQUE_MEAL_GOLD_ENABLED` false, user, Dec 22 2026); its row stays hidden.
 - Techniques cost 4/6/8 by rarity (`TechniqueCard.BASE_PRICE_BY_RARITY`); a Technique's `price_override`
   above 0 replaces that (Leftovers, a Common at 2).
 - Discard (move to the discard pile) and destroy (remove completely) are different words: Bin It

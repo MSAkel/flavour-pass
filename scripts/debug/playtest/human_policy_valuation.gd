@@ -712,7 +712,7 @@ func _discard_plan_gain() -> float:
 ## Day-end Gold for the different Meals on the board (EconomyManager.get_unique_meal_day_gold): a Meal
 ## whose id is not on the board yet is worth its average share every Day it stays, today included.
 func _unique_meal_gold(card: TileCard) -> float:
-	if card.type != TileCard.TileCardType.MEAL:
+	if not EconomyManager.UNIQUE_MEAL_GOLD_ENABLED or card.type != TileCard.TileCardType.MEAL:
 		return 0.0
 	for cell: BoardCell in runner.map.get_cells_in_trigger_order():
 		if cell.active_tile_card != null and cell.active_tile_card.id == card.id:

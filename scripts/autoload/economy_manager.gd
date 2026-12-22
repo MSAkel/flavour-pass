@@ -13,6 +13,8 @@ const GOLD_PER_UNUSED_TURN := 3
 ## down (user, Nov 24: Meals no longer pay a Gold per serve; Nov 27: 1 Gold per 2 Meals). Untuned.
 const GOLD_PER_UNIQUE_MEAL_SET := 1
 const UNIQUE_MEALS_PER_GOLD := 2
+## Off (user, Dec 22 2026): the Day pays no Gold for different Meals on the board. Set true to bring it back.
+const UNIQUE_MEAL_GOLD_ENABLED := false
 ## Free card-pick rerolls per Day before the difficulty reduction (get_free_rerolls_per_day).
 ## Untuned. With one card pick a Day (at the end of it), 2 free rerolls show up to 9 cards.
 const STARTING_REROLLS := 2
@@ -143,6 +145,8 @@ func apply_round_speed_rewards(skipped_turns: int) -> void:
 
 ## Day-end Gold paid for this many different Meals.
 func get_unique_meal_day_gold(unique_meals: int) -> int:
+	if not UNIQUE_MEAL_GOLD_ENABLED:
+		return 0
 	return GOLD_PER_UNIQUE_MEAL_SET * floori(float(unique_meals) / float(UNIQUE_MEALS_PER_GOLD))
 
 

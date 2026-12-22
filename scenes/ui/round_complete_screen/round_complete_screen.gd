@@ -46,13 +46,13 @@ func _on_show_panel() -> void:
 		early_gold_label.text = "+%d" % reward.get("early_gold", 0)
 
 	# Gold for each different Meal on the board at the end of the Day.
-	var unique_meals: int = reward.get("unique_meals", 0)
-	meal_gold_row.visible = unique_meals > 0
-	if unique_meals > 0:
+	var meal_gold: int = reward.get("meal_gold", 0)
+	meal_gold_row.visible = meal_gold > 0
+	if meal_gold > 0:
 		meal_gold_title.text = "Different Meals (%d per %d)" % [
 			EconomyManager.GOLD_PER_UNIQUE_MEAL_SET, EconomyManager.UNIQUE_MEALS_PER_GOLD,
 		]
-		meal_gold_label.text = "+%d" % reward.get("meal_gold", 0)
+		meal_gold_label.text = "+%d" % meal_gold
 
 	# Deferred so the panel is laid out and visible before the button takes focus.
 	call_deferred("_focus_continue")

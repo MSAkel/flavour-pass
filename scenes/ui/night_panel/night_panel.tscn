@@ -64,7 +64,7 @@ custom_minimum_size = Vector2(320, 0)
 layout_mode = 2
 theme_type_variation = &"BodyLabel"
 theme_override_colors/font_color = Color(0.28235295, 0.18431373, 0.05882353, 1)
-text = "Click a card on the board to Lock it, again to unlock it. Locked cards stay for tomorrow; the rest go back to your deck. Meals stay on their slots."
+text = "Click an Ingredient or Kitchenware card on the board to Lock or unlock it. Locked cards stay on the board, the rest go back to your deck. Meals stay on their slots."
 autowrap_mode = 3
 
 [node name="LocksLabel" type="Label" parent="Card/Stack" unique_id=1601241266]
