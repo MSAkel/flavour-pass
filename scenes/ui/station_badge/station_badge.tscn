@@ -23,6 +23,14 @@ corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 corner_detail = 4
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hover_light"]
+bg_color = Color(1, 0.95, 0.8, 0.13)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.95, 0.8, 0.75)
+
 [node name="StationBadge" type="Control" unique_id=1209389054]
 custom_minimum_size = Vector2(250, 64)
 layout_mode = 3
@@ -110,6 +118,22 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Fish Station"
 text_overrun_behavior = 3
+
+[node name="HoverLight" type="Panel" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = -10.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_hover_light")
 
 [node name="LevelTab" type="Control" parent="." unique_id=347930495]
 unique_name_in_owner = true
@@ -245,32 +269,6 @@ offset_right = 236.0
 offset_bottom = 92.0
 theme_override_constants/separation = 6
 alignment = 1
-
-[node name="PrevTypeButton" type="Button" parent="PhaseRow" unique_id=1882772365]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(48, 32)
-layout_mode = 2
-tooltip_text = "Previous Station type"
-text = "<"
-
-[node name="TypeHint" type="Label" parent="PhaseRow" unique_id=738362185]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"SmallLabel"
-theme_override_colors/font_color = Color(0.95, 0.9, 0.76, 1)
-theme_override_colors/font_outline_color = Color(0.12, 0.08, 0.04, 1)
-theme_override_constants/outline_size = 3
-text = "Set type"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="NextTypeButton" type="Button" parent="PhaseRow" unique_id=1806693174]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(48, 32)
-layout_mode = 2
-tooltip_text = "Next Station type"
-text = ">"
 
 [node name="LevelUpButton" type="Button" parent="PhaseRow" unique_id=925692829]
 unique_name_in_owner = true

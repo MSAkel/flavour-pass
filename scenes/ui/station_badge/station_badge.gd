@@ -2,7 +2,8 @@ class_name StationBadge
 extends Control
 
 ## Station type and level, seated in map space right of a station row.
-## Hover opens the StationMenu: Meals served, active perks and every Station type.
+## Hover opens the StationMenu (setup, perks, bonuses), or a "No station" tooltip on a row with no
+## type. In Prep the badge lights up under the mouse and a click opens the StationPicker.
 ## The look lives in station_badge.tscn. Its frame, fill, icon box and level tab are white there
 ## and take tones of the Station's color here. A typed row short of its setup is dimmed and shows
 ## the cards it still lacks (the MissingSetupChip, like a Meal's missing recipe chip). When the setup
@@ -26,6 +27,8 @@ const FILL_DARKEN := 0.8
 const ICON_BOX_DARKEN := 0.65
 const LEVEL_FILL_DARKEN := 0.5
 const TEXT_LIGHTEN := 0.3
+## Tooltip of a row with no type. Player-facing (the user's wording).
+const NO_STATION_TEXT := "No station"
 const LEVEL_FLASH_SCENE := preload("res://scenes/ui/station_badge/station_level_flash.tscn")
 
 var segment_index := -1
@@ -38,6 +41,7 @@ var _shown_setup_met: Variant = null
 var _tone := TONE_BASE
 var _tone_target := TONE_BASE
 var _tone_tween: Tween
+var _hovered := false
 
 @onready var _frame: NinePatchRect = %Frame
 @onready var _content: Control = %Content
@@ -51,10 +55,8 @@ var _tone_tween: Tween
 @onready var _level_label: Label = %LevelLabel
 @onready var _chip: NextStationChip = %NextStationChip
 @onready var _phase_row: HBoxContainer = %PhaseRow
-@onready var _prev_type_button: Button = %PrevTypeButton
-@onready var _next_type_button: Button = %NextTypeButton
-@onready var _type_hint: Label = %TypeHint
 @onready var _level_up_button: Button = %LevelUpButton
+@onready var _hover_light: Control = %HoverLight
 @onready var _missing_chip: Control = %MissingSetupChip
 @onready var _missing_row: HBoxContainer = %MissingSetupRow
 
@@ -64,38 +66,41 @@ func setup(map: Board, index: int) -> void:
 	_map = map
 	segment_index = index
 	_chip.setup(map, index)
-	mouse_entered.connect(show_tooltip)
-	mouse_exited.connect(hide_tooltip)
+	mouse_entered.connect(_on_hover_changed.bind(true))
+	mouse_exited.connect(_on_hover_changed.bind(false))
 	EventBus.station_state_changed.connect(_on_station_state_changed)
 	EventBus.station_type_changed.connect(_on_station_type_changed)
 	EventBus.station_leveled_up.connect(_on_station_leveled_up)
 	EventBus.station_setups_evaluated.connect(_refresh_missing_setup)
-	_prev_type_button.pressed.connect(_cycle_type.bind(-1))
-	_next_type_button.pressed.connect(_cycle_type.bind(1))
 	_level_up_button.pressed.connect(_on_level_up_pressed)
 	refresh(false)
 
 
-## Prep: arrows set this row's type (Fresh Board Each Day). Night: +1 Level spends a free level on
-## this row's type, once a Night per Station (NightManager.can_take_free_level). Hidden otherwise.
+## Prep: the badge lights up under the mouse, since a click opens the StationPicker. Night: +1 Level
+## spends a free level on this row's type, once a Night per Station (NightManager.can_take_free_level).
 func _process(_delta: float) -> void:
 	if segment_index < 0 or PlaytestContext.skip_presentation:
 		return
-	var prep := RoundFlow.is_in_prep()
-	var night := RoundFlow.is_in_night() and NightManager.can_take_free_level(segment_index)
-	_phase_row.visible = prep or night
-	_prev_type_button.visible = prep
-	_next_type_button.visible = prep
-	_type_hint.visible = prep
-	_level_up_button.visible = night
+	_hover_light.visible = _hovered and _can_set_type()
+	_phase_row.visible = RoundFlow.is_in_night() and NightManager.can_take_free_level(segment_index)
 
 
-## Prep: a right click on the badge resets the row to the base Station (no type), which takes any Meal,
-## so its Meals stay (StationManager.set_station_type).
+## Types are set in Prep, once the Meal offer has closed.
+func _can_set_type() -> bool:
+	return segment_index >= 0 and RoundFlow.is_in_prep() and not RoundFlow.is_choosing_meal()
+
+
+## Prep: a left click opens the StationPicker. A right click resets the row to the base Station (no
+## type), which takes any Meal, so its Meals stay (StationManager.set_station_type).
 func _gui_input(event: InputEvent) -> void:
-	if segment_index < 0 or not RoundFlow.is_in_prep() or RoundFlow.is_choosing_meal():
+	var click := event as InputEventMouseButton
+	if click == null or not click.pressed or not _can_set_type():
 		return
-	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT):
+	if click.button_index == MOUSE_BUTTON_LEFT:
+		accept_event()
+		request_picker()
+		return
+	if click.button_index != MOUSE_BUTTON_RIGHT:
 		return
 	accept_event()
 	if StationManager.get_station_type(segment_index) == null:
@@ -104,9 +109,17 @@ func _gui_input(event: InputEvent) -> void:
 		AudioManager.play_sfx(UISounds.CLICK)
 
 
-func _cycle_type(step: int) -> void:
-	if StationManager.cycle_station_type(segment_index, step):
-		AudioManager.play_sfx(UISounds.CLICK)
+## Opens the StationPicker for this row, or closes it when it is already open here. Not while a card
+## or condiment is being aimed at the board.
+func request_picker() -> void:
+	if not _can_set_type() or CondimentManager.is_targeting():
+		return
+	var handler := _map.card_placement_handler if _map != null else null
+	if handler != null and (handler.is_card_selected or handler.is_board_dragging()):
+		return
+	hide_tooltip()
+	AudioManager.play_sfx(UISounds.CLICK)
+	EventBus.station_picker_requested.emit(segment_index, _regular_cards(), _screen_rect())
 
 
 func _on_level_up_pressed() -> void:
@@ -215,7 +228,7 @@ func _on_station_state_changed(index: int) -> void:
 		refresh()
 
 
-## Types change in Prep (the arrows): the badge redraws at once, with no flip or floating text.
+## Types change in Prep (the StationPicker): the badge redraws at once, with no flip or floating text.
 func _on_station_type_changed(index: int, type_id: String) -> void:
 	if index != segment_index:
 		return
@@ -279,15 +292,36 @@ func _float_text(text: String, color: Color) -> void:
 
 #region --- Tooltip ---
 
-## Opens the StationMenu beside the badge.
+func _on_hover_changed(hovered: bool) -> void:
+	_hovered = hovered
+	if hovered:
+		show_tooltip()
+	else:
+		hide_tooltip()
+
+
+## Opens the StationMenu beside the badge, or a text tooltip on a row with no type. Nothing while the
+## StationPicker is open.
 func show_tooltip() -> void:
-	var screen_rect := get_global_transform_with_canvas() * Rect2(Vector2.ZERO, size)
+	if StationPicker.find_open(get_tree()) != null:
+		return
+	# Clears any text tooltip first. The menu closes on that same signal.
+	hide_tooltip()
+	if StationManager.get_station_type(segment_index) == null:
+		EventBus.show_tooltip_beside.emit(NO_STATION_TEXT, _screen_rect())
+		return
+	EventBus.show_station_menu.emit(segment_index, _regular_cards(), _screen_rect())
+
+
+func _screen_rect() -> Rect2:
+	return get_global_transform_with_canvas() * Rect2(Vector2.ZERO, size)
+
+
+func _regular_cards() -> Array[TileCard]:
 	var cards: Array[TileCard] = []
 	if _map != null:
 		cards = _map.get_regular_tile_cards(segment_index)
-	# Clears any text tooltip first. The menu closes on that same signal.
-	hide_tooltip()
-	EventBus.show_station_menu.emit(segment_index, cards, screen_rect)
+	return cards
 
 
 func hide_tooltip() -> void:

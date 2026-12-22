@@ -10,6 +10,7 @@ extends PanelContainer
 
 @onready var _icon: TextureRect = %Icon
 @onready var _name: Label = %Name
+@onready var _level: Label = %Level
 @onready var _count: Label = %Count
 @onready var _complete_count: Label = %CompleteCount
 @onready var _ingredients: HBoxContainer = %Ingredients
@@ -42,3 +43,9 @@ func setup(station_type: StationType, cards: Array[TileCard]) -> void:
 	_complete_count.text = count_text
 	_count.visible = have < needed
 	_complete_count.visible = have >= needed
+
+
+## Shows the type's level beside its name (the StationPicker).
+func show_level(level: int) -> void:
+	_level.text = "Lv%d" % level
+	_level.show()

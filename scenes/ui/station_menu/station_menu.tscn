@@ -64,7 +64,6 @@ mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_cover")
 script = ExtResource("1_script")
 special_scene = ExtResource("5_special")
-entry_scene = ExtResource("6_entry")
 breakdown_row_scene = ExtResource("7_breakdown_row")
 
 [node name="Page" type="PanelContainer" parent="." unique_id=1944997065]
@@ -111,15 +110,6 @@ theme_override_colors/font_color = Color(0.478, 0.29, 0.157, 1)
 text = "Level 2"
 horizontal_alignment = 1
 
-[node name="UntypedNote" type="Label" parent="Page/Rule/Column" unique_id=1307264851]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_colors/font_color = Color(0.478, 0.29, 0.157, 1)
-text = "Takes any Meal. Set a type to level it up."
-horizontal_alignment = 1
-autowrap_mode = 3
-
 [node name="SetupDivider" parent="Page/Rule/Column" unique_id=486311754 instance=ExtResource("4_divider")]
 unique_name_in_owner = true
 layout_mode = 2
@@ -151,14 +141,3 @@ unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 4
-
-[node name="TypesDivider" parent="Page/Rule/Column" unique_id=795536757 instance=ExtResource("4_divider")]
-unique_name_in_owner = true
-layout_mode = 2
-title = "Station Types"
-
-[node name="Entries" type="VBoxContainer" parent="Page/Rule/Column" unique_id=1005538496]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 2

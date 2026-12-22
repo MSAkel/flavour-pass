@@ -853,8 +853,7 @@ func get_station_badge_screen_rect(segment_index: int) -> Rect2:
 	return badge.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, badge.size)
 
 
-## Screen rect of a station's badge plus its Prep and Night buttons under it (the type arrows, "+1
-## Level") while they show. Empty when badges are hidden.
+## Screen rect of a station's badge plus the Night's "+1 Level" button under it while it shows. Empty when badges are hidden.
 func get_station_badge_with_actions_screen_rect(segment_index: int) -> Rect2:
 	var rect := get_station_badge_screen_rect(segment_index)
 	if rect.size == Vector2.ZERO:
@@ -1109,6 +1108,16 @@ func show_station_info_at(coords: Vector2i) -> bool:
 	if segment < 0 or segment >= _station_badges.size():
 		return false
 	_station_badges[segment].show_tooltip()
+	return true
+
+
+## Prep: opens (or closes) the StationPicker for the station holding coords, as a click on its badge
+## does. False when coords is off the board.
+func request_station_picker_at(coords: Vector2i) -> bool:
+	var segment := get_segment_index(coords)
+	if segment < 0 or segment >= _station_badges.size():
+		return false
+	_station_badges[segment].request_picker()
 	return true
 
 

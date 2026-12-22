@@ -125,6 +125,16 @@ func _run_screens() -> void:
 		if offer != null:
 			offer.hide()
 	await _wait_until(func() -> bool: return hand.can_end_hour())
+	if _wants("10c_station_picker"):
+		# Another row holds a type, so the list shows one that can't be picked.
+		StationManager.set_station_type(2, StationManager.get_station_types()[2].id)
+		var run_board := get_tree().get_first_node_in_group("board_group") as Board
+		run_board.request_station_picker_at(run_board.get_meal_slot_coords(1)[0])
+		await _shot("10c_station_picker")
+		var picker := StationPicker.find_open(get_tree())
+		if picker != null:
+			picker.close()
+		StationManager.set_station_type(2, "")
 	# Row 0 gets a type, so the Day's shots show a typed Station.
 	StationManager.set_station_type(0, StationManager.get_station_types()[0].id)
 	hand.end_hour()
@@ -167,12 +177,12 @@ func _run_screens() -> void:
 			await _shot("13b_station_menu")
 			badge.hide_tooltip()
 
-	if _wants("13c_station_menu_no_type"):
+	if _wants("13c_no_station_tooltip"):
 		for node: Node in get_tree().root.find_children("*", "StationBadge", true, false):
 			var untyped_badge := node as StationBadge
 			if untyped_badge != null and StationManager.get_station_type(untyped_badge.segment_index) == null:
 				untyped_badge.show_tooltip()
-				await _shot("13c_station_menu_no_type")
+				await _shot("13c_no_station_tooltip")
 				untyped_badge.hide_tooltip()
 				break
 

@@ -630,20 +630,6 @@ func evaluate_station_types() -> void:
 	EventBus.station_setups_evaluated.emit()
 
 
-## Steps a row's type through "" (base) and every type, in STATION_TYPE_PATHS order (the Prep
-## arrows and the pad). Returns false when it didn't change.
-func cycle_station_type(segment_index: int, step: int) -> bool:
-	var ids: Array[String] = [""]
-	for station_type: StationType in _types:
-		ids.append(station_type.id)
-	var at := ids.find(get_station_type_id(segment_index))
-	for _i in ids.size():
-		at = posmod(at + step, ids.size())
-		if not is_type_taken(ids[at], segment_index):
-			return set_station_type(segment_index, ids[at])
-	return false
-
-
 ## True when another row already has this type: a type can be on one row only.
 func is_type_taken(type_id: String, except_segment: int = -1) -> bool:
 	if type_id.is_empty():

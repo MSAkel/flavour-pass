@@ -111,6 +111,9 @@ signal show_tooltip_beside(text: String, element_rect: Rect2)
 ## Opens the StationMenu beside element_rect. cards are the row's regular-spot cards.
 ## Hide it with toggle_tooltip.
 signal show_station_menu(segment_index: int, cards: Array[TileCard], element_rect: Rect2)
+## Prep: a Station badge was clicked (or the pad's Y on its row). Opens the StationPicker beside
+## element_rect, or closes it when it is already open there. cards are the row's regular-spot cards.
+signal station_picker_requested(segment_index: int, cards: Array[TileCard], element_rect: Rect2)
 ## One hover panel per glossary keyword. Source is the CardUI that requested it.
 signal toggle_keyword_tooltips(visible: bool, entries: Array, element_rect: Rect2, source: Object)
 ## A Meal is hovered (meal null: hover ended). tile is its spot when it sits on the board, else null.

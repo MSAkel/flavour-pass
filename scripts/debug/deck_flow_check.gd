@@ -61,6 +61,7 @@ func _run() -> void:
 	await _wait_until(func() -> bool: return _hand_ui_count(hand) == DeckManager.PREP_DRAW and hand.can_end_hour(), "the Prep hand to settle")
 	_check(not hand.can_discard_hand(), "no Discard in Prep")
 	_check_station_types()
+	await _check_station_picker()
 
 	# Prep: its plays leave the rest of the hand up, unplayable, until Start Service. Nothing cooks.
 	for _play in DeckManager.PREP_PLAYS:
@@ -86,7 +87,10 @@ func _run() -> void:
 	for card: TileCard in DeckManager.hand:
 		if not (card is MealCard):
 			unplayed += 1
+	_click_badge(3)
+	_check(StationPicker.find_open(get_tree()) != null, "the picker is open as Prep ends")
 	hand.end_hour()
+	_check(StationPicker.find_open(get_tree()) == null, "the end of Prep closes the picker")
 	_check(DeckManager.discard_pile.size() == unplayed, "Start Service discarded Prep's unplayed cards")
 	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.IDLE and not hand.is_hand_hidden(), "Turn 1's hand to show")
 	await _wait_until(func() -> bool: return _hand_ui_count(hand) == DeckManager.HOUR_DRAW and hand.can_discard_hand(), "Turn 1's hand to be dealt")
@@ -526,6 +530,77 @@ func _check_station_types() -> void:
 	_check(StationManager.set_station_type(0, "grilling_station"), "Prep sets a row's type")
 	_check(StationManager.get_station_type_id(0) == "grilling_station" and StationManager.get_level(0) == StationManager.START_LEVEL, "the new type starts at level 1")
 	_check(StationManager.get_active_perks(0).all(func(perk: StationPerk) -> bool: return perk is StationPerk), "Stations have no family rules")
+
+
+## The StationPicker on row 3, by real clicks: a badge click opens and closes it, a line sets the type, a
+## type on another row can't be picked, "No station" clears the type, and Esc or a click outside changes
+## nothing.
+func _check_station_picker() -> void:
+	const ROW := 3
+	_check(StationPicker.find_open(get_tree()) == null, "the picker starts closed")
+	_click_badge(ROW)
+	var picker := StationPicker.find_open(get_tree())
+	if picker == null:
+		_fail("a click on a Station badge opens the picker")
+		return
+	await _settle_frames()
+	_check(picker.get_node("%Rows").get_child_count() == StationManager.get_station_types().size() + 1, "the picker lists No station and every type")
+	_check(get_viewport().get_visible_rect().encloses(picker.get_global_rect()), "the picker fits on screen")
+	_check(_picker_row(picker, StationManager.get_station_type_id(0)).button.disabled, "a type on another row can't be picked")
+	var free_id := ""
+	for station_type: StationType in StationManager.get_station_types():
+		if not StationManager.is_type_taken(station_type.id):
+			free_id = station_type.id
+			break
+	_click(_picker_row(picker, free_id).button.get_global_rect().get_center())
+	_check(StationManager.get_station_type_id(ROW) == free_id, "a click on a line sets the row's type")
+	_check(not picker.visible, "picking a type closes the picker")
+	_click_badge(ROW)
+	_check(picker.visible, "the picker opens again")
+	_click_badge(ROW)
+	_check(not picker.visible, "a second click on the badge closes it")
+	_click_badge(ROW)
+	_click_badge(2)
+	_check(picker.visible and picker._segment == 2, "a click on another badge moves it there")
+	_click(Vector2(4, 4))
+	_check(not picker.visible and StationManager.get_station_type(2) == null, "a click outside closes it with no change")
+	_click_badge(ROW)
+	var escape := InputEventAction.new()
+	escape.action = &"ui_cancel"
+	escape.pressed = true
+	get_viewport().push_input(escape)
+	_check(not picker.visible and StationManager.get_station_type_id(ROW) == free_id, "Esc closes it with no change")
+	_click_badge(ROW)
+	await _settle_frames()
+	_click(_picker_row(picker, "").button.get_global_rect().get_center())
+	_check(StationManager.get_station_type(ROW) == null, "No station clears the type")
+
+
+func _picker_row(picker: StationPicker, type_id: String) -> StationPickerRow:
+	for row: StationPickerRow in picker.get_node("%Rows").get_children():
+		if row.type_id == type_id:
+			return row
+	return null
+
+
+func _click_badge(row: int) -> void:
+	_click(StationManager.get_board().get_station_badge_screen_rect(row).get_center())
+
+
+## A real left click (press and release) at a viewport position.
+func _click(point: Vector2) -> void:
+	for pressed: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		click.position = point
+		click.global_position = point
+		get_viewport().push_input(click, true)
+
+
+func _settle_frames() -> void:
+	for _frame in 4:
+		await get_tree().process_frame
 
 
 func _find_meal_offer() -> MealOfferOverlay:
