@@ -574,6 +574,47 @@ func _check_station_picker() -> void:
 	await _settle_frames()
 	_click(_picker_row(picker, "").button.get_global_rect().get_center())
 	_check(StationManager.get_station_type(ROW) == null, "No station clears the type")
+	await _check_two_meals_return(ROW)
+
+
+## A type change that takes neither of a row's two Meals sends both to the hand, once each, and both
+## can be picked up once they land. "No station" keeps a Meal on its slot.
+func _check_two_meals_return(row: int) -> void:
+	var hand := get_tree().get_first_node_in_group("run_hand") as Hand
+	var map := StationManager.get_board()
+	var ids: Array[String] = []
+	var away_id := ""
+	for station_type: StationType in StationManager.get_station_types():
+		ids.clear()
+		for card: TileCard in CardCatalog.tile_cards_pool:
+			if card is MealCard and not MealManager.owns(card.id) and not station_type.is_home_to(card as MealCard) and ids.size() < 2:
+				ids.append(card.id)
+		if ids.size() == 2 and not StationManager.is_type_taken(station_type.id):
+			away_id = station_type.id
+			break
+	if away_id.is_empty():
+		_fail("no Station type is away from two Meals")
+		return
+	var slots := map.get_meal_slot_coords(row)
+	for index in 2:
+		# Owned one at a time: an owned Meal off the board is dealt to the hand.
+		MealManager.owned_ids.append(ids[index])
+		_check(MealManager.place(map, ids[index], map.map_data.get(slots[index]) as BoardCell), "Meal %d goes on the row" % index)
+	await _wait_until(func() -> bool: return not hand.is_dealing() and _hand_ui_count(hand) == DeckManager.hand.size(), "the hand to settle")
+	var before := DeckManager.hand.size()
+	_check(StationManager.set_station_type(row, away_id), "the row takes a type that is home to neither Meal")
+	var returned := _hand_meal_ids()
+	_check(returned.count(ids[0]) == 1 and returned.count(ids[1]) == 1, "both Meals go back to the hand once each")
+	await _wait_until(func() -> bool: return not hand.is_dealing(), "both Meals to land")
+	_check(_hand_ui_count(hand) == before + 2 and DeckManager.hand.size() == before + 2, "the hand shows both Meals")
+	for card_ui: CardUI in _hand_cards(hand):
+		if card_ui.card.id in ids:
+			_check(map.card_placement_handler.can_pick_up(card_ui) and card_ui.mouse_filter != Control.MOUSE_FILTER_IGNORE, "a returned Meal can be picked up")
+	StationManager.set_station_type(row, "")
+	DeckManager.drop_meals_from_hand()
+	for meal_id in ids:
+		MealManager.owned_ids.erase(meal_id)
+	await _wait_until(func() -> bool: return _hand_ui_count(hand) == DeckManager.hand.size() and hand.can_end_hour(), "the test Meals to leave the hand")
 
 
 func _picker_row(picker: StationPicker, type_id: String) -> StationPickerRow:

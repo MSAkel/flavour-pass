@@ -74,6 +74,11 @@ var slot_offset := Vector2.ZERO:
 	set(value):
 		slot_offset = value
 		_apply_pose()
+## Where the card is drawn relative to its layout slot while the hand's cards slide to new slots.
+var layout_offset := Vector2.ZERO:
+	set(value):
+		layout_offset = value
+		_apply_pose()
 ## Extra rotation from the owner, in radians. The hand's deal and discard flights tilt it.
 var slot_rotation := 0.0:
 	set(value):
@@ -365,9 +370,10 @@ func set_hand_hovered(hovered: bool, change_lift: bool = true) -> void:
 
 
 ## Area that counts as this card for hand hover. Follows the pose the card is heading to,
-## not its layout slot, so the whole lifted card can be hovered and grabbed.
+## not its layout slot, so the whole lifted card can be hovered and grabbed. A card sliding to a new slot
+## counts where it is drawn.
 func get_hover_hit_rect() -> Rect2:
-	var rect := _visual_global_rect_for(_target_hover_offset(), _target_hover_scale())
+	var rect := _visual_global_rect_for(layout_offset + _target_hover_offset(), _target_hover_scale())
 	if _is_hover_elevated:
 		# Keep the strip the lift uncovers below the card, so hover never flickers.
 		rect = rect.grow_individual(HAND_HOVER_HIT_MARGIN, 0.0, HAND_HOVER_HIT_MARGIN, 0.0)
@@ -451,7 +457,7 @@ func _finish_hover_settle() -> void:
 func _apply_pose() -> void:
 	if not is_node_ready():
 		return
-	var pose_position := slot_offset + _hover_offset + _nudge_offset
+	var pose_position := slot_offset + layout_offset + _hover_offset + _nudge_offset
 
 	if interaction_mode == InteractionMode.MERCHANT_STOCK:
 		# Root offset_transform is draw-only. Lift card art only so tray buttons stay clickable.

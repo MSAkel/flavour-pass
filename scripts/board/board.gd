@@ -423,7 +423,7 @@ func return_prep_card_to_hand(cell: BoardCell) -> bool:
 		return false
 	var card := cell.active_tile_card
 	clear_prep_move_pick()
-	_deal_back_from(cell, card.id)
+	deal_back_from(cell, card.id)
 	if card.merged_in_prep:
 		card.merged_in_prep = false
 		card.upgraded = false
@@ -449,8 +449,9 @@ func return_prep_card_to_hand(cell: BoardCell) -> bool:
 	return true
 
 
-## The next hand card with card_id flies in from cell's card instead of the deck pile.
-func _deal_back_from(cell: BoardCell, card_id: String) -> void:
+## The next hand card with card_id flies in from cell's card instead of the deck pile. Call it before
+## the card leaves cell.
+func deal_back_from(cell: BoardCell, card_id: String) -> void:
 	var hand := get_tree().get_first_node_in_group("run_hand") as Hand
 	if hand == null or cell.card_icon_ui == null or PlaytestContext.skip_presentation:
 		return

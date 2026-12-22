@@ -43,6 +43,9 @@ const PICK_FLIGHT_WAIT_CAP := 1.5
 ## slower than a draw, since it travels from the middle of the screen. Untuned.
 const PLACED_ORIGIN_DEAL_DURATION := 0.65
 
+## Cards already in the hand slide to their new slots over this time when a card joins. Untuned.
+const LAYOUT_SLIDE_DURATION := 0.2
+
 ## Discarded cards fling into the chef portrait. Short and fast.
 const DISCARD_DURATION := 0.26
 const DISCARD_STAGGER := 0.04
@@ -103,7 +106,11 @@ var _discard_tween: Tween = null
 ## Drawn cards waiting to fly in from the deck pile or still on the way. The hand slide and
 ## interaction restore leave them alone until they land.
 var _deal_queue: Array[CardUI] = []
-var _deal_tween: Tween = null
+## One tween per deal: two Meals sent back at once fly in as two deals.
+var _deal_tweens: Array[Tween] = []
+## Where each card was drawn (global x) before a card joined, until the new layout settles.
+var _slide_from: Dictionary = {}
+var _layout_slide_tween: Tween = null
 ## Cards the Discard button drew while the old hand was still flying to the chef portrait. They are
 ## added and dealt once that flight lands, so the two animations don't overlap in the same row.
 var _redraw_pending: Array[TileCard] = []
@@ -128,6 +135,7 @@ func _ready() -> void:
 	# Prep plays its own hand before Turn 1 (RoundFlow).
 	EventBus.prep_started.connect(_show_hand)
 	EventBus.prep_hand_put_away.connect(_hide_hand)
+	sort_children.connect(_hold_slide_positions)
 	add_to_group("run_hand")
 
 
@@ -221,6 +229,7 @@ func create_hand_card(data: Card) -> CardUI:
 
 
 func _add_card(data: Card) -> CardUI:
+	_begin_layout_slide()
 	var new_card := CARD_UI_SCENE.instantiate() as CardUI
 	new_card.configure_interaction(CardUI.InteractionMode.HAND)
 	add_child(new_card)
@@ -231,6 +240,56 @@ func _add_card(data: Card) -> CardUI:
 	call_deferred("_refresh_hand_layout")
 	EventBus.hand_card_added.emit(new_card)
 	return new_card
+
+
+#region Layout slide
+
+## Call before a card joins the hand: the cards already there keep the spot they are drawn at, then
+## slide to their new slots. A second card joining mid-slide goes on from where they are.
+func _begin_layout_slide() -> void:
+	if _awaiting_intro or _hand_hidden or PlaytestContext.skip_presentation or DisplayServer.get_name() == "headless":
+		return
+	# A card joining in the same frame: the spots are already noted.
+	if not _slide_from.is_empty():
+		return
+	_kill_layout_slide_tween()
+	for card in _get_hand_cards():
+		_slide_from[card] = card.global_position.x + card.layout_offset.x
+	if not _slide_from.is_empty():
+		_slide_to_new_slots()
+
+
+## Each re-sort until the slots settle (the spacing changes with the card count, a deferred step
+## later): moves the cards back to where they were drawn.
+func _hold_slide_positions() -> void:
+	# Untyped: a card can be freed while its spot is noted (a Meal swapped out for one from the hand).
+	for key: Variant in _slide_from:
+		if is_instance_valid(key) and (key as CardUI).is_inside_tree():
+			var card := key as CardUI
+			card.layout_offset = Vector2(float(_slide_from[card]) - card.global_position.x, 0.0)
+
+
+func _slide_to_new_slots() -> void:
+	await get_tree().process_frame
+	_hold_slide_positions()
+	var cards := _slide_from.keys()
+	_slide_from.clear()
+	if not is_inside_tree():
+		return
+	_layout_slide_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	# Keeps the tween valid when every card left the hand meanwhile.
+	_layout_slide_tween.tween_interval(0.0)
+	for card: Variant in cards:
+		if is_instance_valid(card):
+			_layout_slide_tween.tween_property(card as CardUI, "layout_offset", Vector2.ZERO, LAYOUT_SLIDE_DURATION / GameClock.game_speed)
+
+
+func _kill_layout_slide_tween() -> void:
+	if _layout_slide_tween != null and _layout_slide_tween.is_valid():
+		_layout_slide_tween.kill()
+	_layout_slide_tween = null
+
+#endregion
 
 
 ## Guard against non-card children
@@ -925,7 +984,8 @@ func _deal_cards(cards: Array[CardUI]) -> void:
 	var from := _deal_origin()
 	var speed := GameClock.game_speed
 	var tween := create_tween().set_parallel(true)
-	_deal_tween = tween
+	_deal_tweens = _deal_tweens.filter(func(running: Tween) -> bool: return running.is_valid())
+	_deal_tweens.append(tween)
 	AudioManager.play_card_draw(landing.size())
 	for i in landing.size():
 		var card := landing[i]
@@ -980,11 +1040,12 @@ func _land_dealt_card(card: CardUI, snap: bool) -> void:
 
 ## Drops any deal in progress. Cards keep their slot offset so the hand slide can take over.
 func _cancel_deal() -> void:
-	if _deal_tween != null and _deal_tween.is_valid():
-		_deal_tween.kill()
-		# The cards stop flying, so the draw sounds still owed stop too.
-		AudioManager.clear_sfx_queue(UISounds.CARD_DRAW)
-	_deal_tween = null
+	for tween in _deal_tweens:
+		if tween.is_valid():
+			tween.kill()
+			# The cards stop flying, so the draw sounds still owed stop too.
+			AudioManager.clear_sfx_queue(UISounds.CARD_DRAW)
+	_deal_tweens.clear()
 	for card in _deal_queue:
 		if is_instance_valid(card):
 			_clear_flight_pose(card)

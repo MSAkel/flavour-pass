@@ -683,11 +683,15 @@ func set_station_type(segment_index: int, type_id: String) -> bool:
 func _return_away_meals(segment_index: int) -> void:
 	if _board == null:
 		return
+	var to_hand := RoundFlow.is_in_prep() and not RoundFlow.is_choosing_meal()
 	var returned: Array[String] = []
 	for cell: BoardCell in meal_cells(segment_index):
 		var meal := cell.active_tile_card
 		if is_meal_home(segment_index, meal) and not is_meal_slot_locked(cell.coordinates):
 			continue
+		if to_hand:
+			# Unplacing already deals the Meal, so its flight starts from this slot.
+			_board.deal_back_from(cell, meal.id)
 		if MealManager.unplace(_board, cell):
 			returned.append(meal.id)
 	if not returned.is_empty() and RoundFlow.is_in_prep():
