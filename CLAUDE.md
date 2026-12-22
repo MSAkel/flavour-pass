@@ -640,7 +640,7 @@ Board Each Day" (types set in Prep, home families, type levels). All numbers unt
   it flashes brighter, then settles on the type's color; the Station menu says so too). A type is on one row at most (`is_type_taken`). Board spots keep
   their default look whatever the type (no type tint; `StationBoardOverlay`).
 - **Station picker** (`StationPicker`, `scenes/ui/station_picker/`; user, Dec 22 2026): in Prep the badge
-  lights up under the mouse and a click on it (the pad's Y on the row) hides the tooltip and opens the
+  lightens slightly under the mouse and a click on it (the pad's Y on the row) hides the tooltip and opens the
   list: "No station", then every type with its setup, count and level (`StationMenuEntry` in a
   `StationPickerRow`); one on another row is dimmed and can't be picked. Picking a line sets the type and closes
   it. It closes with no change on a click outside, Esc or B, a right click, a card being picked up,

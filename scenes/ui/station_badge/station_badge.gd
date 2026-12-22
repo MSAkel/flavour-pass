@@ -3,7 +3,7 @@ extends Control
 
 ## Station type and level, seated in map space right of a station row.
 ## Hover opens the StationMenu (setup, perks, bonuses), or a "No station" tooltip on a row with no
-## type. In Prep the badge lights up under the mouse and a click opens the StationPicker.
+## type. In Prep the badge's fill lightens under the mouse and a click opens the StationPicker.
 ## The look lives in station_badge.tscn. Its frame, fill, icon box, level tab and text are greys there
 ## and take the Station's color from station_badge_wipe.gdshader. A type change plays type_change
 ## (TypeChangePlayer, preview it in the scene): the new color wipes in left to right, the name types
@@ -28,6 +28,9 @@ const DIM_TIME := 0.25
 const NO_STATION_TEXT := "No station"
 const LEVEL_FLASH_SCENE := preload("res://scenes/ui/station_badge/station_level_flash.tscn")
 
+## The Fill's grey under the mouse in Prep, a little lighter than its own.
+@export var hover_fill := Color(0.27, 0.27, 0.27, 1)
+
 var segment_index := -1
 var _level_flash: StationLevelFlash
 var _map: Board
@@ -43,13 +46,14 @@ var _shown_type_color := BASE_COLOR
 var _hovered := false
 
 @onready var _fill: ColorRect = %Fill
+## The Fill's grey at rest, as authored in the scene.
+@onready var _rest_fill: Color = _fill.color
 @onready var _icon: TextureRect = %Icon
 @onready var _name_label: Label = %NameLabel
 @onready var _level_label: Label = %LevelLabel
 @onready var _chip: NextStationChip = %NextStationChip
 @onready var _phase_row: HBoxContainer = %PhaseRow
 @onready var _level_up_button: Button = %LevelUpButton
-@onready var _hover_light: Control = %HoverLight
 @onready var _missing_chip: Control = %MissingSetupChip
 @onready var _missing_row: HBoxContainer = %MissingSetupRow
 @onready var _type_change: AnimationPlayer = %TypeChangePlayer
@@ -70,12 +74,12 @@ func setup(map: Board, index: int) -> void:
 	refresh(false)
 
 
-## Prep: the badge lights up under the mouse, since a click opens the StationPicker. Night: +1 Level
+## Prep: the fill lightens under the mouse, since a click opens the StationPicker. Night: +1 Level
 ## spends a free level on this row's type, once a Night per Station (NightManager.can_take_free_level).
 func _process(_delta: float) -> void:
 	if segment_index < 0 or PlaytestContext.skip_presentation:
 		return
-	_hover_light.visible = _hovered and _can_set_type()
+	_fill.color = hover_fill if _hovered and _can_set_type() else _rest_fill
 	_phase_row.visible = RoundFlow.is_in_night() and NightManager.can_take_free_level(segment_index)
 
 
