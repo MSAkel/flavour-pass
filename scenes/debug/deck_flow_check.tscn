@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c37swkeojcbcd"]
 
-[ext_resource type="Script" path="res://scripts/debug/deck_flow_check.gd" id="1_check"]
+[ext_resource type="Script" uid="uid://gxvfxfi11k1o" path="res://scripts/debug/deck_flow_check.gd" id="1_check"]
 
-[node name="DeckFlowCheck" type="Node"]
+[node name="DeckFlowCheck" type="Node" unique_id=1435695877]
 script = ExtResource("1_check")

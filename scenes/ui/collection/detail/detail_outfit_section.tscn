@@ -1,7 +1,7 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://6fitdi28io6m"]
 
-[ext_resource type="Script" path="res://scenes/ui/collection/detail/detail_outfit_section.gd" id="1_outfit"]
-[ext_resource type="Texture2D" path="res://assets/icons/others/lock.svg" id="2_lock"]
+[ext_resource type="Script" uid="uid://m8dxd7ltoxsl" path="res://scenes/ui/collection/detail/detail_outfit_section.gd" id="1_outfit"]
+[ext_resource type="Texture2D" uid="uid://ciex4tt5xt0ji" path="res://assets/icons/others/lock.svg" id="2_lock"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_well"]
 content_margin_left = 16.0
@@ -14,26 +14,26 @@ corner_radius_top_right = 16
 corner_radius_bottom_right = 16
 corner_radius_bottom_left = 16
 
-[node name="DetailOutfitSection" type="VBoxContainer"]
+[node name="DetailOutfitSection" type="VBoxContainer" unique_id=955206874]
 theme_override_constants/separation = 10
 script = ExtResource("1_outfit")
 
-[node name="Heading" type="Label" parent="."]
+[node name="Heading" type="Label" parent="." unique_id=741938121]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.1647, 0.149, 0.1255, 1)
 theme_override_font_sizes/font_size = 26
 text = "Alternate outfit"
 
-[node name="Well" type="PanelContainer" parent="."]
+[node name="Well" type="PanelContainer" parent="." unique_id=221445860]
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_well")
 
-[node name="Row" type="HBoxContainer" parent="Well"]
+[node name="Row" type="HBoxContainer" parent="Well" unique_id=210368896]
 layout_mode = 2
 theme_override_constants/separation = 18
 
-[node name="Portrait" type="TextureRect" parent="Well/Row"]
+[node name="Portrait" type="TextureRect" parent="Well/Row" unique_id=1920496432]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(140, 140)
 layout_mode = 2
@@ -41,12 +41,12 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Column" type="VBoxContainer" parent="Well/Row"]
+[node name="Column" type="VBoxContainer" parent="Well/Row" unique_id=571569944]
 layout_mode = 2
 size_flags_horizontal = 3
 alignment = 1
 
-[node name="Name" type="Label" parent="Well/Row/Column"]
+[node name="Name" type="Label" parent="Well/Row/Column" unique_id=1325568433]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.1647, 0.149, 0.1255, 1)
@@ -54,12 +54,12 @@ theme_override_font_sizes/font_size = 20
 text = "Outfit name"
 autowrap_mode = 3
 
-[node name="Requirement" type="HBoxContainer" parent="Well/Row/Column"]
+[node name="Requirement" type="HBoxContainer" parent="Well/Row/Column" unique_id=1207941997]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Lock" type="TextureRect" parent="Well/Row/Column/Requirement"]
+[node name="Lock" type="TextureRect" parent="Well/Row/Column/Requirement" unique_id=1659597425]
 modulate = Color(0.4784, 0.3529, 0.1647, 1)
 custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
@@ -69,7 +69,7 @@ texture = ExtResource("2_lock")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Level" type="Label" parent="Well/Row/Column/Requirement"]
+[node name="Level" type="Label" parent="Well/Row/Column/Requirement" unique_id=112615422]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2431, 0.2039, 0.149, 1)

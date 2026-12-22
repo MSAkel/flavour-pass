@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://dute0qsphespe"]
 
 [ext_resource type="PackedScene" uid="uid://bj0bkesq2wj5x" path="res://scenes/ui/run_info_display/run_status/run_status.tscn" id="1_run_status"]
-[ext_resource type="PackedScene" path="res://scenes/ui/run_info_display/day_score/rating_panel.tscn" id="3_rating"]
+[ext_resource type="PackedScene" uid="uid://krhyoo4p0gw6" path="res://scenes/ui/run_info_display/day_score/rating_panel.tscn" id="3_rating"]
 [ext_resource type="PackedScene" uid="uid://dh8s60bf3jvak" path="res://scenes/ui/challenge_container/challenge_container.tscn" id="4_challenge"]
 [ext_resource type="PackedScene" path="res://scenes/ui/run_info_display/day_score/day_target_bar.tscn" id="5_target_bar"]
 
@@ -52,8 +52,8 @@ theme_override_constants/margin_bottom = 32
 [node name="DayScoreStack" type="VBoxContainer" parent="DayScoreColumn" unique_id=1270431933]
 custom_minimum_size = Vector2(305, 0)
 layout_mode = 2
-mouse_filter = 2
 size_flags_vertical = 0
+mouse_filter = 2
 theme_override_constants/separation = 4
 
 [node name="RatingPanel" parent="DayScoreColumn/DayScoreStack" unique_id=348662067 node_paths=PackedStringArray("target_bar") instance=ExtResource("3_rating")]

@@ -1,18 +1,18 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://l61gmbftokxw"]
 
-[ext_resource type="Script" path="res://scenes/ui/collection/detail/detail_bio_section.gd" id="1_bio"]
+[ext_resource type="Script" uid="uid://duq65uen6dv6e" path="res://scenes/ui/collection/detail/detail_bio_section.gd" id="1_bio"]
 
-[node name="DetailBioSection" type="VBoxContainer"]
+[node name="DetailBioSection" type="VBoxContainer" unique_id=158579450]
 theme_override_constants/separation = 10
 script = ExtResource("1_bio")
 
-[node name="Heading" type="Label" parent="."]
+[node name="Heading" type="Label" parent="." unique_id=4937763]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.1647, 0.149, 0.1255, 1)
 theme_override_font_sizes/font_size = 26
 text = "Bio"
 
-[node name="Parts" type="VBoxContainer" parent="."]
+[node name="Parts" type="VBoxContainer" parent="." unique_id=247295926]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 14

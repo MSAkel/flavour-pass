@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="MealCard" format=3 uid="uid://dgq3h6fwy4h2m"]
+[gd_resource type="Resource" format=3 uid="uid://dgq3h6fwy4h2m"]
 
 [ext_resource type="Texture2D" uid="uid://biyi6rij8ohs6" path="res://assets/icons/food/meals/appetizers/skewers.png" id="1_icon"]
-[ext_resource type="Script" path="res://resources/cards/meals/appetizers/skewers/skewers.gd" id="2_script"]
+[ext_resource type="Script" uid="uid://c1cdb0g3bh2kv" path="res://resources/cards/meals/appetizers/skewers/skewers.gd" id="2_script"]
 
 [resource]
 script = ExtResource("2_script")

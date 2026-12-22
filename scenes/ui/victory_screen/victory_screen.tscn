@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://cmhitn3d5i88l"]
 
 [ext_resource type="Script" uid="uid://puk4cteawq6c" path="res://scenes/ui/victory_screen/victory_screen.gd" id="1_victory"]
-[ext_resource type="AnimationLibrary" path="res://scenes/ui/victory_screen/victory_screen_animations.tres" id="9_anims"]
+[ext_resource type="AnimationLibrary" uid="uid://f3ffq3o0nh8i" path="res://scenes/ui/victory_screen/victory_screen_animations.tres" id="9_anims"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_background"]
 bg_color = Color(0.13, 0.53, 0.44, 0.22)
@@ -65,8 +65,8 @@ layout_mode = 2
 theme_override_constants/separation = 4
 
 [node name="VictoryLabel" type="Label" parent="RunStatsPanel/VBoxContainer" unique_id=121218275]
-theme_type_variation = &"TitleLabel"
 layout_mode = 2
+theme_type_variation = &"TitleLabel"
 theme_override_colors/font_color = Color(1, 0.86, 0.42, 1)
 theme_override_colors/font_outline_color = Color(0.03, 0.12, 0.1, 1)
 theme_override_constants/outline_size = 6
@@ -153,16 +153,14 @@ size_flags_vertical = 8
 text = "CONTINUE RUN"
 
 [node name="BackToMenuButton" type="Button" parent="RunStatsPanel/VBoxContainer" unique_id=1647789445]
-theme_type_variation = &"AccentButton"
 layout_mode = 2
 size_flags_vertical = 8
+theme_type_variation = &"AccentButton"
 text = "BACK TO MENU"
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1595304862]
+libraries/ = ExtResource("9_anims")
 
 [connection signal="pressed" from="RunStatsPanel/VBoxContainer/SeedContainer/CopySeedButton" to="." method="_on_copy_seed_button_pressed"]
 [connection signal="pressed" from="RunStatsPanel/VBoxContainer/ContinueButton" to="." method="_on_continue_pressed"]
 [connection signal="pressed" from="RunStatsPanel/VBoxContainer/BackToMenuButton" to="." method="_on_back_to_menu_button_pressed"]
-
-[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1595304862]
-libraries = {
-&"": ExtResource("9_anims")
-}

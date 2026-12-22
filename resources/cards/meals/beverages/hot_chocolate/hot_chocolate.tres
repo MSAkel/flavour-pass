@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="MealCard" format=3]
+[gd_resource type="Resource" format=3 uid="uid://dst2hrtbn8olv"]
 
-[ext_resource type="Texture2D" path="res://assets/icons/food/meals/beverages/hot_chocolate.png" id="1_icon"]
-[ext_resource type="Script" path="res://resources/cards/meals/beverages/hot_chocolate/hot_chocolate.gd" id="2_script"]
+[ext_resource type="Texture2D" uid="uid://c4lqo4eukvdhj" path="res://assets/icons/food/meals/beverages/hot_chocolate.png" id="1_icon"]
+[ext_resource type="Script" uid="uid://r5gb0y21vpqa" path="res://resources/cards/meals/beverages/hot_chocolate/hot_chocolate.gd" id="2_script"]
 
 [resource]
 script = ExtResource("2_script")

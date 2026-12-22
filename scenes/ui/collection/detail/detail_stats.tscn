@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://da7gwjebpwgf5"]
 
-[ext_resource type="Script" path="res://scenes/ui/collection/detail/detail_stats.gd" id="1_stats"]
+[ext_resource type="Script" uid="uid://bo3c4wo6bykv2" path="res://scenes/ui/collection/detail/detail_stats.gd" id="1_stats"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stats"]
 content_margin_left = 18.0
@@ -18,22 +18,22 @@ corner_radius_top_right = 18
 corner_radius_bottom_right = 18
 corner_radius_bottom_left = 18
 
-[node name="DetailStats" type="PanelContainer"]
+[node name="DetailStats" type="PanelContainer" unique_id=1754941873]
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_stats")
 script = ExtResource("1_stats")
 
-[node name="Column" type="VBoxContainer" parent="."]
+[node name="Column" type="VBoxContainer" parent="." unique_id=202962581]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Heading" type="Label" parent="Column"]
-theme_type_variation = &"SmallLabel"
+[node name="Heading" type="Label" parent="Column" unique_id=1326672328]
 layout_mode = 2
+theme_type_variation = &"SmallLabel"
 theme_override_colors/font_color = Color(0.4784, 0.3529, 0.1647, 1)
 text = "YOUR STATS"
 
-[node name="Items" type="HBoxContainer" parent="Column"]
+[node name="Items" type="HBoxContainer" parent="Column" unique_id=1869471869]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 36

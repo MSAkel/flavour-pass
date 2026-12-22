@@ -83,6 +83,8 @@ theme_override_font_sizes/font_size = 30
 text = "0"
 vertical_alignment = 1
 
+[node name="Punch" parent="Stack/GoldPanel" unique_id=1199659389 instance=ExtResource("9_punch")]
+
 [node name="EndHourButton" type="Button" parent="Stack" unique_id=1846188201]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(254, 54)
@@ -98,5 +100,3 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "Discard (4)"
 script = ExtResource("6_discard")
-
-[node name="Punch" parent="Stack/GoldPanel" instance=ExtResource("9_punch")]

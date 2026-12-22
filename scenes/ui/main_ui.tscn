@@ -14,29 +14,29 @@
 [ext_resource type="PackedScene" uid="uid://dicyak4kt044t" path="res://scenes/ui/settings/settings.tscn" id="14_8s2gp"]
 [ext_resource type="PackedScene" uid="uid://cmhitn3d5i88l" path="res://scenes/ui/victory_screen/victory_screen.tscn" id="14_victory"]
 [ext_resource type="PackedScene" path="res://scenes/ui/tooltip/keyword_tooltip_stack.tscn" id="16_keyword_tips"]
-[ext_resource type="PackedScene" path="res://scenes/ui/tooltip/meal_rule_panel.tscn" id="16_meal_rules"]
-[ext_resource type="PackedScene" path="res://scenes/ui/station_menu/station_menu.tscn" id="26_station_menu"]
-[ext_resource type="PackedScene" path="res://scenes/ui/tutorial/tutorial_overlay.tscn" id="17_tutorial"]
+[ext_resource type="PackedScene" uid="uid://cpey4p5nsdyl3" path="res://scenes/ui/tooltip/meal_rule_panel.tscn" id="16_meal_rules"]
+[ext_resource type="PackedScene" uid="uid://24ctki5wo32w" path="res://scenes/ui/tutorial/tutorial_overlay.tscn" id="17_tutorial"]
 [ext_resource type="PackedScene" uid="uid://duvvd2s4kriyg" path="res://scenes/ui/collection/collection.tscn" id="18_collection"]
-[ext_resource type="PackedScene" path="res://scenes/ui/condiments/condiment_belt.tscn" id="19_condiment_belt"]
+[ext_resource type="PackedScene" uid="uid://d2odhpj0j4mxp" path="res://scenes/ui/condiments/condiment_belt.tscn" id="19_condiment_belt"]
 [ext_resource type="PackedScene" path="res://scenes/ui/condiments/condiment_edge_glow.tscn" id="21_condiment_glow"]
 [ext_resource type="PackedScene" uid="uid://c8sellpanel01" path="res://scenes/ui/sell_panel/card_sell_panel.tscn" id="22_sell_panel"]
 [ext_resource type="PackedScene" uid="uid://dn8pqhd1qm5sh" path="res://scenes/ui/technique/technique_rail.tscn" id="24_technique_rail"]
+[ext_resource type="PackedScene" uid="uid://c2lrmi3s33aw1" path="res://scenes/ui/station_menu/station_menu.tscn" id="26_station_menu"]
 [ext_resource type="PackedScene" path="res://scenes/ui/tutorial/tips_archive.tscn" id="26_tips_archive"]
 [ext_resource type="PackedScene" path="res://scenes/ui/day_intro/day_intro.tscn" id="27_day_intro"]
 [ext_resource type="PackedScene" path="res://scenes/ui/prep_panel/prep_panel.tscn" id="28_prep_panel"]
-[ext_resource type="PackedScene" path="res://scenes/ui/prep_panel/meal_offer_overlay.tscn" id="32_meal_offer"]
 [ext_resource type="PackedScene" path="res://scenes/ui/night_panel/night_panel.tscn" id="29_night_panel"]
 [ext_resource type="PackedScene" path="res://scenes/ui/board_clear/board_clear_animation.tscn" id="30_board_clear"]
-[ext_resource type="PackedScene" path="res://scenes/ui/perk_panel/perk_panel.tscn" id="31_perk_panel"]
-[ext_resource type="PackedScene" path="res://scenes/ui/station_perk_pick/station_perk_pick.tscn" id="32_station_perk_pick"]
+[ext_resource type="PackedScene" uid="uid://bcc26cokc3svy" path="res://scenes/ui/perk_panel/perk_panel.tscn" id="31_perk_panel"]
+[ext_resource type="PackedScene" path="res://scenes/ui/prep_panel/meal_offer_overlay.tscn" id="32_meal_offer"]
+[ext_resource type="PackedScene" uid="uid://beoyjrnib3ar2" path="res://scenes/ui/station_perk_pick/station_perk_pick.tscn" id="32_station_perk_pick"]
 [ext_resource type="PackedScene" path="res://scenes/ui/prep_panel/prep_notice_panel.tscn" id="33_prep_notice"]
 [ext_resource type="PackedScene" path="res://scenes/ui/night_panel/night_vignette.tscn" id="34_night_vignette"]
 
 [node name="MainUI" type="CanvasLayer" unique_id=1523912879]
 script = ExtResource("1_l8t6x")
 
-[node name="NightVignette" parent="." instance=ExtResource("34_night_vignette")]
+[node name="NightVignette" parent="." unique_id=1835701207 instance=ExtResource("34_night_vignette")]
 
 [node name="RunInfoUI" parent="." unique_id=237509013 instance=ExtResource("2_8s2gp")]
 
@@ -53,7 +53,7 @@ rotation = 0.0016232448
 visible = false
 z_index = 60
 
-[node name="MealOfferOverlay" parent="." instance=ExtResource("32_meal_offer")]
+[node name="MealOfferOverlay" parent="." unique_id=142098734 instance=ExtResource("32_meal_offer")]
 visible = false
 z_index = 60
 
@@ -66,14 +66,14 @@ offset_right = 220.0
 offset_bottom = 120.0
 mouse_filter = 2
 
-[node name="StationMenu" parent="." instance=ExtResource("26_station_menu")]
+[node name="StationMenu" parent="." unique_id=34086473 instance=ExtResource("26_station_menu")]
 visible = false
 z_index = 100
 
 [node name="KeywordTooltipStack" parent="." unique_id=500675727 instance=ExtResource("16_keyword_tips")]
 visible = false
 
-[node name="MealRulePanel" parent="." instance=ExtResource("16_meal_rules")]
+[node name="MealRulePanel" parent="." unique_id=1558056011 instance=ExtResource("16_meal_rules")]
 visible = false
 
 [node name="GameOverScreen" parent="." unique_id=725350368 instance=ExtResource("9_b65ll")]
@@ -102,22 +102,21 @@ z_index = 90
 [node name="RoundCompleteScreen" parent="." unique_id=142012728 instance=ExtResource("13_m82f4")]
 visible = false
 
-[node name="PrepPanel" parent="." instance=ExtResource("28_prep_panel")]
+[node name="PrepPanel" parent="." unique_id=1024284428 instance=ExtResource("28_prep_panel")]
 visible = false
 
-[node name="NightPanel" parent="." instance=ExtResource("29_night_panel")]
+[node name="NightPanel" parent="." unique_id=1815631924 instance=ExtResource("29_night_panel")]
 visible = false
 
-[node name="PerkPanel" parent="." instance=ExtResource("31_perk_panel")]
+[node name="PerkPanel" parent="." unique_id=270272000 instance=ExtResource("31_perk_panel")]
 visible = false
 
-[node name="StationPerkPick" parent="." instance=ExtResource("32_station_perk_pick")]
+[node name="StationPerkPick" parent="." unique_id=1127949822 instance=ExtResource("32_station_perk_pick")]
 visible = false
 
-[node name="PrepNoticePanel" parent="." instance=ExtResource("33_prep_notice")]
-visible = false
+[node name="PrepNoticePanel" parent="." unique_id=2078317251 instance=ExtResource("33_prep_notice")]
 
-[node name="BoardClearAnimation" parent="." instance=ExtResource("30_board_clear")]
+[node name="BoardClearAnimation" parent="." unique_id=500529137 instance=ExtResource("30_board_clear")]
 
 [node name="CondimentEdgeGlow" parent="." unique_id=449245889 instance=ExtResource("21_condiment_glow")]
 

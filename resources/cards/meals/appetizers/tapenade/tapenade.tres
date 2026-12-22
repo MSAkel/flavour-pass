@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="MealCard" format=3 uid="uid://chu5s0iw8qgb"]
+[gd_resource type="Resource" format=3 uid="uid://chu5s0iw8qgb"]
 
 [ext_resource type="Texture2D" uid="uid://kbpivuusmg3" path="res://assets/icons/food/meals/appetizers/tapenade.png" id="1_icon"]
-[ext_resource type="Script" path="res://resources/cards/meals/appetizers/tapenade/tapenade.gd" id="2_script"]
+[ext_resource type="Script" uid="uid://cg61w38oe1tgv" path="res://resources/cards/meals/appetizers/tapenade/tapenade.gd" id="2_script"]
 
 [resource]
 script = ExtResource("2_script")

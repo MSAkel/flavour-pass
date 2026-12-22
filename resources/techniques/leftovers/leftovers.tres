@@ -1,10 +1,10 @@
-[gd_resource type="Resource" format=3]
+[gd_resource type="Resource" format=3 uid="uid://g2jghfmja7hk"]
 
-[ext_resource type="Script" path="res://resources/techniques/leftovers/leftovers.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://cja62y6usv46d" path="res://resources/techniques/leftovers/leftovers.gd" id="1_script"]
 
 [resource]
 script = ExtResource("1_script")
+price_override = 2
 id = "leftovers"
 name = "Leftovers"
 description = "Gain 1 Gold for each unused hand discard at the end of the Day"
-price_override = 2

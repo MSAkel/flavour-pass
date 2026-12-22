@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="MealCard" format=3 uid="uid://di41sbdmx57do"]
+[gd_resource type="Resource" format=3 uid="uid://di41sbdmx57do"]
 
 [ext_resource type="Texture2D" uid="uid://c5ay2jme6k1o1" path="res://assets/icons/food/meals/mains/honey_glazed_salmon.png" id="1_icon"]
-[ext_resource type="Script" path="res://resources/cards/meals/mains/honey_glazed_salmon/honey_glazed_salmon.gd" id="2_script"]
+[ext_resource type="Script" uid="uid://cdpirji62cy2i" path="res://resources/cards/meals/mains/honey_glazed_salmon/honey_glazed_salmon.gd" id="2_script"]
 
 [resource]
 script = ExtResource("2_script")

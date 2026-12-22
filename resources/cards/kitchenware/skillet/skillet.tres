@@ -1,14 +1,14 @@
-[gd_resource type="Resource" script_class="TileCard" format=3]
+[gd_resource type="Resource" format=3 uid="uid://cqh03p5flr62j"]
 
 [ext_resource type="Texture2D" uid="uid://cuagg138ecsnc" path="res://assets/icons/kitchenware/cast_iron.png" id="1_icon"]
-[ext_resource type="Script" path="res://resources/cards/kitchenware/skillet/skillet.gd" id="2_script"]
+[ext_resource type="Script" uid="uid://bhpxj11wohvp5" path="res://resources/cards/kitchenware/skillet/skillet.gd" id="2_script"]
 
 [resource]
 script = ExtResource("2_script")
-support_role = 2
 base_production_amount = 10
 type = 1
 product = 1
+support_role = 2
 starting_hand_eligible = true
 id = "skillet"
 name = "Skillet"

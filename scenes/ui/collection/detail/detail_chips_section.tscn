@@ -1,18 +1,18 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://b8uv0nalc7743"]
 
-[ext_resource type="Script" path="res://scenes/ui/collection/detail/detail_chips_section.gd" id="1_chips"]
+[ext_resource type="Script" uid="uid://12w44585i1rk" path="res://scenes/ui/collection/detail/detail_chips_section.gd" id="1_chips"]
 
-[node name="DetailChipsSection" type="VBoxContainer"]
+[node name="DetailChipsSection" type="VBoxContainer" unique_id=636798553]
 theme_override_constants/separation = 10
 script = ExtResource("1_chips")
 
-[node name="Heading" type="Label" parent="."]
+[node name="Heading" type="Label" parent="." unique_id=1299801537]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.1647, 0.149, 0.1255, 1)
 theme_override_font_sizes/font_size = 26
 text = "Traditional ingredients"
 
-[node name="Chips" type="HFlowContainer" parent="."]
+[node name="Chips" type="HFlowContainer" parent="." unique_id=1426541690]
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8

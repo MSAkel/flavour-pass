@@ -1,16 +1,16 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://buo8hhq0mvu2i"]
 
-[node name="DetailStatItem" type="VBoxContainer"]
+[node name="DetailStatItem" type="VBoxContainer" unique_id=140955776]
 theme_override_constants/separation = 0
 
-[node name="Value" type="Label" parent="."]
+[node name="Value" type="Label" parent="." unique_id=807718816]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.1647, 0.149, 0.1255, 1)
 theme_override_font_sizes/font_size = 28
 text = "0"
 
-[node name="Caption" type="Label" parent="."]
-theme_type_variation = &"SmallLabel"
+[node name="Caption" type="Label" parent="." unique_id=1228753156]
 layout_mode = 2
+theme_type_variation = &"SmallLabel"
 theme_override_colors/font_color = Color(0.4784, 0.3529, 0.1647, 1)
 text = "PICKED"

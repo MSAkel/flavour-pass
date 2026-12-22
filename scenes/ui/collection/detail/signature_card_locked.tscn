@@ -1,7 +1,7 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://7uf55sm3lltw"]
 
-[ext_resource type="Script" path="res://scenes/ui/collection/detail/signature_card_locked.gd" id="1_locked_card"]
-[ext_resource type="Texture2D" path="res://assets/icons/others/lock.svg" id="2_lock"]
+[ext_resource type="Script" uid="uid://bidxf1s0s8l08" path="res://scenes/ui/collection/detail/signature_card_locked.gd" id="1_locked_card"]
+[ext_resource type="Texture2D" uid="uid://ciex4tt5xt0ji" path="res://assets/icons/others/lock.svg" id="2_lock"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_frame"]
 content_margin_left = 10.0
@@ -19,17 +19,17 @@ corner_radius_top_right = 14
 corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
 
-[node name="SignatureCardLocked" type="PanelContainer"]
+[node name="SignatureCardLocked" type="PanelContainer" unique_id=1325962260]
 custom_minimum_size = Vector2(133, 197)
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_frame")
 script = ExtResource("1_locked_card")
 
-[node name="Column" type="VBoxContainer" parent="."]
+[node name="Column" type="VBoxContainer" parent="." unique_id=1255784172]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="Mark" type="Label" parent="Column"]
+[node name="Mark" type="Label" parent="Column" unique_id=1290515040]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_colors/font_color = Color(0.4784, 0.3529, 0.1647, 1)
@@ -38,12 +38,12 @@ text = "?"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Requirement" type="HBoxContainer" parent="Column"]
+[node name="Requirement" type="HBoxContainer" parent="Column" unique_id=1818883154]
 layout_mode = 2
 theme_override_constants/separation = 6
 alignment = 1
 
-[node name="Lock" type="TextureRect" parent="Column/Requirement"]
+[node name="Lock" type="TextureRect" parent="Column/Requirement" unique_id=154449106]
 modulate = Color(0.4784, 0.3529, 0.1647, 1)
 custom_minimum_size = Vector2(20, 20)
 layout_mode = 2
@@ -53,7 +53,7 @@ texture = ExtResource("2_lock")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Level" type="Label" parent="Column/Requirement"]
+[node name="Level" type="Label" parent="Column/Requirement" unique_id=1052068319]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2431, 0.2039, 0.149, 1)

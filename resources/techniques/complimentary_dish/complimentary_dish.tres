@@ -1,11 +1,11 @@
-[gd_resource type="Resource" format=3]
+[gd_resource type="Resource" format=3 uid="uid://b1ginx0fyvi1a"]
 
-[ext_resource type="Script" path="res://resources/techniques/complimentary_dish/complimentary_dish.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://dh7sw65meu76x" path="res://resources/techniques/complimentary_dish/complimentary_dish.gd" id="1_script"]
 
 [resource]
 script = ExtResource("1_script")
+price_override = 5
 id = "complimentary_dish"
 name = "Complimentary Dish"
 description = "1 in 6 chance to serve a side, beverage or appetizer from any station when a main meal is served"
 rarity = 1
-price_override = 5

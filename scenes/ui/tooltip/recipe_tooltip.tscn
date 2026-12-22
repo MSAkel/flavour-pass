@@ -1,7 +1,7 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dym4otyeelbwp"]
 
 [ext_resource type="Texture2D" uid="uid://8qge5btjbib0" path="res://assets/gui/panels/tooltip.png" id="1_panel"]
-[ext_resource type="Script" path="res://scenes/ui/tooltip/recipe_tooltip.gd" id="2_script"]
+[ext_resource type="Script" uid="uid://bmg2esa2u536o" path="res://scenes/ui/tooltip/recipe_tooltip.gd" id="2_script"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_recipe"]
 content_margin_left = 18.0
@@ -15,25 +15,25 @@ texture_margin_right = 8.0
 texture_margin_bottom = 8.0
 axis_stretch_vertical = 2
 
-[node name="RecipeTooltip" type="PanelContainer"]
+[node name="RecipeTooltip" type="PanelContainer" unique_id=1758479715]
 z_index = 100
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxTexture_recipe")
 script = ExtResource("2_script")
 
-[node name="Rows" type="VBoxContainer" parent="."]
+[node name="Rows" type="VBoxContainer" parent="." unique_id=817088121]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 6
 
-[node name="Title" type="Label" parent="Rows"]
+[node name="Title" type="Label" parent="Rows" unique_id=1874051341]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.36923152, 0.31425732, 0.21094128, 1)
 theme_override_font_sizes/font_size = 26
 text = "Recipe"
 horizontal_alignment = 1
 
-[node name="Recipe" type="RichTextLabel" parent="Rows"]
+[node name="Recipe" type="RichTextLabel" parent="Rows" unique_id=1669380691]
 custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 mouse_filter = 2

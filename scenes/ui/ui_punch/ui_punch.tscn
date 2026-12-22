@@ -1,10 +1,8 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bwsd002rjkino"]
 
-[ext_resource type="Script" path="res://scenes/ui/ui_punch/ui_punch.gd" id="1_script"]
-[ext_resource type="AnimationLibrary" path="res://scenes/ui/ui_punch/ui_punch_animations.tres" id="2_anims"]
+[ext_resource type="Script" uid="uid://coreqgwha6ln0" path="res://scenes/ui/ui_punch/ui_punch.gd" id="1_script"]
+[ext_resource type="AnimationLibrary" uid="uid://u3hvcg70mii8" path="res://scenes/ui/ui_punch/ui_punch_animations.tres" id="2_anims"]
 
-[node name="UiPunch" type="AnimationPlayer"]
-libraries = {
-&"": ExtResource("2_anims")
-}
+[node name="UiPunch" type="AnimationPlayer" unique_id=1983944265]
+libraries/ = ExtResource("2_anims")
 script = ExtResource("1_script")

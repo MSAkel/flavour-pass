@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="StationKit" format=3]
+[gd_resource type="Resource" script_class="StationKit" format=3 uid="uid://b5dks38mib132"]
 
-[ext_resource type="Script" path="res://scripts/resources/station_kit.gd" id="1_kit"]
+[ext_resource type="Script" uid="uid://cc43o6yjb24kv" path="res://scripts/resources/station_kit.gd" id="1_kit"]
 
 [resource]
 script = ExtResource("1_kit")

@@ -1,8 +1,8 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://duv2a5d4ro5xd"]
 
-[ext_resource type="Script" path="res://scenes/ui/unlock_reveal/unlock_reveal.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://dqj3l7w71w41r" path="res://scenes/ui/unlock_reveal/unlock_reveal.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://bfkrusn35um81" path="res://assets/gui/panels/panel_borderless.png" id="2_panel"]
-[ext_resource type="AnimationLibrary" path="res://scenes/ui/unlock_reveal/unlock_reveal_animations.tres" id="3_anims"]
+[ext_resource type="AnimationLibrary" uid="uid://b56wi1rcl5bdk" path="res://scenes/ui/unlock_reveal/unlock_reveal_animations.tres" id="3_anims"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_panel"]
 content_margin_left = 56.0
@@ -11,7 +11,7 @@ content_margin_right = 56.0
 content_margin_bottom = 60.0
 texture = ExtResource("2_panel")
 
-[node name="UnlockReveal" type="Control"]
+[node name="UnlockReveal" type="Control" unique_id=1069282689]
 visible = false
 z_index = 20
 layout_mode = 3
@@ -22,7 +22,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 
-[node name="DimOverlay" type="ColorRect" parent="."]
+[node name="DimOverlay" type="ColorRect" parent="." unique_id=687475310]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -32,7 +32,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.05, 0.08, 0.09, 0.55)
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Center" type="CenterContainer" parent="." unique_id=955314922]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -41,35 +41,35 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Panel" type="PanelContainer" parent="Center"]
+[node name="Panel" type="PanelContainer" parent="Center" unique_id=13702602]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(640, 0)
 layout_mode = 2
 offset_transform_enabled = true
 theme_override_styles/panel = SubResource("StyleBoxTexture_panel")
 
-[node name="Content" type="VBoxContainer" parent="Center/Panel"]
+[node name="Content" type="VBoxContainer" parent="Center/Panel" unique_id=2093720201]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="TitleLabel" type="Label" parent="Center/Panel/Content"]
+[node name="TitleLabel" type="Label" parent="Center/Panel/Content" unique_id=1999754103]
 layout_mode = 2
 theme_type_variation = &"TitleLabel"
 theme_override_font_sizes/font_size = 40
 text = "Unlocked"
 horizontal_alignment = 1
 
-[node name="KindLabel" type="Label" parent="Center/Panel/Content"]
+[node name="KindLabel" type="Label" parent="Center/Panel/Content" unique_id=1744130412]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.4509804, 0.18039216, 0.24313726, 1)
 text = "Technique"
 horizontal_alignment = 1
 
-[node name="IconCenter" type="CenterContainer" parent="Center/Panel/Content"]
+[node name="IconCenter" type="CenterContainer" parent="Center/Panel/Content" unique_id=473743729]
 layout_mode = 2
 
-[node name="Icon" type="TextureRect" parent="Center/Panel/Content/IconCenter"]
+[node name="Icon" type="TextureRect" parent="Center/Panel/Content/IconCenter" unique_id=480883062]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(180, 180)
 layout_mode = 2
@@ -77,7 +77,7 @@ offset_transform_enabled = true
 expand_mode = 1
 stretch_mode = 5
 
-[node name="NameLabel" type="Label" parent="Center/Panel/Content"]
+[node name="NameLabel" type="Label" parent="Center/Panel/Content" unique_id=1504320683]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeaderLabel"
@@ -87,7 +87,7 @@ text = "Name"
 horizontal_alignment = 1
 autowrap_mode = 2
 
-[node name="DescriptionLabel" type="RichTextLabel" parent="Center/Panel/Content"]
+[node name="DescriptionLabel" type="RichTextLabel" parent="Center/Panel/Content" unique_id=205263942]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(528, 0)
 layout_mode = 2
@@ -98,12 +98,12 @@ text = "[center]Description[/center]"
 fit_content = true
 scroll_active = false
 
-[node name="ButtonGap" type="Control" parent="Center/Panel/Content"]
+[node name="ButtonGap" type="Control" parent="Center/Panel/Content" unique_id=831716386]
 custom_minimum_size = Vector2(0, 12)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="ContinueButton" type="Button" parent="Center/Panel/Content"]
+[node name="ContinueButton" type="Button" parent="Center/Panel/Content" unique_id=1798511174]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 58)
 layout_mode = 2
@@ -114,9 +114,7 @@ theme_override_colors/font_pressed_color = Color(0.92, 0.92, 0.92, 1)
 theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
 text = "Continue"
 
-[connection signal="pressed" from="Center/Panel/Content/ContinueButton" to="." method="_on_continue_button_pressed"]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1552721497]
+libraries/ = ExtResource("3_anims")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
-libraries = {
-&"": ExtResource("3_anims")
-}
+[connection signal="pressed" from="Center/Panel/Content/ContinueButton" to="." method="_on_continue_button_pressed"]

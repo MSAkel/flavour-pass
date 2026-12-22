@@ -1,8 +1,8 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dykh67t8cf443"]
 
-[ext_resource type="Script" path="res://scenes/ui/board_clear/board_clear_animation.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://b2psy33404cwd" path="res://scenes/ui/board_clear/board_clear_animation.gd" id="1_script"]
 
-[node name="BoardClearAnimation" type="Control"]
+[node name="BoardClearAnimation" type="Control" unique_id=2109041416]
 z_index = 45
 layout_mode = 3
 anchors_preset = 15

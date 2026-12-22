@@ -12,14 +12,20 @@
 [ext_resource type="Texture2D" uid="uid://1dd3hpc8l3wk" path="res://assets/gui/panels/kitchenware_card_icon_container.png" id="10_kitframe"]
 [ext_resource type="Texture2D" uid="uid://coy82wswwp7sm" path="res://assets/gui/panels/meal_card_icon_container.png" id="11_mealframe"]
 [ext_resource type="Texture2D" uid="uid://ciex4tt5xt0ji" path="res://assets/icons/others/lock.svg" id="12_lock"]
-[ext_resource type="Shader" path="res://scenes/cards/card_icon_ui/upgrade_glow.gdshader" id="13_upgradeglow"]
-[ext_resource type="Texture2D" path="res://assets/particles/spark/spark_03.png" id="14_spark"]
-[ext_resource type="AnimationLibrary" path="res://scenes/cards/card_icon_ui/cell_stroke_animations.tres" id="15_stroke_anims"]
+[ext_resource type="Shader" uid="uid://dn1vwaqkeavnp" path="res://scenes/cards/card_icon_ui/upgrade_glow.gdshader" id="13_upgradeglow"]
+[ext_resource type="Texture2D" uid="uid://cdm36d1lebdgh" path="res://assets/particles/spark/spark_03.png" id="14_spark"]
+[ext_resource type="AnimationLibrary" uid="uid://dr70jf4manx6l" path="res://scenes/cards/card_icon_ui/cell_stroke_animations.tres" id="15_stroke_anims"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_qvrl4"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_upgrade_glow"]
 shader = ExtResource("13_upgradeglow")
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_qvrl4"]
+shader_parameter/glow_color = Color(1, 0.82, 0.25, 1)
+shader_parameter/corner_radius = 0.14
+shader_parameter/glow_width = 0.2
+shader_parameter/intensity = 0.9
+shader_parameter/pulse_amount = 0.25
+shader_parameter/pulse_speed = 2.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_output_chip"]
 content_margin_left = 3.0
@@ -192,12 +198,13 @@ emission_ring_axis = Vector3(0, 0, 1)
 emission_ring_height = 0.0
 emission_ring_radius = 34.0
 emission_ring_inner_radius = 30.0
+emission_ring_cone_angle = 90.0
 angle_min = -180.0
 angle_max = 180.0
 spread = 180.0
-gravity = Vector3(0, 0, 0)
 radial_velocity_min = 70.0
 radial_velocity_max = 120.0
+gravity = Vector3(0, 0, 0)
 damping_min = 60.0
 damping_max = 100.0
 scale_min = 0.03
@@ -319,7 +326,7 @@ offset_right = -11.0
 offset_bottom = -11.0
 show_cell = false
 
-[node name="UpgradeGlow" type="ColorRect" parent="Container/CardButton/Frame"]
+[node name="UpgradeGlow" type="ColorRect" parent="Container/CardButton/Frame" unique_id=544349668]
 unique_name_in_owner = true
 visible = false
 material = SubResource("ShaderMaterial_upgrade_glow")
@@ -331,7 +338,6 @@ grow_horizontal = 2
 grow_vertical = 2
 pivot_offset_ratio = Vector2(0.5, 0.5)
 mouse_filter = 2
-color = Color(1, 1, 1, 1)
 
 [node name="OutputChip" type="PanelContainer" parent="Container" unique_id=1294529278]
 z_index = 5
@@ -361,9 +367,9 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="OutputChipLabel" type="Label" parent="Container/OutputChip/OutputChipRow" unique_id=1092273790]
-theme_type_variation = &"SmallLabel"
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"SmallLabel"
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0.04, 0.03, 0.02, 1)
 theme_override_constants/outline_size = 3
@@ -401,15 +407,15 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="OutputChipExtraLabel" type="Label" parent="Container/OutputChipExtra/OutputChipExtraRow" unique_id=425675927]
-theme_type_variation = &"SmallLabel"
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"SmallLabel"
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0.04, 0.03, 0.02, 1)
 theme_override_constants/outline_size = 3
 text = "+0"
 
-[node name="MissingRecipeCenter" type="CenterContainer" parent="Container"]
+[node name="MissingRecipeCenter" type="CenterContainer" parent="Container" unique_id=1064476140]
 z_index = 5
 layout_mode = 1
 anchors_preset = 10
@@ -419,21 +425,21 @@ offset_bottom = 25.0
 grow_horizontal = 2
 mouse_filter = 2
 
-[node name="MissingRecipeChip" type="PanelContainer" parent="Container/MissingRecipeCenter"]
+[node name="MissingRecipeChip" type="PanelContainer" parent="Container/MissingRecipeCenter" unique_id=897237821]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_missing_recipe")
 
-[node name="MissingRecipeRow" type="HBoxContainer" parent="Container/MissingRecipeCenter/MissingRecipeChip"]
+[node name="MissingRecipeRow" type="HBoxContainer" parent="Container/MissingRecipeCenter/MissingRecipeChip" unique_id=1736823339]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 2
 alignment = 1
 
-[node name="Missing1" type="TextureRect" parent="Container/MissingRecipeCenter/MissingRecipeChip/MissingRecipeRow"]
+[node name="Missing1" type="TextureRect" parent="Container/MissingRecipeCenter/MissingRecipeChip/MissingRecipeRow" unique_id=1067458237]
 visible = false
 custom_minimum_size = Vector2(18, 18)
 layout_mode = 2
@@ -441,7 +447,7 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Missing2" type="TextureRect" parent="Container/MissingRecipeCenter/MissingRecipeChip/MissingRecipeRow"]
+[node name="Missing2" type="TextureRect" parent="Container/MissingRecipeCenter/MissingRecipeChip/MissingRecipeRow" unique_id=1701206064]
 visible = false
 custom_minimum_size = Vector2(18, 18)
 layout_mode = 2
@@ -449,7 +455,7 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Missing3" type="TextureRect" parent="Container/MissingRecipeCenter/MissingRecipeChip/MissingRecipeRow"]
+[node name="Missing3" type="TextureRect" parent="Container/MissingRecipeCenter/MissingRecipeChip/MissingRecipeRow" unique_id=808548154]
 visible = false
 custom_minimum_size = Vector2(18, 18)
 layout_mode = 2
@@ -457,7 +463,7 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Missing4" type="TextureRect" parent="Container/MissingRecipeCenter/MissingRecipeChip/MissingRecipeRow"]
+[node name="Missing4" type="TextureRect" parent="Container/MissingRecipeCenter/MissingRecipeChip/MissingRecipeRow" unique_id=1903265680]
 visible = false
 custom_minimum_size = Vector2(18, 18)
 layout_mode = 2
@@ -465,7 +471,7 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Missing5" type="TextureRect" parent="Container/MissingRecipeCenter/MissingRecipeChip/MissingRecipeRow"]
+[node name="Missing5" type="TextureRect" parent="Container/MissingRecipeCenter/MissingRecipeChip/MissingRecipeRow" unique_id=1987799346]
 visible = false
 custom_minimum_size = Vector2(18, 18)
 layout_mode = 2
@@ -538,7 +544,7 @@ visibility_rect = Rect2(-112, -112, 224, 224)
 local_coords = true
 process_material = SubResource("ParticleProcessMaterial_placement_smoke")
 
-[node name="ServeBurst" type="GPUParticles2D" parent="."]
+[node name="ServeBurst" type="GPUParticles2D" parent="." unique_id=1899452143]
 visible = false
 self_modulate = Color(1, 0.88, 0.45, 1)
 z_index = 5
@@ -569,7 +575,6 @@ process_material = SubResource("ParticleProcessMaterial_condiment_splash")
 [node name="GarnishBadge" type="Control" parent="." unique_id=730214695]
 visible = false
 z_index = 7
-layout_mode = 3
 anchors_preset = 0
 offset_left = 69.0
 offset_top = 23.0
@@ -591,7 +596,6 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="GarnishStackLabel" type="Label" parent="." unique_id=588120417]
-theme_type_variation = &"SmallLabel"
 visible = false
 z_index = 7
 layout_mode = 0
@@ -599,7 +603,7 @@ offset_left = 40.0
 offset_top = 24.0
 offset_right = 69.0
 offset_bottom = 37.0
-mouse_filter = 2
+theme_type_variation = &"SmallLabel"
 theme_override_colors/font_color = Color(1, 0.92, 0.55, 1)
 theme_override_colors/font_outline_color = Color(0.12, 0.08, 0.04, 1)
 theme_override_constants/outline_size = 3
@@ -607,7 +611,7 @@ text = "x1.5"
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="LockBadge" type="TextureRect" parent="."]
+[node name="LockBadge" type="TextureRect" parent="." unique_id=1773083358]
 unique_name_in_owner = true
 visible = false
 z_index = 8
@@ -624,7 +628,7 @@ stretch_mode = 5
 
 [node name="CellStroke" type="Line2D" parent="." unique_id=1184104513]
 z_index = 6
-width = 6.0
+width = 3.0
 default_color = Color(1, 0.86, 0.42, 0.95)
 joint_mode = 2
 begin_cap_mode = 2
@@ -633,6 +637,4 @@ antialiased = true
 script = ExtResource("8_qx4s6")
 
 [node name="RingPlayer" type="AnimationPlayer" parent="CellStroke" unique_id=1312480577]
-libraries = {
-&"": ExtResource("15_stroke_anims")
-}
+libraries/ = ExtResource("15_stroke_anims")

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" format=3]
+[gd_resource type="Resource" format=3 uid="uid://t818nc1wq6fb"]
 
 [ext_resource type="Script" uid="uid://db26ci0p3lxnm" path="res://resources/techniques/line_check/line_check.gd" id="1_script"]
 

@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://btayj62u3q03p"]
 
-[node name="PerkChoiceButton" type="Button"]
+[node name="PerkChoiceButton" type="Button" unique_id=332609584]
 custom_minimum_size = Vector2(260, 56)
 text = "Choice"
 autowrap_mode = 3

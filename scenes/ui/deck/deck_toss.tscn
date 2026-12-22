@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dcpkntephw66h"]
 
-[ext_resource type="Script" path="res://scenes/ui/deck/deck_toss.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://bu063i5urldld" path="res://scenes/ui/deck/deck_toss.gd" id="1_script"]
 [ext_resource type="AnimationLibrary" path="res://scenes/ui/deck/deck_toss_animations.tres" id="2_anims"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
@@ -18,7 +18,7 @@ colors = PackedColorArray(1, 0.72, 0.3, 0, 1, 0.8, 0.42, 0.45, 1, 0.95, 0.78, 0.
 offsets = PackedFloat32Array(0, 0.5, 1)
 colors = PackedColorArray(1, 0.85, 0.5, 0, 1, 0.92, 0.7, 0.6, 1, 1, 0.95, 1)
 
-[node name="DeckToss" type="Control"]
+[node name="DeckToss" type="Control" unique_id=1033364730]
 process_priority = 1
 z_index = 10
 layout_mode = 3
@@ -30,11 +30,11 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_script")
 
-[node name="Trails" type="Node2D" parent="."]
+[node name="Trails" type="Node2D" parent="." unique_id=548949906]
 unique_name_in_owner = true
 modulate = Color(1, 1, 1, 0)
 
-[node name="TrailLeft" type="Line2D" parent="Trails"]
+[node name="TrailLeft" type="Line2D" parent="Trails" unique_id=141103589]
 material = SubResource("CanvasItemMaterial_add")
 width = 2.0
 width_curve = SubResource("Curve_trail")
@@ -44,7 +44,7 @@ begin_cap_mode = 2
 end_cap_mode = 2
 antialiased = true
 
-[node name="TrailCenter" type="Line2D" parent="Trails"]
+[node name="TrailCenter" type="Line2D" parent="Trails" unique_id=1824484186]
 material = SubResource("CanvasItemMaterial_add")
 width = 3.0
 width_curve = SubResource("Curve_trail")
@@ -54,7 +54,7 @@ begin_cap_mode = 2
 end_cap_mode = 2
 antialiased = true
 
-[node name="TrailRight" type="Line2D" parent="Trails"]
+[node name="TrailRight" type="Line2D" parent="Trails" unique_id=566261749]
 material = SubResource("CanvasItemMaterial_add")
 width = 2.0
 width_curve = SubResource("Curve_trail")
@@ -64,14 +64,13 @@ begin_cap_mode = 2
 end_cap_mode = 2
 antialiased = true
 
-[node name="CardHolder" type="Control" parent="."]
+[node name="CardHolder" type="Control" parent="." unique_id=1843895618]
 unique_name_in_owner = true
-layout_mode = 3
 anchors_preset = 0
 pivot_offset_ratio = Vector2(0.5, 0.5)
 mouse_filter = 2
 
-[node name="Turn" type="Control" parent="CardHolder"]
+[node name="Turn" type="Control" parent="CardHolder" unique_id=1552328027]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -82,8 +81,6 @@ grow_vertical = 2
 pivot_offset_ratio = Vector2(0.5, 0.5)
 mouse_filter = 2
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1945091979]
 unique_name_in_owner = true
-libraries = {
-&"": ExtResource("2_anims")
-}
+libraries/ = ExtResource("2_anims")

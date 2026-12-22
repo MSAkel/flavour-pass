@@ -1,8 +1,20 @@
-[gd_scene format=3 uid="uid://bpotionshopitem01"]
+[gd_scene format=3 uid="uid://dfonkog6u7fds"]
 
 [ext_resource type="Script" uid="uid://cmph57pfgwcqe" path="res://scenes/ui/condiments/condiment_shop_item.gd" id="1_script"]
 [ext_resource type="PackedScene" uid="uid://dwveidib2jxhc" path="res://scenes/ui/merchant/merchant_purchase_tray.tscn" id="2_tray"]
 [ext_resource type="Texture2D" uid="uid://ciex4tt5xt0ji" path="res://assets/icons/others/lock.svg" id="3_lock"]
+
+[sub_resource type="StyleBoxEmpty" id="WellIdle"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxEmpty" id="WellSelected"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
 
 [sub_resource type="StyleBoxFlat" id="PriceChip"]
 content_margin_left = 12.0
@@ -22,27 +34,15 @@ corner_radius_bottom_left = 7
 shadow_color = Color(0, 0, 0, 0.22)
 shadow_size = 2
 
-[sub_resource type="StyleBoxEmpty" id="WellIdle"]
-content_margin_left = 8.0
-content_margin_top = 8.0
-content_margin_right = 8.0
-content_margin_bottom = 8.0
-
-[sub_resource type="StyleBoxEmpty" id="WellSelected"]
-content_margin_left = 8.0
-content_margin_top = 8.0
-content_margin_right = 8.0
-content_margin_bottom = 8.0
-
-[node name="CondimentShopItem" type="Control"]
+[node name="CondimentShopItem" type="Control" unique_id=1972382811]
 custom_minimum_size = Vector2(108, 136)
 layout_mode = 3
-mouse_filter = 0
+anchors_preset = 0
 script = ExtResource("1_script")
 well_idle_style = SubResource("WellIdle")
 well_selected_style = SubResource("WellSelected")
 
-[node name="Column" type="VBoxContainer" parent="."]
+[node name="Column" type="VBoxContainer" parent="." unique_id=1483414041]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -53,19 +53,19 @@ mouse_filter = 2
 theme_override_constants/separation = 0
 alignment = 1
 
-[node name="PriceChip" type="PanelContainer" parent="Column"]
+[node name="PriceChip" type="PanelContainer" parent="Column" unique_id=1072251369]
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
 theme_override_styles/panel = SubResource("PriceChip")
 
-[node name="PriceChipRow" type="HBoxContainer" parent="Column/PriceChip"]
+[node name="PriceChipRow" type="HBoxContainer" parent="Column/PriceChip" unique_id=428171214]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 4
 alignment = 1
 
-[node name="LockIcon" type="TextureRect" parent="Column/PriceChip/PriceChipRow"]
+[node name="LockIcon" type="TextureRect" parent="Column/PriceChip/PriceChipRow" unique_id=1918820608]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(16, 16)
@@ -76,12 +76,12 @@ texture = ExtResource("3_lock")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="PriceLabel" type="Label" parent="Column/PriceChip/PriceChipRow"]
+[node name="PriceLabel" type="Label" parent="Column/PriceChip/PriceChipRow" unique_id=1839283303]
 unique_name_in_owner = true
 layout_mode = 2
 horizontal_alignment = 1
 
-[node name="Well" type="PanelContainer" parent="Column"]
+[node name="Well" type="PanelContainer" parent="Column" unique_id=1031179584]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(80, 80)
 layout_mode = 2
@@ -89,38 +89,37 @@ size_flags_horizontal = 4
 mouse_filter = 2
 theme_override_styles/panel = SubResource("WellIdle")
 
-[node name="IconHolder" type="Control" parent="Column/Well"]
+[node name="IconHolder" type="Control" parent="Column/Well" unique_id=1777680069]
 custom_minimum_size = Vector2(83, 83)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Icon" type="TextureRect" parent="Column/Well/IconHolder"]
+[node name="Icon" type="TextureRect" parent="Column/Well/IconHolder" unique_id=386446972]
 unique_name_in_owner = true
+texture_filter = 1
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
-texture_filter = 1
 pivot_offset_ratio = Vector2(0.5, 0.5)
+mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="TrayGap" type="Control" parent="Column"]
+[node name="TrayGap" type="Control" parent="Column" unique_id=1898176283]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(0, 10)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="PurchaseTray" parent="Column" instance=ExtResource("2_tray")]
+[node name="PurchaseTray" parent="Column" unique_id=687044633 instance=ExtResource("2_tray")]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-mouse_filter = 2
 
 [connection signal="gold_purchase_pressed" from="Column/PurchaseTray" to="." method="_on_gold_purchase_pressed"]
 [connection signal="lock_toggled" from="Column/PurchaseTray" to="." method="_on_lock_toggled"]

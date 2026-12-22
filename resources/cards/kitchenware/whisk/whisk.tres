@@ -1,14 +1,14 @@
-[gd_resource type="Resource" script_class="TileCard" format=3 uid="uid://tgx0mcgx7sat"]
+[gd_resource type="Resource" format=3 uid="uid://tgx0mcgx7sat"]
 
 [ext_resource type="Texture2D" uid="uid://b4x64kr1bx2dl" path="res://assets/icons/kitchenware/whisk.png" id="1_icon"]
-[ext_resource type="Script" path="res://resources/cards/kitchenware/whisk/whisk.gd" id="2_script"]
+[ext_resource type="Script" uid="uid://dbqwu661a2dw7" path="res://resources/cards/kitchenware/whisk/whisk.gd" id="2_script"]
 
 [resource]
 script = ExtResource("2_script")
-support_role = 1
 base_production_amount = 10
 type = 1
 product = 1
+support_role = 1
 starting_hand_eligible = true
 id = "whisk"
 name = "Whisk"

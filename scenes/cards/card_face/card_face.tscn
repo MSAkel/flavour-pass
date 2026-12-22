@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://en5mfg6qw5q1" path="res://assets/card/card_ingredient.png" id="2_ingredient"]
 [ext_resource type="Texture2D" uid="uid://bsx03dxjdg6sw" path="res://assets/card/card_kitchenware.png" id="3_kitchenware"]
 [ext_resource type="Texture2D" uid="uid://5etareh0cg22" path="res://assets/card/card_meal.png" id="4_meal"]
-[ext_resource type="Texture2D" path="res://assets/card/card_technique.png" id="5_technique"]
+[ext_resource type="Texture2D" uid="uid://dmvkgxx5hv1lw" path="res://assets/card/card_technique.png" id="5_technique"]
 [ext_resource type="PackedScene" uid="uid://dgghwt6uw18en" path="res://scenes/cards/card_icon/card_icon.tscn" id="7_cardicon"]
 [ext_resource type="StyleBox" uid="uid://bv2du6uv7wusn" path="res://themes/card_selection_glow_stylebox.tres" id="10_glow"]
 
@@ -144,7 +144,6 @@ offset_top = 164.0
 offset_right = -18.0
 offset_bottom = 182.0
 grow_horizontal = 2
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.93, 0.89, 0.82, 1)
 theme_override_font_sizes/font_size = 14
 text = "Family · Course"

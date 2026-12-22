@@ -22,8 +22,8 @@ texture_filter = 1
 custom_minimum_size = Vector2(300, 69)
 offset_right = 300.0
 offset_bottom = 69.0
-offset_transform_enabled = true
 size_flags_vertical = 4
+offset_transform_enabled = true
 theme_override_styles/panel = SubResource("StyleBoxTexture_r6dd1")
 script = ExtResource("2_i0xcj")
 
@@ -33,8 +33,8 @@ theme_override_constants/separation = 20
 
 [node name="RoundLabel" type="Label" parent="HBoxContainer" unique_id=235269414 groups=["run_day_label"]]
 layout_mode = 2
-offset_transform_enabled = true
 size_flags_horizontal = 3
+offset_transform_enabled = true
 theme_override_colors/font_color = Color(1, 0.95, 0.8, 1)
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 1
@@ -44,6 +44,8 @@ theme_override_font_sizes/font_size = 21
 text = "Day 1"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="Punch" parent="HBoxContainer/RoundLabel" unique_id=579328336 instance=ExtResource("4_punch")]
 
 [node name="VDivider" type="TextureRect" parent="HBoxContainer" unique_id=1767232975]
 visible = false
@@ -69,6 +71,8 @@ theme_override_font_sizes/font_size = 21
 text = "5"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="Punch" parent="HBoxContainer/TurnsContainer/TurnCounterLabel" unique_id=1559609084 instance=ExtResource("4_punch")]
 
 [node name="TurnsLeft" type="Label" parent="HBoxContainer/TurnsContainer" unique_id=1040083914 groups=["main_ui"]]
 layout_mode = 2
@@ -104,7 +108,3 @@ initial_velocity_max = 170.0
 scale_amount_min = 2.0
 scale_amount_max = 4.0
 color_ramp = SubResource("Gradient_sparks")
-
-[node name="Punch" parent="HBoxContainer/RoundLabel" instance=ExtResource("4_punch")]
-
-[node name="Punch" parent="HBoxContainer/TurnsContainer/TurnCounterLabel" instance=ExtResource("4_punch")]

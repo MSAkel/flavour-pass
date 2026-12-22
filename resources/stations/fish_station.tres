@@ -1,12 +1,40 @@
-[gd_resource type="Resource" script_class="StationType" format=3]
+[gd_resource type="Resource" script_class="StationType" format=3 uid="uid://cpl23ur8obgvx"]
 
 [ext_resource type="Script" uid="uid://rpgwnpjas3xh" path="res://scripts/resources/station_type.gd" id="1_type"]
 [ext_resource type="Script" uid="uid://dsqcvvw2je1ns" path="res://scripts/resources/station_perk.gd" id="2_perk"]
-[ext_resource type="Texture2D" path="res://assets/icons/food/ingredients/seafood/shrimp.png" id="3_icon"]
-[ext_resource type="Script" path="res://resources/stations/perks/seafood_platter.gd" id="s_seafood_platter"]
-[ext_resource type="Script" path="res://resources/stations/perks/serve_bonus.gd" id="s_serve_bonus"]
-[ext_resource type="Script" path="res://resources/stations/perks/leche_de_tigre.gd" id="s_leche_de_tigre"]
-[ext_resource type="Script" path="res://resources/stations/perks/surf_and_turf.gd" id="s_surf_and_turf"]
+[ext_resource type="Texture2D" uid="uid://dudey74frbe45" path="res://assets/icons/food/ingredients/seafood/shrimp.png" id="3_icon"]
+[ext_resource type="Script" uid="uid://b15fl74ar1244" path="res://resources/stations/perks/leche_de_tigre.gd" id="s_leche_de_tigre"]
+[ext_resource type="Script" uid="uid://bvo42pakn8h4m" path="res://resources/stations/perks/seafood_platter.gd" id="s_seafood_platter"]
+[ext_resource type="Script" uid="uid://b7r1y5uvte50v" path="res://resources/stations/perks/serve_bonus.gd" id="s_serve_bonus"]
+[ext_resource type="Script" uid="uid://cm3e27ti3siho" path="res://resources/stations/perks/surf_and_turf.gd" id="s_surf_and_turf"]
+
+[sub_resource type="Resource" id="capstone_0"]
+script = ExtResource("s_leche_de_tigre")
+title = "Leche de Tigre"
+description = "Seafood on this station gains +10 {flavour} for each Vegetable on an adjacent Cold Station"
+target_tags = Array[StringName]([&"seafood"])
+flat_flavour = 10
+
+[sub_resource type="Resource" id="capstone_1"]
+script = ExtResource("s_surf_and_turf")
+title = "Surf & Turf"
+description = "Seafood Meals on this station gain x1.5 output while a Meat Meal is being served on a Grilling Station"
+output_scale = 1.5
+
+[sub_resource type="Resource" id="choice_0"]
+script = ExtResource("s_seafood_platter")
+per_kind = 0.2
+title = "Seafood Platter"
+description = "Seafood on this station gains x0.20 output for each different Seafood here"
+target_tags = Array[StringName]([&"seafood"])
+
+[sub_resource type="Resource" id="choice_1"]
+script = ExtResource("s_serve_bonus")
+bonus_mult = 3.0
+requires_type_id = "saucier_station"
+title = "Cocktail Sauce"
+description = "Seafood Meals served here gain +3 {mult} while a Sauce Station is on the board"
+target_meal_families = Array[int]([2])
 
 [sub_resource type="Resource" id="level_1"]
 script = ExtResource("2_perk")
@@ -44,34 +72,6 @@ description = "Seafood on this station gain +25 {flavour}."
 target_tags = Array[StringName]([&"seafood"])
 flat_flavour = 25
 
-[sub_resource type="Resource" id="choice_0"]
-script = ExtResource("s_seafood_platter")
-title = "Seafood Platter"
-description = "Seafood on this station gains x0.20 output for each different Seafood here"
-target_tags = Array[StringName]([&"seafood"])
-per_kind = 0.2
-
-[sub_resource type="Resource" id="choice_1"]
-script = ExtResource("s_serve_bonus")
-title = "Cocktail Sauce"
-description = "Seafood Meals served here gain +3 {mult} while a Sauce Station is on the board"
-target_meal_families = Array[int]([2])
-requires_type_id = "saucier_station"
-bonus_mult = 3.0
-
-[sub_resource type="Resource" id="capstone_0"]
-script = ExtResource("s_leche_de_tigre")
-title = "Leche de Tigre"
-description = "Seafood on this station gains +10 {flavour} for each Vegetable on an adjacent Cold Station"
-target_tags = Array[StringName]([&"seafood"])
-flat_flavour = 10
-
-[sub_resource type="Resource" id="capstone_1"]
-script = ExtResource("s_surf_and_turf")
-title = "Surf & Turf"
-description = "Seafood Meals on this station gain x1.5 output while a Meat Meal is being served on a Grilling Station"
-output_scale = 1.5
-
 [resource]
 script = ExtResource("1_type")
 id = "fish_station"
@@ -79,12 +79,11 @@ display_name = "Fish Station"
 icon = ExtResource("3_icon")
 color = Color(0.2, 0.62, 0.86, 1)
 required_counts = {
+&"grain": 1,
 &"seafood": 2,
-&"seasoning": 1,
-&"grain": 1
+&"seasoning": 1
 }
 distinct_tags = Array[StringName]([&"seafood"])
-required_card_ids = Array[String]([])
 home_families = Array[int]([2])
 level_perks = Array[ExtResource("2_perk")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4"), SubResource("level_5"), SubResource("level_6")])
 choice_options = Array[ExtResource("2_perk")]([SubResource("choice_0"), SubResource("choice_1")])

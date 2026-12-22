@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://bpotionslotui0001"]
+[gd_scene format=3 uid="uid://dfonooljktsds"]
 
 [ext_resource type="Script" uid="uid://b5mhgikoaxvbu" path="res://scenes/ui/condiments/condiment_slot.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://daxungsdojat2" path="res://assets/icons/condiments/condiment_empty.png" id="2_empty_icon"]
@@ -22,17 +22,18 @@ modulate_color = Color(1.35, 1.2, 0.9, 1)
 [sub_resource type="Gradient" id="DustFade"]
 colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
 
-[node name="CondimentSlot" type="Control"]
+[node name="CondimentSlot" type="Control" unique_id=1679492859]
 custom_minimum_size = Vector2(72, 72)
 layout_mode = 3
+anchors_preset = 0
 pivot_offset = Vector2(36, 36)
-mouse_filter = 0
 script = ExtResource("1_script")
 well_idle_style = SubResource("WellIdle")
 well_selected_style = SubResource("WellSelected")
 
-[node name="Well" type="PanelContainer" parent="."]
+[node name="Well" type="PanelContainer" parent="." unique_id=638932755]
 unique_name_in_owner = true
+texture_filter = 1
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -40,34 +41,32 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture_filter = 1
 theme_override_styles/panel = SubResource("WellIdle")
 
-[node name="EmptyIcon" type="TextureRect" parent="Well"]
+[node name="EmptyIcon" type="TextureRect" parent="Well" unique_id=1065982439]
 unique_name_in_owner = true
+texture_filter = 1
 custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
 mouse_filter = 2
-texture_filter = 1
 texture = ExtResource("2_empty_icon")
 expand_mode = 1
 stretch_mode = 5
-pivot_offset = Vector2(22, 22)
 
-[node name="Icon" type="TextureRect" parent="Well"]
+[node name="Icon" type="TextureRect" parent="Well" unique_id=2103727160]
 unique_name_in_owner = true
+texture_filter = 1
 custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
 mouse_filter = 2
-texture_filter = 1
 expand_mode = 1
 stretch_mode = 5
-pivot_offset = Vector2(22, 22)
 
-[node name="FlyIcon" type="TextureRect" parent="."]
+[node name="FlyIcon" type="TextureRect" parent="." unique_id=12038546]
 unique_name_in_owner = true
 visible = false
 z_index = 20
+texture_filter = 1
 layout_mode = 0
 offset_left = 14.0
 offset_top = 14.0
@@ -75,11 +74,10 @@ offset_right = 58.0
 offset_bottom = 58.0
 pivot_offset = Vector2(22, 22)
 mouse_filter = 2
-texture_filter = 1
 expand_mode = 1
 stretch_mode = 5
 
-[node name="ArrivalDust" type="CPUParticles2D" parent="."]
+[node name="ArrivalDust" type="CPUParticles2D" parent="." unique_id=1003743033]
 unique_name_in_owner = true
 position = Vector2(36, 52)
 emitting = false
@@ -97,7 +95,7 @@ scale_amount_max = 6.0
 color = Color(0.93, 0.88, 0.78, 0.9)
 color_ramp = SubResource("DustFade")
 
-[node name="Count" type="Label" parent="."]
+[node name="Count" type="Label" parent="." unique_id=989087811]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -112,7 +110,6 @@ offset_right = -4.0
 offset_bottom = -2.0
 grow_horizontal = 0
 grow_vertical = 0
-mouse_filter = 2
 theme_override_colors/font_color = Color(1, 0.95, 0.82, 1)
 theme_override_colors/font_outline_color = Color(0.13, 0.08, 0.06, 1)
 theme_override_constants/outline_size = 6

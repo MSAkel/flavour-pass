@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bi8ixariy0m0o"]
 
-[ext_resource type="Script" path="res://scenes/ui/profiles/profile_confirm_panel.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://cq4bv0reki4mf" path="res://scenes/ui/profiles/profile_confirm_panel.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://bfkrusn35um81" path="res://assets/gui/panels/panel_borderless.png" id="2_wthhp"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_panel"]
@@ -10,7 +10,7 @@ content_margin_right = 41.0
 content_margin_bottom = 57.0
 texture = ExtResource("2_wthhp")
 
-[node name="ProfileConfirmPanel" type="Control"]
+[node name="ProfileConfirmPanel" type="Control" unique_id=1708455844]
 visible = false
 z_index = 20
 layout_mode = 3
@@ -22,7 +22,7 @@ grow_vertical = 2
 mouse_filter = 1
 script = ExtResource("1_script")
 
-[node name="DimOverlay" type="ColorRect" parent="."]
+[node name="DimOverlay" type="ColorRect" parent="." unique_id=1383713278]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -32,7 +32,7 @@ grow_vertical = 2
 mouse_filter = 1
 color = Color(0.05, 0.08, 0.09, 0.62)
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Center" type="CenterContainer" parent="." unique_id=1216151549]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -41,16 +41,16 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="DialogPanel" type="PanelContainer" parent="Center"]
+[node name="DialogPanel" type="PanelContainer" parent="Center" unique_id=863490106]
 custom_minimum_size = Vector2(560, 300)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxTexture_panel")
 
-[node name="Content" type="VBoxContainer" parent="Center/DialogPanel"]
+[node name="Content" type="VBoxContainer" parent="Center/DialogPanel" unique_id=1496054379]
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="TitleLabel" type="Label" parent="Center/DialogPanel/Content"]
+[node name="TitleLabel" type="Label" parent="Center/DialogPanel/Content" unique_id=1213593484]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"TitleLabel"
@@ -58,12 +58,12 @@ theme_override_font_sizes/font_size = 23
 text = "Are you sure?"
 horizontal_alignment = 1
 
-[node name="TitleGap" type="Control" parent="Center/DialogPanel/Content"]
+[node name="TitleGap" type="Control" parent="Center/DialogPanel/Content" unique_id=1004620920]
 custom_minimum_size = Vector2(0, 33)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="DescriptionLabel" type="Label" parent="Center/DialogPanel/Content"]
+[node name="DescriptionLabel" type="Label" parent="Center/DialogPanel/Content" unique_id=2054409970]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.4509804, 0.18039216, 0.24313726, 1)
@@ -72,17 +72,17 @@ text = "This can't be undone."
 horizontal_alignment = 1
 autowrap_mode = 2
 
-[node name="ButtonSpacer" type="Control" parent="Center/DialogPanel/Content"]
+[node name="ButtonSpacer" type="Control" parent="Center/DialogPanel/Content" unique_id=1281761788]
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 
-[node name="ButtonRow" type="HBoxContainer" parent="Center/DialogPanel/Content"]
+[node name="ButtonRow" type="HBoxContainer" parent="Center/DialogPanel/Content" unique_id=1388438630]
 layout_mode = 2
 theme_override_constants/separation = 20
 alignment = 1
 
-[node name="CancelButton" type="Button" parent="Center/DialogPanel/Content/ButtonRow"]
+[node name="CancelButton" type="Button" parent="Center/DialogPanel/Content/ButtonRow" unique_id=68628872]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(199, 58)
 layout_mode = 2
@@ -92,7 +92,7 @@ theme_override_colors/font_pressed_color = Color(0.92, 0.92, 0.92, 1)
 theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
 text = "Cancel"
 
-[node name="ConfirmButton" type="Button" parent="Center/DialogPanel/Content/ButtonRow"]
+[node name="ConfirmButton" type="Button" parent="Center/DialogPanel/Content/ButtonRow" unique_id=228484004]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(199, 58)
 layout_mode = 2

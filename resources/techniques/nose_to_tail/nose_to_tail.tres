@@ -1,4 +1,4 @@
-[gd_resource type="Resource" format=3]
+[gd_resource type="Resource" format=3 uid="uid://b4jsmacm7xe28"]
 
 [ext_resource type="Script" uid="uid://dbw65knnyttkn" path="res://resources/techniques/nose_to_tail/nose_to_tail.gd" id="1_script"]
 

@@ -32,6 +32,7 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="ToolsPanel" type="PanelContainer" parent="OverlayRoot" unique_id=1111735781]
+custom_minimum_size = Vector2(288, 0)
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
@@ -42,7 +43,6 @@ offset_left = -288.0
 offset_top = -48.0
 grow_horizontal = 0
 grow_vertical = 0
-custom_minimum_size = Vector2(288, 0)
 theme_override_styles/panel = SubResource("StyleBoxFlat_tools")
 
 [node name="MarginContainer" type="MarginContainer" parent="OverlayRoot/ToolsPanel" unique_id=873198453]
@@ -116,7 +116,6 @@ custom_minimum_size = Vector2(120, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 min_value = 1.0
-max_value = 100.0
 value = 1.0
 rounded = true
 allow_greater = true
@@ -162,16 +161,16 @@ tooltip_text = "Add the selected condiment to the belt."
 layout_mode = 2
 text = "Add"
 
-[node name="TechniqueRow" type="HBoxContainer" parent="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody"]
+[node name="TechniqueRow" type="HBoxContainer" parent="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody" unique_id=387096804]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="TechniqueOption" type="OptionButton" parent="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/TechniqueRow"]
+[node name="TechniqueOption" type="OptionButton" parent="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/TechniqueRow" unique_id=1738554750]
 layout_mode = 2
 size_flags_horizontal = 3
 tooltip_text = "Seat the selected Technique in the first empty Technique slot."
 
-[node name="AddTechniqueButton" type="Button" parent="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/TechniqueRow"]
+[node name="AddTechniqueButton" type="Button" parent="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/TechniqueRow" unique_id=844269926]
 layout_mode = 2
 text = "Add"
 
@@ -199,11 +198,11 @@ text = "Open merchant"
 layout_mode = 2
 text = "Open card selection"
 
-[node name="OpenEventPerksButton" type="Button" parent="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody"]
+[node name="OpenEventPerksButton" type="Button" parent="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody" unique_id=1673600995]
 layout_mode = 2
 text = "Open event perks"
 
-[node name="OpenStationPerkButton" type="Button" parent="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody"]
+[node name="OpenStationPerkButton" type="Button" parent="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody" unique_id=2070464930]
 layout_mode = 2
 text = "Open Station perk pick"
 
@@ -283,8 +282,8 @@ theme_override_constants/v_separation = 12
 columns = 6
 
 [connection signal="pressed" from="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/TitleRow/CollapseButton" to="." method="_on_collapse_button_pressed"]
-[connection signal="item_selected" from="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/ChefRow/ChefOption" to="." method="_on_chef_option_item_selected"]
 [connection signal="pressed" from="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/SeedRow/CopySeedButton" to="." method="_on_copy_seed_button_pressed"]
+[connection signal="item_selected" from="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/ChefRow/ChefOption" to="." method="_on_chef_option_item_selected"]
 [connection signal="pressed" from="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/CompleteRoundButton" to="." method="_on_complete_round_pressed"]
 [connection signal="pressed" from="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/RoundJumpRow/JumpRoundButton" to="." method="_on_jump_round_pressed"]
 [connection signal="pressed" from="OverlayRoot/ToolsPanel/MarginContainer/VBoxContainer/ToolsScroll/ToolsBody/PassTurnButton" to="." method="_on_pass_turn_pressed"]

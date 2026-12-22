@@ -5,11 +5,11 @@
 
 [resource]
 script = ExtResource("2_c2ivn")
-base_price = 3
 id = "cloche_dome"
 display_name = "Cloche Dome"
 description = "Ignore the next {destroy}"
 icon = ExtResource("1_87rfw")
 liquid_color = Color(0.32, 0.82, 0.48, 1)
+base_price = 3
 effect_type = 4
 target_kind = 1

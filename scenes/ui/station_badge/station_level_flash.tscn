@@ -1,7 +1,7 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dtuqqcxk4r7d"]
 
-[ext_resource type="Script" path="res://scenes/ui/station_badge/station_level_flash.gd" id="1_script"]
-[ext_resource type="AnimationLibrary" path="res://scenes/ui/station_badge/station_level_flash_animations.tres" id="2_anims"]
+[ext_resource type="Script" uid="uid://x8da5ecx3su4" path="res://scenes/ui/station_badge/station_level_flash.gd" id="1_script"]
+[ext_resource type="AnimationLibrary" uid="uid://2sw806vnfajp" path="res://scenes/ui/station_badge/station_level_flash_animations.tres" id="2_anims"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
 blend_mode = 1
@@ -16,8 +16,8 @@ shadow_color = Color(1, 0.72, 0.15, 0.5)
 shadow_size = 15
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ring"]
-draw_center = false
 bg_color = Color(1, 0.8, 0.3, 0)
+draw_center = false
 border_width_left = 3
 border_width_top = 3
 border_width_right = 3
@@ -30,14 +30,14 @@ corner_radius_bottom_left = 12
 shadow_color = Color(1, 0.72, 0.15, 0.25)
 shadow_size = 4
 
-[node name="StationLevelFlash" type="Control"]
+[node name="StationLevelFlash" type="Control" unique_id=206043556]
 z_index = 20
 layout_mode = 3
 anchors_preset = 0
 mouse_filter = 2
 script = ExtResource("1_script")
 
-[node name="Glow" type="Panel" parent="."]
+[node name="Glow" type="Panel" parent="." unique_id=735317750]
 unique_name_in_owner = true
 modulate = Color(1, 1, 1, 0)
 material = SubResource("CanvasItemMaterial_add")
@@ -50,7 +50,7 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_glow")
 
-[node name="Ring" type="Panel" parent="."]
+[node name="Ring" type="Panel" parent="." unique_id=1863183509]
 unique_name_in_owner = true
 modulate = Color(1, 1, 1, 0)
 layout_mode = 1
@@ -62,7 +62,7 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_ring")
 
-[node name="OuterRing" type="Panel" parent="."]
+[node name="OuterRing" type="Panel" parent="." unique_id=57337122]
 unique_name_in_owner = true
 modulate = Color(1, 1, 1, 0)
 layout_mode = 1
@@ -74,8 +74,6 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_ring")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=782628865]
 unique_name_in_owner = true
-libraries = {
-&"": ExtResource("2_anims")
-}
+libraries/ = ExtResource("2_anims")

@@ -1,9 +1,9 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cyhq2ys3c0xkv"]
 
-[ext_resource type="Script" path="res://scenes/ui/day_intro/day_intro.gd" id="1_script"]
-[ext_resource type="AnimationLibrary" path="res://scenes/ui/day_intro/day_intro_animations.tres" id="2_anims"]
+[ext_resource type="Script" uid="uid://bxyd8pif56qot" path="res://scenes/ui/day_intro/day_intro.gd" id="1_script"]
+[ext_resource type="AnimationLibrary" uid="uid://bsc62t1hr7iem" path="res://scenes/ui/day_intro/day_intro_animations.tres" id="2_anims"]
 
-[node name="DayIntro" type="Control"]
+[node name="DayIntro" type="Control" unique_id=836015916]
 z_index = 40
 layout_mode = 3
 anchors_preset = 15
@@ -14,7 +14,7 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_script")
 
-[node name="Band" type="Control" parent="."]
+[node name="Band" type="Control" parent="." unique_id=1405838837]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 14
@@ -25,11 +25,11 @@ offset_top = -150.0
 offset_bottom = 150.0
 grow_horizontal = 2
 grow_vertical = 2
-scale = Vector2(1, 0)
+scale = Vector2(1, 1e-05)
 pivot_offset_ratio = Vector2(0.5, 0.5)
 mouse_filter = 2
 
-[node name="Fill" type="ColorRect" parent="Band"]
+[node name="Fill" type="ColorRect" parent="Band" unique_id=1184117808]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -39,19 +39,19 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.78, 0.74, 0.12, 0.36)
 
-[node name="TopLine" type="ColorRect" parent="Band"]
+[node name="TopLine" type="ColorRect" parent="Band" unique_id=1108013990]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
 offset_bottom = 6.0
 grow_horizontal = 2
-scale = Vector2(0, 1)
+scale = Vector2(1e-05, 1)
 pivot_offset_ratio = Vector2(1, 0)
 mouse_filter = 2
 color = Color(0.82, 0.84, 0.12, 1)
 
-[node name="BottomLine" type="ColorRect" parent="Band"]
+[node name="BottomLine" type="ColorRect" parent="Band" unique_id=1817480852]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 12
@@ -61,12 +61,13 @@ anchor_bottom = 1.0
 offset_top = -6.0
 grow_horizontal = 2
 grow_vertical = 0
-scale = Vector2(0, 1)
+scale = Vector2(1e-05, 1)
 mouse_filter = 2
 color = Color(0.82, 0.84, 0.12, 1)
 
-[node name="TitleLabel" type="Label" parent="."]
+[node name="TitleLabel" type="Label" parent="." unique_id=826897195]
 unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0)
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -78,14 +79,13 @@ offset_top = -120.0
 offset_right = 700.0
 offset_bottom = 120.0
 grow_horizontal = 2
-modulate = Color(1, 1, 1, 0)
 grow_vertical = 2
-scale = Vector2(0, 0)
+scale = Vector2(1e-05, 1e-05)
 pivot_offset_ratio = Vector2(0.5, 0.5)
 theme_type_variation = &"TitleLabel"
 theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0.13, 0.1, 0.08, 1)
 theme_override_colors/font_shadow_color = Color(0.1, 0.07, 0.05, 0.85)
+theme_override_colors/font_outline_color = Color(0.13, 0.1, 0.08, 1)
 theme_override_constants/shadow_offset_x = 6
 theme_override_constants/shadow_offset_y = 8
 theme_override_constants/outline_size = 6
@@ -94,8 +94,6 @@ text = "Service"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=754365963]
 unique_name_in_owner = true
-libraries = {
-&"": ExtResource("2_anims")
-}
+libraries/ = ExtResource("2_anims")

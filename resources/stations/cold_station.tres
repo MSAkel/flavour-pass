@@ -2,10 +2,36 @@
 
 [ext_resource type="Script" uid="uid://rpgwnpjas3xh" path="res://scripts/resources/station_type.gd" id="1_type"]
 [ext_resource type="Script" uid="uid://dsqcvvw2je1ns" path="res://scripts/resources/station_perk.gd" id="2_perk"]
-[ext_resource type="Texture2D" path="res://assets/icons/food/meals/appetizers/salad.png" id="3_icon"]
-[ext_resource type="Script" path="res://resources/stations/perks/salad_growth.gd" id="s_salad_growth"]
-[ext_resource type="Script" path="res://resources/stations/perks/adjacent_type_scale.gd" id="s_adjacent_type_scale"]
-[ext_resource type="Script" path="res://resources/stations/perks/amuse_bouche.gd" id="s_amuse_bouche"]
+[ext_resource type="Texture2D" uid="uid://vhgfidc52ks6" path="res://assets/icons/food/meals/appetizers/salad.png" id="3_icon"]
+[ext_resource type="Script" uid="uid://cduxagf52lb8o" path="res://resources/stations/perks/adjacent_type_scale.gd" id="s_adjacent_type_scale"]
+[ext_resource type="Script" uid="uid://dimfe0jor1nyr" path="res://resources/stations/perks/amuse_bouche.gd" id="s_amuse_bouche"]
+[ext_resource type="Script" uid="uid://yfgaiglujmek" path="res://resources/stations/perks/salad_growth.gd" id="s_salad_growth"]
+
+[sub_resource type="Resource" id="capstone_0"]
+script = ExtResource("s_adjacent_type_scale")
+partner_type_id = "roasting_station"
+title = "Side of Roast"
+description = "Meals on this station gain x1.5 output while a Roasting Station is adjacent"
+output_scale = 1.5
+
+[sub_resource type="Resource" id="capstone_1"]
+script = ExtResource("s_amuse_bouche")
+title = "Amuse-bouche"
+description = "At the start of each Turn, the first Meal on the next station gets a {garnish}"
+
+[sub_resource type="Resource" id="choice_0"]
+script = ExtResource("s_salad_growth")
+title = "Organic Greens"
+description = "Vegetables on this station gain +2 {flavour} for every Vegetable Meal served on any station"
+target_tags = Array[StringName]([&"vegetable"])
+flat_flavour = 2
+
+[sub_resource type="Resource" id="choice_1"]
+script = ExtResource("2_perk")
+title = "Seasoned Salads"
+description = "Vegetable Meals on this station gain x1.25 output"
+target_meal_families = Array[int]([3])
+output_scale = 1.25
 
 [sub_resource type="Resource" id="level_1"]
 script = ExtResource("2_perk")
@@ -43,32 +69,6 @@ description = "Vegetables on this station gain +25 {flavour}."
 target_tags = Array[StringName]([&"vegetable"])
 flat_flavour = 25
 
-[sub_resource type="Resource" id="choice_0"]
-script = ExtResource("s_salad_growth")
-title = "Organic Greens"
-description = "Vegetables on this station gain +2 {flavour} for every Vegetable Meal served on any station"
-target_tags = Array[StringName]([&"vegetable"])
-flat_flavour = 2
-
-[sub_resource type="Resource" id="choice_1"]
-script = ExtResource("2_perk")
-title = "Seasoned Salads"
-description = "Vegetable Meals on this station gain x1.25 output"
-target_meal_families = Array[int]([3])
-output_scale = 1.25
-
-[sub_resource type="Resource" id="capstone_0"]
-script = ExtResource("s_adjacent_type_scale")
-title = "Side of Roast"
-description = "Meals on this station gain x1.5 output while a Roasting Station is adjacent"
-partner_type_id = "roasting_station"
-output_scale = 1.5
-
-[sub_resource type="Resource" id="capstone_1"]
-script = ExtResource("s_amuse_bouche")
-title = "Amuse-bouche"
-description = "At the start of each Turn, the first Meal on the next station gets a {garnish}"
-
 [resource]
 script = ExtResource("1_type")
 id = "cold_station"
@@ -76,12 +76,10 @@ display_name = "Cold Station"
 icon = ExtResource("3_icon")
 color = Color(0.45, 0.82, 1, 1)
 required_counts = {
-&"vegetable": 2,
+&"dairy": 1,
 &"fruit": 1,
-&"dairy": 1
+&"vegetable": 2
 }
-distinct_tags = Array[StringName]([])
-required_card_ids = Array[String]([])
 home_families = Array[int]([3, 4])
 level_perks = Array[ExtResource("2_perk")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4"), SubResource("level_5"), SubResource("level_6")])
 choice_options = Array[ExtResource("2_perk")]([SubResource("choice_0"), SubResource("choice_1")])

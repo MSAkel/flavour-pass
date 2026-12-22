@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://7ri28jmguloc" path="res://scenes/ui/perk_panel/perk_panel.gd" id="1_script"]
 [ext_resource type="PackedScene" uid="uid://dhpcaw3ob7jys" path="res://scenes/ui/perk_panel/perk_option.tscn" id="2_option"]
-[ext_resource type="PackedScene" path="res://scenes/ui/perk_panel/perk_choice_button.tscn" id="3_choice"]
+[ext_resource type="PackedScene" uid="uid://btayj62u3q03p" path="res://scenes/ui/perk_panel/perk_choice_button.tscn" id="3_choice"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_cmbrv"]
 

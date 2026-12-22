@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cewxtlh5tadc6"]
 
-[ext_resource type="Script" path="res://scenes/ui/prep_panel/meal_offer_overlay.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://bsv8vm0l3i57k" path="res://scenes/ui/prep_panel/meal_offer_overlay.gd" id="1_script"]
 [ext_resource type="PackedScene" uid="uid://dt0t3awb0mejg" path="res://scenes/cards/card_ui/card_ui.tscn" id="2_card"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8btky"]
@@ -80,7 +80,7 @@ corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
-[node name="MealOfferOverlay" type="Control"]
+[node name="MealOfferOverlay" type="Control" unique_id=1129560510]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -89,7 +89,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 
-[node name="ContentPanel" type="Panel" parent="."]
+[node name="ContentPanel" type="Panel" parent="." unique_id=150357170]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -99,7 +99,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_8btky")
 
-[node name="VBoxContainer" type="VBoxContainer" parent="ContentPanel"]
+[node name="VBoxContainer" type="VBoxContainer" parent="ContentPanel" unique_id=1412306997]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -114,7 +114,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 12
 
-[node name="Title" type="Label" parent="ContentPanel/VBoxContainer"]
+[node name="Title" type="Label" parent="ContentPanel/VBoxContainer" unique_id=931853509]
 layout_mode = 2
 theme_type_variation = &"HeaderLabel"
 theme_override_colors/font_color = Color(0.94, 0.98, 1, 1)
@@ -122,38 +122,38 @@ theme_override_font_sizes/font_size = 34
 text = "Pick today's Meal"
 horizontal_alignment = 1
 
-[node name="MarginPanel" type="MarginContainer" parent="ContentPanel/VBoxContainer"]
+[node name="MarginPanel" type="MarginContainer" parent="ContentPanel/VBoxContainer" unique_id=1120853592]
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
 mouse_filter = 0
 theme_override_constants/margin_top = 16
 
-[node name="ChoicesContainer" type="HBoxContainer" parent="ContentPanel/VBoxContainer/MarginPanel"]
+[node name="ChoicesContainer" type="HBoxContainer" parent="ContentPanel/VBoxContainer/MarginPanel" unique_id=464035573]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
 theme_override_constants/separation = 64
 
-[node name="CardUI" parent="ContentPanel/VBoxContainer/MarginPanel/ChoicesContainer" instance=ExtResource("2_card")]
+[node name="CardUI" parent="ContentPanel/VBoxContainer/MarginPanel/ChoicesContainer" unique_id=2036098375 instance=ExtResource("2_card")]
 layout_mode = 2
 
-[node name="CardUI2" parent="ContentPanel/VBoxContainer/MarginPanel/ChoicesContainer" instance=ExtResource("2_card")]
+[node name="CardUI2" parent="ContentPanel/VBoxContainer/MarginPanel/ChoicesContainer" unique_id=1801793468 instance=ExtResource("2_card")]
 layout_mode = 2
 
-[node name="CardUI3" parent="ContentPanel/VBoxContainer/MarginPanel/ChoicesContainer" instance=ExtResource("2_card")]
+[node name="CardUI3" parent="ContentPanel/VBoxContainer/MarginPanel/ChoicesContainer" unique_id=880000347 instance=ExtResource("2_card")]
 layout_mode = 2
 
-[node name="CardUI4" parent="ContentPanel/VBoxContainer/MarginPanel/ChoicesContainer" instance=ExtResource("2_card")]
+[node name="CardUI4" parent="ContentPanel/VBoxContainer/MarginPanel/ChoicesContainer" unique_id=176789084 instance=ExtResource("2_card")]
 layout_mode = 2
 
-[node name="Buttons" type="HBoxContainer" parent="ContentPanel/VBoxContainer"]
+[node name="Buttons" type="HBoxContainer" parent="ContentPanel/VBoxContainer" unique_id=1141902595]
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_constants/separation = 24
 
-[node name="RerollButton" type="Button" parent="ContentPanel/VBoxContainer/Buttons"]
+[node name="RerollButton" type="Button" parent="ContentPanel/VBoxContainer/Buttons" unique_id=272461858]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 52)
 layout_mode = 2
@@ -168,7 +168,7 @@ theme_override_styles/hover = SubResource("RerollButtonHover")
 theme_override_styles/disabled = SubResource("RerollButtonDisabled")
 text = "Reroll (2 free)"
 
-[node name="SkipButton" type="Button" parent="ContentPanel/VBoxContainer/Buttons"]
+[node name="SkipButton" type="Button" parent="ContentPanel/VBoxContainer/Buttons" unique_id=416341968]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 52)
 layout_mode = 2
@@ -184,7 +184,7 @@ theme_override_styles/hover = SubResource("RerollButtonHover")
 theme_override_styles/disabled = SubResource("RerollButtonDisabled")
 text = "Skip"
 
-[node name="ShowBoardButton" type="Button" parent="ContentPanel"]
+[node name="ShowBoardButton" type="Button" parent="ContentPanel" unique_id=1894010062]
 unique_name_in_owner = true
 z_index = 1
 layout_mode = 1
@@ -201,7 +201,7 @@ grow_horizontal = 2
 grow_vertical = 0
 text = "Show Board"
 
-[node name="ShowOptionsButton" type="Button" parent="."]
+[node name="ShowOptionsButton" type="Button" parent="." unique_id=1144013791]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1

@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="MealCard" format=3]
+[gd_resource type="Resource" format=3 uid="uid://o8kjxhdnenx7"]
 
-[ext_resource type="Texture2D" path="res://assets/icons/food/meals/appetizers/garlic_shrimp.png" id="1_icon"]
-[ext_resource type="Script" path="res://resources/cards/meals/appetizers/garlic_shrimp/garlic_shrimp.gd" id="2_script"]
+[ext_resource type="Texture2D" uid="uid://cc56ffq0d6s6v" path="res://assets/icons/food/meals/appetizers/garlic_shrimp.png" id="1_icon"]
+[ext_resource type="Script" uid="uid://cx3qem0r0w2fw" path="res://resources/cards/meals/appetizers/garlic_shrimp/garlic_shrimp.gd" id="2_script"]
 
 [resource]
 script = ExtResource("2_script")

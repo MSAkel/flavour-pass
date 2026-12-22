@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cch1p6gl7dq17"]
 
-[ext_resource type="Script" path="res://scenes/ui/collection/detail/detail_kitchen.gd" id="1_kitchen"]
+[ext_resource type="Script" uid="uid://bcitvfjl6u8n" path="res://scenes/ui/collection/detail/detail_kitchen.gd" id="1_kitchen"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_kitchen"]
 content_margin_left = 20.0
@@ -13,23 +13,23 @@ corner_radius_top_right = 22
 corner_radius_bottom_right = 22
 corner_radius_bottom_left = 22
 
-[node name="DetailKitchen" type="PanelContainer"]
+[node name="DetailKitchen" type="PanelContainer" unique_id=948377588]
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_kitchen")
 script = ExtResource("1_kitchen")
 
-[node name="Column" type="VBoxContainer" parent="."]
+[node name="Column" type="VBoxContainer" parent="." unique_id=1642319260]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Heading" type="Label" parent="Column"]
+[node name="Heading" type="Label" parent="Column" unique_id=804499359]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.7608, 0.6039, 0.3373, 1)
 theme_override_font_sizes/font_size = 24
 text = "In the kitchen"
 
-[node name="Effect" type="RichTextLabel" parent="Column"]
+[node name="Effect" type="RichTextLabel" parent="Column" unique_id=1227140041]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
@@ -39,20 +39,20 @@ bbcode_enabled = true
 text = "+15 Flavour."
 fit_content = true
 
-[node name="RecipeCaption" type="Label" parent="Column"]
-theme_type_variation = &"SmallLabel"
+[node name="RecipeCaption" type="Label" parent="Column" unique_id=770127435]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"SmallLabel"
 theme_override_colors/font_color = Color(0.6824, 0.7255, 0.702, 1)
 text = "RECIPE"
 
-[node name="Recipe" type="HFlowContainer" parent="Column"]
+[node name="Recipe" type="HFlowContainer" parent="Column" unique_id=1511291281]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 
-[node name="NoRecipe" type="Label" parent="Column"]
+[node name="NoRecipe" type="Label" parent="Column" unique_id=1894460928]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.6824, 0.7255, 0.702, 1)

@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cxf2bspvs5pnq"]
 
-[ext_resource type="Script" path="res://scenes/ui/station_badge/next_station_chip.gd" id="1_chip"]
+[ext_resource type="Script" uid="uid://cydh5lw52ywd1" path="res://scenes/ui/station_badge/next_station_chip.gd" id="1_chip"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_chip"]
 content_margin_left = 6.0
@@ -18,7 +18,7 @@ corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
-[node name="NextStationChip" type="Control"]
+[node name="NextStationChip" type="Control" unique_id=1841373607]
 visible = false
 layout_mode = 3
 anchors_preset = 15
@@ -29,7 +29,7 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_chip")
 
-[node name="Chip" type="PanelContainer" parent="."]
+[node name="Chip" type="PanelContainer" parent="." unique_id=146551831]
 layout_mode = 1
 anchors_preset = 6
 anchor_left = 1.0
@@ -40,13 +40,14 @@ offset_left = 6.0
 offset_top = -12.0
 offset_right = 42.0
 offset_bottom = 12.0
+grow_horizontal = 0
 grow_vertical = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_chip")
 
-[node name="Amount" type="Label" parent="Chip"]
-theme_type_variation = &"SmallLabel"
+[node name="Amount" type="Label" parent="Chip" unique_id=1970210522]
 layout_mode = 2
+theme_type_variation = &"SmallLabel"
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 text = "+4"
 horizontal_alignment = 1

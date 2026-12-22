@@ -1,6 +1,6 @@
-[gd_scene format=3 uid="uid://b8devmenu4scn01"]
+[gd_scene format=3 uid="uid://265ddkik1awu"]
 
-[ext_resource type="Script" uid="uid://c7k3m9p2devmenu" path="res://scenes/ui/developer_menu/developer_menu.gd" id="1_devmenu"]
+[ext_resource type="Script" uid="uid://b7togam7ragbe" path="res://scenes/ui/developer_menu/developer_menu.gd" id="1_devmenu"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_7pmlo"]
 
@@ -12,7 +12,7 @@
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_xld13"]
 
-[node name="DeveloperMenu" type="Control"]
+[node name="DeveloperMenu" type="Control" unique_id=529998062]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -21,7 +21,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_devmenu")
 
-[node name="MenuContainer" type="MarginContainer" parent="."]
+[node name="MenuContainer" type="MarginContainer" parent="." unique_id=830610408]
 layout_mode = 1
 anchors_preset = 9
 anchor_bottom = 1.0
@@ -32,18 +32,18 @@ theme_override_constants/margin_top = 24
 theme_override_constants/margin_right = 24
 theme_override_constants/margin_bottom = 24
 
-[node name="MenuItemsContainer" type="VBoxContainer" parent="MenuContainer"]
+[node name="MenuItemsContainer" type="VBoxContainer" parent="MenuContainer" unique_id=279754722]
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_constants/separation = 21
 
-[node name="TitleLabel" type="Label" parent="MenuContainer/MenuItemsContainer"]
-theme_type_variation = &"TitleLabel"
+[node name="TitleLabel" type="Label" parent="MenuContainer/MenuItemsContainer" unique_id=1262458996]
 layout_mode = 2
+theme_type_variation = &"TitleLabel"
 theme_override_font_sizes/font_size = 32
 text = "DEVELOPER MENU"
 
-[node name="BackButton" type="Button" parent="MenuContainer/MenuItemsContainer"]
+[node name="BackButton" type="Button" parent="MenuContainer/MenuItemsContainer" unique_id=1834878443]
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 theme_override_styles/normal = SubResource("StyleBoxEmpty_7pmlo")
@@ -54,7 +54,7 @@ theme_override_styles/focus = SubResource("StyleBoxEmpty_xld13")
 text = "BACK"
 alignment = 0
 
-[node name="UISandboxButton" type="Button" parent="MenuContainer/MenuItemsContainer"]
+[node name="UISandboxButton" type="Button" parent="MenuContainer/MenuItemsContainer" unique_id=602222381]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
@@ -67,7 +67,7 @@ theme_override_styles/focus = SubResource("StyleBoxEmpty_xld13")
 text = "UI SANDBOX"
 alignment = 0
 
-[node name="ResetProgressionButton" type="Button" parent="MenuContainer/MenuItemsContainer"]
+[node name="ResetProgressionButton" type="Button" parent="MenuContainer/MenuItemsContainer" unique_id=1041191206]
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 theme_override_styles/normal = SubResource("StyleBoxEmpty_7pmlo")
@@ -78,7 +78,7 @@ theme_override_styles/focus = SubResource("StyleBoxEmpty_xld13")
 text = "RESET PROGRESSION"
 alignment = 0
 
-[node name="OpenSaveFolderButton" type="Button" parent="MenuContainer/MenuItemsContainer"]
+[node name="OpenSaveFolderButton" type="Button" parent="MenuContainer/MenuItemsContainer" unique_id=902108156]
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 theme_override_styles/normal = SubResource("StyleBoxEmpty_7pmlo")

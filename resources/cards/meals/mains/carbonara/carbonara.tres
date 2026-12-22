@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="MealCard" format=3]
+[gd_resource type="Resource" format=3 uid="uid://slkfwf6k0l0t"]
 
-[ext_resource type="Texture2D" path="res://assets/icons/food/meals/mains/carbonara.png" id="1_icon"]
-[ext_resource type="Script" path="res://resources/cards/meals/mains/carbonara/carbonara.gd" id="2_script"]
+[ext_resource type="Texture2D" uid="uid://doslhi5qxlu8i" path="res://assets/icons/food/meals/mains/carbonara.png" id="1_icon"]
+[ext_resource type="Script" uid="uid://co6ed4nq4vvv8" path="res://resources/cards/meals/mains/carbonara/carbonara.gd" id="2_script"]
 
 [resource]
 script = ExtResource("2_script")

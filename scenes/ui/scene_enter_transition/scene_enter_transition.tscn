@@ -1,14 +1,14 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bfkx32e6vqeii"]
 
-[ext_resource type="Script" path="res://scenes/ui/scene_enter_transition/scene_enter_transition.gd" id="1_script"]
-[ext_resource type="AnimationLibrary" path="res://scenes/ui/scene_enter_transition/scene_enter_transition_animations.tres" id="2_anims"]
+[ext_resource type="Script" uid="uid://bt101ogmucm8x" path="res://scenes/ui/scene_enter_transition/scene_enter_transition.gd" id="1_script"]
+[ext_resource type="AnimationLibrary" uid="uid://bf23mcxj3wfip" path="res://scenes/ui/scene_enter_transition/scene_enter_transition_animations.tres" id="2_anims"]
 
-[node name="SceneEnterTransition" type="CanvasLayer"]
+[node name="SceneEnterTransition" type="CanvasLayer" unique_id=246804123]
 layer = 100
 visible = false
 script = ExtResource("1_script")
 
-[node name="Fade" type="ColorRect" parent="."]
+[node name="Fade" type="ColorRect" parent="." unique_id=1088615460]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -17,7 +17,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0, 0, 0, 1)
 
-[node name="Icon" type="TextureRect" parent="."]
+[node name="Icon" type="TextureRect" parent="." unique_id=555637916]
 modulate = Color(1, 1, 1, 0)
 custom_minimum_size = Vector2(224, 224)
 anchors_preset = 8
@@ -38,12 +38,8 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Player" type="AnimationPlayer" parent="."]
-libraries = {
-&"": ExtResource("2_anims")
-}
+[node name="Player" type="AnimationPlayer" parent="." unique_id=1345067470]
+libraries/ = ExtResource("2_anims")
 
-[node name="FloatPlayer" type="AnimationPlayer" parent="."]
-libraries = {
-&"": ExtResource("2_anims")
-}
+[node name="FloatPlayer" type="AnimationPlayer" parent="." unique_id=1055819150]
+libraries/ = ExtResource("2_anims")

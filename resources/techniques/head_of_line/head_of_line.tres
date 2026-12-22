@@ -1,11 +1,11 @@
-[gd_resource type="Resource" format=3]
+[gd_resource type="Resource" format=3 uid="uid://cbe6lk7fsu3rq"]
 
-[ext_resource type="Script" path="res://resources/techniques/head_of_line/head_of_line.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://br8iy0x65x5ga" path="res://resources/techniques/head_of_line/head_of_line.gd" id="1_script"]
 
 [resource]
 script = ExtResource("1_script")
+price_override = 5
 id = "head_of_line"
 name = "Head of Line"
 description = "The leftmost Technique's +{mult} is doubled"
 rarity = 1
-price_override = 5

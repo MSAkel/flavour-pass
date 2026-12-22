@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="MealCard" format=3 uid="uid://cig731p44sngl"]
+[gd_resource type="Resource" format=3 uid="uid://cig731p44sngl"]
 
 [ext_resource type="Texture2D" uid="uid://dqf3b3sxyccxr" path="res://assets/icons/food/meals/mains/hot_dog.png" id="1_icon"]
-[ext_resource type="Script" path="res://resources/cards/meals/mains/hot_dog/hot_dog.gd" id="2_script"]
+[ext_resource type="Script" uid="uid://chcsi1dl0uaar" path="res://resources/cards/meals/mains/hot_dog/hot_dog.gd" id="2_script"]
 
 [resource]
 script = ExtResource("2_script")

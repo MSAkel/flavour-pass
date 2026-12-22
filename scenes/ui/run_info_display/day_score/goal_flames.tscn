@@ -1,13 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c36kaxeqady8v"]
 
-[ext_resource type="Script" path="res://scenes/ui/run_info_display/day_score/goal_flames.gd" id="1_script"]
-
-[sub_resource type="Curve" id="Curve_size"]
-_data = [Vector2(0, 0.6), 0.0, 0.0, 0, 0, Vector2(0.25, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.2), 0.0, 0.0, 0, 0]
-point_count = 3
-
-[sub_resource type="CurveTexture" id="CurveTexture_size"]
-curve = SubResource("Curve_size")
+[ext_resource type="Script" uid="uid://b15a2kamybmfg" path="res://scenes/ui/run_info_display/day_score/goal_flames.gd" id="1_script"]
 
 [sub_resource type="Gradient" id="Gradient_colour"]
 offsets = PackedFloat32Array(0, 0.35, 0.75, 1)
@@ -15,6 +8,13 @@ colors = PackedColorArray(1, 0.95, 0.65, 1, 1, 0.66, 0.2, 0.95, 0.9, 0.28, 0.08,
 
 [sub_resource type="GradientTexture1D" id="GradientTexture_colour"]
 gradient = SubResource("Gradient_colour")
+
+[sub_resource type="Curve" id="Curve_size"]
+_data = [Vector2(0, 0.6), 0.0, 0.0, 0, 0, Vector2(0.25, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.2), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="CurveTexture_size"]
+curve = SubResource("Curve_size")
 
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_flames"]
 resource_local_to_scene = true
@@ -31,7 +31,7 @@ scale_max = 7.0
 scale_curve = SubResource("CurveTexture_size")
 color_ramp = SubResource("GradientTexture_colour")
 
-[node name="GoalFlames" type="GPUParticles2D"]
+[node name="GoalFlames" type="GPUParticles2D" unique_id=1299552779]
 emitting = false
 amount = 90
 lifetime = 0.65

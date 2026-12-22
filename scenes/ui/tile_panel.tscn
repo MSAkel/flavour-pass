@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://8qge5btjbib0" path="res://assets/gui/panels/tooltip.png" id="2_8qrfl"]
 [ext_resource type="PackedScene" uid="uid://dgghwt6uw18en" path="res://scenes/cards/card_icon/card_icon.tscn" id="3_cardicon"]
 [ext_resource type="Texture2D" uid="uid://e5q8k2i0mwqw" path="res://assets/gui/panels/tooltip_icon_container.png" id="4_iconbox"]
-[ext_resource type="Script" path="res://scenes/ui/tile_panel_recipe.gd" id="5_recipe"]
+[ext_resource type="Script" uid="uid://cu0en52u2xrmy" path="res://scenes/ui/tile_panel_recipe.gd" id="5_recipe"]
 [ext_resource type="PackedScene" path="res://scenes/ui/tile_panel_recipe_chip.tscn" id="6_chip"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_8qrfl"]
@@ -145,7 +145,6 @@ chip_scene = ExtResource("6_chip")
 
 [node name="Title" type="Label" parent="VBoxContainer/CardPanelContainer/CardVBox/CardRecipe" unique_id=1745057160]
 layout_mode = 2
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.38, 0.3, 0.18, 1)
 theme_override_font_sizes/font_size = 22
 text = "Recipe:"
@@ -153,7 +152,6 @@ text = "Recipe:"
 [node name="Optional" type="Label" parent="VBoxContainer/CardPanelContainer/CardVBox/CardRecipe" unique_id=1745057161]
 visible = false
 layout_mode = 2
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.38, 0.3, 0.18, 1)
 theme_override_font_sizes/font_size = 22
 text = "(any 1 Ingredient optional)"

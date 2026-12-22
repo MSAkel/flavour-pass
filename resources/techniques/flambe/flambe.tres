@@ -5,9 +5,9 @@
 
 [resource]
 script = ExtResource("1_script")
+price_override = 5
 id = "flambe"
 name = "Flambé"
 icon = ExtResource("1_vtloh")
 description = "1 in 30 chance for a card to be upgraded each time it {triggers}"
 rarity = 1
-price_override = 5

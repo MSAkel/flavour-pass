@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="MealCard" format=3 uid="uid://d3d40sy012vcb"]
+[gd_resource type="Resource" format=3 uid="uid://d3d40sy012vcb"]
 
 [ext_resource type="Texture2D" uid="uid://4qlu1lu3r20g" path="res://assets/icons/food/meals/appetizers/shrimp_cocktail.png" id="1_icon"]
-[ext_resource type="Script" path="res://resources/cards/meals/appetizers/shrimp_cocktail/shrimp_cocktail.gd" id="2_script"]
+[ext_resource type="Script" uid="uid://bhmq1a34p8pes" path="res://resources/cards/meals/appetizers/shrimp_cocktail/shrimp_cocktail.gd" id="2_script"]
 
 [resource]
 script = ExtResource("2_script")

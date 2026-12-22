@@ -5,9 +5,9 @@
 
 [resource]
 script = ExtResource("1_script")
+price_override = 5
 id = "basting"
 name = "Basting"
 icon = ExtResource("1_mbmus")
 description = "When an Ingredient on the cooking Station has a {garnish}, add another {garnish} to it"
 rarity = 1
-price_override = 5

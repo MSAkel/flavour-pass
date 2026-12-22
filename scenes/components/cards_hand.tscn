@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dokobqfpi35ci" path="res://scenes/components/hand.gd" id="1_0y3yv"]
 [ext_resource type="Script" uid="uid://bgesqtywkhtmh" path="res://scenes/components/generated_card_reveal.gd" id="1_reveal"]
-[ext_resource type="AnimationLibrary" path="res://scenes/components/generated_card_reveal_animations.tres" id="2_reveal_anims"]
+[ext_resource type="AnimationLibrary" uid="uid://dgsv4c1nh2vyh" path="res://scenes/components/generated_card_reveal_animations.tres" id="2_reveal_anims"]
 
 [node name="CardsHand" type="Control" unique_id=19796645]
 custom_minimum_size = Vector2(600, 125)
@@ -38,6 +38,4 @@ script = ExtResource("1_0y3yv")
 script = ExtResource("1_reveal")
 
 [node name="FloatPlayer" type="AnimationPlayer" parent="GeneratedCardReveal" unique_id=1729041138]
-libraries = {
-&"": ExtResource("2_reveal_anims")
-}
+libraries/ = ExtResource("2_reveal_anims")

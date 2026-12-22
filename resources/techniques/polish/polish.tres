@@ -1,11 +1,11 @@
-[gd_resource type="Resource" format=3]
+[gd_resource type="Resource" format=3 uid="uid://3xybnnk54uhf"]
 
-[ext_resource type="Script" path="res://resources/techniques/polish/polish.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://b1ymn1xgi6ow" path="res://resources/techniques/polish/polish.gd" id="1_script"]
 
 [resource]
 script = ExtResource("1_script")
+price_override = 7
 id = "polish"
 name = "Polish"
 description = "+1 {mult} for each upgraded card on the board"
 rarity = 1
-price_override = 7

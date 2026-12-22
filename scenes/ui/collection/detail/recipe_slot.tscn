@@ -1,7 +1,7 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bln8kbg48akyt"]
 
-[ext_resource type="Script" path="res://scenes/ui/collection/detail/recipe_slot.gd" id="1_slot"]
-[ext_resource type="Texture2D" path="res://assets/gui/collection/slot_dashed.png" id="2_dashed"]
+[ext_resource type="Script" uid="uid://b6n0je7vn3adu" path="res://scenes/ui/collection/detail/recipe_slot.gd" id="1_slot"]
+[ext_resource type="Texture2D" uid="uid://dbc65m6viw1gt" path="res://assets/gui/collection/slot_dashed.png" id="2_dashed"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_named"]
 content_margin_left = 10.0
@@ -32,7 +32,7 @@ texture_margin_bottom = 18.0
 axis_stretch_horizontal = 1
 axis_stretch_vertical = 1
 
-[node name="RecipeSlot" type="PanelContainer"]
+[node name="RecipeSlot" type="PanelContainer" unique_id=456162818]
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_named")
 script = ExtResource("1_slot")
@@ -41,12 +41,12 @@ named_font_color = Color(0.9098, 0.8745, 0.7882, 1)
 any_style = SubResource("StyleBoxTexture_any")
 any_font_color = Color(0.6824, 0.7255, 0.702, 1)
 
-[node name="Row" type="HBoxContainer" parent="."]
+[node name="Row" type="HBoxContainer" parent="." unique_id=1666643064]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 6
 
-[node name="Icon" type="TextureRect" parent="Row"]
+[node name="Icon" type="TextureRect" parent="Row" unique_id=2079026751]
 custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
 size_flags_vertical = 4
@@ -54,7 +54,7 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Label" type="Label" parent="Row"]
+[node name="Label" type="Label" parent="Row" unique_id=262689286]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9098, 0.8745, 0.7882, 1)
 text = "Lobster"

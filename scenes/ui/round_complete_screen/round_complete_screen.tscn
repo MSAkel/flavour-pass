@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://s0i54rdptfrm" path="res://scenes/ui/round_complete_screen/round_complete_screen.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://b7as20l2555su" path="res://assets/icons/stats/gold.png" id="2_gold"]
-[ext_resource type="AnimationLibrary" path="res://scenes/ui/round_complete_screen/round_complete_screen_animations.tres" id="3_anims"]
+[ext_resource type="AnimationLibrary" uid="uid://bcmcfkan8q4u8" path="res://scenes/ui/round_complete_screen/round_complete_screen_animations.tres" id="3_anims"]
 
 [sub_resource type="StyleBoxFlat" id="Overlay"]
 bg_color = Color(0.025840001, 0.050708726, 0.03876, 0.17500001)
@@ -70,7 +70,6 @@ layout_mode = 2
 mouse_filter = 2
 
 [node name="DayCompleteLabel" type="Label" parent="PanelContainer/Control" unique_id=937633895]
-theme_type_variation = &"TitleLabel"
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
@@ -80,6 +79,7 @@ offset_right = 1.0
 offset_bottom = 92.0
 grow_horizontal = 2
 pivot_offset_ratio = Vector2(0.5, 0.5)
+theme_type_variation = &"TitleLabel"
 theme_override_colors/font_color = Color(0.28235295, 0.18431373, 0.05882353, 1)
 theme_override_colors/font_shadow_color = Color(1, 0.96, 0.82, 0.42)
 theme_override_constants/shadow_offset_x = 1
@@ -295,9 +295,7 @@ theme_override_colors/font_hover_color = Color(1, 1, 0.94, 1)
 theme_override_font_sizes/font_size = 26
 text = "Continue"
 
-[connection signal="pressed" from="PanelContainer/ContinueButtonMargin/ContinueButton" to="." method="_on_continue_button_pressed"]
-
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1068427317]
-libraries = {
-&"": ExtResource("3_anims")
-}
+libraries/ = ExtResource("3_anims")
+
+[connection signal="pressed" from="PanelContainer/ContinueButtonMargin/ContinueButton" to="." method="_on_continue_button_pressed"]

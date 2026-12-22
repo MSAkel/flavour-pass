@@ -1,8 +1,8 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bvggsa83vdqe7"]
 
-[ext_resource type="Script" path="res://scenes/ui/tutorial/tips_archive.gd" id="1_tips"]
+[ext_resource type="Script" uid="uid://c2354i4o2xrah" path="res://scenes/ui/tutorial/tips_archive.gd" id="1_tips"]
 
-[node name="TipsArchive" type="Control"]
+[node name="TipsArchive" type="Control" unique_id=1272960585]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

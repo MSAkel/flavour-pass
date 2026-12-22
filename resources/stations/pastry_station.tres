@@ -15,9 +15,9 @@ description = "Desserts served here gain +2 {mult} for each Beverage being serve
 
 [sub_resource type="Resource" id="capstone_1"]
 script = ExtResource("s_level_spill")
+partner_type_id = "bar_station"
 title = "Fruit Tart"
 description = "Fruits on an adjacent Bar also gain this station's level {flavour}"
-partner_type_id = "bar_station"
 target_tags = Array[StringName]([&"fruit"])
 
 [sub_resource type="Resource" id="choice_0"]
@@ -29,9 +29,9 @@ output_scale = 2.0
 
 [sub_resource type="Resource" id="choice_1"]
 script = ExtResource("s_serve_bonus")
+bonus_gold = 1
 title = "Fine Pastry"
 description = "Desserts served on this station give +1 Gold"
-bonus_gold = 1
 target_meal_courses = Array[int]([5])
 
 [sub_resource type="Resource" id="level_1"]
@@ -77,10 +77,9 @@ display_name = "Pastry Station"
 icon = ExtResource("6_eqdh8")
 color = Color(1, 0.55, 0.78, 1)
 required_counts = {
-&"sweet": 1,
-&"dairy": 1
+&"dairy": 1,
+&"sweet": 1
 }
-distinct_tags = Array[StringName]([])
 required_card_ids = Array[String](["flour"])
 home_families = Array[int]([5, 6])
 level_perks = Array[ExtResource("2_perk")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4"), SubResource("level_5"), SubResource("level_6")])

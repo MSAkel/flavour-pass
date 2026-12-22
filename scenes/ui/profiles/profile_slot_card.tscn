@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cfi2ktc46dn6o"]
 
-[ext_resource type="Script" path="res://scenes/ui/profiles/profile_slot_card.gd" id="1_card"]
+[ext_resource type="Script" uid="uid://c44g5f8fs0lm1" path="res://scenes/ui/profiles/profile_slot_card.gd" id="1_card"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
 content_margin_left = 24.0
@@ -18,16 +18,16 @@ corner_radius_top_right = 14
 corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
 
-[node name="ProfileSlotCard" type="PanelContainer"]
+[node name="ProfileSlotCard" type="PanelContainer" unique_id=175730181]
 custom_minimum_size = Vector2(330, 440)
 theme_override_styles/panel = SubResource("StyleBoxFlat_card")
 script = ExtResource("1_card")
 
-[node name="Content" type="VBoxContainer" parent="."]
+[node name="Content" type="VBoxContainer" parent="." unique_id=970537500]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="SlotTitle" type="Label" parent="Content"]
+[node name="SlotTitle" type="Label" parent="Content" unique_id=350175938]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"TitleLabel"
@@ -35,14 +35,14 @@ theme_override_font_sizes/font_size = 36
 text = "Profile 1"
 horizontal_alignment = 1
 
-[node name="ActiveTag" type="Label" parent="Content"]
+[node name="ActiveTag" type="Label" parent="Content" unique_id=798959760]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 0.45, 0.28, 1)
 text = "ACTIVE"
 horizontal_alignment = 1
 
-[node name="Details" type="Label" parent="Content"]
+[node name="Details" type="Label" parent="Content" unique_id=521104848]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 150)
 layout_mode = 2
@@ -52,40 +52,40 @@ text = "New profile"
 horizontal_alignment = 1
 autowrap_mode = 2
 
-[node name="RunTag" type="Label" parent="Content"]
+[node name="RunTag" type="Label" parent="Content" unique_id=390302215]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.45, 0.18, 0.24, 1)
 text = "Run in progress"
 horizontal_alignment = 1
 
-[node name="UnlockedTag" type="Label" parent="Content"]
+[node name="UnlockedTag" type="Label" parent="Content" unique_id=1349839187]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.38, 0.08, 1)
 text = "All unlocked"
 horizontal_alignment = 1
 
-[node name="Spacer" type="Control" parent="Content"]
+[node name="Spacer" type="Control" parent="Content" unique_id=508464985]
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 
-[node name="SelectButton" type="Button" parent="Content"]
+[node name="SelectButton" type="Button" parent="Content" unique_id=1026696817]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 theme_type_variation = &"ConfirmButton"
 text = "Select"
 
-[node name="UnlockAllButton" type="Button" parent="Content"]
+[node name="UnlockAllButton" type="Button" parent="Content" unique_id=1796324586]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 theme_type_variation = &"AccentButton"
 text = "Unlock all"
 
-[node name="DeleteButton" type="Button" parent="Content"]
+[node name="DeleteButton" type="Button" parent="Content" unique_id=1581719212]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2

@@ -1,4 +1,4 @@
-[gd_resource type="AnimationLibrary" format=3]
+[gd_resource type="AnimationLibrary" format=3 uid="uid://dakauwpx7bjsq"]
 
 [sub_resource type="Animation" id="Animation_reset"]
 length = 0.001
@@ -27,6 +27,37 @@ tracks/1/keys = {
 "values": [Color(1, 1, 1, 1)]
 }
 
+[sub_resource type="Animation" id="Animation_glow"]
+resource_name = "glow"
+length = 0.35
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("BarArea/Bar:modulate")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.35),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Color(1.45, 1.35, 1.15, 1), Color(1, 1, 1, 1)]
+}
+
+[sub_resource type="Animation" id="Animation_glow_in"]
+resource_name = "glow_in"
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("BarArea/Bar:modulate")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 1), Color(1.45, 1.35, 1.15, 1)]
+}
+
 [sub_resource type="Animation" id="Animation_goal_cross"]
 resource_name = "goal_cross"
 length = 0.55
@@ -51,45 +82,19 @@ tracks/1/loop_wrap = true
 tracks/1/keys = {
 "times": PackedFloat32Array(0, 0.25),
 "transitions": PackedFloat32Array(1, 1),
-"values": [{"args": [], "method": &"_on_goal_hit"}, {"args": [], "method": &"_on_goal_held"}]
-}
-
-[sub_resource type="Animation" id="Animation_glow_in"]
-resource_name = "glow_in"
-length = 1.0
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("BarArea/Bar:modulate")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.3),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [Color(1, 1, 1, 1), Color(1.45, 1.35, 1.15, 1)]
-}
-
-[sub_resource type="Animation" id="Animation_glow"]
-resource_name = "glow"
-length = 0.35
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("BarArea/Bar:modulate")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.35),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [Color(1.45, 1.35, 1.15, 1), Color(1, 1, 1, 1)]
+"values": [{
+"args": [],
+"method": &"_on_goal_hit"
+}, {
+"args": [],
+"method": &"_on_goal_held"
+}]
 }
 
 [resource]
 _data = {
 &"RESET": SubResource("Animation_reset"),
-&"goal_cross": SubResource("Animation_goal_cross"),
 &"glow": SubResource("Animation_glow"),
-&"glow_in": SubResource("Animation_glow_in")
+&"glow_in": SubResource("Animation_glow_in"),
+&"goal_cross": SubResource("Animation_goal_cross")
 }

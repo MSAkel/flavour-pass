@@ -68,22 +68,6 @@ corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
-[sub_resource type="StyleBoxFlat" id="LockButtonHover"]
-content_margin_left = 6.0
-content_margin_top = 5.0
-content_margin_right = 6.0
-content_margin_bottom = 5.0
-bg_color = Color(0.56, 0.45, 0.3, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.32, 0.24, 0.14, 1)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-
 [sub_resource type="StyleBoxFlat" id="LockButtonLocked"]
 content_margin_left = 6.0
 content_margin_top = 5.0
@@ -95,6 +79,22 @@ border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
 border_color = Color(0.52, 0.36, 0.1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="LockButtonHover"]
+content_margin_left = 6.0
+content_margin_top = 5.0
+content_margin_right = 6.0
+content_margin_bottom = 5.0
+bg_color = Color(0.56, 0.45, 0.3, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.32, 0.24, 0.14, 1)
 corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
@@ -131,12 +131,12 @@ custom_minimum_size = Vector2(32, 0)
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
-toggle_mode = true
 theme_override_constants/icon_max_width = 20
 theme_override_styles/normal = SubResource("LockButtonNormal")
-theme_override_styles/hover = SubResource("LockButtonHover")
 theme_override_styles/pressed = SubResource("LockButtonLocked")
+theme_override_styles/hover = SubResource("LockButtonHover")
 theme_override_styles/hover_pressed = SubResource("LockButtonLocked")
+toggle_mode = true
 icon = ExtResource("3_lock")
 icon_alignment = 1
 

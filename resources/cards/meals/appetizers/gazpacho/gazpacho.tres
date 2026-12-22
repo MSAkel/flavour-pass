@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="MealCard" format=3 uid="uid://bpggdrsb3hfsd"]
+[gd_resource type="Resource" format=3 uid="uid://bpggdrsb3hfsd"]
 
 [ext_resource type="Texture2D" uid="uid://cuirns58jdowh" path="res://assets/icons/food/meals/appetizers/gazpacho.png" id="1_icon"]
-[ext_resource type="Script" path="res://resources/cards/meals/appetizers/gazpacho/gazpacho.gd" id="2_script"]
+[ext_resource type="Script" uid="uid://bxuig3dt08pcu" path="res://resources/cards/meals/appetizers/gazpacho/gazpacho.gd" id="2_script"]
 
 [resource]
 script = ExtResource("2_script")

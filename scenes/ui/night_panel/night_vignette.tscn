@@ -1,7 +1,7 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://ccipvlk3k856u"]
 
-[ext_resource type="Script" path="res://scenes/ui/night_panel/night_vignette.gd" id="1_script"]
-[ext_resource type="Shader" path="res://scenes/ui/night_panel/night_vignette.gdshader" id="2_shader"]
+[ext_resource type="Script" uid="uid://boshmfxcu3qo2" path="res://scenes/ui/night_panel/night_vignette.gd" id="1_script"]
+[ext_resource type="Shader" uid="uid://cy4q5jymmxf5o" path="res://scenes/ui/night_panel/night_vignette.gdshader" id="2_shader"]
 
 [sub_resource type="ShaderMaterial" id="NightVeil"]
 shader = ExtResource("2_shader")
@@ -12,7 +12,7 @@ shader_parameter/inner_radius = 0.55
 shader_parameter/outer_radius = 1.0
 shader_parameter/squareness = 4.0
 
-[node name="NightVignette" type="ColorRect"]
+[node name="NightVignette" type="ColorRect" unique_id=604798509]
 material = SubResource("NightVeil")
 anchors_preset = 15
 anchor_right = 1.0

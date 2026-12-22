@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://dt0t3awb0mejg"]
 
 [ext_resource type="Script" uid="uid://3b06xp4p5bgb" path="res://scenes/cards/card_ui/card_ui.gd" id="2_usd0r"]
-[ext_resource type="PackedScene" path="res://scenes/cards/card_face/card_face.tscn" id="3_face"]
+[ext_resource type="PackedScene" uid="uid://dm7uebeoitmvj" path="res://scenes/cards/card_face/card_face.tscn" id="3_face"]
 [ext_resource type="PackedScene" uid="uid://dwveidib2jxhc" path="res://scenes/ui/merchant/merchant_purchase_tray.tscn" id="9_tray"]
 [ext_resource type="Texture2D" uid="uid://ciex4tt5xt0ji" path="res://assets/icons/others/lock.svg" id="10_lock"]
 [ext_resource type="PackedScene" path="res://scenes/ui/tooltip/recipe_tooltip.tscn" id="11_tooltip"]

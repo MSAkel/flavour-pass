@@ -1,4 +1,4 @@
-[gd_resource type="AnimationLibrary" format=3]
+[gd_resource type="AnimationLibrary" format=3 uid="uid://sup2tvk7h0um"]
 
 [sub_resource type="Animation" id="Animation_reset"]
 length = 0.001

@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cu5b0h65ci3qd"]
 
-[ext_resource type="Script" path="res://scenes/ui/sell_panel/sell_prompt.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://lrldljcdy83g" path="res://scenes/ui/sell_panel/sell_prompt.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://b7as20l2555su" path="res://assets/icons/stats/gold.png" id="2_gold"]
 
 [sub_resource type="StyleBoxFlat" id="SellButtonNormal"]
@@ -39,7 +39,7 @@ corner_radius_bottom_left = 8
 shadow_color = Color(0, 0, 0, 0.35)
 shadow_size = 4
 
-[node name="SellPrompt" type="Button"]
+[node name="SellPrompt" type="Button" unique_id=485417555]
 visible = false
 z_index = 10
 custom_minimum_size = Vector2(0, 40)
@@ -50,8 +50,8 @@ mouse_default_cursor_shape = 2
 theme_override_colors/font_color = Color(0.97, 0.95, 0.85, 1)
 theme_override_colors/font_pressed_color = Color(0.97, 0.95, 0.85, 1)
 theme_override_colors/font_hover_color = Color(0.97, 0.95, 0.85, 1)
-theme_override_constants/icon_max_width = 22
 theme_override_constants/h_separation = 6
+theme_override_constants/icon_max_width = 22
 theme_override_styles/normal = SubResource("SellButtonNormal")
 theme_override_styles/pressed = SubResource("SellButtonHover")
 theme_override_styles/hover = SubResource("SellButtonHover")

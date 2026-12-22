@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="MealCard" format=3 uid="uid://bvnjldekdejre"]
+[gd_resource type="Resource" format=3 uid="uid://bvnjldekdejre"]
 
 [ext_resource type="Texture2D" uid="uid://bs1nvedotn7g7" path="res://assets/icons/food/meals/sides/onion_rings.png" id="1_icon"]
-[ext_resource type="Script" path="res://resources/cards/meals/sides/onion_rings/onion_rings.gd" id="2_script"]
+[ext_resource type="Script" uid="uid://b6c1kmauollmh" path="res://resources/cards/meals/sides/onion_rings/onion_rings.gd" id="2_script"]
 
 [resource]
 script = ExtResource("2_script")

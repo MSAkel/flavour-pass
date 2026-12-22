@@ -1,23 +1,22 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bcfxii85syfgt"]
 
-[ext_resource type="Script" path="res://scenes/ui/station_menu/station_menu_special.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://cj4ji1y7eait5" path="res://scenes/ui/station_menu/station_menu_special.gd" id="1_script"]
 [ext_resource type="FontFile" uid="uid://0ehwg4ow5qxq" path="res://assets/fonts/retrobit.otf" id="2_font"]
 
-[node name="StationMenuSpecial" type="VBoxContainer"]
+[node name="StationMenuSpecial" type="VBoxContainer" unique_id=765225610]
 mouse_filter = 2
 theme_override_constants/separation = 0
 script = ExtResource("1_script")
 
-[node name="Name" type="Label" parent="."]
+[node name="Name" type="Label" parent="." unique_id=1910520024]
 unique_name_in_owner = true
 layout_mode = 2
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.478, 0.29, 0.157, 1)
 theme_override_fonts/font = ExtResource("2_font")
 text = "Perk name"
 horizontal_alignment = 1
 
-[node name="Description" type="RichTextLabel" parent="."]
+[node name="Description" type="RichTextLabel" parent="." unique_id=1283508868]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2

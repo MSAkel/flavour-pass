@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://ba2j0cfr61y5l"]
 
-[ext_resource type="Script" path="res://scripts/debug/catalog/export_catalog.gd" id="1_export"]
+[ext_resource type="Script" uid="uid://dvfvs3pjw0gon" path="res://scripts/debug/catalog/export_catalog.gd" id="1_export"]
 
-[node name="ExportCatalog" type="Node"]
+[node name="ExportCatalog" type="Node" unique_id=864275757]
 script = ExtResource("1_export")

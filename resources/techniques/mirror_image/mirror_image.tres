@@ -1,11 +1,11 @@
-[gd_resource type="Resource" format=3]
+[gd_resource type="Resource" format=3 uid="uid://bium3i8ne26g"]
 
-[ext_resource type="Script" path="res://resources/techniques/mirror_image/mirror_image.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://bvpboh6foo67l" path="res://resources/techniques/mirror_image/mirror_image.gd" id="1_script"]
 
 [resource]
 script = ExtResource("1_script")
+price_override = 5
 id = "mirror_image"
 name = "Mirror Image"
 description = "The first card played each Turn on the cooking Station {triggers} twice"
 rarity = 1
-price_override = 5

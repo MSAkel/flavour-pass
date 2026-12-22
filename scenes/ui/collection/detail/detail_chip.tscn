@@ -1,4 +1,4 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://djgx6j7i600se"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_chip"]
 content_margin_left = 13.0
@@ -16,11 +16,11 @@ corner_radius_top_right = 99
 corner_radius_bottom_right = 99
 corner_radius_bottom_left = 99
 
-[node name="DetailChip" type="PanelContainer"]
+[node name="DetailChip" type="PanelContainer" unique_id=1718320554]
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_chip")
 
-[node name="Label" type="Label" parent="."]
+[node name="Label" type="Label" parent="." unique_id=123057176]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.3686, 0.2706, 0.1255, 1)
 text = "Butter"

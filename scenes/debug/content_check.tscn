@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://ldxj8jgfdvi4"]
 
-[ext_resource type="Script" path="res://scripts/debug/content_check.gd" id="1_check"]
+[ext_resource type="Script" uid="uid://djsm348is4ylk" path="res://scripts/debug/content_check.gd" id="1_check"]
 
-[node name="ContentCheck" type="Node"]
+[node name="ContentCheck" type="Node" unique_id=366155862]
 script = ExtResource("1_check")

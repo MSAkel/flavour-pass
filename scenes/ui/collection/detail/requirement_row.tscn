@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://ce26j4xaai01t"]
 
-[ext_resource type="Script" path="res://scenes/ui/collection/detail/requirement_row.gd" id="1_req"]
+[ext_resource type="Script" uid="uid://cfvbwjytckomd" path="res://scenes/ui/collection/detail/requirement_row.gd" id="1_req"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slot"]
 content_margin_left = 4.0
@@ -18,26 +18,25 @@ corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
-[node name="RequirementRow" type="HBoxContainer"]
+[node name="RequirementRow" type="HBoxContainer" unique_id=1760928170]
 theme_override_constants/separation = 10
 script = ExtResource("1_req")
 
-[node name="IconSlot" type="PanelContainer" parent="."]
+[node name="IconSlot" type="PanelContainer" parent="." unique_id=1694100309]
 custom_minimum_size = Vector2(48, 48)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_slot")
 
-[node name="Icon" type="TextureRect" parent="IconSlot"]
+[node name="Icon" type="TextureRect" parent="IconSlot" unique_id=915667971]
 layout_mode = 2
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Label" type="Label" parent="."]
+[node name="Label" type="Label" parent="." unique_id=1317602657]
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.1647, 0.149, 0.1255, 1)
 theme_override_font_sizes/font_size = 19
 text = "2 Meats"

@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bpg0hmw0vl6i2"]
 
-[ext_resource type="Script" path="res://scripts/debug/screen_tour.gd" id="1_tour"]
+[ext_resource type="Script" uid="uid://ce8264ctcqx00" path="res://scripts/debug/screen_tour.gd" id="1_tour"]
 
-[node name="ScreenTour" type="Node"]
+[node name="ScreenTour" type="Node" unique_id=1133368197]
 script = ExtResource("1_tour")

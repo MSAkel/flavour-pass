@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cjkcytyfglhpc"]
 
-[ext_resource type="Texture2D" path="res://assets/gui/collection/star.png" id="1_star"]
+[ext_resource type="Texture2D" uid="uid://hklei4eahj68" path="res://assets/gui/collection/star.png" id="1_star"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_star"]
 content_margin_left = 5.0
@@ -13,24 +13,24 @@ corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
 
-[node name="DetailFactRow" type="HBoxContainer"]
+[node name="DetailFactRow" type="HBoxContainer" unique_id=1619391010]
 theme_override_constants/separation = 12
 
-[node name="Star" type="PanelContainer" parent="."]
+[node name="Star" type="PanelContainer" parent="." unique_id=2041520931]
 custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
 size_flags_vertical = 0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_star")
 
-[node name="Icon" type="TextureRect" parent="Star"]
+[node name="Icon" type="TextureRect" parent="Star" unique_id=2011939246]
 layout_mode = 2
 mouse_filter = 2
 texture = ExtResource("1_star")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Text" type="Label" parent="."]
+[node name="Text" type="Label" parent="." unique_id=1023295504]
 custom_minimum_size = Vector2(80, 0)
 layout_mode = 2
 size_flags_horizontal = 3

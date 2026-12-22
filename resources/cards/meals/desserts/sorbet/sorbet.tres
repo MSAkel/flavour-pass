@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="MealCard" format=3 uid="uid://cmgi4cewd5of1"]
+[gd_resource type="Resource" format=3 uid="uid://cmgi4cewd5of1"]
 
 [ext_resource type="Texture2D" uid="uid://bijwtlr110wn4" path="res://assets/icons/food/meals/desserts/sorbet.png" id="1_icon"]
-[ext_resource type="Script" path="res://resources/cards/meals/desserts/sorbet/sorbet.gd" id="2_script"]
+[ext_resource type="Script" uid="uid://dj0mu1y1ehp52" path="res://resources/cards/meals/desserts/sorbet/sorbet.gd" id="2_script"]
 
 [resource]
 script = ExtResource("2_script")

@@ -1,12 +1,33 @@
-[gd_resource type="Resource" script_class="StationType" format=3]
+[gd_resource type="Resource" script_class="StationType" format=3 uid="uid://d3s5puywy8ur1"]
 
 [ext_resource type="Script" uid="uid://rpgwnpjas3xh" path="res://scripts/resources/station_type.gd" id="1_type"]
 [ext_resource type="Script" uid="uid://dsqcvvw2je1ns" path="res://scripts/resources/station_perk.gd" id="2_perk"]
-[ext_resource type="Texture2D" path="res://assets/icons/food/meals/sides/mashed_potatoes.png" id="3_icon"]
-[ext_resource type="Script" path="res://resources/stations/perks/hot_oil.gd" id="s_hot_oil"]
-[ext_resource type="Script" path="res://resources/stations/perks/tempura.gd" id="s_tempura"]
-[ext_resource type="Script" path="res://resources/stations/perks/fish_and_chips.gd" id="s_fish_and_chips"]
-[ext_resource type="Script" path="res://resources/stations/perks/pub_grub.gd" id="s_pub_grub"]
+[ext_resource type="Texture2D" uid="uid://dm6030kg6sjcq" path="res://assets/icons/food/meals/sides/mashed_potatoes.png" id="3_icon"]
+[ext_resource type="Script" uid="uid://oft51fn72t34" path="res://resources/stations/perks/fish_and_chips.gd" id="s_fish_and_chips"]
+[ext_resource type="Script" uid="uid://efla82hl3mkr" path="res://resources/stations/perks/hot_oil.gd" id="s_hot_oil"]
+[ext_resource type="Script" uid="uid://s401uitpfpyj" path="res://resources/stations/perks/pub_grub.gd" id="s_pub_grub"]
+[ext_resource type="Script" uid="uid://pyd650a2hrxq" path="res://resources/stations/perks/tempura.gd" id="s_tempura"]
+
+[sub_resource type="Resource" id="capstone_0"]
+script = ExtResource("s_fish_and_chips")
+title = "Fish & Chips"
+description = "While a Fish Station is adjacent, Seafood Meals on this station also count as Sides"
+
+[sub_resource type="Resource" id="capstone_1"]
+script = ExtResource("s_pub_grub")
+title = "Pub Grub"
+description = "Each Ingredient {trigger} here gives every Beer on a Bar +0.5 {mult} for the rest of the Day"
+
+[sub_resource type="Resource" id="choice_0"]
+script = ExtResource("s_hot_oil")
+title = "Hot Oil"
+description = "The first Ingredient to {trigger} here each Turn triggers again"
+
+[sub_resource type="Resource" id="choice_1"]
+script = ExtResource("s_tempura")
+title = "Tempura"
+description = "The Deep Fryer triggers Seafood and Vegetables on this station once more"
+target_tags = Array[StringName]([&"seafood", &"vegetable"])
 
 [sub_resource type="Resource" id="level_1"]
 script = ExtResource("2_perk")
@@ -43,28 +64,6 @@ script = ExtResource("2_perk")
 description = "All Ingredients on this station gain +10 {flavour}."
 target_tags = Array[StringName]([&"vegetable", &"fruit", &"meat", &"seafood", &"dairy", &"sweet", &"seasoning", &"grain"])
 flat_flavour = 10
-
-[sub_resource type="Resource" id="choice_0"]
-script = ExtResource("s_hot_oil")
-title = "Hot Oil"
-description = "The first Ingredient to {trigger} here each Turn triggers again"
-
-[sub_resource type="Resource" id="choice_1"]
-script = ExtResource("s_tempura")
-title = "Tempura"
-description = "The Deep Fryer triggers Seafood and Vegetables on this station once more"
-target_tags = Array[StringName]([&"seafood", &"vegetable"])
-
-[sub_resource type="Resource" id="capstone_0"]
-script = ExtResource("s_fish_and_chips")
-title = "Fish & Chips"
-description = "While a Fish Station is adjacent, Seafood Meals on this station also count as Sides"
-
-[sub_resource type="Resource" id="capstone_1"]
-script = ExtResource("s_pub_grub")
-title = "Pub Grub"
-description = "Each Ingredient {trigger} here gives every Beer on a Bar +0.5 {mult} for the rest of the Day"
-mult_per_trigger = 0.5
 
 [resource]
 script = ExtResource("1_type")

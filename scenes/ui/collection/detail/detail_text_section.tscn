@@ -1,18 +1,18 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bx5gxi0naqjdt"]
 
-[ext_resource type="Script" path="res://scenes/ui/collection/detail/detail_text_section.gd" id="1_text"]
+[ext_resource type="Script" uid="uid://csiae6sd8r7bw" path="res://scenes/ui/collection/detail/detail_text_section.gd" id="1_text"]
 
-[node name="DetailTextSection" type="VBoxContainer"]
+[node name="DetailTextSection" type="VBoxContainer" unique_id=140309598]
 theme_override_constants/separation = 10
 script = ExtResource("1_text")
 
-[node name="Heading" type="Label" parent="."]
+[node name="Heading" type="Label" parent="." unique_id=227358878]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.1647, 0.149, 0.1255, 1)
 theme_override_font_sizes/font_size = 26
 text = "The story"
 
-[node name="Body" type="RichTextLabel" parent="."]
+[node name="Body" type="RichTextLabel" parent="." unique_id=496597498]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/default_color = Color(0.2431, 0.2039, 0.149, 1)

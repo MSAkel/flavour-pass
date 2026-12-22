@@ -1,17 +1,17 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bed2ot85d8k57"]
 
-[ext_resource type="Script" path="res://scenes/ui/collection/detail/detail_rows_section.gd" id="1_rows"]
+[ext_resource type="Script" uid="uid://kvaoyq2om0o7" path="res://scenes/ui/collection/detail/detail_rows_section.gd" id="1_rows"]
 
-[node name="DetailRowsSection" type="VBoxContainer"]
+[node name="DetailRowsSection" type="VBoxContainer" unique_id=1932137539]
 theme_override_constants/separation = 10
 script = ExtResource("1_rows")
 
-[node name="Heading" type="Label" parent="."]
+[node name="Heading" type="Label" parent="." unique_id=2029190974]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.1647, 0.149, 0.1255, 1)
 theme_override_font_sizes/font_size = 26
 text = "Requires"
 
-[node name="Rows" type="VBoxContainer" parent="."]
+[node name="Rows" type="VBoxContainer" parent="." unique_id=1429734135]
 layout_mode = 2
 theme_override_constants/separation = 10

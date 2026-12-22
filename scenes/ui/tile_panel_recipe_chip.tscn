@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://8c411hjcoc6b"]
 
-[ext_resource type="Script" path="res://scenes/ui/station_menu/station_menu_ingredient.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://b578t0l31wh7i" path="res://scenes/ui/station_menu/station_menu_ingredient.gd" id="1_script"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_chip"]
 content_margin_left = 4.0
@@ -21,24 +21,24 @@ expand_margin_top = 1.0
 expand_margin_right = 6.0
 expand_margin_bottom = 1.0
 
-[node name="TilePanelRecipeChip" type="PanelContainer"]
+[node name="TilePanelRecipeChip" type="PanelContainer" unique_id=1602599847]
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxEmpty_chip")
 script = ExtResource("1_script")
 
-[node name="Covered" type="Panel" parent="."]
+[node name="Covered" type="Panel" parent="." unique_id=2107542773]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_covered")
 
-[node name="Row" type="HBoxContainer" parent="."]
+[node name="Row" type="HBoxContainer" parent="." unique_id=1051115615]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 4
 
-[node name="Icon" type="TextureRect" parent="Row"]
+[node name="Icon" type="TextureRect" parent="Row" unique_id=1996348719]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(24, 24)
 layout_mode = 2
@@ -47,28 +47,25 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Name" type="Label" parent="Row"]
+[node name="Name" type="Label" parent="Row" unique_id=613743957]
 unique_name_in_owner = true
 layout_mode = 2
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.38, 0.3, 0.18, 1)
 theme_override_font_sizes/font_size = 22
 text = "2 Meats"
 
-[node name="CoveredName" type="Label" parent="Row"]
+[node name="CoveredName" type="Label" parent="Row" unique_id=648306182]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.1, 0.34, 0.12, 1)
 theme_override_font_sizes/font_size = 22
 text = "2 Meats"
 
-[node name="Partial" type="Label" parent="Row"]
+[node name="Partial" type="Label" parent="Row" unique_id=938444963]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.12, 0.42, 0.14, 1)
 theme_override_font_sizes/font_size = 22
 text = "(1/2)"

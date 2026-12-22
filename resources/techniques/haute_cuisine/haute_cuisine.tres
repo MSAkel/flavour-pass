@@ -1,4 +1,4 @@
-[gd_resource type="Resource" format=3]
+[gd_resource type="Resource" format=3 uid="uid://dwu5h5dtgml0t"]
 
 [ext_resource type="Script" uid="uid://cvh46ujm4804t" path="res://resources/techniques/haute_cuisine/haute_cuisine.gd" id="1_script"]
 

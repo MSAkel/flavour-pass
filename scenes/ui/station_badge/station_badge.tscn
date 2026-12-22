@@ -1,9 +1,9 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://d1f2esp1fqh2m"]
 
-[ext_resource type="Script" path="res://scenes/ui/station_badge/station_badge.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://cin6iro0dukio" path="res://scenes/ui/station_badge/station_badge.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://ddxaqvy8arj7u" path="res://assets/gui/station_type/station_type_container.png" id="2_frame"]
 [ext_resource type="Texture2D" uid="uid://dfu25rgaqy0r7" path="res://assets/gui/station_type/station_level_container.png" id="3_level"]
-[ext_resource type="PackedScene" path="res://scenes/ui/station_badge/next_station_chip.tscn" id="4_chip"]
+[ext_resource type="PackedScene" uid="uid://cxf2bspvs5pnq" path="res://scenes/ui/station_badge/next_station_chip.tscn" id="4_chip"]
 [ext_resource type="PackedScene" path="res://scenes/ui/ui_punch/ui_punch.tscn" id="5_punch"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_missing_setup"]
@@ -23,7 +23,7 @@ corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 corner_detail = 4
 
-[node name="StationBadge" type="Control"]
+[node name="StationBadge" type="Control" unique_id=1209389054]
 custom_minimum_size = Vector2(250, 64)
 layout_mode = 3
 anchors_preset = 0
@@ -32,7 +32,7 @@ offset_bottom = 64.0
 offset_transform_enabled = true
 script = ExtResource("1_script")
 
-[node name="Frame" type="NinePatchRect" parent="."]
+[node name="Frame" type="NinePatchRect" parent="." unique_id=787901677]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -40,14 +40,13 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
 texture = ExtResource("2_frame")
 patch_margin_left = 12
 patch_margin_top = 12
 patch_margin_right = 20
 patch_margin_bottom = 20
 
-[node name="Fill" type="ColorRect" parent="."]
+[node name="Fill" type="ColorRect" parent="." unique_id=2010089550]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -61,7 +60,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Content" type="HBoxContainer" parent="."]
+[node name="Content" type="HBoxContainer" parent="." unique_id=6178759]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -76,14 +75,14 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="IconBox" type="ColorRect" parent="Content"]
+[node name="IconBox" type="ColorRect" parent="Content" unique_id=2003370294]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 
-[node name="Icon" type="TextureRect" parent="Content/IconBox"]
+[node name="Icon" type="TextureRect" parent="Content/IconBox" unique_id=366053025]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -99,20 +98,20 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Column" type="VBoxContainer" parent="Content"]
+[node name="Column" type="VBoxContainer" parent="Content" unique_id=1860585764]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 theme_override_constants/separation = 4
 alignment = 1
 
-[node name="NameLabel" type="Label" parent="Content/Column"]
+[node name="NameLabel" type="Label" parent="Content/Column" unique_id=1851271293]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Fish Station"
 text_overrun_behavior = 3
 
-[node name="LevelTab" type="Control" parent="."]
+[node name="LevelTab" type="Control" parent="." unique_id=347930495]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 1
@@ -126,7 +125,7 @@ grow_horizontal = 0
 offset_transform_enabled = true
 mouse_filter = 2
 
-[node name="Border" type="NinePatchRect" parent="LevelTab"]
+[node name="Border" type="NinePatchRect" parent="LevelTab" unique_id=1168218102]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -134,14 +133,13 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
 texture = ExtResource("3_level")
 patch_margin_left = 4
 patch_margin_top = 4
 patch_margin_right = 4
 patch_margin_bottom = 4
 
-[node name="LevelFill" type="ColorRect" parent="LevelTab"]
+[node name="LevelFill" type="ColorRect" parent="LevelTab" unique_id=1569050067]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -155,8 +153,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="LevelLabel" type="Label" parent="LevelTab"]
-theme_type_variation = &"SmallLabel"
+[node name="LevelLabel" type="Label" parent="LevelTab" unique_id=1300798023]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -164,11 +161,14 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_type_variation = &"SmallLabel"
 text = "Lv1"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="MissingSetupChip" type="PanelContainer" parent="."]
+[node name="Punch" parent="LevelTab" unique_id=908011926 instance=ExtResource("5_punch")]
+
+[node name="MissingSetupChip" type="PanelContainer" parent="." unique_id=8001456]
 unique_name_in_owner = true
 visible = false
 z_index = 1
@@ -184,14 +184,14 @@ grow_horizontal = 0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_missing_setup")
 
-[node name="MissingSetupRow" type="HBoxContainer" parent="MissingSetupChip"]
+[node name="MissingSetupRow" type="HBoxContainer" parent="MissingSetupChip" unique_id=1516707090]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 2
 alignment = 1
 
-[node name="Missing1" type="TextureRect" parent="MissingSetupChip/MissingSetupRow"]
+[node name="Missing1" type="TextureRect" parent="MissingSetupChip/MissingSetupRow" unique_id=1238660196]
 visible = false
 custom_minimum_size = Vector2(18, 18)
 layout_mode = 2
@@ -199,7 +199,7 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Missing2" type="TextureRect" parent="MissingSetupChip/MissingSetupRow"]
+[node name="Missing2" type="TextureRect" parent="MissingSetupChip/MissingSetupRow" unique_id=1253022809]
 visible = false
 custom_minimum_size = Vector2(18, 18)
 layout_mode = 2
@@ -207,7 +207,7 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Missing3" type="TextureRect" parent="MissingSetupChip/MissingSetupRow"]
+[node name="Missing3" type="TextureRect" parent="MissingSetupChip/MissingSetupRow" unique_id=1104844494]
 visible = false
 custom_minimum_size = Vector2(18, 18)
 layout_mode = 2
@@ -215,7 +215,7 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Missing4" type="TextureRect" parent="MissingSetupChip/MissingSetupRow"]
+[node name="Missing4" type="TextureRect" parent="MissingSetupChip/MissingSetupRow" unique_id=176873430]
 visible = false
 custom_minimum_size = Vector2(18, 18)
 layout_mode = 2
@@ -223,7 +223,7 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Missing5" type="TextureRect" parent="MissingSetupChip/MissingSetupRow"]
+[node name="Missing5" type="TextureRect" parent="MissingSetupChip/MissingSetupRow" unique_id=842676489]
 visible = false
 custom_minimum_size = Vector2(18, 18)
 layout_mode = 2
@@ -231,11 +231,11 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="NextStationChip" parent="." instance=ExtResource("4_chip")]
+[node name="NextStationChip" parent="." unique_id=1590811375 instance=ExtResource("4_chip")]
 unique_name_in_owner = true
 layout_mode = 1
 
-[node name="PhaseRow" type="HBoxContainer" parent="."]
+[node name="PhaseRow" type="HBoxContainer" parent="." unique_id=1854086754]
 unique_name_in_owner = true
 visible = false
 layout_mode = 0
@@ -246,18 +246,18 @@ offset_bottom = 92.0
 theme_override_constants/separation = 6
 alignment = 1
 
-[node name="PrevTypeButton" type="Button" parent="PhaseRow"]
+[node name="PrevTypeButton" type="Button" parent="PhaseRow" unique_id=1882772365]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(48, 32)
 layout_mode = 2
 tooltip_text = "Previous Station type"
 text = "<"
 
-[node name="TypeHint" type="Label" parent="PhaseRow"]
+[node name="TypeHint" type="Label" parent="PhaseRow" unique_id=738362185]
 unique_name_in_owner = true
-theme_type_variation = &"SmallLabel"
 layout_mode = 2
 size_flags_horizontal = 3
+theme_type_variation = &"SmallLabel"
 theme_override_colors/font_color = Color(0.95, 0.9, 0.76, 1)
 theme_override_colors/font_outline_color = Color(0.12, 0.08, 0.04, 1)
 theme_override_constants/outline_size = 3
@@ -265,19 +265,17 @@ text = "Set type"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="NextTypeButton" type="Button" parent="PhaseRow"]
+[node name="NextTypeButton" type="Button" parent="PhaseRow" unique_id=1806693174]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(48, 32)
 layout_mode = 2
 tooltip_text = "Next Station type"
 text = ">"
 
-[node name="LevelUpButton" type="Button" parent="PhaseRow"]
+[node name="LevelUpButton" type="Button" parent="PhaseRow" unique_id=925692829]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(110, 32)
 layout_mode = 2
 text = "+1 Level"
 
-[node name="Punch" parent="." instance=ExtResource("5_punch")]
-
-[node name="Punch" parent="LevelTab" instance=ExtResource("5_punch")]
+[node name="Punch" parent="." unique_id=1308564823 instance=ExtResource("5_punch")]

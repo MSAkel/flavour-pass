@@ -1,8 +1,15 @@
 [gd_scene format=3 uid="uid://dnplb0re6qdej"]
 
-[ext_resource type="Script" path="res://scenes/ui/menu_background/menu_background_view.gd" id="1_view"]
+[ext_resource type="Script" uid="uid://btdxltqowtstb" path="res://scenes/ui/menu_background/menu_background_view.gd" id="1_view"]
 [ext_resource type="Texture2D" uid="uid://vms22eqhmvl8" path="res://assets/main_menu/Cover-Photo-Pig.jpg" id="2_bg"]
 [ext_resource type="Shader" uid="uid://i50fn8bv7qcf" path="res://scenes/ui/menu_background/menu_background_drift.gdshader" id="3_drift"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_drift"]
+shader = ExtResource("3_drift")
+shader_parameter/motion_time = 0.0
+shader_parameter/zoom = 1.12
+shader_parameter/pan_radius = Vector2(0.025, 0.033)
+shader_parameter/pan_speed = 0.22
 
 [sub_resource type="Gradient" id="Gradient_foreground"]
 colors = PackedColorArray(0, 0, 0, 0.54800004, 0, 0, 0, 0.439)
@@ -10,10 +17,7 @@ colors = PackedColorArray(0, 0, 0, 0.54800004, 0, 0, 0, 0.439)
 [sub_resource type="GradientTexture2D" id="GradientTexture2D_foreground"]
 gradient = SubResource("Gradient_foreground")
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_drift"]
-shader = ExtResource("3_drift")
-
-[node name="MenuBackgroundView" type="Control"]
+[node name="MenuBackgroundView" type="Control" unique_id=863232469]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -23,7 +27,8 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_view")
 
-[node name="ClipRoot" type="Control" parent="."]
+[node name="ClipRoot" type="Control" parent="." unique_id=1909391321]
+clip_contents = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -31,9 +36,8 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-clip_contents = true
 
-[node name="Background" type="TextureRect" parent="ClipRoot"]
+[node name="Background" type="TextureRect" parent="ClipRoot" unique_id=117414172]
 texture_filter = 1
 material = SubResource("ShaderMaterial_drift")
 layout_mode = 1
@@ -46,7 +50,7 @@ mouse_filter = 2
 texture = ExtResource("2_bg")
 expand_mode = 1
 
-[node name="Foreground" type="TextureRect" parent="ClipRoot"]
+[node name="Foreground" type="TextureRect" parent="ClipRoot" unique_id=654329055]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0

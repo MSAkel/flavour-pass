@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://qcwihg4jm8jl"]
 
-[ext_resource type="Script" path="res://scenes/ui/collection/detail/detail_info_cards.gd" id="1_info"]
+[ext_resource type="Script" uid="uid://b0h1824cdn40r" path="res://scenes/ui/collection/detail/detail_info_cards.gd" id="1_info"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
 content_margin_left = 15.0
@@ -18,27 +18,27 @@ corner_radius_top_right = 18
 corner_radius_bottom_right = 18
 corner_radius_bottom_left = 18
 
-[node name="DetailInfoCards" type="HBoxContainer"]
+[node name="DetailInfoCards" type="HBoxContainer" unique_id=1768126488]
 theme_override_constants/separation = 12
 script = ExtResource("1_info")
 
-[node name="WhoCard" type="PanelContainer" parent="."]
+[node name="WhoCard" type="PanelContainer" parent="." unique_id=890968882]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_card")
 
-[node name="Column" type="VBoxContainer" parent="WhoCard"]
+[node name="Column" type="VBoxContainer" parent="WhoCard" unique_id=539776494]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="Caption" type="Label" parent="WhoCard/Column"]
-theme_type_variation = &"SmallLabel"
+[node name="Caption" type="Label" parent="WhoCard/Column" unique_id=768392091]
 layout_mode = 2
+theme_type_variation = &"SmallLabel"
 theme_override_colors/font_color = Color(0.4784, 0.3529, 0.1647, 1)
 text = "FIRST MADE BY"
 
-[node name="WhoValue" type="Label" parent="WhoCard/Column"]
+[node name="WhoValue" type="Label" parent="WhoCard/Column" unique_id=1206370035]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(60, 0)
 layout_mode = 2
@@ -46,23 +46,23 @@ theme_override_colors/font_color = Color(0.1647, 0.149, 0.1255, 1)
 text = "Harry Perry"
 autowrap_mode = 3
 
-[node name="WhereCard" type="PanelContainer" parent="."]
+[node name="WhereCard" type="PanelContainer" parent="." unique_id=1718784232]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_card")
 
-[node name="Column" type="VBoxContainer" parent="WhereCard"]
+[node name="Column" type="VBoxContainer" parent="WhereCard" unique_id=1608581060]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="Caption" type="Label" parent="WhereCard/Column"]
-theme_type_variation = &"SmallLabel"
+[node name="Caption" type="Label" parent="WhereCard/Column" unique_id=387271170]
 layout_mode = 2
+theme_type_variation = &"SmallLabel"
 theme_override_colors/font_color = Color(0.4784, 0.3529, 0.1647, 1)
 text = "WHERE"
 
-[node name="WhereValue" type="Label" parent="WhereCard/Column"]
+[node name="WhereValue" type="Label" parent="WhereCard/Column" unique_id=1120618925]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(60, 0)
 layout_mode = 2
@@ -70,23 +70,23 @@ theme_override_colors/font_color = Color(0.1647, 0.149, 0.1255, 1)
 text = "Milford, Connecticut"
 autowrap_mode = 3
 
-[node name="WhenCard" type="PanelContainer" parent="."]
+[node name="WhenCard" type="PanelContainer" parent="." unique_id=1900900987]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_card")
 
-[node name="Column" type="VBoxContainer" parent="WhenCard"]
+[node name="Column" type="VBoxContainer" parent="WhenCard" unique_id=1606225751]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="Caption" type="Label" parent="WhenCard/Column"]
-theme_type_variation = &"SmallLabel"
+[node name="Caption" type="Label" parent="WhenCard/Column" unique_id=1830521139]
 layout_mode = 2
+theme_type_variation = &"SmallLabel"
 theme_override_colors/font_color = Color(0.4784, 0.3529, 0.1647, 1)
 text = "WHEN"
 
-[node name="WhenValue" type="Label" parent="WhenCard/Column"]
+[node name="WhenValue" type="Label" parent="WhenCard/Column" unique_id=778105408]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(60, 0)
 layout_mode = 2

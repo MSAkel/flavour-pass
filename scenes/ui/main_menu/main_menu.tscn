@@ -166,7 +166,6 @@ unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
-pivot_offset_ratio = Vector2(0.5, 0.5)
 size_flags_horizontal = 4
 theme_override_colors/font_color = Color(0.97, 0.92, 0.84, 1)
 theme_override_colors/font_focus_color = Color(0.12, 0.13, 0.2, 1)
@@ -185,7 +184,6 @@ text = "Continue"
 [node name="Play" type="Button" parent="MenuContainer/MenuItemsContainer" unique_id=1907206783]
 custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
-pivot_offset_ratio = Vector2(0.5, 0.5)
 size_flags_horizontal = 4
 theme_override_colors/font_color = Color(0.97, 0.92, 0.84, 1)
 theme_override_colors/font_focus_color = Color(0.12, 0.13, 0.2, 1)
@@ -203,7 +201,6 @@ text = "Play"
 [node name="Options" type="Button" parent="MenuContainer/MenuItemsContainer" unique_id=1112534161]
 custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
-pivot_offset_ratio = Vector2(0.5, 0.5)
 size_flags_horizontal = 4
 theme_override_colors/font_color = Color(0.97, 0.92, 0.84, 1)
 theme_override_colors/font_focus_color = Color(0.12, 0.13, 0.2, 1)
@@ -221,7 +218,6 @@ text = "Options"
 [node name="CollectionButton" type="Button" parent="MenuContainer/MenuItemsContainer" unique_id=170776200]
 custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
-pivot_offset_ratio = Vector2(0.5, 0.5)
 size_flags_horizontal = 4
 theme_override_colors/font_color = Color(0.97, 0.92, 0.84, 1)
 theme_override_colors/font_focus_color = Color(0.12, 0.13, 0.2, 1)
@@ -239,7 +235,6 @@ text = "Collections"
 [node name="StatsButton" type="Button" parent="MenuContainer/MenuItemsContainer" unique_id=170776201]
 custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
-pivot_offset_ratio = Vector2(0.5, 0.5)
 size_flags_horizontal = 4
 theme_override_colors/font_color = Color(0.97, 0.92, 0.84, 1)
 theme_override_colors/font_focus_color = Color(0.12, 0.13, 0.2, 1)
@@ -257,7 +252,6 @@ text = "Stats"
 [node name="TipsButton" type="Button" parent="MenuContainer/MenuItemsContainer" unique_id=170776202]
 custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
-pivot_offset_ratio = Vector2(0.5, 0.5)
 size_flags_horizontal = 4
 theme_override_colors/font_color = Color(0.97, 0.92, 0.84, 1)
 theme_override_colors/font_focus_color = Color(0.12, 0.13, 0.2, 1)
@@ -275,7 +269,6 @@ text = "Tips"
 [node name="Exit" type="Button" parent="MenuContainer/MenuItemsContainer" unique_id=1113969747]
 custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
-pivot_offset_ratio = Vector2(0.5, 0.5)
 size_flags_horizontal = 4
 theme_override_colors/font_color = Color(0.97, 0.92, 0.84, 1)
 theme_override_colors/font_focus_color = Color(0.12, 0.13, 0.2, 1)
@@ -309,7 +302,6 @@ horizontal_alignment = 2
 
 [node name="DeveloperMenuButton" type="Button" parent="TopRightContainer" unique_id=495361848]
 layout_mode = 2
-pivot_offset_ratio = Vector2(0.5, 0.5)
 theme_override_styles/normal = SubResource("StyleBoxEmpty_7pmlo")
 theme_override_styles/pressed = SubResource("StyleBoxEmpty_ftetl")
 theme_override_styles/hover = SubResource("StyleBoxEmpty_7nsra")

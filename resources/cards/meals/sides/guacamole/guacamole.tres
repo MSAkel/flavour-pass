@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="MealCard" format=3 uid="uid://cu46o8mgxamab"]
+[gd_resource type="Resource" format=3 uid="uid://cu46o8mgxamab"]
 
 [ext_resource type="Texture2D" uid="uid://ciaib0i7k556s" path="res://assets/icons/food/meals/sides/guacamole.png" id="1_icon"]
-[ext_resource type="Script" path="res://resources/cards/meals/sides/guacamole/guacamole.gd" id="2_script"]
+[ext_resource type="Script" uid="uid://brdaqy65oop4f" path="res://resources/cards/meals/sides/guacamole/guacamole.gd" id="2_script"]
 
 [resource]
 script = ExtResource("2_script")
