@@ -89,6 +89,8 @@ var _types_by_id: Dictionary = {}
 var _stations: Array[Station] = []
 ## Live board. Board registers itself, so headless boards work without the main scene.
 var _board: Board = null
+## Row whose type is being set, until station_type_changed, or -1.
+var _changing_segment := -1
 ## True while a deferred evaluate_station_types is waiting for the end of the frame.
 var _evaluation_queued := false
 
@@ -630,18 +632,9 @@ func evaluate_station_types() -> void:
 	EventBus.station_setups_evaluated.emit()
 
 
-## Steps a row's type through "" (base) and every type, in STATION_TYPE_PATHS order (the Prep
-## arrows and the pad). Returns false when it didn't change.
-func cycle_station_type(segment_index: int, step: int) -> bool:
-	var ids: Array[String] = [""]
-	for station_type: StationType in _types:
-		ids.append(station_type.id)
-	var at := ids.find(get_station_type_id(segment_index))
-	for _i in ids.size():
-		at = posmod(at + step, ids.size())
-		if not is_type_taken(ids[at], segment_index):
-			return set_station_type(segment_index, ids[at])
-	return false
+## True while set_station_type sends the row's Meals back, before it emits station_type_changed.
+func is_changing_type(segment_index: int) -> bool:
+	return segment_index >= 0 and segment_index == _changing_segment
 
 
 ## True when another row already has this type: a type can be on one row only.
@@ -673,7 +666,10 @@ func set_station_type(segment_index: int, type_id: String) -> bool:
 	station.state = {}
 	station.setup_met = station_type != null and _board != null \
 		and station_type.is_satisfied_by(_board.get_regular_tile_cards(segment_index))
+	# Returning Meals emits station signals of its own. The badge waits for station_type_changed.
+	_changing_segment = segment_index
 	_return_away_meals(segment_index)
+	_changing_segment = -1
 	EventBus.station_type_changed.emit(segment_index, type_id)
 	EventBus.station_state_changed.emit(segment_index)
 	if _board != null:
@@ -687,11 +683,15 @@ func set_station_type(segment_index: int, type_id: String) -> bool:
 func _return_away_meals(segment_index: int) -> void:
 	if _board == null:
 		return
+	var to_hand := RoundFlow.is_in_prep() and not RoundFlow.is_choosing_meal()
 	var returned: Array[String] = []
 	for cell: BoardCell in meal_cells(segment_index):
 		var meal := cell.active_tile_card
 		if is_meal_home(segment_index, meal) and not is_meal_slot_locked(cell.coordinates):
 			continue
+		if to_hand:
+			# Unplacing already deals the Meal, so its flight starts from this slot.
+			_board.deal_back_from(cell, meal.id)
 		if MealManager.unplace(_board, cell):
 			returned.append(meal.id)
 	if not returned.is_empty() and RoundFlow.is_in_prep():

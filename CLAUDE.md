@@ -121,7 +121,7 @@ After gameplay or balance changes, run at least `--runs=2` and a `--fuzz` pass b
 ## Push checks (CI)
 
 `.github/workflows/checks.yml` runs on every push to `main` and every pull request:
-import, boot, a content check (`scenes/debug/content_check.tscn`: fails when the Technique or condiment catalog or a card category loads empty, which raises no error, or when a Station kit or chef `kit_swaps` names a card id that doesn't exist, which deck building skips silently, or when a Station type has no home families, or Bin It fails to load, or when the Text size rules break (see Text size)), a deck flow check on the real run screen (`scenes/debug/deck_flow_check.tscn`: draw, Prep (cards dealt before the Meal offer overlay, the picked Meal joining the prep hand, the hand staying after Prep's plays with only Meals playable, Station types, any Meal on a Station with no type, Meals only on their home Station once it has one and sent back by a type change, Start Service with no types set), plays leaving the deck, a merge upgrading a card, a replaced card going to the discard pile, Bin It, End Hour, Discard, the Night (locks, no Meal locks, free levels), the board reset (cleared cards back in the deck, locked ones and Meals stay), taking a Meal off in Prep, the level 3 perk pick, event perks (offer, Gold, a choice, hand size, the extra spots), the Day reshuffle, the removal service, save and Continue while a Meal is in the prep hand, mid-Night and at the Merchant), 1 bot playtest per chef (one process per chef, in parallel) and 8 fuzz runs per chef (8 chefs). It fails on any
+import, boot, a content check (`scenes/debug/content_check.tscn`: fails when the Technique or condiment catalog or a card category loads empty, which raises no error, or when a Station kit or chef `kit_swaps` names a card id that doesn't exist, which deck building skips silently, or when a Station type has no home families, or Bin It fails to load, or when the Text size rules break (see Text size)), a deck flow check on the real run screen (`scenes/debug/deck_flow_check.tscn`: draw, Prep (cards dealt before the Meal offer overlay, the picked Meal joining the prep hand, the hand staying after Prep's plays with only Meals playable, Station types, any Meal on a Station with no type, Meals only on their home Station once it has one and sent back by a type change, Start Service with no types set, the Station picker by real clicks, two Meals sent back at once), plays leaving the deck, a merge upgrading a card, a replaced card going to the discard pile, Bin It, End Hour, Discard, the Night (locks, no Meal locks, free levels), the board reset (cleared cards back in the deck, locked ones and Meals stay), taking a Meal off in Prep, the level 3 perk pick, event perks (offer, Gold, a choice, hand size, the extra spots), the Day reshuffle, the removal service, save and Continue while a Meal is in the prep hand, mid-Night and at the Merchant), 1 bot playtest per chef (one process per chef, in parallel) and 8 fuzz runs per chef (8 chefs). It fails on any
 `SCRIPT ERROR` / `Parse Error` / `ERROR:` line, since Godot often exits 0 when scripts fail to
 compile. Run the same checks locally (Git Bash on Windows) with:
 
@@ -230,10 +230,10 @@ Design: the "Agreed plan" tab of the Claude Doc "Fresh Board Each Day". All numb
   (`DeckManager.take_back_to_hand`), a Meal rejoins the hand, still owned. Locked cards never leave.
   The pad has no return yet. Start Service (the End Turn button and the Prep panel) ends Prep: the
   hand's deck cards go to the discard pile and unplaced Meals leave it, still owned. Start Service
-  needs no Station type (user, Dec 22 2026). Station types are set in Prep (arrows under each
-  badge; `StationManager.set_station_type`), with no flip or floating text. A typed Station takes only
+  needs no Station type (user, Dec 22 2026). Station types are set in Prep (the
+  Station picker, see Stations; `StationManager.set_station_type`). A typed Station takes only
   the Meals its type is home to, one with no type takes any (see Stations), so a type change sends the Meals no longer at home back to
-  the prep hand. Placed Meals stay on the board through the Night. The bots place
+  the prep hand, flying from their slots (`Board.deal_back_from`, called before `MealManager.unplace`, which already deals the Meal). Placed Meals stay on the board through the Night. The bots place
   Meals with `MealManager.place`, call `RoundFlow.notify_meal_offer_done` and take the Meals out of the
   prep hand (`DeckManager.drop_meals_from_hand`) before playing it.
 - Upgrades (there are no stars): a copy merged onto its board copy is used up for good and **upgrades**
@@ -355,6 +355,8 @@ event and UI text say Turn). Code, save keys and these notes still say Hour.
   (3 Gold, +1 per use in a visit) destroys a deck card. The service is paid up front
   (`DeckManager.pay_for_removal`); skipping the pick keeps the Gold spent. The deck can't go below
   `MIN_DECK_SIZE` (10).
+- Cards already in a visible hand slide to their new slots when a card joins (`Hand._begin_layout_slide`,
+  `CardUI.layout_offset`, `LAYOUT_SLIDE_DURATION` 0.2 s, untuned; not in headless runs).
 - Hand cards can't be sold. `Hand` (scenes/components/hand.gd) only shows DeckManager's hand. It deals
   drawn cards from the deck pile and flings discarded ones into the chef portrait (`DEAL_*` and
   `DISCARD_*` constants). `DeckHud` (`scenes/ui/deck/deck_hud.tscn`, the draw pile bottom-right) opens
@@ -497,7 +499,7 @@ D-pad and left stick, right stick scrolls, Start pauses), tracks pad vs mouse an
 Xbox, PlayStation and Nintendo pads (`BUTTON_NAMES`). Menus join `InputManager.MENU_GROUP` through `PadMenu.register` (optional focus,
 active, scroll and board view hooks) and take the pad while open. `GamepadGameplayController` (`scripts/gamepad_gameplay_controller.gd`) plays a
 run: LB/RB switch area (hand, board, condiments, Technique row), A acts, B backs out, X sells (press
-twice; in the hand it ends the Turn, press twice), Y shows Station info on the board and discards the
+twice; in the hand it ends the Turn, press twice), Y shows Station info on the board (in Prep it opens the Station picker, at the Night it gives a free level) and discards the
 hand in the hand area (one press), View opens the deck viewer from any area (View or B closes it).
 `ControllerHintBar` lists the buttons for the current area, top center just under the Technique row.
 `PadPrompt.attach` pins a button badge beside a control (End Turn X, Discard Y, the deck pile View).
@@ -631,12 +633,25 @@ Board Each Day" (types set in Prep, home families, type levels). All numbers unt
   Roasting 1 Meat, 1 Vegetable, 1 Grain, 1 Seafood; Pastry 1 Sweet, 1 Dairy, Flour; Bar 4 from Fruit and
   Sweet, at least 1 of each; Sauce 2 different Seasonings, 1 Dairy, 1 Kitchenware; Fry Deep Fryer and 3
   different Ingredient kinds. Kitchenware is needed only where listed.
-- Types are set by the player in Prep (arrows under each badge, the pad's Y; a right click on the badge resets the row to no type), never formed or switched
+- Types are set by the player in Prep (the Station picker below; a right click on the badge resets the row to no type), never formed or switched
   by cards. A type's rules work only while the row's regular spots meet its setup (`setup_met`; the badge
   dims and shows the icons of the cards the setup still lacks along its top edge
   (`StationType.get_missing_icons`, refreshed on `EventBus.station_setups_evaluated`); becoming met
   it flashes brighter, then settles on the type's color; the Station menu says so too). A type is on one row at most (`is_type_taken`). Board spots keep
   their default look whatever the type (no type tint; `StationBoardOverlay`).
+- **Station picker** (`StationPicker`, `scenes/ui/station_picker/`; user, Dec 22 2026): in Prep the badge
+  lightens slightly under the mouse and a click on it (the pad's Y on the row) hides the tooltip and opens the
+  list: "No station", then every type with its setup, count and level (`StationMenuEntry` in a
+  `StationPickerRow`); one on another row is dimmed and can't be picked. Picking a line sets the type and closes
+  it. It closes with no change on a click outside, Esc or B, a right click, a card being picked up,
+  the same badge again, or the end of Prep; another badge moves it. Badges show no tooltip while it is
+  open, and tutorial tips wait (`TutorialOverlay._is_board_idle`). It sits after `PauseMenu` in
+  `main_ui.tscn`, so Esc reaches it first.
+- A type change plays `type_change` on the badge (`TypeChangePlayer`, `station_badge_animations.tres`, 0.2 s,
+  untuned; preview it in `station_badge.tscn`): the color it settles on wipes in left to right
+  (`station_badge_wipe.gdshader`, one `progress` for every colored part), the name types in, the icon and
+  the missing setup icons pop. Returning Meals emits station signals before `station_type_changed`, so the badge
+  waits (`StationManager.is_changing_type`). None on load, a new run or with `skip_presentation`.
 - Home families (`StationType.home_families`, `is_home_to`): on a typed Station a Meal goes only
   where the type is home to its family; a Station with no type takes any Meal (user, Dec 22 2026;
   `StationManager.is_meal_home`, checked by `TileCard.can_place_on_tile` and `MealManager.can_place`).
@@ -671,7 +686,7 @@ Board Each Day" (types set in Prep, home families, type levels). All numbers unt
   everywhere while owned (`StationPerk.card_name`, read by `Card.name`: Seasoned Grill's Wagyu Beef)
   and act once the cooking Station's cards are done (`on_station_finished`, before the Techniques'
   after-the-cards phase: the Sauce x1.75 Mult).
-- Station menu (badge hover): level perk and perks taken in House Specials, a status line
+- Station menu (badge hover on a typed row; one with no type shows a "No station" text tooltip): level perk and perks taken in House Specials, a status line
   for an unmet setup, and "Extra Flavour and Mult": `StationManager.get_bonus_breakdown` lists each
   source (the level's +Mult, the level perk, each perk, other Stations, the Station
   above) with its Flavour (before multipliers), +Mult and output scales right now.

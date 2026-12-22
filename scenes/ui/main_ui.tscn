@@ -31,6 +31,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/prep_panel/meal_offer_overlay.tscn" id="32_meal_offer"]
 [ext_resource type="PackedScene" uid="uid://beoyjrnib3ar2" path="res://scenes/ui/station_perk_pick/station_perk_pick.tscn" id="32_station_perk_pick"]
 [ext_resource type="PackedScene" path="res://scenes/ui/night_panel/night_vignette.tscn" id="34_night_vignette"]
+[ext_resource type="PackedScene" path="res://scenes/ui/station_picker/station_picker.tscn" id="35_station_picker"]
 
 [node name="MainUI" type="CanvasLayer" unique_id=1523912879]
 script = ExtResource("1_l8t6x")
@@ -133,5 +134,9 @@ z_index = 120
 [node name="PauseMenu" parent="." unique_id=1402050020 instance=ExtResource("7_oxwcw")]
 visible = false
 z_index = 90
+
+[node name="StationPicker" parent="." instance=ExtResource("35_station_picker")]
+visible = false
+z_index = 80
 
 [node name="TutorialOverlay" parent="." unique_id=1844229200 instance=ExtResource("17_tutorial")]

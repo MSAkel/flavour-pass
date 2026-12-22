@@ -4,7 +4,33 @@
 [ext_resource type="Texture2D" uid="uid://ddxaqvy8arj7u" path="res://assets/gui/station_type/station_type_container.png" id="2_frame"]
 [ext_resource type="Texture2D" uid="uid://dfu25rgaqy0r7" path="res://assets/gui/station_type/station_level_container.png" id="3_level"]
 [ext_resource type="PackedScene" uid="uid://cxf2bspvs5pnq" path="res://scenes/ui/station_badge/next_station_chip.tscn" id="4_chip"]
-[ext_resource type="PackedScene" path="res://scenes/ui/ui_punch/ui_punch.tscn" id="5_punch"]
+[ext_resource type="PackedScene" uid="uid://bwsd002rjkino" path="res://scenes/ui/ui_punch/ui_punch.tscn" id="5_punch"]
+[ext_resource type="Shader" uid="uid://dmj4do3fb5dnu" path="res://scenes/ui/station_badge/station_badge_wipe.gdshader" id="6_wipe"]
+[ext_resource type="AnimationLibrary" path="res://scenes/ui/station_badge/station_badge_animations.tres" id="7_anims"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_wipe"]
+resource_local_to_scene = true
+shader = ExtResource("6_wipe")
+shader_parameter/old_color = Vector4(0.78, 0.72, 0.66, 1)
+shader_parameter/new_color = Vector4(0.85, 0.35, 0.3, 1)
+shader_parameter/old_shade = 1.0
+shader_parameter/new_shade = 1.0
+shader_parameter/lighten = 0.0
+shader_parameter/progress = 1.0
+shader_parameter/badge_left = 0.0
+shader_parameter/badge_width = 250.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_wipe_text"]
+resource_local_to_scene = true
+shader = ExtResource("6_wipe")
+shader_parameter/old_color = Vector4(0.78, 0.72, 0.66, 1)
+shader_parameter/new_color = Vector4(0.85, 0.35, 0.3, 1)
+shader_parameter/old_shade = 1.0
+shader_parameter/new_shade = 1.0
+shader_parameter/lighten = 0.3
+shader_parameter/progress = 1.0
+shader_parameter/badge_left = 0.0
+shader_parameter/badge_width = 250.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_missing_setup"]
 content_margin_left = 3.0
@@ -34,6 +60,7 @@ script = ExtResource("1_script")
 
 [node name="Frame" type="NinePatchRect" parent="." unique_id=787901677]
 unique_name_in_owner = true
+material = SubResource("ShaderMaterial_wipe")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -48,6 +75,7 @@ patch_margin_bottom = 20
 
 [node name="Fill" type="ColorRect" parent="." unique_id=2010089550]
 unique_name_in_owner = true
+material = SubResource("ShaderMaterial_wipe")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -59,6 +87,7 @@ offset_bottom = -14.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+color = Color(0.2, 0.2, 0.2, 1)
 
 [node name="Content" type="HBoxContainer" parent="." unique_id=6178759]
 unique_name_in_owner = true
@@ -77,10 +106,12 @@ theme_override_constants/separation = 8
 
 [node name="IconBox" type="ColorRect" parent="Content" unique_id=2003370294]
 unique_name_in_owner = true
+material = SubResource("ShaderMaterial_wipe")
 custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
+color = Color(0.35, 0.35, 0.35, 1)
 
 [node name="Icon" type="TextureRect" parent="Content/IconBox" unique_id=366053025]
 unique_name_in_owner = true
@@ -94,6 +125,7 @@ offset_right = -4.0
 offset_bottom = -4.0
 grow_horizontal = 2
 grow_vertical = 2
+offset_transform_enabled = true
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
@@ -107,7 +139,9 @@ alignment = 1
 
 [node name="NameLabel" type="Label" parent="Content/Column" unique_id=1851271293]
 unique_name_in_owner = true
+material = SubResource("ShaderMaterial_wipe_text")
 layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
 text = "Fish Station"
 text_overrun_behavior = 3
 
@@ -127,6 +161,7 @@ mouse_filter = 2
 
 [node name="Border" type="NinePatchRect" parent="LevelTab" unique_id=1168218102]
 unique_name_in_owner = true
+material = SubResource("ShaderMaterial_wipe")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -141,6 +176,7 @@ patch_margin_bottom = 4
 
 [node name="LevelFill" type="ColorRect" parent="LevelTab" unique_id=1569050067]
 unique_name_in_owner = true
+material = SubResource("ShaderMaterial_wipe")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -152,9 +188,11 @@ offset_bottom = -3.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+color = Color(0.5, 0.5, 0.5, 1)
 
 [node name="LevelLabel" type="Label" parent="LevelTab" unique_id=1300798023]
 unique_name_in_owner = true
+material = SubResource("ShaderMaterial_wipe_text")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -162,6 +200,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_type_variation = &"SmallLabel"
+theme_override_colors/font_color = Color(1, 1, 1, 1)
 text = "Lv1"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -181,6 +220,7 @@ offset_top = -12.0
 offset_right = -62.0
 offset_bottom = 10.0
 grow_horizontal = 0
+offset_transform_enabled = true
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_missing_setup")
 
@@ -195,6 +235,7 @@ alignment = 1
 visible = false
 custom_minimum_size = Vector2(18, 18)
 layout_mode = 2
+offset_transform_enabled = true
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
@@ -203,6 +244,7 @@ stretch_mode = 5
 visible = false
 custom_minimum_size = Vector2(18, 18)
 layout_mode = 2
+offset_transform_enabled = true
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
@@ -211,6 +253,7 @@ stretch_mode = 5
 visible = false
 custom_minimum_size = Vector2(18, 18)
 layout_mode = 2
+offset_transform_enabled = true
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
@@ -219,6 +262,7 @@ stretch_mode = 5
 visible = false
 custom_minimum_size = Vector2(18, 18)
 layout_mode = 2
+offset_transform_enabled = true
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
@@ -227,6 +271,7 @@ stretch_mode = 5
 visible = false
 custom_minimum_size = Vector2(18, 18)
 layout_mode = 2
+offset_transform_enabled = true
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
@@ -246,32 +291,6 @@ offset_bottom = 92.0
 theme_override_constants/separation = 6
 alignment = 1
 
-[node name="PrevTypeButton" type="Button" parent="PhaseRow" unique_id=1882772365]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(48, 32)
-layout_mode = 2
-tooltip_text = "Previous Station type"
-text = "<"
-
-[node name="TypeHint" type="Label" parent="PhaseRow" unique_id=738362185]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"SmallLabel"
-theme_override_colors/font_color = Color(0.95, 0.9, 0.76, 1)
-theme_override_colors/font_outline_color = Color(0.12, 0.08, 0.04, 1)
-theme_override_constants/outline_size = 3
-text = "Set type"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="NextTypeButton" type="Button" parent="PhaseRow" unique_id=1806693174]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(48, 32)
-layout_mode = 2
-tooltip_text = "Next Station type"
-text = ">"
-
 [node name="LevelUpButton" type="Button" parent="PhaseRow" unique_id=925692829]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(110, 32)
@@ -279,3 +298,7 @@ layout_mode = 2
 text = "+1 Level"
 
 [node name="Punch" parent="." unique_id=1308564823 instance=ExtResource("5_punch")]
+
+[node name="TypeChangePlayer" type="AnimationPlayer" parent="." unique_id=1298719024]
+unique_name_in_owner = true
+libraries/ = ExtResource("7_anims")

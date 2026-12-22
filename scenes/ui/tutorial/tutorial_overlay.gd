@@ -238,6 +238,10 @@ func _input(event: InputEvent) -> void:
 			_start_button.grab_focus()
 			get_viewport().set_input_as_handled()
 		return
+	if _is_badge_click(event) and _now() - _shown_at >= INPUT_GRACE:
+		# The tip asks for this click: close the tip and let the badge open the StationPicker.
+		_continue()
+		return
 	if _is_click(event) or (event.is_action_pressed("ui_accept") and not _button_row.visible):
 		if not _button_row.visible:
 			_continue()
@@ -257,6 +261,13 @@ func _is_pad_event(event: InputEvent) -> bool:
 func _is_click(event: InputEvent) -> bool:
 	var mouse := event as InputEventMouseButton
 	return mouse != null and mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT
+
+
+## A click on the Station badge in this hint's spotlight.
+func _is_badge_click(event: InputEvent) -> bool:
+	if not _is_click(event) or not &"board_station_badge" in _anchor_names:
+		return false
+	return _resolve_anchor(&"board_station_badge").has_point((event as InputEventMouseButton).position)
 
 
 func _is_over_button(point: Vector2) -> bool:
@@ -324,6 +335,9 @@ func _is_board_idle() -> bool:
 	if GameManager.is_processing_turn or _event_banner_animating:
 		return false
 	if CondimentManager.targeting_slot != -1:
+		return false
+	# No tip draws over the open list of Station types.
+	if StationPicker.find_open(get_tree()) != null:
 		return false
 	for panel_name: String in BLOCKING_PANELS:
 		var panel := _main_ui.get_node_or_null(panel_name) as Control

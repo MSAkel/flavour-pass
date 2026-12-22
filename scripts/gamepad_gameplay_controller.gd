@@ -370,7 +370,7 @@ func _deck_viewer() -> DeckViewer:
 	return get_tree().get_first_node_in_group("deck_viewer") as DeckViewer
 
 
-## Prep: Y steps the focused row's type. The Night: Y gives it a free level (once a Night per
+## Prep: Y opens the StationPicker for the focused row. The Night: Y gives it a free level (once a Night per
 ## Station, NightManager.can_take_free_level). False otherwise.
 func _phase_station_action() -> bool:
 	if _area != Area.BOARD or _is_aiming():
@@ -379,9 +379,7 @@ func _phase_station_action() -> bool:
 	if segment < 0:
 		return false
 	if RoundFlow.is_in_prep():
-		if StationManager.cycle_station_type(segment, 1):
-			AudioManager.play_sfx(UISounds.CLICK)
-		return true
+		return tile_map.request_station_picker_at(tile_map.get_gamepad_focus_cell())
 	if RoundFlow.is_in_night():
 		if NightManager.assign_free_level(segment):
 			AudioManager.play_sfx(UISounds.CLICK)

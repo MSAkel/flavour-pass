@@ -42,6 +42,14 @@ theme_override_colors/font_color = Color(0.212, 0.149, 0.125, 1)
 theme_override_fonts/font = ExtResource("2_font")
 text = "Grilling Station"
 
+[node name="Level" type="Label" parent="Column/TitleRow" unique_id=1734420911]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+theme_override_colors/font_color = Color(0.478, 0.29, 0.157, 1)
+text = "Lv1"
+
 [node name="Leader" type="TextureRect" parent="Column/TitleRow" unique_id=1999786656]
 texture_filter = 1
 custom_minimum_size = Vector2(24, 4)

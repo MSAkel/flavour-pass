@@ -1,0 +1,87 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/station_picker/station_picker.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/ui/station_picker/station_picker_row.tscn" id="2_row"]
+[ext_resource type="PackedScene" uid="uid://dkxcstus5sjeb" path="res://scenes/ui/station_menu/station_menu_divider.tscn" id="3_divider"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cover"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.231, 0.141, 0.094, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.839, 0.635, 0.365, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+corner_detail = 2
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 8
+shadow_offset = Vector2(0, 4)
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_page"]
+content_margin_left = 5.0
+content_margin_top = 5.0
+content_margin_right = 5.0
+content_margin_bottom = 5.0
+bg_color = Color(1, 0.929, 0.769, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.44705883, 0.18039216, 0.24313726, 0)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rule"]
+content_margin_left = 18.0
+content_margin_top = 10.0
+content_margin_right = 18.0
+content_margin_bottom = 8.0
+draw_center = false
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.447, 0.18, 0.243, 0.5)
+
+[node name="StationPicker" type="PanelContainer"]
+custom_minimum_size = Vector2(560, 0)
+offset_right = 560.0
+offset_bottom = 600.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_cover")
+script = ExtResource("1_script")
+row_scene = ExtResource("2_row")
+
+[node name="Page" type="PanelContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_page")
+
+[node name="Rule" type="PanelContainer" parent="Page"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_rule")
+
+[node name="Column" type="VBoxContainer" parent="Page/Rule"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 7
+
+[node name="Divider" parent="Page/Rule/Column" instance=ExtResource("3_divider")]
+layout_mode = 2
+title = "Station Types"
+
+[node name="Rows" type="VBoxContainer" parent="Page/Rule/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2

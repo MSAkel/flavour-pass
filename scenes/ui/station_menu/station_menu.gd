@@ -1,32 +1,27 @@
 class_name StationMenu
 extends PanelContainer
 
-## The Station badge's hover panel, laid out as a restaurant menu. A typed Station shows its level,
+## A typed Station badge's hover panel, laid out as a restaurant menu: the Station's level,
 ## the cards its setup needs (covered ones marked), whether its perks are off (broken setup), its
 ## perks ("House Specials": level perk, level 3 and 6 picks) and where its extra Flavour and Mult come from right now
-## (StationManager.get_bonus_breakdown). A Station with no type says it takes any Meal, then lists
-## every Station type as a dish with the cards it needs.
+## (StationManager.get_bonus_breakdown). A Station with no type has no menu: its badge shows a text
+## tooltip instead (StationBadge.show_tooltip). The list of types is the StationPicker.
 ## Opens on EventBus.show_station_menu. Anything that sets or clears the tooltip closes it.
 
 ## Space between the menu and the badge it opens beside.
 const GAP := 14.0
 
 @export var special_scene: PackedScene
-@export var entry_scene: PackedScene
 @export var breakdown_row_scene: PackedScene
 
 @onready var _station_icon: TextureRect = %StationIcon
 @onready var _station_name: Label = %StationName
 @onready var _level: Label = %Level
-@onready var _untyped_note: Label = %UntypedNote
-@onready var _setup_divider: Control = %SetupDivider
 @onready var _setup_entry: StationMenuEntry = %SetupEntry
 @onready var _breakdown_divider: Control = %BreakdownDivider
 @onready var _breakdown: VBoxContainer = %Breakdown
 @onready var _specials_divider: Control = %SpecialsDivider
 @onready var _specials: VBoxContainer = %Specials
-@onready var _types_divider: Control = %TypesDivider
-@onready var _entries: VBoxContainer = %Entries
 
 ## Bumped by every show and hide, so a show that is still measuring can tell it is stale.
 var _request := 0
@@ -42,20 +37,15 @@ func _ready() -> void:
 
 ## cards are the row's regular-spot cards.
 func _on_show_station_menu(segment_index: int, cards: Array[TileCard], element_rect: Rect2) -> void:
+	var station_type := StationManager.get_station_type(segment_index)
+	if station_type == null:
+		return
 	_request += 1
 	var request := _request
-	var station_type := StationManager.get_station_type(segment_index)
 	_fill_header(segment_index, station_type)
-	_setup_divider.visible = station_type != null
-	_setup_entry.visible = station_type != null
-	if station_type != null:
-		_setup_entry.setup(station_type, cards)
+	_setup_entry.setup(station_type, cards)
 	_fill_specials(segment_index, station_type)
 	_fill_breakdown(segment_index)
-	_types_divider.visible = station_type == null
-	_entries.visible = station_type == null
-	if station_type == null:
-		_fill_entries(cards)
 
 	# Wrapped text only knows its height after a layout pass, so lay out unseen first.
 	modulate.a = 0.0
@@ -65,7 +55,7 @@ func _on_show_station_menu(segment_index: int, cards: Array[TileCard], element_r
 		if request != _request:
 			return
 		reset_size()
-	_place_beside(element_rect)
+	place_beside(self, element_rect)
 	modulate.a = 1.0
 
 
@@ -83,22 +73,15 @@ func _close() -> void:
 
 
 func _fill_header(segment_index: int, station_type: StationType) -> void:
-	_station_icon.texture = station_type.icon if station_type != null else null
-	_station_icon.visible = station_type != null
+	_station_icon.texture = station_type.icon
 	_station_name.text = StationManager.get_station_name(segment_index)
-	_level.visible = station_type != null
 	_level.text = "Level %d" % StationManager.get_level(segment_index)
-	_untyped_note.visible = station_type == null
 
 
 func _fill_specials(segment_index: int, station_type: StationType) -> void:
 	for child: Node in _specials.get_children():
 		_specials.remove_child(child)
 		child.queue_free()
-	_specials_divider.visible = false
-	_specials.visible = false
-	if station_type == null:
-		return
 	# The level perk, then the perks taken at levels 3 and 6.
 	var perks: Array[StationPerk] = []
 	var level := StationManager.get_level(segment_index)
@@ -128,19 +111,11 @@ func _fill_breakdown(segment_index: int) -> void:
 	_breakdown_divider.visible = _breakdown.visible
 
 
-func _fill_entries(cards: Array[TileCard]) -> void:
-	var types := StationManager.get_station_types()
-	while _entries.get_child_count() < types.size():
-		_entries.add_child(entry_scene.instantiate())
-	for index in types.size():
-		var entry := _entries.get_child(index) as StationMenuEntry
-		entry.setup(types[index], cards)
-
-
-## Right of the element, or left of it when there is no room, level with it and kept on screen.
-func _place_beside(element_rect: Rect2) -> void:
-	var viewport_size := get_viewport_rect().size
-	var target := Vector2(element_rect.end.x + GAP, element_rect.get_center().y - size.y * 0.5)
-	if target.x + size.x > viewport_size.x:
-		target.x = element_rect.position.x - GAP - size.x
-	position = target.clamp(Vector2.ZERO, (viewport_size - size).max(Vector2.ZERO)).floor()
+## Puts panel right of the element, or left of it when there is no room, level with it and kept on
+## screen. The StationPicker uses it too.
+static func place_beside(panel: Control, element_rect: Rect2) -> void:
+	var viewport_size := panel.get_viewport_rect().size
+	var target := Vector2(element_rect.end.x + GAP, element_rect.get_center().y - panel.size.y * 0.5)
+	if target.x + panel.size.x > viewport_size.x:
+		target.x = element_rect.position.x - GAP - panel.size.x
+	panel.position = target.clamp(Vector2.ZERO, (viewport_size - panel.size).max(Vector2.ZERO)).floor()
