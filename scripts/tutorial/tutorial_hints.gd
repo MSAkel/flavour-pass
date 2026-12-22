@@ -94,7 +94,7 @@ static func _static_init() -> void:
 		"**%ss** make {flavour}. **%s** boosts them." % [GameTerms.INGREDIENT, GameTerms.KITCHENWARE],
 		Context.PREP, [&"hand", &"deck_pile"], PRIORITY_CHAIN)
 	_add(&"basics_station_type", CATEGORY_BASICS, "Set a Station type",
-		"A Station with no **type** takes any **%s**. Use the **arrows** under its badge to set a type: it then takes only some %ss, but it can level up and gain perks." % [
+		"A Station with no **type** takes any **%s**. Click its **badge** to set a type: it then takes only some %ss, but it can level up and gain perks." % [
 			GameTerms.MEAL, GameTerms.MEAL,
 		],
 		Context.PREP, [&"board_station_badge"], PRIORITY_CHAIN)

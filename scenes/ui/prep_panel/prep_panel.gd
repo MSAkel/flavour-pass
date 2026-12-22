@@ -5,7 +5,7 @@ extends Control
 ## up to PREP_PLAYS other cards, then Start Service. The hand's End Turn button does the same.
 ## RoundFlow opens it (UiManager.show_prep_panel) and it closes when Prep ends.
 
-const BODY := "Place your Meals on the Meal slots and up to %d other cards from your hand. Meals stay on the board from Day to Day. Set each Station's type with the arrows under its badge."
+const BODY := "Place your Meals on the Meal slots and up to %d other cards from your hand. Meals stay on the board from Day to Day. Click a Station's badge to set its type."
 const CONFIRM := "Start Service"
 
 @onready var _confirm_button: Button = %ConfirmButton
