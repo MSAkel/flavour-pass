@@ -4,9 +4,10 @@ extends RunStateOwner
 ## "Fresh Board Each Day"):
 ## - Each row's type is set by the player in Prep (set_station_type); the board's cards never form or
 ##   switch a type. A type's level perk and perks work only while the row's regular spots meet its
-##   setup (setup_met). Meals go only on a Station whose type is home to their family
-##   (StationType.home_families, is_meal_home); a type change in Prep sends the Meals that are no
-##   longer home back to the hand. Stations have no family rules.
+##   setup (setup_met). A typed Station takes only Meals of its home families
+##   (StationType.home_families); a Station with no type takes any Meal (is_meal_home) but has no
+##   setup, perks or levels. A type change in Prep sends the Meals that are no longer home back to
+##   the hand. Stations have no family rules.
 ## - Level 3 and level 6 picks (CHOICE_LEVEL, CAPSTONE_LEVEL): the first time a type reaches one, the
 ##   player keeps one of its choice_options or capstone_options (a chef who takes every Station pick
 ##   keeps them all). The pick is stored as an owned perk in PerkManager, so it works on every row of
@@ -248,19 +249,13 @@ func get_active_perks(segment_index: int) -> Array[StationPerk]:
 	return perks
 
 
-## True when the row's type is home to the Meal's family, so the Meal may sit on its Meal slots.
-## A row with no type is home to no Meal.
+## True when the Meal may sit on the row's Meal slots: the row's type is home to the Meal's family, or
+## the row has no type (it takes any Meal). False for a row that isn't on the board.
 func is_meal_home(segment_index: int, meal: TileCard) -> bool:
+	if _station(segment_index) == null or not (meal is MealCard):
+		return false
 	var station_type := get_station_type(segment_index)
-	return station_type != null and meal is MealCard and station_type.is_home_to(meal as MealCard)
-
-
-## True when at least one row has a type (Start Service needs one).
-func has_any_station_type() -> bool:
-	for station: Station in _stations:
-		if station.type != null:
-			return true
-	return false
+	return station_type == null or station_type.is_home_to(meal as MealCard)
 
 
 ## +Mult the row's level gives the Station when it cooks (LEVEL_MULT_STEP per level above 1), while
@@ -686,15 +681,16 @@ func set_station_type(segment_index: int, type_id: String) -> bool:
 	return true
 
 
-## Meals on the row whose family the row's type is no longer home to leave the board, still owned. In
-## Prep they go back to the prep hand.
+## Meals on the row that the new type is not home to leave the board, still owned, and so does a Meal
+## on a difficulty-locked second slot the new type's level doesn't open (it could never be served
+## there). In Prep they go back to the prep hand.
 func _return_away_meals(segment_index: int) -> void:
 	if _board == null:
 		return
 	var returned: Array[String] = []
 	for cell: BoardCell in meal_cells(segment_index):
 		var meal := cell.active_tile_card
-		if is_meal_home(segment_index, meal):
+		if is_meal_home(segment_index, meal) and not is_meal_slot_locked(cell.coordinates):
 			continue
 		if MealManager.unplace(_board, cell):
 			returned.append(meal.id)

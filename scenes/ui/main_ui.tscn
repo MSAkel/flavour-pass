@@ -30,7 +30,6 @@
 [ext_resource type="PackedScene" uid="uid://bcc26cokc3svy" path="res://scenes/ui/perk_panel/perk_panel.tscn" id="31_perk_panel"]
 [ext_resource type="PackedScene" path="res://scenes/ui/prep_panel/meal_offer_overlay.tscn" id="32_meal_offer"]
 [ext_resource type="PackedScene" uid="uid://beoyjrnib3ar2" path="res://scenes/ui/station_perk_pick/station_perk_pick.tscn" id="32_station_perk_pick"]
-[ext_resource type="PackedScene" path="res://scenes/ui/prep_panel/prep_notice_panel.tscn" id="33_prep_notice"]
 [ext_resource type="PackedScene" path="res://scenes/ui/night_panel/night_vignette.tscn" id="34_night_vignette"]
 
 [node name="MainUI" type="CanvasLayer" unique_id=1523912879]
@@ -113,8 +112,6 @@ visible = false
 
 [node name="StationPerkPick" parent="." unique_id=1127949822 instance=ExtResource("32_station_perk_pick")]
 visible = false
-
-[node name="PrepNoticePanel" parent="." unique_id=2078317251 instance=ExtResource("33_prep_notice")]
 
 [node name="BoardClearAnimation" parent="." unique_id=500529137 instance=ExtResource("30_board_clear")]
 

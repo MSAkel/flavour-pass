@@ -55,12 +55,14 @@ const BOARD_CARRY_SHARE := 0.1
 const MEAL_SLOTS_WORTH_FILLING := 8
 ## Station type scores: setup progress, each Meal the type is home to, each type level above 1,
 ## each other row already given the type (negative: the deck holds about 4 cards of a kind, so two rows
-## of one type compete for its setup cards), each perk owned for the type.
+## of one type compete for its setup cards), each perk owned for the type. A row with no type can't
+## take a Night level: it scores TYPE_NIGHT_LEVEL_WEIGHT less while Nights with a next Day are left.
 const TYPE_SETUP_WEIGHT := 3.0
 const TYPE_FAMILY_WEIGHT := 1.5
 const TYPE_LEVEL_WEIGHT := 0.4
 const TYPE_SHARED_WEIGHT := -1.5
 const TYPE_PERK_WEIGHT := 1.0
+const TYPE_NIGHT_LEVEL_WEIGHT := 0.4
 ## Locks: a row whose setup is met multiplies a card's lock value.
 const LOCK_SETUP_FACTOR := 1.5
 ## Perk picks: a level 6 Station perk counts this many level 3 ones per row of its type.

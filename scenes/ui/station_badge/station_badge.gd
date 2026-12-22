@@ -90,8 +90,8 @@ func _process(_delta: float) -> void:
 	_level_up_button.visible = night
 
 
-## Prep: a right click on the badge resets the row to the base Station (no type). Meals no longer at
-## home go back to the prep hand (StationManager.set_station_type).
+## Prep: a right click on the badge resets the row to the base Station (no type), which takes any Meal,
+## so its Meals stay (StationManager.set_station_type).
 func _gui_input(event: InputEvent) -> void:
 	if segment_index < 0 or not RoundFlow.is_in_prep() or RoundFlow.is_choosing_meal():
 		return

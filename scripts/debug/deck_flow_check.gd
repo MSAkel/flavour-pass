@@ -192,6 +192,9 @@ func _run() -> void:
 	if StationManager.get_station_type(1) != null:
 		var other_level := StationManager.get_level(1)
 		_check(NightManager.assign_free_level(1) and StationManager.get_level(1) == other_level + 1, "the second free level goes to a different Station")
+	var levels_left := NightManager.free_levels_left
+	_check(StationManager.get_station_type(2) == null and not NightManager.can_take_free_level(2) and not NightManager.assign_free_level(2)
+		and NightManager.free_levels_left == levels_left, "a Station with no type refuses a free level")
 	_check(not StationManager.set_station_type(1, "grilling_station"), "a type can be on one row only")
 	_check(StationManager.get_station_type_id(1) != "grilling_station", "the refused type stayed off the second row")
 	var deck_before_clear := DeckManager.deck_size()
@@ -320,7 +323,16 @@ func _run() -> void:
 		_check(CardPlacementHandler.is_prep_swap_only(card_ui.card as TileCard) != is_meal,
 			"after Prep's plays %s %s" % [card_ui.card.id, "places freely" if is_meal else "only swaps"])
 	await _wait_until(func() -> bool: return hand.can_end_hour(), "Start Service to be available")
+	# Start Service works with no Station type set. The types come back right after.
+	var day_2_types: Array[String] = []
+	for seg in StationManager.get_station_count():
+		day_2_types.append(StationManager.get_station_type_id(seg))
+		StationManager.set_station_type(seg, "")
+	_check(_typed_rows() == 0, "every row is cleared before Start Service")
 	hand.end_hour()
+	_check(not RoundFlow.is_in_prep(), "Start Service works with no Station type set")
+	for seg in day_2_types.size():
+		StationManager.set_station_type(seg, day_2_types[seg])
 	_check(DeckManager.discard_pile.size() == discard_before_prep + DeckManager.PREP_DRAW - DeckManager.PREP_PLAYS, "Start Service discarded the prep hand's deck cards")
 	_check(MealManager.owned_ids.size() == 1 and MealManager.unplaced_ids().size() == 1, "the unplaced Meal stays owned")
 	_check(DeckManager.deck_size() == deck_before_day_2_end - DeckManager.PREP_PLAYS, "the Meal left no card in the deck")
@@ -384,6 +396,7 @@ func _run() -> void:
 		continued_merchant.set_board_view(true)
 		await get_tree().create_timer(0.5).timeout
 		_check_no_hand_at_merchant(hand, "in the Merchant's board view")
+	_check_untyped_station()
 
 
 ## Day 1's Prep Meals: an offer of OFFER_SIZE with the chef's signature Meals first, no Meal in the
@@ -414,15 +427,16 @@ func _check_prep_meals(hand: Hand, overlay: MealOfferOverlay) -> void:
 	_check(DeckManager.hand.size() == DeckManager.PREP_DRAW + 1 and last is MealCard and last.id == meal_id, "the picked Meal joins the prep hand")
 	await _wait_until(func() -> bool: return _hand_ui_count(hand) == DeckManager.PREP_DRAW + 1 and hand.can_end_hour(), "the Meal to fly into the hand")
 	_check(DeckManager.plays_left() == DeckManager.PREP_PLAYS, "the Meal's arrival used no play")
-	# Meals go only on a Station whose type is home to them: none with no type set.
-	_check(StationManager.get_station_type(0) == null and not StationManager.has_any_station_type(), "Day 1 rows start with no type")
+	# A Station with no type takes any Meal; a typed one only the Meals it is home to.
+	_check(_typed_rows() == 0, "Day 1 rows start with no type")
 	var meal := MealManager.template_for(meal_id)
 	var slot_1 := map.get_meal_slot_coords(1)
 	var slot_cell := map.map_data.get(slot_1[0]) as BoardCell if not slot_1.is_empty() else null
-	_check(slot_cell != null and not meal.can_place_on_tile(slot_cell) and not MealManager.can_place(map, meal_id, slot_cell), "a Meal can't go on a Station with no type")
-	hand.end_hour()
-	_check(RoundFlow.is_in_prep() and _find_node_of(get_tree().root, "PrepNoticePanel").visible, "Start Service with no Station type shows the notice")
-	(_find_node_of(get_tree().root, "PrepNoticePanel") as PrepNoticePanel)._on_ok_pressed()
+	_check(slot_cell != null and meal.can_place_on_tile(slot_cell) and MealManager.can_place(map, meal_id, slot_cell), "a Meal can go on a Station with no type")
+	_check(not StationManager.is_meal_home(-1, meal) and not StationManager.is_meal_home(StationManager.get_station_count(), meal), "a row off the board is home to no Meal")
+	if not await _play_one(hand, true, 1):
+		return
+	_check(MealManager.is_placed(meal_id) and DeckManager.plays_this_hour == 0, "a Meal played onto a Station with no type uses no play")
 	# Row 1 gets a type home to the Meal (not Grilling: row 0 takes that in _check_station_types).
 	var home := ""
 	var away := ""
@@ -434,17 +448,76 @@ func _check_prep_meals(hand: Hand, overlay: MealOfferOverlay) -> void:
 		elif away.is_empty() and not station_type.is_home_to(meal):
 			away = station_type.id
 	_check(StationManager.set_station_type(1, home), "row 1 takes a type home to the Meal")
-	if not await _play_one(hand, true):
-		return
 	_check(MealManager.is_placed(meal_id) and map.get_segment_index(MealManager.placed_cell(map, meal_id).coordinates) == 1, "the Meal sits on its home Station's Meal slot")
 	_check(DeckManager.plays_this_hour == 0, "placing the Meal used no play")
 	if not away.is_empty():
 		_check(StationManager.set_station_type(1, away) and not MealManager.is_placed(meal_id) and meal_id in _hand_meal_ids(), "a type change sends a Meal no longer at home back to the hand")
 		StationManager.set_station_type(1, home)
 		await _wait_until(func() -> bool: return not hand.is_dealing(), "the returned Meal to land in the hand")
-		if not await _play_one(hand, true):
+		if not await _play_one(hand, true, 1):
 			return
 		_check(MealManager.is_placed(meal_id), "the Meal goes back on its home Station")
+	_check(StationManager.set_station_type(1, "") and MealManager.is_placed(meal_id), "clearing a type keeps the Meal on the row")
+	StationManager.set_station_type(1, home)
+
+
+## Rows with a Station type set.
+func _typed_rows() -> int:
+	var count := 0
+	for seg in StationManager.get_station_count():
+		if StationManager.get_station_type(seg) != null:
+			count += 1
+	return count
+
+
+## A Station with no type (row 2): two Meals from families no type is home to together sit on it, a type
+## sends back only the Meal not at home there, and clearing the type keeps the other. A difficulty-locked
+## second Meal slot stays locked on it, whatever level its last type had. Runs last: it changes the
+## board, the owned Meals and the levels.
+func _check_untyped_station() -> void:
+	const ROW := 2
+	var map := get_tree().get_first_node_in_group("board_group") as Board
+	for seg in StationManager.get_station_count():
+		StationManager.set_station_type(seg, "")
+	for cell: BoardCell in StationManager.meal_cells(ROW):
+		MealManager.unplace(map, cell)
+	var meat := ""
+	var fruit := ""
+	for card: TileCard in CardCatalog.tile_cards_pool:
+		if card is MealCard and not MealManager.owns(card.id):
+			if meat.is_empty() and int((card as MealCard).family) == MealCard.Family.MEAT:
+				meat = card.id
+			elif fruit.is_empty() and int((card as MealCard).family) == MealCard.Family.FRUIT:
+				fruit = card.id
+	var type_id := ""
+	for station_type: StationType in StationManager.get_station_types():
+		var home_to_meat := station_type.is_home_to(MealManager.template_for(meat)) if not meat.is_empty() else false
+		var home_to_fruit := station_type.is_home_to(MealManager.template_for(fruit)) if not fruit.is_empty() else false
+		_check(not (home_to_meat and home_to_fruit), "no Station type is home to both Meat and Fruit (%s)" % station_type.id)
+		if home_to_meat and type_id.is_empty():
+			type_id = station_type.id
+	if meat.is_empty() or fruit.is_empty() or type_id.is_empty():
+		_fail("no Meat Meal, Fruit Meal or Meat Station to test a Station with no type")
+		return
+	MealManager.owned_ids.append(meat)
+	MealManager.owned_ids.append(fruit)
+	var slots := map.get_meal_slot_coords(ROW)
+	var first := map.map_data.get(slots[0]) as BoardCell
+	var second := map.map_data.get(slots[1]) as BoardCell
+	_check(MealManager.place(map, meat, first) and MealManager.place(map, fruit, second), "a Meat and a Fruit Meal share a Station with no type")
+	_check(StationManager.set_station_type(ROW, type_id) and MealManager.is_placed(meat) and not MealManager.is_placed(fruit) and MealManager.owns(fruit),
+		"setting a type returns only the Meal not at home")
+	_check(not MealManager.can_place(map, fruit, second), "the returned Meal can't go back on the typed Station")
+	_check(StationManager.set_station_type(ROW, "") and MealManager.is_placed(meat), "clearing the type keeps its Meal")
+	# The second slot locked by difficulty: shut with no type, open at level 3 of a type, shut again
+	# once the type is cleared (its Meal goes back to the player).
+	StationManager._stations[ROW].meal_slot_locked = true
+	_check(StationManager.is_meal_slot_locked(second.coordinates) and not MealManager.can_place(map, fruit, second), "a locked second slot stays locked with no type")
+	StationManager._progress_for(type_id)["free_levels"] = StationManager.MEAL_SLOT_UNLOCK_LEVEL - StationManager.START_LEVEL
+	StationManager.set_station_type(ROW, type_id)
+	_check(MealManager.place(map, meat, second), "level 3 of a type opens the locked second slot")
+	_check(StationManager.set_station_type(ROW, "") and StationManager.is_meal_slot_locked(second.coordinates) and not MealManager.is_placed(meat) and MealManager.owns(meat),
+		"clearing the type shuts the slot again and returns its Meal")
 
 
 ## Station types are set in Prep; cards never form or switch one.
@@ -915,7 +988,7 @@ func _check_no_hand_at_merchant(hand: Hand, when: String) -> void:
 
 ## Plays the first hand card with a legal spot. meal: true plays only a Meal, false only a deck card,
 ## null either.
-func _play_one(hand: Hand, meal: Variant = null) -> bool:
+func _play_one(hand: Hand, meal: Variant = null, segment: int = -1) -> bool:
 	var map := get_tree().get_first_node_in_group("board_group") as Board
 	# Empty spots first: a play onto a placed card would replace it (TileCard.REPLACE_ENABLED).
 	var cells := map.get_cells_in_trigger_order()
@@ -925,6 +998,8 @@ func _play_one(hand: Hand, meal: Variant = null) -> bool:
 		if meal != null and (card is MealCard) != bool(meal):
 			continue
 		for cell: BoardCell in cells:
+			if segment >= 0 and map.get_segment_index(cell.coordinates) != segment:
+				continue
 			if card.can_play_on(cell):
 				card.play_on(cell, false)
 				EventBus.card_played.emit(card_ui)

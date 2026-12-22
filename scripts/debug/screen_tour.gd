@@ -125,12 +125,7 @@ func _run_screens() -> void:
 		if offer != null:
 			offer.hide()
 	await _wait_until(func() -> bool: return hand.can_end_hour())
-	# Start Service with no Station type set shows the notice; then row 0 gets a type.
-	hand.end_hour()
-	await _shot("10c_prep_notice")
-	var notice := _find_first(get_tree().root, "PrepNoticePanel") as Control
-	if notice != null:
-		notice.hide()
+	# Row 0 gets a type, so the Day's shots show a typed Station.
 	StationManager.set_station_type(0, StationManager.get_station_types()[0].id)
 	hand.end_hour()
 	await _wait_until(func() -> bool: return RoundFlow.get_step() == RoundFlow.Step.IDLE and not hand.is_hand_hidden())
@@ -171,6 +166,15 @@ func _run_screens() -> void:
 			badge.show_tooltip()
 			await _shot("13b_station_menu")
 			badge.hide_tooltip()
+
+	if _wants("13c_station_menu_no_type"):
+		for node: Node in get_tree().root.find_children("*", "StationBadge", true, false):
+			var untyped_badge := node as StationBadge
+			if untyped_badge != null and StationManager.get_station_type(untyped_badge.segment_index) == null:
+				untyped_badge.show_tooltip()
+				await _shot("13c_station_menu_no_type")
+				untyped_badge.hide_tooltip()
+				break
 
 	if _wants("14_deck_viewer"):
 		var viewer := get_tree().get_first_node_in_group("deck_viewer") as DeckViewer

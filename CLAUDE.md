@@ -57,8 +57,9 @@ godot --headless --path . res://scenes/debug/playtest_runner.tscn -- [flags]
 with its what-if eyes (`human_policy.gd`, "Fresh board" region; weights in `human_policy_valuation.gd`,
 all untuned): the Prep Meal offer (the offered Meal whose best Meal plan on today's board is worth most),
 Station types (setup progress, Meals on the row and Meals still to place the type is home to, type
-level, rows already of that type, perks owned for it; asked before the Meals are placed and again after
-the Prep plays, where a row changes only to a type home to every Meal on it), Meal placement
+level, rows already of that type, perks owned for it; or no type, home to every Meal but worth
+`TYPE_NIGHT_LEVEL_WEIGHT` less while Nights are left; asked before the Meals are placed and again after
+the Prep plays, where a row changes only to a type home to every Meal on it, or to no type), Meal placement
 (one at a time, on the free home Meal slot where its plan is worth most; leftovers again after the
 second type pass), Night locks (what each card added, raised for
 a met setup; never Meals), free levels (the type whose extra level adds most to tonight's board, each to a different type) and the
@@ -72,7 +73,8 @@ plays only try Stations that still cook today, and one spot (the one beside most
 with more than 2 empty spots.
 Per Day: `meals_owned`, `meals_placed`, `prep_types` (each row's type), `setups_met` (rows at the
 Night), `locks`, `upgraded` (upgraded cards held), `free_levels` (types given
-one), `perks` (held at the Night). Per run: `meal_picks` (`day:id`), `station_picks`
+one), `perks` (held at the Night), `serves_typed` / `serves_untyped` (Meals served on Stations with and
+without a type). Per run: `meal_picks` (`day:id`), `station_picks`
 (`day:type:level:offered|offered>taken`, the level 3 and 6 picks), `perk_picks` (event-Day picks
 `day:offered|offered>taken`, and their choices `day:perk_id=choice`; bots: `choose_perk`,
 `choose_event_perk_option`, `choose_event_upgrades`, the human bot by a fixed `EVENT_PERK_PREFERENCE`) and `hands` (Hour and Discard hands drawn).
@@ -119,7 +121,7 @@ After gameplay or balance changes, run at least `--runs=2` and a `--fuzz` pass b
 ## Push checks (CI)
 
 `.github/workflows/checks.yml` runs on every push to `main` and every pull request:
-import, boot, a content check (`scenes/debug/content_check.tscn`: fails when the Technique or condiment catalog or a card category loads empty, which raises no error, or when a Station kit or chef `kit_swaps` names a card id that doesn't exist, which deck building skips silently, or when a Station type has no home families, or Bin It fails to load, or when the Text size rules break (see Text size)), a deck flow check on the real run screen (`scenes/debug/deck_flow_check.tscn`: draw, Prep (cards dealt before the Meal offer overlay, the picked Meal joining the prep hand, the hand staying after Prep's plays with only Meals playable, Station types, the no-type notice, Meals only on their home Station and sent back by a type change), plays leaving the deck, a merge upgrading a card, a replaced card going to the discard pile, Bin It, End Hour, Discard, the Night (locks, no Meal locks, free levels), the board reset (cleared cards back in the deck, locked ones and Meals stay), taking a Meal off in Prep, the level 3 perk pick, event perks (offer, Gold, a choice, hand size, the extra spots), the Day reshuffle, the removal service, save and Continue while a Meal is in the prep hand, mid-Night and at the Merchant), 1 bot playtest per chef (one process per chef, in parallel) and 8 fuzz runs per chef (8 chefs). It fails on any
+import, boot, a content check (`scenes/debug/content_check.tscn`: fails when the Technique or condiment catalog or a card category loads empty, which raises no error, or when a Station kit or chef `kit_swaps` names a card id that doesn't exist, which deck building skips silently, or when a Station type has no home families, or Bin It fails to load, or when the Text size rules break (see Text size)), a deck flow check on the real run screen (`scenes/debug/deck_flow_check.tscn`: draw, Prep (cards dealt before the Meal offer overlay, the picked Meal joining the prep hand, the hand staying after Prep's plays with only Meals playable, Station types, any Meal on a Station with no type, Meals only on their home Station once it has one and sent back by a type change, Start Service with no types set), plays leaving the deck, a merge upgrading a card, a replaced card going to the discard pile, Bin It, End Hour, Discard, the Night (locks, no Meal locks, free levels), the board reset (cleared cards back in the deck, locked ones and Meals stay), taking a Meal off in Prep, the level 3 perk pick, event perks (offer, Gold, a choice, hand size, the extra spots), the Day reshuffle, the removal service, save and Continue while a Meal is in the prep hand, mid-Night and at the Merchant), 1 bot playtest per chef (one process per chef, in parallel) and 8 fuzz runs per chef (8 chefs). It fails on any
 `SCRIPT ERROR` / `Parse Error` / `ERROR:` line, since Godot often exits 0 when scripts fail to
 compile. Run the same checks locally (Git Bash on Windows) with:
 
@@ -227,11 +229,10 @@ Design: the "Agreed plan" tab of the Claude Doc "Fresh Board Each Day". All numb
   otherwise an unlocked card leaves for the hand. A deck card gets its Prep play back
   (`DeckManager.take_back_to_hand`), a Meal rejoins the hand, still owned. Locked cards never leave.
   The pad has no return yet. Start Service (the End Turn button and the Prep panel) ends Prep: the
-  hand's deck cards go to the discard pile and unplaced Meals leave it, still owned. Start Service with
-  no Station type set opens a notice instead (`EventBus.prep_needs_station_type`, `PrepNoticePanel`,
-  from `Hand.end_hour`; the bots set one themselves). Station types are set in Prep (arrows under each
-  badge; `StationManager.set_station_type`), with no flip or floating text. Meals go only on a Station
-  whose type is home to them (see Stations), so a type change sends the Meals no longer at home back to
+  hand's deck cards go to the discard pile and unplaced Meals leave it, still owned. Start Service
+  needs no Station type (user, Dec 22 2026). Station types are set in Prep (arrows under each
+  badge; `StationManager.set_station_type`), with no flip or floating text. A typed Station takes only
+  the Meals its type is home to, one with no type takes any (see Stations), so a type change sends the Meals no longer at home back to
   the prep hand. Placed Meals stay on the board through the Night. The bots place
   Meals with `MealManager.place`, call `RoundFlow.notify_meal_offer_done` and take the Meals out of the
   prep hand (`DeckManager.drop_meals_from_hand`) before playing it.
@@ -593,7 +594,8 @@ Meals rework player text doc and wins on wording. All numbers untuned unless the
 - Every Meal has a `course` (`MealCard.Course`: Appetizer, Main, Side, Dessert, Beverage) and a `family`
   (`MealCard.Family`: Meat, Seafood, Vegetable, Fruit, Sweet, Dairy, Grain). Course values are saved as
   ints in the `.tres`: append only (1, 2, 3, 4 and 7 are retired old categories).
-- A Meal goes only on a Station whose type is home to its family (see Stations). Families have no
+- A typed Station takes only Meals of its home families; a Station with no type takes any Meal (see
+  Stations). Families have no
   rules of their own any more. Course rules (`MealCard`, "Course rules and Station perks"
   region; text in `MealRules`) work on any Station. A Main's recipe Ingredients gain +10 Flavour, once per Main: Meals
   claim recipe cards in slot order (`MealCard.claimed_recipe_cards`). Beverages get x1.10 at serve.
@@ -635,9 +637,13 @@ Board Each Day" (types set in Prep, home families, type levels). All numbers unt
   (`StationType.get_missing_icons`, refreshed on `EventBus.station_setups_evaluated`); becoming met
   it flashes brighter, then settles on the type's color; the Station menu says so too). A type is on one row at most (`is_type_taken`). Board spots keep
   their default look whatever the type (no type tint; `StationBoardOverlay`).
-- Home families (`StationType.home_families`, `is_home_to`): a Meal goes only on the Meal slots of a
-  Station whose type is home to its family (`StationManager.is_meal_home`, checked by
-  `TileCard.can_place_on_tile` and `MealManager.can_place`; a row with no type takes none). Grilling
+- Home families (`StationType.home_families`, `is_home_to`): on a typed Station a Meal goes only
+  where the type is home to its family; a Station with no type takes any Meal (user, Dec 22 2026;
+  `StationManager.is_meal_home`, checked by `TileCard.can_place_on_tile` and `MealManager.can_place`).
+  Any number of rows can have no type. Such a row has no setup, perks or level bonus and takes no free
+  Night level, and a difficulty-locked second Meal slot stays shut on it. Setting a type sends back the
+  Meals not at home there; clearing one keeps the Meals, except one on a second slot that shuts again
+  (`StationManager._return_away_meals`). Grilling
   Meat; Fish Seafood; Roasting Meat and Vegetable; Cold Vegetable and Fruit; Bar Fruit and Sweet;
   Pastry Sweet and Dairy; Sauce Dairy and Seafood; Fry Meat, Seafood and Vegetable. Grain Meals are at
   home on every Station. Stations have no family rules (the old `FamilyRule` passives are gone).

@@ -233,7 +233,7 @@ func can_place(board: Board, meal_id: String, cell: BoardCell) -> bool:
 	var template := template_for(meal_id)
 	if template == null:
 		return false
-	# Meals go only on a Station whose type is home to their family.
+	# Meals go only on a Station that is home to them: a type of their family, or no type.
 	var segment := board.get_segment_index(cell.coordinates)
 	if not StationManager.is_meal_home(segment, template):
 		return false

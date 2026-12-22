@@ -538,10 +538,6 @@ func end_hour() -> void:
 	if RoundFlow.is_in_prep():
 		if not can_end_hour():
 			return
-		# Service needs at least one Station type: the Prep notice says so instead.
-		if not StationManager.has_any_station_type():
-			EventBus.prep_needs_station_type.emit()
-			return
 		RoundFlow.notify_prep_finished()
 		return
 	if GameManager.is_processing_turn or RoundFlow.is_transitioning() or _hand_hidden \
