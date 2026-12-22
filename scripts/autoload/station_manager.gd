@@ -89,6 +89,8 @@ var _types_by_id: Dictionary = {}
 var _stations: Array[Station] = []
 ## Live board. Board registers itself, so headless boards work without the main scene.
 var _board: Board = null
+## Row whose type is being set, until station_type_changed, or -1.
+var _changing_segment := -1
 ## True while a deferred evaluate_station_types is waiting for the end of the frame.
 var _evaluation_queued := false
 
@@ -630,6 +632,11 @@ func evaluate_station_types() -> void:
 	EventBus.station_setups_evaluated.emit()
 
 
+## True while set_station_type sends the row's Meals back, before it emits station_type_changed.
+func is_changing_type(segment_index: int) -> bool:
+	return segment_index >= 0 and segment_index == _changing_segment
+
+
 ## True when another row already has this type: a type can be on one row only.
 func is_type_taken(type_id: String, except_segment: int = -1) -> bool:
 	if type_id.is_empty():
@@ -659,7 +666,10 @@ func set_station_type(segment_index: int, type_id: String) -> bool:
 	station.state = {}
 	station.setup_met = station_type != null and _board != null \
 		and station_type.is_satisfied_by(_board.get_regular_tile_cards(segment_index))
+	# Returning Meals emits station signals of its own. The badge waits for station_type_changed.
+	_changing_segment = segment_index
 	_return_away_meals(segment_index)
+	_changing_segment = -1
 	EventBus.station_type_changed.emit(segment_index, type_id)
 	EventBus.station_state_changed.emit(segment_index)
 	if _board != null:

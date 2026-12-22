@@ -4,17 +4,19 @@ extends Control
 ## Station type and level, seated in map space right of a station row.
 ## Hover opens the StationMenu (setup, perks, bonuses), or a "No station" tooltip on a row with no
 ## type. In Prep the badge lights up under the mouse and a click opens the StationPicker.
-## The look lives in station_badge.tscn. Its frame, fill, icon box and level tab are white there
-## and take tones of the Station's color here. A typed row short of its setup is dimmed and shows
+## The look lives in station_badge.tscn. Its frame, fill, icon box, level tab and text are greys there
+## and take the Station's color from station_badge_wipe.gdshader. A type change plays type_change
+## (TypeChangePlayer, preview it in the scene): the new color wipes in left to right, the name types
+## in and the icons pop. A typed row short of its setup is dimmed and shows
 ## the cards it still lacks (the MissingSetupChip, like a Meal's missing recipe chip). When the setup
 ## is met the badge brightens past its color, then settles on it.
 
 const BASE_COLOR := Color(0.78, 0.72, 0.66, 1)
 ## How far a Station whose setup is unmet fades toward BASE_COLOR, at full dim.
 const PERKS_OFF_FADE := 0.6
-## Modulate on the badge's frame, fill, content and level tab at full dim and at the flash peak.
-const DIM_MODULATE := Color(0.5, 0.5, 0.5, 1)
-const FLASH_MODULATE := Color(1.35, 1.35, 1.35, 1)
+## Brightness of the badge at full dim and at the flash peak.
+const DIM_SHADE := 0.5
+const FLASH_SHADE := 1.35
 ## Tone: -1 dim (setup unmet), 0 the Station's color, 1 the flash peak.
 const TONE_DIM := -1.0
 const TONE_BASE := 0.0
@@ -22,11 +24,6 @@ const TONE_FLASH := 1.0
 const FLASH_RISE_TIME := 0.16
 const FLASH_SETTLE_TIME := 0.35
 const DIM_TIME := 0.25
-## How far each part is darkened from the Station's color, and how far the text is lightened.
-const FILL_DARKEN := 0.8
-const ICON_BOX_DARKEN := 0.65
-const LEVEL_FILL_DARKEN := 0.5
-const TEXT_LIGHTEN := 0.3
 ## Tooltip of a row with no type. Player-facing (the user's wording).
 const NO_STATION_TEXT := "No station"
 const LEVEL_FLASH_SCENE := preload("res://scenes/ui/station_badge/station_level_flash.tscn")
@@ -41,17 +38,13 @@ var _shown_setup_met: Variant = null
 var _tone := TONE_BASE
 var _tone_target := TONE_BASE
 var _tone_tween: Tween
+## The type color last drawn, so a type change can wipe from it.
+var _shown_type_color := BASE_COLOR
 var _hovered := false
 
-@onready var _frame: NinePatchRect = %Frame
-@onready var _content: Control = %Content
 @onready var _fill: ColorRect = %Fill
-@onready var _icon_box: ColorRect = %IconBox
 @onready var _icon: TextureRect = %Icon
 @onready var _name_label: Label = %NameLabel
-@onready var _level_tab: Control = %LevelTab
-@onready var _level_border: NinePatchRect = %Border
-@onready var _level_fill: ColorRect = %LevelFill
 @onready var _level_label: Label = %LevelLabel
 @onready var _chip: NextStationChip = %NextStationChip
 @onready var _phase_row: HBoxContainer = %PhaseRow
@@ -59,6 +52,7 @@ var _hovered := false
 @onready var _hover_light: Control = %HoverLight
 @onready var _missing_chip: Control = %MissingSetupChip
 @onready var _missing_row: HBoxContainer = %MissingSetupRow
+@onready var _type_change: AnimationPlayer = %TypeChangePlayer
 
 
 ## Call after the badge is in the tree.
@@ -127,8 +121,11 @@ func _on_level_up_pressed() -> void:
 		AudioManager.play_sfx(UISounds.CLICK)
 
 
-## Redraws from StationManager. animate plays the setup tone's flash instead of snapping.
+## Redraws from StationManager. animate plays the setup tone's flash instead of snapping. Waits while
+## the row's type is changing: _on_station_type_changed draws the new type.
 func refresh(animate: bool = true) -> void:
+	if StationManager.is_changing_type(segment_index):
+		return
 	var station_type := StationManager.get_station_type(segment_index)
 	_icon.texture = station_type.icon if station_type != null else null
 	_icon.visible = station_type != null
@@ -179,25 +176,38 @@ func _kill_tone_tween() -> void:
 	_tone_tween = null
 
 
-## Draws the badge at tone (see TONE_DIM): below 0 fades the color toward BASE_COLOR and darkens,
-## above 0 brightens past the color.
+## Draws the badge at tone (see TONE_DIM).
 func _apply_tone(tone: float) -> void:
 	_tone = tone
-	var color := _type_color()
-	var shade := Color.WHITE
-	if tone < 0.0:
-		color = color.lerp(BASE_COLOR, PERKS_OFF_FADE * -tone)
-		shade = Color.WHITE.lerp(DIM_MODULATE, -tone)
-	elif tone > 0.0:
-		shade = Color.WHITE.lerp(FLASH_MODULATE, tone)
-	_apply_colors(color)
-	for part: CanvasItem in [_frame, _fill, _content, _level_tab]:
-		part.modulate = shade
+	_shown_type_color = _type_color()
+	var shade := _tone_shade(tone)
+	_set_wipe(&"new_color", _tone_color(_shown_type_color, tone))
+	_set_wipe(&"new_shade", shade)
+	_icon.self_modulate = Color(shade, shade, shade)
+
+
+## Below 0 the color fades toward BASE_COLOR.
+func _tone_color(color: Color, tone: float) -> Color:
+	return color.lerp(BASE_COLOR, PERKS_OFF_FADE * maxf(-tone, 0.0))
+
+
+## Below 0 the badge darkens, above 0 it brightens past its color.
+func _tone_shade(tone: float) -> float:
+	return lerpf(1.0, DIM_SHADE, -tone) if tone < 0.0 else lerpf(1.0, FLASH_SHADE, tone)
+
+
+## Sets a uniform of the badge's two wipe materials (station_badge_wipe.gdshader): the colored parts
+## share one, the labels the other, which lightens.
+func _set_wipe(uniform_name: StringName, value: Variant) -> void:
+	for part: CanvasItem in [_fill, _name_label]:
+		(part.material as ShaderMaterial).set_shader_parameter(uniform_name, value)
 
 
 ## The icons of the cards a typed row's setup still lacks, along the badge's top edge. Hidden on a
 ## met setup and on a row with no type. Missing cards past the last slot are not shown.
 func _refresh_missing_setup() -> void:
+	if StationManager.is_changing_type(segment_index):
+		return
 	var icons: Array[Texture2D] = []
 	var station_type := StationManager.get_station_type(segment_index)
 	if station_type != null and _map != null:
@@ -212,29 +222,39 @@ func _refresh_missing_setup() -> void:
 		slot.texture = icons[i] if i < icons.size() else null
 
 
-func _apply_colors(color: Color) -> void:
-	_frame.self_modulate = color
-	_level_border.self_modulate = color
-	_fill.color = color.darkened(FILL_DARKEN)
-	_icon_box.color = color.darkened(ICON_BOX_DARKEN)
-	_level_fill.color = color.darkened(LEVEL_FILL_DARKEN)
-	var text_color := color.lightened(TEXT_LIGHTEN)
-	_name_label.add_theme_color_override("font_color", text_color)
-	_level_label.add_theme_color_override("font_color", text_color)
-
-
 func _on_station_state_changed(index: int) -> void:
 	if index == segment_index:
 		refresh()
 
 
-## Types change in Prep (the StationPicker): the badge redraws at once, with no flip or floating text.
+## Types change in Prep (the StationPicker): the new look wipes over the old one (_play_type_change).
 func _on_station_type_changed(index: int, type_id: String) -> void:
 	if index != segment_index:
 		return
+	# Where the old look settles, not a flash or fade still on its way there.
+	_kill_tone_tween()
+	var old_color := _tone_color(_shown_type_color, _tone_target)
+	var old_shade := _tone_shade(_tone_target)
 	refresh(false)
-	if not type_id.is_empty() and not PlaytestContext.skip_presentation:
+	if PlaytestContext.skip_presentation:
+		return
+	_play_type_change(old_color, old_shade)
+	if not type_id.is_empty():
 		AudioManager.play_sfx(UISounds.STATION_TYPE_GAINED)
+
+
+## Plays type_change from the old look to the one just drawn. A change during a running one starts over
+## from the look that one was heading for.
+func _play_type_change(old_color: Color, old_shade: float) -> void:
+	var canvas_rect := get_global_transform() * Rect2(Vector2.ZERO, size)
+	_set_wipe(&"badge_left", canvas_rect.position.x)
+	_set_wipe(&"badge_width", canvas_rect.size.x)
+	_set_wipe(&"old_color", old_color)
+	_set_wipe(&"old_shade", old_shade)
+	_type_change.speed_scale = _speed()
+	_type_change.stop()
+	_type_change.play(&"type_change")
+	_type_change.advance(0.0)
 
 
 func _on_station_leveled_up(index: int, level: int) -> void:
