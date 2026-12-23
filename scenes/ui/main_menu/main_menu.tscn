@@ -3,13 +3,13 @@
 [ext_resource type="Script" uid="uid://b6oc5xxbytb4f" path="res://scenes/ui/main_menu/main_menu.gd" id="1_fe2o3"]
 [ext_resource type="Texture2D" uid="uid://cpb01yetebkp5" path="res://assets/title/Flavour-Zest-Logo.png" id="3_cmwxi"]
 [ext_resource type="PackedScene" uid="uid://dicyak4kt044t" path="res://scenes/ui/settings/settings.tscn" id="4_cmwxi"]
-[ext_resource type="PackedScene" path="res://scenes/ui/tutorial/tips_archive.tscn" id="6_tips_archive"]
+[ext_resource type="PackedScene" uid="uid://bvggsa83vdqe7" path="res://scenes/ui/tutorial/tips_archive.tscn" id="6_tips_archive"]
 [ext_resource type="Texture2D" uid="uid://vms22eqhmvl8" path="res://assets/main_menu/Cover-Photo-Pig.jpg" id="7_cover"]
 [ext_resource type="Texture2D" uid="uid://dy4vqioicidss" path="res://assets/main_menu/menu_highlight.png" id="8_highlight"]
 [ext_resource type="Shader" uid="uid://i50fn8bv7qcf" path="res://scenes/ui/menu_background/menu_background_drift.gdshader" id="9_drift"]
-[ext_resource type="PackedScene" path="res://scenes/ui/profiles/profile_panel.tscn" id="10_profiles"]
+[ext_resource type="PackedScene" uid="uid://dc5q3n25x2fnh" path="res://scenes/ui/profiles/profile_panel.tscn" id="10_profiles"]
 [ext_resource type="Texture2D" uid="uid://tskega4sqyvh" path="res://assets/title/soda_bubble.png" id="11_bubble"]
-[ext_resource type="PackedScene" path="res://scenes/ui/unlock_reveal/unlock_reveal.tscn" id="12_unlock_reveal"]
+[ext_resource type="PackedScene" uid="uid://duv2a5d4ro5xd" path="res://scenes/ui/unlock_reveal/unlock_reveal.tscn" id="12_unlock_reveal"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_drift"]
 shader = ExtResource("9_drift")
@@ -250,6 +250,7 @@ theme_override_styles/focus = SubResource("StyleBoxTexture_highlight")
 text = "Stats"
 
 [node name="TipsButton" type="Button" parent="MenuContainer/MenuItemsContainer" unique_id=170776202]
+visible = false
 custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
 size_flags_horizontal = 4
