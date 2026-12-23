@@ -1,11 +1,11 @@
 # Flavour Pass
 
-Godot 4.7 (Forward Plus) roguelike deckbuilder. GitHub: MSAkel/Hexbound.
+Godot 4.8 (Forward Plus) roguelike deckbuilder. GitHub: MSAkel/Hexbound.
 
 ## Running Godot from the command line
 
-`godot` below means the Godot 4.7 executable. If it isn't on PATH, use its full path
-(e.g. `"C:\path\to\Godot_v4.7-stable_win64_console.exe"` — use the `_console` build so
+`godot` below means the Godot 4.8 executable. If it isn't on PATH, use its full path
+(e.g. `"C:\path\to\Godot_v4.8-stable_win64_console.exe"` — use the `_console` build so
 output prints to the terminal).
 
 - Re-import assets (after adding/changing assets): `godot --headless --path . --import`
@@ -579,6 +579,13 @@ and rich presence wait for a real app ID.
   `resources/cards/meals/<course>/<meal_id>/` and their icons in `assets/icons/food/meals/<course>/`
   (`appetizers`, `mains`, `sides`, `desserts`, `beverages`); the card loader walks folders recursively. Techniques in `resources/techniques/`,
   condiments in `resources/condiments/`, stations in `resources/stations/`.
+- **OPEN ISSUE, card borders (user, Dec 23 2026: revisit later, consider fixing it outside Godot, in the
+  source art).** Tilted cards showed stair steps on their border lines: the art ran to the edge of its image
+  and is drawn at about a third of its size. For now the four `assets/card/card_<type>.png` were padded by
+  script (8 px clear margin per side) and import with mipmaps, and `Background` in `card_face.tscn` uses the
+  Linear Mipmap filter and is 2.7 px larger than the card per side. To consider: re-export the cards from the
+  source files with the margin built in, nearer the size they are drawn at. Remind the user when card art
+  or card visuals come up.
 - Animated controls: set the centre pivot in the scene (`pivot_offset_ratio`), never `pivot_offset = size * 0.5`
   in code. A control inside a container animates `offset_transform_*` (`offset_transform_enabled` set in
   its scene), since a container re-sort resets its own position, scale and rotation.
