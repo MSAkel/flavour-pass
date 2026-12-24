@@ -869,9 +869,9 @@ func _pay_effect_amount(tile: BoardCell, fail_if_empty: bool = false) -> bool:
 	return paid
 
 
-## Adds one Garnish stack. Returns false when already at the stack cap.
-func add_garnish() -> bool:
-	if garnish_stacks >= TechniqueManager.max_garnish_stacks_for(self):
+## Adds one Garnish stack. Returns false when already at the stack cap, unless ignore_cap (Glazing).
+func add_garnish(ignore_cap: bool = false) -> bool:
+	if not ignore_cap and garnish_stacks >= TechniqueManager.max_garnish_stacks_for(self):
 		return false
 
 	if garnish_stacks <= 0:

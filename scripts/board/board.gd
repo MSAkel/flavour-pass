@@ -180,6 +180,9 @@ func _ready() -> void:
 		hover_ui.name = "HoverUI"
 		add_child(hover_ui)
 		hover_ui.setup(self)
+		# An overlay takes the mouse motion that would end a hover, so the tooltip would stay on top of it.
+		UiManager.active_panel_changed.connect(_on_active_panel_changed)
+		EventBus.station_choice_requested.connect(func(_type_id: String, _level: int) -> void: dismiss_hover_feedback())
 
 	turn_resolver = BoardTurnResolver.new()
 	turn_resolver.name = "TurnResolver"
@@ -618,6 +621,11 @@ func _clear_selection_hover_highlight() -> void:
 		return
 	hovered_cell = Vector2i(-1, -1)
 	_refresh_map_focus_overlays()
+
+
+func _on_active_panel_changed(panel: Control) -> void:
+	if panel != null:
+		dismiss_hover_feedback()
 
 
 ## Dismisses any map hover feedback when gameplay is covered by another UI.

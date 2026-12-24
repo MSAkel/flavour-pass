@@ -2,6 +2,9 @@ extends Node
 
 ## Emitted when game ends
 signal game_ended  
+## The run screen (main.tscn) left the tree: Main Menu, New Run or quit. Autoloads outlive it, so any that
+## awaits something in the middle of a run drops that here (RoundFlow, GameManager, CondimentManager).
+signal run_scene_closed
 ## Emitted when a turn ends
 signal turn_ended  
 ## Emitted when a turn starts

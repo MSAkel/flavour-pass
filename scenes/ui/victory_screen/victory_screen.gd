@@ -72,4 +72,4 @@ func _on_back_to_menu_button_pressed() -> void:
 	RunHistoryManager.archive_finished_run(true)
 	# Leaving from victory ends the run, so the main menu must not offer Continue.
 	RunSaveManager.delete_save()
-	get_tree().change_scene_to_file(ScenePaths.MAIN_MENU)
+	ScenePaths.go_to(ScenePaths.MAIN_MENU)

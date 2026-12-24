@@ -29,6 +29,8 @@ var belt: Array[Condiment] = []
 var targeting_slot: int = -1
 var _pack_use_count := 0
 var _consuming := false
+## Bumped when the run screen closes, so a drink still playing there is dropped.
+var _consume_generation := 0
 ## First cell chosen for a two-tile condiment such as Swap Spots.
 var _pending_target_cell: BoardCell = null
 ## Bin Its held. No limit.
@@ -41,6 +43,7 @@ func _ready() -> void:
 	bin_it = load(BIN_IT_PATH) as Condiment
 	CondimentCatalog.ensure_loaded()
 	EventBus.turn_started.connect(_on_turn_started)
+	EventBus.run_scene_closed.connect(_on_run_scene_closed)
 
 
 func reset_for_new_run() -> void:
@@ -53,6 +56,14 @@ func reset_for_new_run() -> void:
 	bin_it_count = BIN_IT_START_COUNT
 	EventBus.condiment_belt_changed.emit()
 	EventBus.condiment_fuses_changed.emit()
+
+
+## The board and belt UI are gone: forget the aim and any drink still playing. Nothing was spent yet.
+func _on_run_scene_closed() -> void:
+	_consume_generation += 1
+	_consuming = false
+	targeting_slot = -1
+	_pending_target_cell = null
 
 
 func empty_slot_count() -> int:
@@ -446,7 +457,8 @@ func _consume_instant(index: int) -> void:
 	_consuming = true
 	EventBus.condiment_consume_started.emit(index, condiment)
 	AudioManager.play_sfx(UISounds.CONSUME_CONDIMENT)
-	await _await_consume_animation()
+	if not await _await_consume_animation():
+		return
 	if get_slot(index) != condiment:
 		_consuming = false
 		_restore_board_hover_after_drink()
@@ -465,7 +477,8 @@ func _consume_targeted(index: int, condiment: Condiment, cell: BoardCell) -> voi
 	cancel_targeting()
 	EventBus.condiment_consume_started.emit(index, condiment)
 	AudioManager.play_sfx(UISounds.CONSUME_CONDIMENT)
-	await _await_consume_animation()
+	if not await _await_consume_animation():
+		return
 	if get_slot(index) != condiment:
 		_consuming = false
 		_restore_board_hover_after_drink()
@@ -488,7 +501,8 @@ func _consume_two_tile(index: int, condiment: Condiment, cell_a: BoardCell, cell
 	cancel_targeting()
 	EventBus.condiment_consume_started.emit(index, condiment)
 	AudioManager.play_sfx(UISounds.CONSUME_CONDIMENT)
-	await _await_consume_animation()
+	if not await _await_consume_animation():
+		return
 	if get_slot(index) != condiment:
 		_consuming = false
 		_restore_board_hover_after_drink()
@@ -755,19 +769,22 @@ func _tile_map() -> Board:
 	return tree.get_first_node_in_group(BOARD_GROUP) as Board
 
 
-func _await_consume_animation() -> void:
+## False when the run screen closed meanwhile: the drink must not land.
+func _await_consume_animation() -> bool:
 	if PlaytestContext.skip_presentation:
-		return
+		return true
+	var generation := _consume_generation
 	var state := {"done": false}
 	var on_done := func() -> void:
 		state.done = true
 	EventBus.condiment_consume_animation_finished.connect(on_done)
 	var timer := get_tree().create_timer(0.85)
 	timer.timeout.connect(func() -> void: state.done = true)
-	while not state.done and is_inside_tree():
+	while not state.done and generation == _consume_generation:
 		await get_tree().process_frame
 	if EventBus.condiment_consume_animation_finished.is_connected(on_done):
 		EventBus.condiment_consume_animation_finished.disconnect(on_done)
+	return generation == _consume_generation
 
 
 func _restore_board_hover_after_drink() -> void:

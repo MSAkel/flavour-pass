@@ -53,10 +53,10 @@ func _on_copy_seed_button_pressed() -> void:
 
 func _on_main_menu_button_pressed() -> void:
 	AudioManager.play_sfx(UISounds.CLICK)
-	get_tree().change_scene_to_file(ScenePaths.MAIN_MENU)
+	ScenePaths.go_to(ScenePaths.MAIN_MENU)
 
 
 func _on_new_run_button_pressed() -> void:
 	AudioManager.play_sfx(UISounds.CLICK)
 	RunSaveManager.request_scene_enter_transition()
-	get_tree().change_scene_to_file(ScenePaths.CHEF_SELECTION)
+	ScenePaths.go_to(ScenePaths.CHEF_SELECTION)

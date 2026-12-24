@@ -15,8 +15,8 @@ const AUTHORED_ROUND_SCORES: Array[int] = [
 	2075,
 	4100,
 	7300,
-	13000,
-	21000,
+	14300,
+	24500,
 	32000,
 ]
 ## Multiplier used by the endless curve. Values above 1 increase the target every round.

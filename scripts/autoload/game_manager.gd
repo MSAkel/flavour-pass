@@ -23,6 +23,8 @@ var total_card_activations: int:
 var _remaining_turns := MAX_TURNS_PER_ROUND
 ## Blocks player input while cards are resolving after end turn.
 var _is_processing_turn := false
+## Bumped when the run screen closes, so a Turn still being scored there never commits into the next run.
+var _turn_flow_generation := 0
 
 var remaining_turns: int:
 	get:
@@ -87,6 +89,7 @@ func _ready() -> void:
 
 	EventBus.turn_ended.connect(end_turn)
 	EventBus.turn_started.connect(_on_turn_started)
+	EventBus.run_scene_closed.connect(_abort_turn_processing)
 #region Turn flow
 
 ## Pause after the top-panel round score lands before card pick or round summary.
@@ -94,6 +97,11 @@ const POST_ROUND_SCORE_PANEL_DELAY := 0.75
 
 func end_turn() -> void:
 	_is_processing_turn = true
+
+
+func _abort_turn_processing() -> void:
+	_turn_flow_generation += 1
+	_is_processing_turn = false
 
 
 func finish_turn_processing() -> void:
@@ -111,14 +119,18 @@ func finish_turn_processing() -> void:
 	if not PlaytestContext.skip_presentation:
 		# Listen before asking: an Hour that scored 0 finishes the count inside the emit, and an
 		# await started after it would wait forever.
+		var generation := _turn_flow_generation
 		var count := {"done": false}
 		var on_count_finished := func() -> void: count.done = true
 		EventBus.round_score_count_finished.connect(on_count_finished)
 		EventBus.round_score_commit_animation_requested.emit(committed_turn_score, round_score_before)
-		while not count.done and is_inside_tree():
+		while not count.done and generation == _turn_flow_generation:
 			await get_tree().process_frame
 		EventBus.round_score_count_finished.disconnect(on_count_finished)
-		await GameClock.create_pauseable_timer(POST_ROUND_SCORE_PANEL_DELAY / GameClock.game_speed).timeout
+		if generation == _turn_flow_generation:
+			await GameClock.create_pauseable_timer(POST_ROUND_SCORE_PANEL_DELAY / GameClock.game_speed).timeout
+		if generation != _turn_flow_generation:
+			return
 
 	var goal_met := _has_met_round_goal()
 	# The day ends as soon as the goal is met. Unused hours pay early-finish gold.

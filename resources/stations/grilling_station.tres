@@ -75,10 +75,9 @@ icon = ExtResource("3_icon")
 color = Color(1, 0.48, 0.2, 1)
 required_counts = {
 &"kitchenware": 1,
-&"meat": 2,
+&"meat": 1,
 &"seasoning": 1
 }
-distinct_tags = Array[StringName]([&"meat"])
 home_families = Array[int]([1])
 level_perks = Array[ExtResource("2_perk")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4"), SubResource("level_5"), SubResource("level_6")])
 choice_options = Array[ExtResource("2_perk")]([SubResource("choice_0"), SubResource("choice_1")])

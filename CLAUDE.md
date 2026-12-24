@@ -121,7 +121,7 @@ After gameplay or balance changes, run at least `--runs=2` and a `--fuzz` pass b
 ## Push checks (CI)
 
 `.github/workflows/checks.yml` runs on every push to `main` and every pull request:
-import, boot, a content check (`scenes/debug/content_check.tscn`: fails when the Technique or condiment catalog or a card category loads empty, which raises no error, or when a Station kit or chef `kit_swaps` names a card id that doesn't exist, which deck building skips silently, or when a Station type has no home families, or Bin It fails to load, or when the Text size rules break (see Text size)), a deck flow check on the real run screen (`scenes/debug/deck_flow_check.tscn`: draw, Prep (cards dealt before the Meal offer overlay, the picked Meal joining the prep hand, the hand staying after Prep's plays with only Meals playable, Station types, any Meal on a Station with no type, Meals only on their home Station once it has one and sent back by a type change, Start Service with no types set, the Station picker by real clicks, two Meals sent back at once), plays leaving the deck, a merge upgrading a card, a replaced card going to the discard pile, Bin It, End Hour, Discard, the Night (locks, no Meal locks, free levels), the board reset (cleared cards back in the deck, locked ones and Meals stay), taking a Meal off in Prep, the level 3 perk pick, event perks (offer, Gold, a choice, hand size, the extra spots), the Day reshuffle, the removal service, save and Continue while a Meal is in the prep hand, mid-Night and at the Merchant), 1 bot playtest per chef (one process per chef, in parallel) and 8 fuzz runs per chef (8 chefs). It fails on any
+import, boot, a content check (`scenes/debug/content_check.tscn`: fails when the Technique or condiment catalog or a card category loads empty, which raises no error, or when a Station kit or chef `kit_swaps` names a card id that doesn't exist, which deck building skips silently, or when a Station type has no home families, or Bin It fails to load, or when a script changes scene without `ScenePaths.go_to`, or when the Text size rules break (see Text size)), a deck flow check on the real run screen (`scenes/debug/deck_flow_check.tscn`: draw, Prep (cards dealt before the Meal offer overlay, the picked Meal joining the prep hand, the hand staying after Prep's plays with only Meals playable, Station types, any Meal on a Station with no type, Meals only on their home Station once it has one and sent back by a type change, Start Service with no types set, the Station picker by real clicks, two Meals sent back at once), plays leaving the deck, a merge upgrading a card, a replaced card going to the discard pile, Bin It, End Hour, Discard, the Night (locks, no Meal locks, free levels), the board reset (cleared cards back in the deck, locked ones and Meals stay), taking a Meal off in Prep, the level 3 perk pick, event perks (offer, Gold, a choice, hand size, the extra spots), the Day reshuffle, the removal service, save and Continue while a Meal is in the prep hand, mid-Night and at the Merchant), 1 bot playtest per chef (one process per chef, in parallel) and 8 fuzz runs per chef (8 chefs). It fails on any
 `SCRIPT ERROR` / `Parse Error` / `ERROR:` line, since Godot often exits 0 when scripts fail to
 compile. Run the same checks locally (Git Bash on Windows) with:
 
@@ -307,7 +307,7 @@ event and UI text say Turn). Code, save keys and these notes still say Hour.
   cards (`on_station_finished`), strictly left to right and one seat at a time, every +Mult and xMult
   Technique and every "this Turn" counter. xMult folds into the running Mult at once, so seat order
   matters. Station perks, chefs and Meals finish during the cards. `on_turn_ended` runs after that,
-  before Garnish is spent (Glazing). A retrigger is a trigger in every way, Meals included; first-serve
+  before Garnish is spent (Glazing, whose stacks ignore the Garnish cap, `add_garnish(true)`). A retrigger is a trigger in every way, Meals included; first-serve
   effects (Daily Special, Second Helping, Sourdough Starter) ignore a retriggered serve, plain-serve
   effects count it. Copycat Recipe runs its own copy of the next seat's
   Technique (own counters, every hook); in the last seat it copies nothing. Complimentary Dish serves a Meal on a Station that
@@ -589,6 +589,10 @@ and rich presence wait for a real app ID.
 - Animated controls: set the centre pivot in the scene (`pivot_offset_ratio`), never `pivot_offset = size * 0.5`
   in code. A control inside a container animates `offset_transform_*` (`offset_transform_enabled` set in
   its scene), since a container re-sort resets its own position, scale and rotation.
+- Change scene only with `ScenePaths.go_to(path)`, never `SceneTree.change_scene_to_*` (the content check fails
+  on it): it frees the old scene as it leaves the tree, so nothing there awaiting a frame, timer or animation
+  resumes without a viewport. Autoloads outlive the run screen: one that awaits something mid-run must drop it on
+  `EventBus.run_scene_closed` (`RoundFlow`, `GameManager`, `CondimentManager` do), or it carries on into the next run.
 - GDScript warnings are treated as errors in this project — keep types explicit
   (e.g. avoid constants inferred from Variant).
 - Don't commit `.godot/`, `.cursor_video_frames/`, `tools/` or `docs/` (see `.gitignore`).
@@ -637,12 +641,10 @@ Meals rework player text doc and wins on wording. All numbers untuned unless the
 Design: the project doc "Flavour Pass: Stations PR 1 Spec", then the "Agreed plan" tab of "Fresh
 Board Each Day" (types set in Prep, home families, type levels). All numbers untuned.
 
-- Setups (`StationType`: `required_counts`, `distinct_tags`, `required_card_ids`, and a pool
-  `pooled_tags`/`pooled_count` for "N cards from these kinds"): Grilling 2 different Meats, 1 Seasoning,
-  1 Kitchenware; Fish 2 different Seafood, 1 Seasoning, 1 Grain; Cold 2 Vegetables, 1 Fruit, 1 Dairy;
-  Roasting 1 Meat, 1 Vegetable, 1 Grain, 1 Seafood; Pastry 1 Sweet, 1 Dairy, Flour; Bar 4 from Fruit and
-  Sweet, at least 1 of each; Sauce 2 different Seasonings, 1 Dairy, 1 Kitchenware; Fry Deep Fryer and 3
-  different Ingredient kinds. Kitchenware is needed only where listed.
+- Setups (`StationType`: `required_counts`, `distinct_tags`, `required_card_ids`), 3 cards
+  each: Grilling 1 Meat, 1 Seasoning, 1 Kitchenware; Fish 2 Seafood, 1 Seasoning; Cold 2 Vegetables, 1 Fruit; Roasting 1 Meat, 1 Vegetable,
+  1 Grain; Pastry 1 Sweet, 1 Dairy, 1 Grain; Bar 2 Fruit, 1 Sweet; Sauce 1 Seasoning, 1 Dairy,
+  1 Kitchenware; Fry Deep Fryer and 2 different Ingredient kinds. Kitchenware is needed only where listed.
 - Types are set by the player in Prep (the Station picker below; a right click on the badge resets the row to no type), never formed or switched
   by cards. A type's rules work only while the row's regular spots meet its setup (`setup_met`; the badge
   dims and shows the icons of the cards the setup still lacks along its top edge

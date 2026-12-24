@@ -159,14 +159,14 @@ func _on_continue_pressed() -> void:
 		return
 	AudioManager.play_sfx(UISounds.CLICK)
 	RunSaveManager.request_continue_run()
-	get_tree().change_scene_to_file(ScenePaths.MAIN)
+	ScenePaths.go_to(ScenePaths.MAIN)
 
 
 func _on_play_pressed() -> void:
 	AudioManager.play_sfx(UISounds.CLICK)
 	# Play chooses a new run. Do not keep a Continue request from the same menu.
 	RunSaveManager.clear_continue_run_pending()
-	get_tree().change_scene_to_file(ScenePaths.CHEF_SELECTION)
+	ScenePaths.go_to(ScenePaths.CHEF_SELECTION)
 
 
 func _on_options_pressed() -> void:
@@ -201,14 +201,14 @@ func _on_exit_pressed() -> void:
 
 func _on_collection_button_pressed() -> void:
 	AudioManager.play_sfx(UISounds.CLICK)
-	get_tree().change_scene_to_file(ScenePaths.COLLECTION)
+	ScenePaths.go_to(ScenePaths.COLLECTION)
 
 
 func _on_stats_button_pressed() -> void:
 	AudioManager.play_sfx(UISounds.CLICK)
-	get_tree().change_scene_to_file(ScenePaths.STATS)
+	ScenePaths.go_to(ScenePaths.STATS)
 
 
 func _on_developer_menu_pressed() -> void:
 	AudioManager.play_sfx(UISounds.CLICK)
-	get_tree().change_scene_to_file(ScenePaths.DEVELOPER_MENU)
+	ScenePaths.go_to(ScenePaths.DEVELOPER_MENU)

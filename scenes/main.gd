@@ -64,6 +64,10 @@ func _ready() -> void:
 			AudioManager.play_music(music)
 
 
+func _exit_tree() -> void:
+	EventBus.run_scene_closed.emit()
+
+
 ## The deck pile (bottom-right) and the deck viewer it opens. End Hour sits under the chef portrait.
 func _add_deck_ui() -> void:
 	var main_ui := get_node_or_null("MainUI")
@@ -175,7 +179,7 @@ func _commit_restart() -> void:
 	RunRng.begin_new_run()
 	# Hold registered. Play the same enter transition used when starting a fresh run.
 	RunSaveManager.request_scene_enter_transition()
-	get_tree().change_scene_to_file(ScenePaths.MAIN)
+	ScenePaths.go_to(ScenePaths.MAIN)
 
 
 ## Same path as holding R. Used by the pause menu New Run button.

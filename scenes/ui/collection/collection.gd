@@ -283,6 +283,6 @@ func _on_back_button_pressed() -> void:
 		return
 	# Scene root goes back to the main menu. Overlay instances return to the host.
 	if get_tree().current_scene == self:
-		get_tree().change_scene_to_file(ScenePaths.MAIN_MENU)
+		ScenePaths.go_to(ScenePaths.MAIN_MENU)
 		return
 	closed.emit()

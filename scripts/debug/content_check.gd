@@ -22,6 +22,7 @@ func _ready() -> void:
 	_check_unlock_all()
 	_check_kit_card_ids()
 	_check_stations()
+	_check_scene_changes()
 	await _check_text_size()
 	if _failures > 0:
 		print("[content] FAILED: %d check(s)" % _failures)
@@ -55,6 +56,29 @@ func _check_kit_card_ids() -> void:
 				problems.append("%s kit_swaps: %s" % [chef.id, swap])
 	_check("Kit card ids", problems.is_empty(),
 		"every kit and kit swap names a real card" if problems.is_empty() else ", ".join(problems))
+
+
+## Every scene change goes through ScenePaths.go_to, which frees the old scene as it leaves the tree.
+func _check_scene_changes() -> void:
+	var problems: Array[String] = []
+	var regex := RegEx.create_from_string("change_scene_to_\\w+(\\.call_deferred)?\\(|reload_current_scene")
+	var folders: Array[String] = ["res://scenes", "res://scripts", "res://resources"]
+	var scripts_seen := 0
+	while not folders.is_empty():
+		var folder: String = folders.pop_back()
+		for sub_folder: String in DirAccess.get_directories_at(folder):
+			folders.append(folder.path_join(sub_folder))
+		for file: String in DirAccess.get_files_at(folder):
+			var path := folder.path_join(file)
+			if file.get_extension() != "gd" or path in ["res://scripts/scene_paths.gd", "res://scripts/debug/content_check.gd"]:
+				continue
+			scripts_seen += 1
+			if regex.search(FileAccess.get_file_as_string(path)) != null:
+				problems.append(path)
+	if scripts_seen == 0:
+		problems.append("no scripts found")
+	_check("Scene changes", problems.is_empty(),
+		"all go through ScenePaths.go_to" if problems.is_empty() else "use ScenePaths.go_to in " + ", ".join(problems))
 
 
 ## Stations PR 1: every Station type has a default perk and a setup that names real cards, Bin It

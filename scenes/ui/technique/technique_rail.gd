@@ -13,6 +13,7 @@ const LOCKED_MESSAGE := GameTerms.TECHNIQUES + " are locked"
 
 @onready var _tile_panel: TilePanel = get_node_or_null("../TerrainTileUI")
 @onready var _merchant: Control = get_node_or_null("../Merchant")
+@onready var _night_panel: Control = get_node_or_null("../NightPanel")
 @onready var _slot_column: Control = %Slots
 @onready var _ghost: TechniqueSlot = %Ghost
 @onready var _sell_prompt: SellPrompt = %SellPrompt
@@ -133,13 +134,14 @@ func _layout() -> void:
 		_tile_map.set_technique_screen_centers(centers, float_points)
 
 
-## Technique stay up for the run, the merchant and the card pick. Every other overlay hides them.
+## Technique stay up for the run, the Night, the merchant and the card pick. Every other overlay hides them.
 ## In the merchant they share its z_index. Being after it in the tree, they draw over its backdrop.
 func _on_active_panel_changed(panel: Control) -> void:
 	_sell_prompt.close()
 	var over_merchant := panel != null and is_instance_valid(panel) and panel == _merchant
 	z_index = _merchant.z_index if over_merchant else _rest_z_index
-	var shown := panel == null or not is_instance_valid(panel) or panel == _merchant or panel is CardSelectionUI
+	var shown := panel == null or not is_instance_valid(panel) or panel == _merchant \
+		or panel == _night_panel or panel is CardSelectionUI
 	if shown == _shown:
 		return
 	_shown = shown

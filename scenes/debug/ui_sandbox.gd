@@ -111,4 +111,4 @@ func _show_card_selection() -> void:
 func _on_close_pressed() -> void:
 	# Same path-based switch as other menu exits. Loads the main menu on demand.
 	AudioManager.play_sfx(UISounds.CLICK)
-	get_tree().change_scene_to_file(ScenePaths.MAIN_MENU)
+	ScenePaths.go_to(ScenePaths.MAIN_MENU)

@@ -190,16 +190,6 @@ func _stations() -> Array:
 			var count := int(station.required_counts[key])
 			needs[label] = count
 			setup.append({"kind": kind, "count": count, "distinct": distinct})
-		# Pool (Bar: 4 from Fruit and Sweet): the cards beyond the kinds' own counts, any of these kinds.
-		var pool_extra := station.pooled_count
-		for tag: StringName in station.pooled_tags:
-			pool_extra -= int(station.required_counts.get(tag, 0))
-		if station.pooled_count > 0 and pool_extra > 0:
-			var pool_kinds: Array = []
-			for tag: StringName in station.pooled_tags:
-				pool_kinds.append(GameTerms.get_ingredient_kind_label(tag))
-			needs["more " + station.pool_label(pool_extra)] = pool_extra
-			setup.append({"pool": pool_kinds, "count": pool_extra, "label": "more " + station.pool_label(pool_extra)})
 		result.append({
 			"id": station.id,
 			"name": station.display_name,

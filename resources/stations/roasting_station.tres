@@ -76,7 +76,6 @@ color = Color(0.78, 0.45, 0.25, 1)
 required_counts = {
 &"grain": 1,
 &"meat": 1,
-&"seafood": 1,
 &"vegetable": 1
 }
 home_families = Array[int]([1, 3])

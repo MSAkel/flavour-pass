@@ -276,7 +276,7 @@ func _restart_run_as(chef: ChefDefinition) -> void:
 	RunSaveManager.delete_save()
 	RunRng.restart_same_seed()
 	RunSaveManager.request_scene_enter_transition()
-	get_tree().change_scene_to_file(ScenePaths.MAIN)
+	ScenePaths.go_to(ScenePaths.MAIN)
 
 
 func _populate_chef_options() -> void:

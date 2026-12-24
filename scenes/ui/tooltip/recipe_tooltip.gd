@@ -30,6 +30,9 @@ func _show_at(meal: MealCard, element_rect: Rect2, beside: bool) -> void:
 	modulate.a = 0.0
 	show()
 	await get_tree().process_frame
+	# The card can be taken out of its row while this waits.
+	if not is_inside_tree():
+		return
 	reset_size()
 	var viewport_size := get_viewport_rect().size
 	var target := Vector2(

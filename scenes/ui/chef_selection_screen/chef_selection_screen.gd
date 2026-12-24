@@ -152,7 +152,7 @@ func _update_display() -> void:
 
 func _on_back_button_pressed() -> void:
 	AudioManager.play_sfx(UISounds.CLICK)
-	get_tree().change_scene_to_file(ScenePaths.MAIN_MENU)
+	ScenePaths.go_to(ScenePaths.MAIN_MENU)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -210,4 +210,4 @@ func _start_new_run() -> void:
 	GameManager.bind_chef()
 	RunSaveManager.set_pending_run_seed(seeded_run_panel.get_effective_seed_text())
 	RunSaveManager.request_scene_enter_transition()
-	get_tree().change_scene_to_file(ScenePaths.MAIN)
+	ScenePaths.go_to(ScenePaths.MAIN)

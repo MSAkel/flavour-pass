@@ -8,5 +8,5 @@ script = ExtResource("1_script")
 id = "glazing"
 name = "Glazing"
 icon = ExtResource("1_ohj7j")
-description = "Unconsumed {garnish} stacks gain an additional stack on the next Turn"
+description = "At the end of each Turn, cards with unused {garnish} gain another stack, ignoring the stack limit"
 rarity = 1

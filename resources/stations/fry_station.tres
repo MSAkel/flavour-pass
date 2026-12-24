@@ -72,7 +72,7 @@ display_name = "Fry Station"
 icon = ExtResource("3_icon")
 color = Color(0.95, 0.75, 0.25, 1)
 required_counts = {
-&"ingredient": 3
+&"ingredient": 2
 }
 distinct_tags = Array[StringName]([&"ingredient"])
 required_card_ids = Array[String](["deep_fryer"])

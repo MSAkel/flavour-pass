@@ -101,7 +101,7 @@ func _setup_reset_confirm_dialog() -> void:
 
 func _on_back_pressed() -> void:
 	AudioManager.play_sfx(UISounds.CLICK)
-	get_tree().change_scene_to_file(ScenePaths.MAIN_MENU)
+	ScenePaths.go_to(ScenePaths.MAIN_MENU)
 
 
 func _on_reset_progression_pressed() -> void:
@@ -124,4 +124,4 @@ func _on_ui_sandbox_button_pressed() -> void:
 	if not OS.is_debug_build():
 		return
 	AudioManager.play_sfx(UISounds.CLICK)
-	get_tree().change_scene_to_file(ScenePaths.UI_SANDBOX)
+	ScenePaths.go_to(ScenePaths.UI_SANDBOX)

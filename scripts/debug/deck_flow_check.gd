@@ -255,7 +255,19 @@ func _run() -> void:
 	_check(MealManager.unplaced_ids() == MealManager.owned_ids, "the Meal taken off stays owned")
 	_check(not DeckManager.hand_has_meals(), "a Meal taken off during the offer waits for it to close")
 	overlay = _find_meal_offer()
+	# A board card hovered as the offer opens: its tooltip must not come up over the offer. The hover
+	# delay is stretched so it is still running then, whatever the deal's length.
+	var hover_board := get_tree().get_first_node_in_group("board_group") as Board
+	var hover_cards := hover_board.get_all_cells_with_cards()
+	var hover_timer := hover_board.hover_ui._tile_panel_timer
+	_check(not overlay.visible and not hover_cards.is_empty(), "a board card can be hovered before Day 2's offer opens")
+	hover_timer.wait_time = 60.0
+	if not hover_cards.is_empty():
+		hover_board.hover_ui.update_tile_panel_hover((hover_cards[0] as BoardCell).coordinates)
+	_check(not hover_timer.is_stopped(), "hovering a board card starts its tooltip delay")
 	await _wait_until(func() -> bool: return overlay.visible, "Day 2's Meal offer to open")
+	_check(hover_timer.is_stopped() and not hover_board.tile_panel.visible, "the Meal offer cancels the board tooltip")
+	hover_timer.wait_time = BoardHoverUI.TILE_PANEL_HOVER_DELAY
 	overlay._on_skip_pressed()
 	_check(not overlay.visible and RoundFlow.get_prep_stage() == RoundFlow.PrepStage.CARDS, "Skip closes the offer")
 	_check(_hand_meal_ids() == MealManager.owned_ids and DeckManager.hand.size() == DeckManager.PREP_DRAW + 1, "the Meal taken off joins the prep hand")

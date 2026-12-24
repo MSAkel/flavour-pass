@@ -353,7 +353,7 @@ func _find_first(root: Node, type_name: String) -> Node:
 
 
 func _open_scene(path: String) -> Node:
-	get_tree().change_scene_to_file.call_deferred(path)
+	ScenePaths.go_to(path)
 	await _wait(1.5)
 	return get_tree().current_scene
 

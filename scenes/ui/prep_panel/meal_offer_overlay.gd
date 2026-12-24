@@ -313,6 +313,10 @@ func set_board_view(active: bool) -> void:
 	AudioManager.play_sfx(UISounds.CLICK)
 	_set_board_view(active)
 	if not active:
+		# The cards cover the board again: close a tooltip left open on it.
+		var board := get_tree().get_first_node_in_group("board_group") as Board
+		if board != null:
+			board.dismiss_hover_feedback()
 		_play_intro()
 
 

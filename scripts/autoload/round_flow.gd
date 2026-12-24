@@ -92,6 +92,8 @@ func _ready() -> void:
 	EventBus.day_intro_finished.connect(_on_day_intro_finished)
 	EventBus.phase_intro_finished.connect(_on_phase_intro_finished)
 	EventBus.board_clear_finished.connect(_on_board_clear_finished)
+	# A fallback timer must not start the next step on the main menu. Continue restores the step.
+	EventBus.run_scene_closed.connect(_abort_transition)
 
 
 ## True between Days: no Turn is being played and nothing can be played from the hand.

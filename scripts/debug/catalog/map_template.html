@@ -232,7 +232,6 @@ MEALS.forEach((m) => {
 STATIONS.forEach((s) => s.setup.forEach((sl) => {
   if (sl.card) { const t = N["card:" + sl.card]; if (t) E.push({ a: s.id, b: t.id, type: "stnamed", n: sl.count || 1, cat: t.cat }); }
   else if (CAT[sl.kind]) E.push({ a: s.id, b: "cat:" + sl.kind, type: "station", n: sl.count, cat: sl.kind, distinct: !!sl.distinct });
-  else if (Array.isArray(sl.pool)) sl.pool.forEach((k) => { if (CAT[k]) E.push({ a: s.id, b: "cat:" + k, type: "station", n: sl.count, cat: k, distinct: false }); });
 }));
 
 // effect text mentions

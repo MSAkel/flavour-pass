@@ -49,7 +49,7 @@ func _ready() -> void:
 	GameClock.set_game_speed(GAME_SPEED)
 	GameManager.selected_chef = ChefRegistry.get_chef_by_id("sommelier")
 	RunSaveManager.set_pending_run_seed(SEED)
-	get_tree().change_scene_to_file.call_deferred(ScenePaths.MAIN)
+	ScenePaths.go_to(ScenePaths.MAIN)
 	_make_cursor()
 	await _wait(3.0)
 	_main = get_tree().current_scene

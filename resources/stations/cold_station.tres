@@ -76,7 +76,6 @@ display_name = "Cold Station"
 icon = ExtResource("3_icon")
 color = Color(0.45, 0.82, 1, 1)
 required_counts = {
-&"dairy": 1,
 &"fruit": 1,
 &"vegetable": 2
 }

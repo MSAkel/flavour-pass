@@ -50,7 +50,7 @@ func _populate_lifetime() -> void:
 func _on_back_button_pressed() -> void:
 	AudioManager.play_sfx(UISounds.CLICK)
 	EventBus.toggle_tooltip.emit(false, "")
-	get_tree().change_scene_to_file(ScenePaths.MAIN_MENU)
+	ScenePaths.go_to(ScenePaths.MAIN_MENU)
 
 
 func _format_difficulty_level(level_index: int) -> String:

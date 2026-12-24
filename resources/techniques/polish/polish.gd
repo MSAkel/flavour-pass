@@ -8,7 +8,8 @@ func on_station_finished(ctx: TechniqueContext) -> void:
 	if ctx.map == null:
 		return
 	var upgraded := 0
-	for card: TileCard in ctx.map.get_all_placed_tile_cards():
-		if card.is_upgraded():
+	# Every seated card: get_all_placed_tile_cards leaves out the Stations that aren't cooking.
+	for cell: BoardCell in ctx.map.get_all_cells_with_cards():
+		if cell.active_tile_card.is_upgraded():
 			upgraded += 1
 	ctx.add_mult(MULT_PER_UPGRADED_CARD * upgraded)
